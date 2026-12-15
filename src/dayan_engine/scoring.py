@@ -37,3 +37,30 @@ def expected_net_commission_per_1000_views(
         * (1 - invalid_or_return_rate)
     )
     return commission_per_valid_order * valid_orders_per_view * 1000
+
+
+
+def calculate_view_velocity(
+    *,
+    earlier_views: int,
+    later_views: int,
+    elapsed_hours: float,
+) -> float:
+    """Return net views gained per hour between two observations."""
+    if earlier_views < 0 or later_views < 0:
+        raise ValueError("View counts cannot be negative.")
+    if elapsed_hours <= 0:
+        raise ValueError("elapsed_hours must be positive.")
+    return (later_views - earlier_views) / elapsed_hours
+
+
+def calculate_view_acceleration(
+    *,
+    earlier_velocity: float,
+    later_velocity: float,
+    elapsed_between_midpoints_hours: float,
+) -> float:
+    """Return change in views/hour per hour between two velocity windows."""
+    if elapsed_between_midpoints_hours <= 0:
+        raise ValueError("elapsed_between_midpoints_hours must be positive.")
+    return (later_velocity - earlier_velocity) / elapsed_between_midpoints_hours
