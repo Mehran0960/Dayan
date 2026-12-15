@@ -185,6 +185,99 @@ def main() -> int:
                 for item in captured.values():
                     api_route_summary[f'{item["host"]}{item["path"]}'] = item
 
+            # Execute only explicitly read-only report/search routes. The browser
+            # inspects response shape inside the page and returns field names only.
+            report_api_checks = await page.evaluate(
+                """async () => {
+                    const getKeys = (value, depth = 0) => {
+                        const keys = new Set();
+                        if (depth >= 4 || value == null) return [];
+                        if (Array.isArray(value)) {
+                            for (const item of value.slice(0, 2)) {
+                                for (const key of getKeys(item, depth + 1)) keys.add(key);
+                            }
+                        } else if (typeof value === "object") {
+                            for (const [key, child] of Object.entries(value)) {
+                                keys.add(String(key).slice(0, 80));
+                                if (child && typeof child === "object") {
+                                    for (const nested of getKeys(child, depth + 1)) keys.add(nested);
+                                }
+                            }
+                        }
+                        return [...keys].sort().slice(0, 100);
+                    };
+
+                    const check = async (path, method = "GET", body = undefined) => {
+                        try {
+                            const response = await fetch(path, {
+                                method,
+                                credentials: "same-origin",
+                                headers: method === "POST"
+                                    ? {"Content-Type": "application/json", "Accept": "application/json"}
+                                    : {"Accept": "application/json"},
+                                body: body === undefined ? undefined : JSON.stringify(body)
+                            });
+                            const contentType = (response.headers.get("content-type") || "").split(";")[0];
+                            let payload = null;
+                            if (contentType.includes("json")) {
+                                try { payload = await response.json(); } catch (_) {}
+                            }
+                            const data = payload && typeof payload === "object" ? payload.Data : null;
+                            const recordArrayPresent = Boolean(
+                                data && typeof data === "object" &&
+                                (Array.isArray(data.Orders) || Array.isArray(data.BalanceList) ||
+                                 Array.isArray(data.data) || Array.isArray(data))
+                            );
+                            return {
+                                path,
+                                method,
+                                http_status: response.status,
+                                content_type: contentType,
+                                success: Boolean(payload && payload.Success === true),
+                                response_fields: getKeys(payload),
+                                data_fields: getKeys(data),
+                                record_collection_present: recordArrayPresent
+                            };
+                        } catch (error) {
+                            return {path, method, error_type: error?.name || "Error"};
+                        }
+                    };
+
+                    const now = new Date();
+                    const from = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+                    const orderFilter = {
+                        ShowError: false,
+                        DateFrom: from,
+                        DateTo: now,
+                        IsExisting: false,
+                        SelectedFolder: -1,
+                        SelectedStatus: 0,
+                        SelectedShop: -1,
+                        CustomerId: null,
+                        CustomerMobile: "",
+                        OrderID: 0,
+                        type: -1,
+                        PageSize: 1,
+                        PageNumber: 0
+                    };
+                    const walletFilter = {
+                        fromDate: from,
+                        toDate: now,
+                        transactionType: 0,
+                        transferType: 0,
+                        pageID: 1,
+                        pageSize: 1
+                    };
+
+                    return await Promise.all([
+                        check("/panel/actionapi/partners/PartnerOrders/search", "POST", orderFilter),
+                        check("/panel//actionapi/partners/PersonWallet/TransactionReport"),
+                        check("/panel//actionapi/partners/PersonWallet/Last10DaysPayTransactions"),
+                        check("/panel//actionapi/partners/PersonWallet/TransactionReportList", "POST", walletFilter)
+                    ]);
+                }"""
+            )
+
             context.close()
             browser.close()
 
@@ -198,6 +291,7 @@ def main() -> int:
                     "reports_checked": len(results),
                     "results": results,
                     "api_route_schemas": sorted(api_route_summary.values(), key=lambda item: item["path"]),
+                    "report_api_checks": locals().get("report_api_checks", []),
                 },
                 ensure_ascii=False,
             )
@@ -209,6 +303,7 @@ def main() -> int:
         "reports_checked": len(results),
         "results": results,
         "api_route_schemas": sorted(api_route_summary.values(), key=lambda item: item["path"]),
+        "report_api_checks": report_api_checks,
         "privacy": "No order rows, customer details, order identifiers, monetary values, cookies or tokens were printed.",
     }
     serialized = json.dumps(payload, ensure_ascii=False, indent=2)
