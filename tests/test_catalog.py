@@ -51,3 +51,19 @@ def test_candidate_model_excludes_temporary_signed_media_urls():
     assert candidate.category == "footwear"
     assert candidate.media_type == "video"
     assert "short-lived-token" not in repr(candidate)
+
+
+
+def test_explicit_commission_is_separated_from_product_price():
+    from dayan_engine.catalog import extract_commission_mentions
+
+    mentions = extract_commission_mentions(
+        "کفش با قیمت ۱,۳۳۹,۰۰۰ تومان؛ از هر فروش حداقل ۵۳۰ هزار تومان پورسانت"
+    )
+    assert len(mentions) == 1
+    assert mentions[0].amount == 530_000
+    assert mentions[0].currency == "TOMAN"
+
+
+def test_persian_percent_symbol_is_supported():
+    assert extract_discounts("تخفیف تا ۶۰٪") == (60,)
