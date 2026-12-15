@@ -178,13 +178,9 @@ def run_diagnostics() -> dict[str, Any]:
                     )
                     for product in normalized:
                         if product.product_id in product_codes:
-                            product_code_matches += 1
-                        if product.product_id not in product_ids:
+                            product_code_to_product_id_exact_matches += 1
+                        if len(product_ids) < 5 and product.product_id not in product_ids:
                             product_ids.append(product.product_id)
-                        if len(product_ids) >= 5:
-                            break
-                    if len(product_ids) >= 5:
-                        break
                 if domain_match_count > 0 or stop_search:
                     break
 
