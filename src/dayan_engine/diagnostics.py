@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 import json
 import os
 from pathlib import Path
@@ -125,12 +126,16 @@ def run_diagnostics() -> dict[str, Any]:
     except TelegramFeedError as exc:
         warnings.append(f"telegram_feed: {str(exc)}")
     candidates = build_candidates(posts)
-    categories = sorted({candidate.category for candidate in candidates if candidate.category})
+    category_counts = Counter(
+        candidate.category for candidate in candidates if candidate.category
+    )
+    categories = sorted(category_counts)
+    # Search in the order actually represented by the public campaign content.
     queries = [
         (category, _CATEGORY_SEARCH_TERMS[category])
-        for category in categories
+        for category, _count in category_counts.most_common()
         if category in _CATEGORY_SEARCH_TERMS
-    ][:5]
+    ]
     if not queries:
         queries = [("footwear", _CATEGORY_SEARCH_TERMS["footwear"])]
 
@@ -170,7 +175,7 @@ def run_diagnostics() -> dict[str, Any]:
         product_status = "skipped"
         product_error: str | None = None
         product_matches_by_category: dict[str, int] = {}
-        product_code_to_product_id_exact_matches = 0
+        product_code_to_product_id_exact_matches: set[str] = set()
         product_codes = {
             code for candidate in candidates for code in candidate.product_codes
         }
@@ -207,7 +212,7 @@ def run_diagnostics() -> dict[str, Any]:
                     )
                     for product in normalized:
                         if product.product_id in product_codes:
-                            product_code_to_product_id_exact_matches += 1
+                            product_code_to_product_id_exact_matches.add(product.product_id)
                         if len(product_ids) < 5 and product.product_id not in product_ids:
                             product_ids.append(product.product_id)
                 if domain_match_count > 0 or stop_search:
@@ -251,13 +256,14 @@ def run_diagnostics() -> dict[str, Any]:
         "telegram_video_posts": sum(post.media_type == "video" for post in posts),
         "telegram_posts_with_product_text": sum(bool(post.text) for post in posts),
         "content_categories_detected": categories,
+        "content_category_counts": dict(category_counts),
         "explicit_commission_mentions": sum(
             len(candidate.commission_mentions) for candidate in candidates
         ),
         "product_search_endpoint": product_status,
         "product_queries_completed": product_search_successes,
         "product_matches": product_matches,
-        "product_code_to_product_id_exact_matches": product_code_to_product_id_exact_matches,
+        "product_code_to_product_id_exact_matches": len(product_code_to_product_id_exact_matches),
         "product_matches_by_category": product_matches_by_category,
         "product_sample_fields": product_fields,
         "banner_endpoint": banner_status,
