@@ -1,7 +1,8 @@
 """Manual, read-only smoke test for the Dayan account and public content feed.
 
 Only sanitized counts/status are printed. Credentials, bearer tokens, account
-fields, store domains, signed media URLs, and response bodies are never logged.
+fields, store domains, product names, signed media URLs, and response bodies
+are never logged.
 """
 
 from __future__ import annotations
@@ -11,10 +12,21 @@ import os
 from pathlib import Path
 from typing import Any
 
-from .api import DayanPartnerClient
+from .api import DayanAPIError, DayanPartnerClient
 from .auth import authenticate
 from .config import DayanCredentials
 from .telegram import TelegramFeedError, fetch_public_channel_posts
+
+
+def _collection_items(value: Any) -> list[Any]:
+    if isinstance(value, list):
+        return value
+    if isinstance(value, dict):
+        for key in ("items", "results", "rows"):
+            nested = value.get(key)
+            if isinstance(nested, list):
+                return nested
+    return []
 
 
 def _collection_count(value: Any) -> int | None:
@@ -25,6 +37,32 @@ def _collection_count(value: Any) -> int | None:
             nested = value.get(key)
             if isinstance(nested, list):
                 return len(nested)
+    return None
+
+
+def _first_value(item: Any, keys: tuple[str, ...]) -> str | None:
+    if not isinstance(item, dict):
+        return None
+    for key in keys:
+        value = item.get(key)
+        if value is not None and str(value).strip():
+            return str(value).strip()
+    return None
+
+
+def _first_banner_filter(configs: Any) -> tuple[str, str] | None:
+    for config in _collection_items(configs):
+        if not isinstance(config, dict):
+            continue
+        area = config.get("advertiseArea")
+        kinds = config.get("advertiseKinds")
+        if not isinstance(area, dict) or not isinstance(kinds, list) or not kinds:
+            continue
+        area_value = area.get("value")
+        first_kind = kinds[0]
+        kind_value = first_kind.get("value") if isinstance(first_kind, dict) else None
+        if area_value is not None and kind_value is not None:
+            return str(area_value), str(kind_value)
     return None
 
 
@@ -39,6 +77,50 @@ def run_diagnostics() -> dict[str, Any]:
         account = client.get_account()
         shops = client.list_shops()
         configs = client.get_advertise_configs()
+
+        shop_items = _collection_items(shops)
+        shop_domains = []
+        for shop in shop_items:
+            domain = _first_value(shop, ("domain", "shopDomain"))
+            if domain and domain not in shop_domains:
+                shop_domains.append(domain)
+            if len(shop_domains) >= 3:
+                break
+
+        product_matches = 0
+        product_search_successes = 0
+        product_ids: list[str] = []
+        for domain in shop_domains:
+            try:
+                products = client.search_products(title="کفش", shop_domain=domain)
+                product_search_successes += 1
+                product_matches += _collection_count(products) or 0
+                for item in _collection_items(products):
+                    product_id = _first_value(item, ("id", "productId", "product_id"))
+                    if product_id and product_id not in product_ids:
+                        product_ids.append(product_id)
+                    if len(product_ids) >= 5:
+                        break
+            except DayanAPIError:
+                continue
+            if product_ids:
+                break
+
+        banner_status = "skipped"
+        banner_count = None
+        banner_filter = _first_banner_filter(configs)
+        if banner_filter and shop_domains and product_ids:
+            try:
+                banners = client.get_banners(
+                    advertise_area=banner_filter[0],
+                    advertise_kind=banner_filter[1],
+                    shop_domain=shop_domains[0],
+                    product_ids=product_ids[:5],
+                )
+                banner_status = "success"
+                banner_count = _collection_count(banners)
+            except DayanAPIError:
+                banner_status = "unavailable"
     finally:
         client.close()
 
@@ -50,6 +132,13 @@ def run_diagnostics() -> dict[str, Any]:
         "shops_count": _collection_count(shops),
         "advertise_configs_endpoint": "success",
         "advertise_configs_count": _collection_count(configs),
+        "product_search_endpoint": (
+            "success" if product_search_successes else "unavailable"
+        ),
+        "product_shops_queried": product_search_successes,
+        "product_matches": product_matches,
+        "banner_endpoint": banner_status,
+        "banner_count": banner_count,
     }
 
     try:
