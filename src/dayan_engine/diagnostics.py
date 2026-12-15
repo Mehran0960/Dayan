@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+import re
+import time
 from typing import Any, Callable
 
 from .api import DayanAPIError, DayanPartnerClient
@@ -80,12 +82,39 @@ def _first_banner_filter(configs: Any) -> tuple[str, str] | None:
     return None
 
 
+_RETRYABLE_HTTP_CODES = {408, 425, 429, 500, 502, 503, 504}
+
+
+def _is_transient_failure(message: str) -> bool:
+    if "request failed." in message.lower():
+        return True
+    match = re.search(r"HTTP (\d{3})", message)
+    return bool(match and int(match.group(1)) in _RETRYABLE_HTTP_CODES)
+
+
+def _authenticate_with_retries(credentials: DayanCredentials) -> str:
+    for attempt in range(3):
+        try:
+            return authenticate(credentials)
+        except DayanAuthenticationError as exc:
+            if attempt == 2 or not _is_transient_failure(str(exc)):
+                raise
+            time.sleep(0.5 * (2 ** attempt))
+    raise DayanAuthenticationError("Dayan sign-in failed after transient retries.")
+
+
 def _safe_call(call: Callable[[], Any]) -> tuple[Any, str, str | None]:
-    try:
-        return call(), "success", None
-    except DayanAPIError as exc:
-        # DayanAPIError contains only a generic message and HTTP status.
-        return None, "unavailable", str(exc)
+    for attempt in range(3):
+        try:
+            return call(), "success", None
+        except DayanAPIError as exc:
+            message = str(exc)
+            # Retry only temporary transport, rate-limit and server failures.
+            if attempt < 2 and _is_transient_failure(message):
+                time.sleep(0.5 * (2 ** attempt))
+                continue
+            return None, "unavailable", message
+    return None, "unavailable", "Dayan API request failed after transient retries."
 
 
 def run_diagnostics() -> dict[str, Any]:
@@ -106,7 +135,7 @@ def run_diagnostics() -> dict[str, Any]:
         queries = [("footwear", _CATEGORY_SEARCH_TERMS["footwear"])]
 
     credentials = DayanCredentials.from_env()
-    token = authenticate(credentials)
+    token = _authenticate_with_retries(credentials)
     del credentials
 
     client = DayanPartnerClient(token)
