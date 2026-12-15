@@ -18,6 +18,7 @@ from .telegram import TelegramPost, fetch_public_channel_posts
 
 DEFAULT_SNAPSHOT_PATH = Path("data/dayan_video_snapshots.json")
 MAX_OBSERVATIONS_PER_POST = 40
+MAX_STORED_POSTS = 500
 
 
 class FeedMonitorError(RuntimeError):
@@ -184,6 +185,16 @@ def update_snapshot_file(
         acceleration_count += acceleration is not None
         videos += candidate.media_type == "video"
         posts_with_codes += bool(candidate.product_codes)
+
+    # Bound repository data growth. Retain the most recently observed posts.
+    if len(records) > MAX_STORED_POSTS:
+        keep_keys = sorted(
+            records,
+            key=lambda post_id: records[post_id].get("latest_observed_at", ""),
+            reverse=True,
+        )[:MAX_STORED_POSTS]
+        state["posts"] = {post_id: records[post_id] for post_id in keep_keys}
+        records = state["posts"]
 
     state["updated_at"] = timestamp
     serialized = json.dumps(state, ensure_ascii=False, indent=2, sort_keys=True)
