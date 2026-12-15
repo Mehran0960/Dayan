@@ -12,7 +12,7 @@
 4. workflow دارای Secrets فقط با `workflow_dispatch`، روی شاخه `main` و برای actor مالک مخزن اجرا می‌شود.
 5. از `pull_request_target` و `workflow_run` برای پردازش کد غیرقابل‌اعتماد استفاده نمی‌کنیم.
 6. مجوزهای `GITHUB_TOKEN` حداقلی و فقط خواندنی هستند.
-7. checkout از `persist-credentials: false` استفاده می‌کند.
+7. actionهای استفاده‌شده به commit SHA ثابت و نسخه مشخص pin شده‌اند؛ checkout نیز `persist-credentials: false` دارد.
 8. token دایان فقط در حافظه و هدر Authorization نگهداری می‌شود؛ در فایل یا cache قرار نمی‌گیرد.
 9. خطاها فقط نوع خطا یا HTTP status عمومی را نمایش می‌دهند؛ body پاسخ، URLهای tokenدار و هدرها ثبت نمی‌شوند.
 10. عملیات تغییردهنده، ایجاد بنر، انتشار و زمان‌بندی تا تصمیم جداگانه کاربر غیرفعال می‌مانند.
