@@ -39,7 +39,7 @@ def authenticate(
                 headers={
                     "Accept": "application/json",
                     "Content-Type": "application/json",
-                    "User-Agent": "dayan-engine/0.2.0",
+                    "User-Agent": "dayan-engine/0.3.0",
                 },
                 timeout=timeout,
                 allow_redirects=False,
