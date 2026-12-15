@@ -192,7 +192,7 @@ def fetch_public_channel_posts(
         try:
             response = http.get(
                 f"https://t.me/s/{channel}",
-                headers={"User-Agent": "dayan-engine/0.2.0", "Accept": "text/html"},
+                headers={"User-Agent": "dayan-engine/0.3.0", "Accept": "text/html"},
                 timeout=timeout,
                 allow_redirects=True,
             )
