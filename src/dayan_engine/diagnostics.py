@@ -9,8 +9,20 @@ from typing import Any, Callable
 
 from .api import DayanAPIError, DayanPartnerClient
 from .auth import DayanAuthenticationError, authenticate
+from .catalog import build_candidates
 from .config import DayanCredentials, ConfigurationError
+from .products import normalize_products
 from .telegram import TelegramFeedError, fetch_public_channel_posts
+
+
+_CATEGORY_SEARCH_TERMS = {
+    "footwear": "کفش",
+    "clothing": "کاپشن",
+    "electronics": "پاوربانک",
+    "home": "وسایل خانه",
+    "health": "فشارسنج",
+    "tools": "ابزار",
+}
 
 
 def _collection_items(value: Any) -> list[Any]:
@@ -77,13 +89,28 @@ def _safe_call(call: Callable[[], Any]) -> tuple[Any, str, str | None]:
 
 
 def run_diagnostics() -> dict[str, Any]:
+    warnings: list[str] = []
+    posts = []
+    try:
+        posts = fetch_public_channel_posts("Dayan_video")
+    except TelegramFeedError as exc:
+        warnings.append(f"telegram_feed: {str(exc)}")
+    candidates = build_candidates(posts)
+    categories = sorted({candidate.category for candidate in candidates if candidate.category})
+    queries = [
+        (category, _CATEGORY_SEARCH_TERMS[category])
+        for category in categories
+        if category in _CATEGORY_SEARCH_TERMS
+    ][:5]
+    if not queries:
+        queries = [("footwear", _CATEGORY_SEARCH_TERMS["footwear"])]
+
     credentials = DayanCredentials.from_env()
     token = authenticate(credentials)
     del credentials
 
     client = DayanPartnerClient(token)
     del token
-    warnings: list[str] = []
     try:
         account, account_status, account_error = _safe_call(client.get_account)
         shops, shops_status, shops_error = _safe_call(client.list_shops)
@@ -113,35 +140,53 @@ def run_diagnostics() -> dict[str, Any]:
         product_shop_domain: str | None = None
         product_status = "skipped"
         product_error: str | None = None
+        product_matches_by_category: dict[str, int] = {}
+        product_code_matches = 0
+        product_codes = {
+            code for candidate in candidates for code in candidate.product_codes
+        }
 
         if shops_status == "success" and shop_domains:
             product_status = "unavailable"
+            stop_search = False
             for domain in shop_domains:
-                products, status, error = _safe_call(
-                    lambda domain=domain: client.search_products(
-                        title="کفش",
-                        shop_domain=domain,
+                domain_match_count = 0
+                for category, title in queries:
+                    products, status, error = _safe_call(
+                        lambda domain=domain, title=title: client.search_products(
+                            title=title,
+                            shop_domain=domain,
+                        )
                     )
-                )
-                if status != "success":
-                    product_error = error
-                    # Stop after rate-limit or server errors; do not hammer the API.
-                    if error and ("429" in error or "5" in error):
-                        break
-                    continue
+                    if status != "success":
+                        product_error = error
+                        if error and ("429" in error or "5" in error):
+                            stop_search = True
+                            break
+                        continue
 
-                product_search_successes += 1
-                product_status = "success"
-                product_shop_domain = domain
-                product_matches = _collection_count(products) or 0
-                product_fields = _first_item_fields(products)
-                for item in _collection_items(products):
-                    product_id = _first_value(item, ("id", "productId", "product_id"))
-                    if product_id and product_id not in product_ids:
-                        product_ids.append(product_id)
+                    product_search_successes += 1
+                    product_status = "success"
+                    product_shop_domain = domain
+                    product_fields = product_fields or _first_item_fields(products)
+                    normalized = normalize_products(_collection_items(products))
+                    count = len(normalized)
+                    product_matches += count
+                    domain_match_count += count
+                    product_matches_by_category[category] = (
+                        product_matches_by_category.get(category, 0) + count
+                    )
+                    for product in normalized:
+                        if product.product_id in product_codes:
+                            product_code_matches += 1
+                        if product.product_id not in product_ids:
+                            product_ids.append(product.product_id)
+                        if len(product_ids) >= 5:
+                            break
                     if len(product_ids) >= 5:
                         break
-                break
+                if domain_match_count > 0 or stop_search or len(product_ids) >= 5:
+                    break
 
         if product_error:
             warnings.append(f"product_search: {product_error}")
@@ -176,33 +221,32 @@ def run_diagnostics() -> dict[str, Any]:
         "shops_count": _collection_count(shops),
         "advertise_configs_endpoint": configs_status,
         "advertise_configs_count": _collection_count(configs),
+        "telegram_feed": "success" if posts else "unavailable",
+        "telegram_visible_posts": len(posts),
+        "telegram_video_posts": sum(post.media_type == "video" for post in posts),
+        "telegram_posts_with_product_text": sum(bool(post.text) for post in posts),
+        "content_categories_detected": categories,
+        "explicit_commission_mentions": sum(
+            len(candidate.commission_mentions) for candidate in candidates
+        ),
         "product_search_endpoint": product_status,
-        "product_shops_queried": product_search_successes,
+        "product_queries_completed": product_search_successes,
         "product_matches": product_matches,
+        "product_code_matches": product_code_matches,
+        "product_matches_by_category": product_matches_by_category,
         "product_sample_fields": product_fields,
         "banner_endpoint": banner_status,
         "banner_count": banner_count,
         "banner_sample_fields": banner_fields,
     }
 
-    try:
-        posts = fetch_public_channel_posts("Dayan_video")
-        summary["telegram_feed"] = "success"
-        summary["telegram_visible_posts"] = len(posts)
-        summary["telegram_video_posts"] = sum(post.media_type == "video" for post in posts)
-        summary["telegram_posts_with_product_text"] = sum(bool(post.text) for post in posts)
-    except TelegramFeedError as exc:
-        summary["telegram_feed"] = "unavailable"
-        warnings.append(f"telegram_feed: {str(exc)}")
-
-    required_ok = account_status == "success"
     all_ok = (
-        required_ok
+        account_status == "success"
         and shops_status == "success"
         and configs_status == "success"
         and product_status == "success"
         and banner_status in {"success", "skipped"}
-        and summary.get("telegram_feed") == "success"
+        and summary["telegram_feed"] == "success"
     )
     summary["status"] = "success" if all_ok else "partial"
     summary["warnings"] = warnings
