@@ -191,9 +191,9 @@ def fetch_public_channel_posts(
     *,
     session: requests.Session | None = None,
     timeout: tuple[float, float] = (5.0, 20.0),
-    max_pages: int = 5,
+    max_pages: int = 8,
 ) -> list[TelegramPost]:
-    """Fetch up to five pages of visible posts; no Telegram login is used."""
+    """Fetch up to eight pages of visible posts; no Telegram login is used."""
     if not re.fullmatch(r"[A-Za-z0-9_]{5,32}", channel):
         raise ValueError("Invalid public Telegram channel name.")
     if not isinstance(max_pages, int) or isinstance(max_pages, bool) or not 1 <= max_pages <= 8:
