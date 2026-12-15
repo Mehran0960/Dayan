@@ -6,6 +6,8 @@ on:
     paths:
       - "src/dayan_engine/feed_monitor.py"
       - "src/dayan_engine/catalog.py"
+      - "src/dayan_engine/telegram.py"
+      - "src/dayan_engine/ranking.py"
       - ".github/workflows/dayan-feed-monitor.yml"
   schedule:
     - cron: "17 */6 * * *"
