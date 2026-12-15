@@ -94,25 +94,26 @@ def _is_transient_failure(message: str) -> bool:
 
 
 def _authenticate_with_retries(credentials: DayanCredentials) -> str:
-    for attempt in range(3):
+    # Bounded retries with increasing backoff for brief network/service outages.
+    for attempt in range(4):
         try:
             return authenticate(credentials)
         except DayanAuthenticationError as exc:
-            if attempt == 2 or not _is_transient_failure(str(exc)):
+            if attempt == 3 or not _is_transient_failure(str(exc)):
                 raise
-            time.sleep(0.5 * (2 ** attempt))
+            time.sleep(1.0 * (2 ** attempt))
     raise DayanAuthenticationError("Dayan sign-in failed after transient retries.")
 
 
 def _safe_call(call: Callable[[], Any]) -> tuple[Any, str, str | None]:
-    for attempt in range(3):
+    for attempt in range(4):
         try:
             return call(), "success", None
         except DayanAPIError as exc:
             message = str(exc)
             # Retry only temporary transport, rate-limit and server failures.
-            if attempt < 2 and _is_transient_failure(message):
-                time.sleep(0.5 * (2 ** attempt))
+            if attempt < 3 and _is_transient_failure(message):
+                time.sleep(1.0 * (2 ** attempt))
                 continue
             return None, "unavailable", message
     return None, "unavailable", "Dayan API request failed after transient retries."
@@ -140,8 +141,49 @@ def run_diagnostics() -> dict[str, Any]:
         queries = [("footwear", _CATEGORY_SEARCH_TERMS["footwear"])]
 
     credentials = DayanCredentials.from_env()
-    token = _authenticate_with_retries(credentials)
-    del credentials
+    try:
+        token = _authenticate_with_retries(credentials)
+    except DayanAuthenticationError as exc:
+        # Keep the public-feed report and allow the independent browser audit
+        # to run when only the direct API sign-in has a transient outage.
+        if not _is_transient_failure(str(exc)):
+            raise
+        warnings.append("dayan_authentication: temporarily_unavailable")
+        return {
+            "dayan_authentication": "unavailable",
+            "account_endpoint": "skipped",
+            "account_fields_count": None,
+            "shops_endpoint": "skipped",
+            "shops_count": None,
+            "advertise_configs_endpoint": "skipped",
+            "advertise_configs_count": None,
+            "telegram_feed": "success" if posts else "unavailable",
+            "telegram_visible_posts": len(posts),
+            "telegram_video_posts": sum(post.media_type == "video" for post in posts),
+            "telegram_posts_with_product_text": sum(bool(post.text) for post in posts),
+            "content_categories_detected": categories,
+            "content_category_counts": dict(category_counts),
+            "explicit_commission_mentions": sum(
+                len(candidate.commission_mentions) for candidate in candidates
+            ),
+            "product_search_endpoint": "skipped",
+            "product_queries_completed": 0,
+            "product_shops_queried": 0,
+            "product_result_rows": 0,
+            "product_unique_id_count": 0,
+            "product_code_to_product_id_exact_matches": 0,
+            "product_matches_by_category": {},
+            "product_sample_fields": [],
+            "banner_endpoint": "skipped",
+            "banner_requests_completed": 0,
+            "banner_count": 0,
+            "banner_product_categories": [],
+            "banner_sample_fields": [],
+            "status": "partial",
+            "warnings": warnings,
+        }
+    finally:
+        del credentials
 
     client = DayanPartnerClient(token)
     del token
