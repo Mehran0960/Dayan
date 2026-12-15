@@ -14,8 +14,12 @@ import re
 from typing import Any
 from urllib.parse import urlparse
 
+from dayan_engine.auth import authenticate
+from dayan_engine.config import DayanCredentials
+
 
 LOGIN_URL = "https://dayanaffiliate.com/panel/login"
+DASHBOARD_URL = "https://dayanaffiliate.com/panel/dashboard"
 REPORT_ROUTES = (
     "/panel/orders@list.ds",
     "/panel/orders@ListByStatus",
@@ -77,19 +81,31 @@ def main() -> int:
     api_route_summary: dict[str, dict[str, Any]] = {}
 
     try:
+        credentials = DayanCredentials(username=username, password=password)
+        token = authenticate(credentials)
+        del credentials
+
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(headless=True, args=["--no-sandbox"])
             context = browser.new_context()
             page = context.new_page()
 
+            # Use the same token storage contract observed in Dayan's own frontend.
+            # The token exists only in this ephemeral browser context and is never logged.
             page.goto(LOGIN_URL, wait_until="domcontentloaded", timeout=45_000)
-            page.locator('input[name="username"]').fill(username)
-            page.locator('input[name="password"]').fill(password)
-            page.locator('button[type="submit"]').click()
-            page.wait_for_url("**/panel/dashboard", timeout=45_000)
+            page.evaluate(
+                """(token) => {
+                    localStorage.setItem("affiliatePanel:ACCESS_TOKEN", token);
+                    document.cookie = "token=" + encodeURIComponent(token) + "; path=/; Secure; SameSite=Lax";
+                }""",
+                token,
+            )
+            del token
 
-            if "/panel/login" in urlparse(page.url).path:
-                raise RuntimeError("login_not_completed")
+            page.goto(DASHBOARD_URL, wait_until="domcontentloaded", timeout=45_000)
+            page.wait_for_timeout(1200)
+            if urlparse(page.url).path.endswith("/panel/login"):
+                raise RuntimeError("authenticated_dashboard_not_reached")
 
             for route in REPORT_ROUTES:
                 captured: dict[str, dict[str, Any]] = {}
