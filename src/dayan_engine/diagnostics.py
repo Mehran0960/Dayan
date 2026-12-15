@@ -40,6 +40,13 @@ def _collection_count(value: Any) -> int | None:
     return None
 
 
+def _first_item_fields(value: Any) -> list[str]:
+    items = _collection_items(value)
+    if items and isinstance(items[0], dict):
+        return sorted(str(key) for key in items[0].keys())[:40]
+    return []
+
+
 def _first_value(item: Any, keys: tuple[str, ...]) -> str | None:
     if not isinstance(item, dict):
         return None
@@ -90,11 +97,14 @@ def run_diagnostics() -> dict[str, Any]:
         product_matches = 0
         product_search_successes = 0
         product_ids: list[str] = []
+        product_fields: list[str] = []
+        product_shop_domain: str | None = None
         for domain in shop_domains:
             try:
                 products = client.search_products(title="کفش", shop_domain=domain)
                 product_search_successes += 1
                 product_matches += _collection_count(products) or 0
+                product_fields = _first_item_fields(products)
                 for item in _collection_items(products):
                     product_id = _first_value(item, ("id", "productId", "product_id"))
                     if product_id and product_id not in product_ids:
@@ -104,21 +114,24 @@ def run_diagnostics() -> dict[str, Any]:
             except DayanAPIError:
                 continue
             if product_ids:
+                product_shop_domain = domain
                 break
 
         banner_status = "skipped"
         banner_count = None
+        banner_fields: list[str] = []
         banner_filter = _first_banner_filter(configs)
-        if banner_filter and shop_domains and product_ids:
+        if banner_filter and product_shop_domain and product_ids:
             try:
                 banners = client.get_banners(
                     advertise_area=banner_filter[0],
                     advertise_kind=banner_filter[1],
-                    shop_domain=shop_domains[0],
+                    shop_domain=product_shop_domain,
                     product_ids=product_ids[:5],
                 )
                 banner_status = "success"
                 banner_count = _collection_count(banners)
+                banner_fields = _first_item_fields(banners)
             except DayanAPIError:
                 banner_status = "unavailable"
     finally:
@@ -137,8 +150,10 @@ def run_diagnostics() -> dict[str, Any]:
         ),
         "product_shops_queried": product_search_successes,
         "product_matches": product_matches,
+        "product_sample_fields": product_fields,
         "banner_endpoint": banner_status,
         "banner_count": banner_count,
+        "banner_sample_fields": banner_fields,
     }
 
     try:
