@@ -1,6 +1,12 @@
 name: Dayan Read-only Connection Check
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "src/dayan_engine/**"
+      - "pyproject.toml"
+      - ".github/workflows/dayan-read-only-check.yml"
   workflow_dispatch:
 
 permissions:
