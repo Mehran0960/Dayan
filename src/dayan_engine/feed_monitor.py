@@ -167,6 +167,10 @@ def update_snapshot_file(
                 {"amount": price.amount, "currency": price.currency}
                 for price in candidate.price_mentions
             ],
+            "commission_mentions": [
+                {"amount": commission.amount, "currency": commission.currency}
+                for commission in candidate.commission_mentions
+            ],
             "has_purchase_call_to_action": candidate.has_purchase_call_to_action,
             "has_urgency_language": candidate.has_urgency_language,
             "views_per_hour": velocity,
