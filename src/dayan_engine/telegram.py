@@ -42,6 +42,7 @@ class _ChannelParser(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.channel = channel
         self.posts: list[TelegramPost] = []
+        self.next_before: str | None = None
         self.current: dict[str, Any] | None = None
         self.wrapper_depth = 0
         self.text_stack: list[str] | None = None
@@ -50,6 +51,15 @@ class _ChannelParser(HTMLParser):
     def handle_starttag(self, tag: str, attrs_list: list[tuple[str, str | None]]) -> None:
         attrs = dict(attrs_list)
         classes = set((attrs.get("class") or "").split())
+
+        if tag == "a" and "tme_messages_more" in classes:
+            cursor = attrs.get("data-before")
+            if not cursor:
+                href = attrs.get("href") or ""
+                match = re.search(r"[?&]before=(\d+)", href)
+                cursor = match.group(1) if match else None
+            if cursor and cursor.isdigit():
+                self.next_before = cursor
 
         if self.current is None and tag == "div" and "tgme_widget_message_wrap" in classes:
             self.current = {
@@ -181,35 +191,71 @@ def fetch_public_channel_posts(
     *,
     session: requests.Session | None = None,
     timeout: tuple[float, float] = (5.0, 20.0),
+    max_pages: int = 5,
 ) -> list[TelegramPost]:
-    """Fetch visible posts from t.me/s/<channel>; no Telegram login is used."""
+    """Fetch up to five pages of visible posts; no Telegram login is used."""
     if not re.fullmatch(r"[A-Za-z0-9_]{5,32}", channel):
         raise ValueError("Invalid public Telegram channel name.")
+    if not isinstance(max_pages, int) or isinstance(max_pages, bool) or not 1 <= max_pages <= 8:
+        raise ValueError("max_pages must be between 1 and 8.")
 
     owns_session = session is None
     http = session or requests.Session()
+    base_url = f"https://t.me/s/{channel}"
+    cursor: str | None = None
+    visited_cursors: set[str] = set()
+    posts_by_id: dict[str, TelegramPost] = {}
+
     try:
-        try:
-            response = http.get(
-                f"https://t.me/s/{channel}",
-                headers={"User-Agent": "dayan-engine/0.3.0", "Accept": "text/html"},
-                timeout=timeout,
-                allow_redirects=True,
-            )
-        except requests.RequestException:
-            raise TelegramFeedError("Could not retrieve the public Telegram channel.") from None
+        for page_number in range(max_pages):
+            page_url = base_url if cursor is None else f"{base_url}?before={cursor}"
+            try:
+                response = http.get(
+                    page_url,
+                    headers={"User-Agent": "dayan-engine/0.3.0", "Accept": "text/html"},
+                    timeout=timeout,
+                    allow_redirects=True,
+                )
+            except requests.RequestException:
+                if page_number == 0:
+                    raise TelegramFeedError(
+                        "Could not retrieve the public Telegram channel."
+                    ) from None
+                break
+
+            parsed_url = urlparse(response.url)
+            final_host = parsed_url.hostname
+            expected_path = f"/s/{channel}"
+            if final_host not in {"t.me", "www.t.me"} or parsed_url.path != expected_path:
+                if page_number == 0:
+                    raise TelegramFeedError(
+                        "Telegram redirected to an unexpected page."
+                    )
+                break
+            if not 200 <= response.status_code < 300:
+                if page_number == 0:
+                    raise TelegramFeedError(
+                        f"Telegram feed request failed (HTTP {response.status_code})."
+                    )
+                break
+
+            parser = _ChannelParser(channel)
+            parser.feed(response.text)
+            for post in parser.posts:
+                if post.post_id:
+                    posts_by_id[post.post_id] = post
+
+            next_cursor = parser.next_before
+            if not next_cursor or next_cursor in visited_cursors:
+                break
+            visited_cursors.add(next_cursor)
+            cursor = next_cursor
     finally:
         if owns_session:
             http.close()
 
-    final_host = urlparse(response.url).hostname
-    if final_host not in {"t.me", "www.t.me"}:
-        raise TelegramFeedError("Telegram redirected to an unexpected host.")
-    if not 200 <= response.status_code < 300:
-        raise TelegramFeedError(
-            f"Telegram feed request failed (HTTP {response.status_code})."
-        )
+    def sort_key(post: TelegramPost) -> tuple[int, str]:
+        post_id = post.post_id or ""
+        return (0, f"{int(post_id):020d}") if post_id.isdigit() else (1, post_id)
 
-    parser = _ChannelParser(channel)
-    parser.feed(response.text)
-    return [post for post in parser.posts if post.post_id]
+    return sorted(posts_by_id.values(), key=sort_key)
