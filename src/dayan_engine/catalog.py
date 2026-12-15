@@ -1,8 +1,7 @@
 """Extract conservative product and campaign signals from Dayan captions.
 
-This module does not claim that a product is available or its price/commission
-is current. It extracts only explicitly stated information for later matching
-against the authenticated partner API.
+All extracted values must be checked against the live partner API. Commission
+is kept separate from consumer price and is never inferred from discounts.
 """
 
 from __future__ import annotations
@@ -38,6 +37,7 @@ class ContentCandidate:
     product_codes: tuple[str, ...]
     campaign_slugs: tuple[str, ...]
     price_mentions: tuple[PriceMention, ...]
+    commission_mentions: tuple[PriceMention, ...]
     discount_percentages: tuple[int, ...]
     category: str | None
     has_purchase_call_to_action: bool
@@ -54,24 +54,16 @@ _CATEGORY_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
 )
 
 _CALL_TO_ACTIONS = (
-    "ثبت سفارش",
-    "سفارش بده",
-    "سفارش بدین",
-    "مشاهده قیمت",
-    "برای خرید",
-    "خرید کن",
-    "خرید کنید",
+    "ثبت سفارش", "سفارش بده", "سفارش بدین", "مشاهده قیمت",
+    "برای خرید", "خرید کن", "خرید کنید",
 )
 
 _URGENCY_MARKERS = (
-    "فقط تا پایان",
-    "فرصت محدوده",
-    "فرصت محدود",
-    "تا پایان امروز",
-    "همین امروز",
-    "قبل از تموم شدن",
-    "قبل از تمام شدن",
+    "فقط تا پایان", "فرصت محدوده", "فرصت محدود", "تا پایان امروز",
+    "همین امروز", "قبل از تموم شدن", "قبل از تمام شدن",
 )
+
+_COMMISSION_TERMS = ("پورسانت", "کمیسیون")
 
 
 def _unique(values: Iterable[str]) -> tuple[str, ...]:
@@ -95,31 +87,55 @@ def extract_campaign_slugs(text: str) -> tuple[str, ...]:
     return _unique(match.group(1) for match in pattern.finditer(normalized))
 
 
-def extract_price_mentions(text: str) -> tuple[PriceMention, ...]:
+def _parse_money_mentions(text: str) -> tuple[tuple[PriceMention, ...], tuple[PriceMention, ...]]:
     normalized = normalize_digits(text).replace("٬", ",")
     pattern = re.compile(
-        rf"(?:(?:قیمت|فقط|تنها)\s*[:：]?\s*)?"
-        rf"([{_DIGIT}][{_DIGIT},.\s]{{2,15}})\s*(تومان|تومن|ریال)",
+        rf"([{_DIGIT}][{_DIGIT},.\s]{{0,15}}?)"
+        rf"(?:\s*(هزار|میلیون))?\s*(تومان|تومن|ریال)",
         flags=re.IGNORECASE,
     )
-    mentions: list[PriceMention] = []
+
+    prices: list[PriceMention] = []
+    commissions: list[PriceMention] = []
     for match in pattern.finditer(normalized):
         raw = re.sub(r"[^0-9]", "", match.group(1))
         if not raw:
             continue
         amount = int(raw)
+        scale = match.group(2)
+        if scale == "هزار":
+            amount *= 1_000
+        elif scale == "میلیون":
+            amount *= 1_000_000
         if amount <= 0:
             continue
-        currency = "IRR" if match.group(2) == "ریال" else "TOMAN"
-        price = PriceMention(amount=amount, currency=currency)
-        if price not in mentions:
-            mentions.append(price)
-    return tuple(mentions)
+
+        currency = "IRR" if match.group(3) == "ریال" else "TOMAN"
+        mention = PriceMention(amount=amount, currency=currency)
+
+        context = normalized[max(0, match.start() - 28):min(len(normalized), match.end() + 28)]
+        is_commission = any(term in context for term in _COMMISSION_TERMS)
+        target = commissions if is_commission else prices
+        if mention not in target:
+            target.append(mention)
+
+    return tuple(prices), tuple(commissions)
+
+
+def extract_price_mentions(text: str) -> tuple[PriceMention, ...]:
+    prices, _ = _parse_money_mentions(text)
+    return prices
+
+
+def extract_commission_mentions(text: str) -> tuple[PriceMention, ...]:
+    """Extract only explicit amounts close to پورسانت/کمیسیون wording."""
+    _, commissions = _parse_money_mentions(text)
+    return commissions
 
 
 def extract_discounts(text: str) -> tuple[int, ...]:
     normalized = normalize_digits(text)
-    pattern = re.compile(rf"تخفیف(?:\s+تا)?\s*([{_DIGIT}]{{1,3}})\s*%")
+    pattern = re.compile(rf"تخفیف(?:\s+تا)?\s*([{_DIGIT}]{{1,3}})\s*[%٪]")
     values = []
     for match in pattern.finditer(normalized):
         percentage = int(match.group(1))
@@ -146,6 +162,7 @@ def candidate_from_post(post: TelegramPost) -> ContentCandidate:
         product_codes=extract_product_codes(text),
         campaign_slugs=extract_campaign_slugs(text),
         price_mentions=extract_price_mentions(text),
+        commission_mentions=extract_commission_mentions(text),
         discount_percentages=extract_discounts(text),
         category=classify_category(text),
         has_purchase_call_to_action=any(marker in text for marker in _CALL_TO_ACTIONS),
