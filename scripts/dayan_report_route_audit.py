@@ -1,0 +1,210 @@
+"""Discover Dayan report-page read APIs without exposing account data.
+
+This script logs in through the official panel and visits report pages only.
+It records route paths, HTTP status, table header labels and JSON schema keys.
+It never prints table rows, response values, customer data, order IDs, amounts,
+cookies, tokens, local storage or complete request URLs.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+from typing import Any
+from urllib.parse import urlparse
+
+
+LOGIN_URL = "https://dayanaffiliate.com/panel/login"
+REPORT_ROUTES = (
+    "/panel/orders@list.ds",
+    "/panel/orders@ListByStatus",
+    "/panel/orders@ListByProduct.ds",
+    "/panel/orders@reportChart.ds",
+    "/panel/orders@reportPieChart.ds",
+    "/panel/wallet@wallet.ds",
+    "/panel/wallet@transactions.ds",
+)
+ALLOWED_HOSTS = {
+    "dayanaffiliate.com",
+    "www.dayanaffiliate.com",
+    "apipro.dayano.com",
+    "dayano.com",
+    "newapi.dayanaffiliate.com",
+}
+
+
+def _schema_keys(value: Any, *, depth: int = 0, max_depth: int = 4) -> list[str]:
+    """Return field names only; never return field values."""
+    keys: set[str] = set()
+    if depth >= max_depth:
+        return []
+    if isinstance(value, dict):
+        for key, child in value.items():
+            keys.add(str(key)[:80])
+            if isinstance(child, (dict, list)):
+                keys.update(_schema_keys(child, depth=depth + 1, max_depth=max_depth))
+    elif isinstance(value, list):
+        for child in value[:3]:
+            if isinstance(child, (dict, list)):
+                keys.update(_schema_keys(child, depth=depth + 1, max_depth=max_depth))
+    return sorted(keys)[:80]
+
+
+def _safe_header_labels(labels: list[str]) -> list[str]:
+    result = []
+    for label in labels[:40]:
+        normalized = re.sub(r"\s+", " ", label).strip()
+        if normalized:
+            result.append(normalized[:80])
+    return result
+
+
+def main() -> int:
+    username = os.getenv("USERNAME") or os.getenv("DAYAN_USERNAME")
+    password = os.getenv("PASSWORD") or os.getenv("DAYAN_PASSWORD")
+    if not username or not password:
+        print(json.dumps({"status": "skipped", "reason": "missing_runtime_secrets"}))
+        return 0
+
+    try:
+        from playwright.sync_api import sync_playwright
+    except Exception:
+        print(json.dumps({"status": "unavailable", "reason": "browser_dependency_missing"}))
+        return 0
+
+    results: list[dict[str, Any]] = []
+    api_route_summary: dict[str, dict[str, Any]] = {}
+
+    try:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=True, args=["--no-sandbox"])
+            context = browser.new_context()
+            page = context.new_page()
+
+            page.goto(LOGIN_URL, wait_until="domcontentloaded", timeout=45_000)
+            page.locator('input[name="username"]').fill(username)
+            page.locator('input[name="password"]').fill(password)
+            page.locator('button[type="submit"]').click()
+            page.wait_for_url(re.compile(r".*/panel/(dashboard|.*)"), timeout=45_000)
+
+            if "/panel/login" in urlparse(page.url).path:
+                raise RuntimeError("login_not_completed")
+
+            for route in REPORT_ROUTES:
+                captured: dict[str, dict[str, Any]] = {}
+
+                def on_response(response: Any) -> None:
+                    try:
+                        request = response.request
+                        if request.method.upper() != "GET":
+                            return
+                        parsed = urlparse(response.url)
+                        host = (parsed.hostname or "").lower()
+                        if host not in ALLOWED_HOSTS:
+                            return
+                        path = parsed.path
+                        if not any(term in path.lower() for term in ("order", "wallet", "transaction", "report")):
+                            return
+
+                        key = f"{host}{path}"
+                        entry = {
+                            "host": host,
+                            "path": path,
+                            "status": int(response.status),
+                            "content_type": str(response.headers.get("content-type", "")).split(";")[0],
+                            "schema_keys": [],
+                        }
+                        if "json" in entry["content_type"].lower():
+                            try:
+                                entry["schema_keys"] = _schema_keys(response.json())
+                            except Exception:
+                                pass
+                        captured[key] = entry
+                    except Exception:
+                        # Network callbacks must never include raw URLs or values in logs.
+                        return
+
+                page.on("response", on_response)
+                response = None
+                navigation_error = None
+                try:
+                    response = page.goto(
+                        "https://dayanaffiliate.com" + route,
+                        wait_until="domcontentloaded",
+                        timeout=35_000,
+                    )
+                    page.wait_for_timeout(1800)
+                except Exception as exc:
+                    navigation_error = type(exc).__name__
+
+                final_path = urlparse(page.url).path
+                redirected_to_login = final_path.endswith("/panel/login")
+                headers: list[str] = []
+                if not redirected_to_login:
+                    try:
+                        headers = _safe_header_labels(
+                            page.locator("table thead th").all_text_contents()
+                        )
+                        if not headers:
+                            headers = _safe_header_labels(
+                                page.locator('[role="columnheader"]').all_text_contents()
+                            )
+                    except Exception:
+                        headers = []
+
+                page.remove_listener("response", on_response)
+                results.append(
+                    {
+                        "requested_route": route,
+                        "http_status": int(response.status) if response else None,
+                        "final_path": final_path,
+                        "redirected_to_login": redirected_to_login,
+                        "navigation_error_type": navigation_error,
+                        "title": (page.title() or "")[:100],
+                        "table_header_labels": headers,
+                        "api_get_routes": sorted(captured.values(), key=lambda item: item["path"]),
+                    }
+                )
+                for item in captured.values():
+                    api_route_summary[f'{item["host"]}{item["path"]}'] = item
+
+            context.close()
+            browser.close()
+
+    except Exception as exc:
+        # Never expose exception messages, which may contain URLs or remote text.
+        print(
+            json.dumps(
+                {
+                    "status": "partial",
+                    "error_type": type(exc).__name__,
+                    "reports_checked": len(results),
+                    "results": results,
+                    "api_route_schemas": sorted(api_route_summary.values(), key=lambda item: item["path"]),
+                },
+                ensure_ascii=False,
+            )
+        )
+        return 0
+
+    payload = {
+        "status": "success",
+        "reports_checked": len(results),
+        "results": results,
+        "api_route_schemas": sorted(api_route_summary.values(), key=lambda item: item["path"]),
+        "privacy": "No order rows, customer details, order identifiers, monetary values, cookies or tokens were printed.",
+    }
+    serialized = json.dumps(payload, ensure_ascii=False, indent=2)
+    print(serialized)
+
+    summary_path = os.getenv("GITHUB_STEP_SUMMARY")
+    if summary_path:
+        with open(summary_path, "a", encoding="utf-8") as handle:
+            handle.write("## Dayan report-route schema audit\n\n")
+            handle.write("```json\n" + serialized + "\n```\n")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
