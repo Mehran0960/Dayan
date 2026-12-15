@@ -7,6 +7,8 @@ on:
       - "src/dayan_engine/**"
       - "pyproject.toml"
       - ".github/workflows/dayan-read-only-check.yml"
+  schedule:
+    - cron: "37 3 * * *"
   workflow_dispatch:
 
 permissions:
