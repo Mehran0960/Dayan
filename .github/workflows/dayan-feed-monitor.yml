@@ -1,0 +1,55 @@
+name: Dayan Public Feed Monitor
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/dayan_engine/feed_monitor.py"
+      - "src/dayan_engine/catalog.py"
+      - ".github/workflows/dayan-feed-monitor.yml"
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dayan-public-feed-monitor
+  cancel-in-progress: false
+
+jobs:
+  collect-public-snapshots:
+    if: github.actor == 'Mehran0960' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check out trusted main branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install Dayan engine
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install .
+
+      - name: Collect public post snapshots
+        run: python -m dayan_engine.feed_monitor
+
+      - name: Save public metrics history
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- data/dayan_video_snapshots.json; then
+            echo "No new public snapshot data to save." >> "$GITHUB_STEP_SUMMARY"
+          else
+            git add data/dayan_video_snapshots.json
+            git commit -m "Update public Dayan video view snapshots"
+            git push
+          fi
