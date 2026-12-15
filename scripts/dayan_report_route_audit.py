@@ -223,11 +223,17 @@ def main() -> int:
                                 try { payload = await response.json(); } catch (_) {}
                             }
                             const data = payload && typeof payload === "object" ? payload.Data : null;
-                            const recordArrayPresent = Boolean(
-                                data && typeof data === "object" &&
-                                (Array.isArray(data.Orders) || Array.isArray(data.BalanceList) ||
-                                 Array.isArray(data.data) || Array.isArray(data))
-                            );
+                            const collections = [];
+                            if (Array.isArray(data)) collections.push(data);
+                            if (data && typeof data === "object") {
+                                for (const key of ["Orders", "BalanceList", "data", "Data"]) {
+                                    if (Array.isArray(data[key])) collections.push(data[key]);
+                                }
+                            }
+                            const nonEmptyCollection = collections.find(items => items.length > 0);
+                            const firstRowKeys = nonEmptyCollection
+                                ? getKeys(nonEmptyCollection[0])
+                                : [];
                             return {
                                 path,
                                 method,
@@ -236,7 +242,9 @@ def main() -> int:
                                 success: Boolean(payload && payload.Success === true),
                                 response_fields: getKeys(payload),
                                 data_fields: getKeys(data),
-                                record_collection_present: recordArrayPresent
+                                record_collection_present: collections.length > 0,
+                                non_empty_record_collection: Boolean(nonEmptyCollection),
+                                record_field_names: firstRowKeys
                             };
                         } catch (error) {
                             return {path, method, error_type: error?.name || "Error"};
