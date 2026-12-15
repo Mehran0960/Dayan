@@ -86,7 +86,7 @@ def main() -> int:
             page.locator('input[name="username"]').fill(username)
             page.locator('input[name="password"]').fill(password)
             page.locator('button[type="submit"]').click()
-            page.wait_for_url(re.compile(r".*/panel/(dashboard|.*)"), timeout=45_000)
+            page.wait_for_url("**/panel/dashboard", timeout=45_000)
 
             if "/panel/login" in urlparse(page.url).path:
                 raise RuntimeError("login_not_completed")
