@@ -1,9 +1,7 @@
-"""Minimal read-only client for the Dayan partner API.
+"""Read-only client for the Dayan partner API.
 
-The route names below were observed in Dayan's publicly served frontend bundle.
-They are not a substitute for an official API specification and may change.
-Authentication is intentionally kept out of this first implementation until
-the sign-in request/response contract has been verified.
+Routes and response envelopes were observed in Dayan's publicly served
+frontend bundle. They are not a substitute for an official API specification.
 """
 
 from __future__ import annotations
@@ -18,7 +16,7 @@ PARTNER_API_BASE = "https://NewApi.DayanAffiliate.com/api/partner/v1/"
 
 
 class DayanAPIError(RuntimeError):
-    """A sanitized API error that does not expose tokens or credentials."""
+    """A sanitized API error that does not expose tokens or response bodies."""
 
 
 class DayanPartnerClient:
@@ -39,10 +37,13 @@ class DayanPartnerClient:
             {
                 "Authorization": f"Bearer {access_token}",
                 "Accept": "application/json",
-                "User-Agent": "dayan-engine/0.1.0",
+                "User-Agent": "dayan-engine/0.2.0",
             }
         )
         self._timeout = timeout
+
+    def close(self) -> None:
+        self._session.close()
 
     def _get(self, path: str, *, params: dict[str, Any] | None = None) -> Any:
         url = urljoin(PARTNER_API_BASE, path.lstrip("/"))
@@ -51,27 +52,25 @@ class DayanPartnerClient:
                 url,
                 params=params,
                 timeout=self._timeout,
+                allow_redirects=False,
             )
-            response.raise_for_status()
+        except requests.RequestException:
+            raise DayanAPIError("Dayan API request failed.") from None
+
+        if not 200 <= response.status_code < 300:
+            raise DayanAPIError(
+                f"Dayan API request failed (HTTP {response.status_code})."
+            )
+
+        try:
             body = response.json()
-        except requests.RequestException as exc:
-            status = getattr(getattr(exc, "response", None), "status_code", None)
-            suffix = f" (HTTP {status})" if status else ""
-            raise DayanAPIError(f"Dayan API request failed{suffix}.") from None
         except ValueError:
             raise DayanAPIError("Dayan API returned a non-JSON response.") from None
 
-        if not isinstance(body, dict):
-            raise DayanAPIError("Unexpected Dayan API response format.")
-
-        # The frontend expects Axios response.data.data for these routes.
-        payload = body.get("data", body)
-        if isinstance(payload, dict) and "errors" in payload and not payload.get("data"):
-            raise DayanAPIError("Dayan API reported an application error.")
-
-        if isinstance(payload, dict) and "data" in payload:
-            return payload["data"]
-        return payload
+        # The frontend checks response.data and returns response.data.data.
+        if not isinstance(body, dict) or "data" not in body or body["data"] is None:
+            raise DayanAPIError("Dayan API response did not contain the expected data field.")
+        return body["data"]
 
     def get_account(self) -> Any:
         return self._get("accounts/me")
