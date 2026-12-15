@@ -1,4 +1,7 @@
-from dayan_engine.telegram import _ChannelParser
+from dayan_engine.telegram import (
+    _ChannelParser,
+    fetch_public_channel_posts,
+)
 
 
 def test_parser_extracts_post_metadata_and_hides_signed_media_url_from_repr():
@@ -30,3 +33,76 @@ def test_parser_ignores_posts_from_other_channels():
     parser = _ChannelParser("Dayan_video")
     parser.feed(html)
     assert parser.posts == []
+
+
+def test_parser_extracts_older_messages_cursor():
+    html = """
+    <div class="tgme_widget_message_centered">
+      <a class="tme_messages_more js-messages_more" data-before="987"></a>
+    </div>
+    """
+    parser = _ChannelParser("Dayan_video")
+    parser.feed(html)
+    assert parser.next_before == "987"
+
+
+class FakeResponse:
+    def __init__(self, text, url):
+        self.text = text
+        self.url = url
+        self.status_code = 200
+
+
+class FakeSession:
+    def __init__(self, responses):
+        self.responses = list(responses)
+        self.calls = []
+
+    def get(self, url, **kwargs):
+        self.calls.append((url, kwargs))
+        return self.responses.pop(0)
+
+
+def test_fetch_public_channel_posts_follows_bounded_pagination_and_deduplicates():
+    page_one = """
+    <div class="tgme_widget_message_centered">
+      <a class="tme_messages_more js-messages_more" data-before="100"></a>
+    </div>
+    <div class="tgme_widget_message_wrap">
+      <div class="tgme_widget_message" data-post="Dayan_video/101">
+        <div class="tgme_widget_message_text">New shoes</div>
+        <span class="tgme_widget_message_views">20</span>
+      </div>
+    </div>
+    """
+    page_two = """
+    <div class="tgme_widget_message_wrap">
+      <div class="tgme_widget_message" data-post="Dayan_video/99">
+        <div class="tgme_widget_message_text">Old shoes</div>
+        <span class="tgme_widget_message_views">10</span>
+      </div>
+    </div>
+    """
+    session = FakeSession(
+        [
+            FakeResponse(page_one, "https://t.me/s/Dayan_video"),
+            FakeResponse(page_two, "https://t.me/s/Dayan_video?before=100"),
+        ]
+    )
+
+    posts = fetch_public_channel_posts(
+        "Dayan_video",
+        session=session,
+        max_pages=2,
+    )
+
+    assert [post.post_id for post in posts] == ["99", "101"]
+    assert session.calls[0][0] == "https://t.me/s/Dayan_video"
+    assert session.calls[1][0] == "https://t.me/s/Dayan_video?before=100"
+
+
+def test_fetch_public_channel_posts_rejects_unreasonable_page_limits():
+    import pytest
+
+    with pytest.raises(ValueError):
+        fetch_public_channel_posts("Dayan_video", session=FakeSession([]), max_pages=100)
