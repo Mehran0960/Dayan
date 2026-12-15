@@ -170,6 +170,9 @@ def run_diagnostics() -> dict[str, Any]:
         product_matches = 0
         product_search_successes = 0
         product_ids: list[str] = []
+        product_ids_by_category: dict[str, list[str]] = {}
+        unique_product_ids: set[str] = set()
+        banner_product_categories: list[str] = []
         product_fields: list[str] = []
         product_shop_domain: str | None = None
         product_status = "skipped"
@@ -211,12 +214,22 @@ def run_diagnostics() -> dict[str, Any]:
                         product_matches_by_category.get(category, 0) + count
                     )
                     for product in normalized:
+                        unique_product_ids.add(product.product_id)
                         if product.product_id in product_codes:
                             product_code_to_product_id_exact_matches.add(product.product_id)
-                        if len(product_ids) < 5 and product.product_id not in product_ids:
-                            product_ids.append(product.product_id)
+                        category_ids = product_ids_by_category.setdefault(category, [])
+                        if not category_ids and product.product_id not in category_ids:
+                            category_ids.append(product.product_id)
                 if domain_match_count > 0 or stop_search:
                     break
+
+        # Select one representative product from each content category so
+        # the banner smoke test is not dominated by the first category searched.
+        for category, _title in queries:
+            category_ids = product_ids_by_category.get(category) or []
+            if category_ids and len(product_ids) < 5:
+                product_ids.append(category_ids[0])
+                banner_product_categories.append(category)
 
         if product_error:
             warnings.append(f"product_search: {product_error}")
@@ -262,9 +275,11 @@ def run_diagnostics() -> dict[str, Any]:
         ),
         "product_search_endpoint": product_status,
         "product_queries_completed": product_search_successes,
-        "product_matches": product_matches,
+        "product_result_rows": product_matches,
+        "product_unique_id_count": len(unique_product_ids),
         "product_code_to_product_id_exact_matches": len(product_code_to_product_id_exact_matches),
         "product_matches_by_category": product_matches_by_category,
+        "banner_product_categories": banner_product_categories,
         "product_sample_fields": product_fields,
         "banner_endpoint": banner_status,
         "banner_count": banner_count,
