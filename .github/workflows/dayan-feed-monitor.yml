@@ -51,5 +51,7 @@ jobs:
           else
             git add data/dayan_video_snapshots.json
             git commit -m "Update public Dayan video view snapshots"
-            git push
+            git fetch origin main
+            git rebase origin/main
+            git push origin HEAD:main
           fi
