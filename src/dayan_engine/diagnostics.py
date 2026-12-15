@@ -167,14 +167,11 @@ def run_diagnostics() -> dict[str, Any]:
             if len(shop_domains) >= 3:
                 break
 
-        product_matches = 0
+        product_result_rows = 0
         product_search_successes = 0
-        product_ids: list[str] = []
-        product_ids_by_category: dict[str, list[str]] = {}
-        unique_product_ids: set[str] = set()
-        banner_product_categories: list[str] = []
+        product_unique_ids: set[str] = set()
+        product_ids_by_shop: dict[str, dict[str, list[str]]] = {}
         product_fields: list[str] = []
-        product_shop_domain: str | None = None
         product_status = "skipped"
         product_error: str | None = None
         product_matches_by_category: dict[str, int] = {}
@@ -182,11 +179,14 @@ def run_diagnostics() -> dict[str, Any]:
         product_codes = {
             code for candidate in candidates for code in candidate.product_codes
         }
+        successful_shop_domains: list[str] = []
 
         if shops_status == "success" and shop_domains:
             product_status = "unavailable"
             stop_search = False
-            for domain in shop_domains:
+            # Search all detected categories in up to three available partner shops.
+            for domain in shop_domains[:3]:
+                domain_category_ids: dict[str, list[str]] = {}
                 domain_match_count = 0
                 for category, title in queries:
                     products, status, error = _safe_call(
@@ -204,55 +204,82 @@ def run_diagnostics() -> dict[str, Any]:
 
                     product_search_successes += 1
                     product_status = "success"
-                    product_shop_domain = domain
                     product_fields = product_fields or _first_item_fields(products)
                     normalized = normalize_products(_collection_items(products))
                     count = len(normalized)
-                    product_matches += count
+                    product_result_rows += count
                     domain_match_count += count
                     product_matches_by_category[category] = (
                         product_matches_by_category.get(category, 0) + count
                     )
+
+                    representatives: list[str] = []
                     for product in normalized:
-                        unique_product_ids.add(product.product_id)
+                        product_unique_ids.add(product.product_id)
                         if product.product_id in product_codes:
                             product_code_to_product_id_exact_matches.add(product.product_id)
-                        category_ids = product_ids_by_category.setdefault(category, [])
-                        if not category_ids and product.product_id not in category_ids:
-                            category_ids.append(product.product_id)
-                if domain_match_count > 0 or stop_search:
-                    break
+                        # Keep a bounded, per-store sample for the banner endpoint.
+                        if len(representatives) < 5 and product.product_id not in representatives:
+                            representatives.append(product.product_id)
+                    if representatives:
+                        domain_category_ids[category] = representatives
 
-        # Select one representative product from each content category so
-        # the banner smoke test is not dominated by the first category searched.
-        for category, _title in queries:
-            category_ids = product_ids_by_category.get(category) or []
-            if category_ids and len(product_ids) < 5:
-                product_ids.append(category_ids[0])
-                banner_product_categories.append(category)
+                if domain_match_count > 0:
+                    successful_shop_domains.append(domain)
+                    product_ids_by_shop[domain] = domain_category_ids
+                if stop_search:
+                    break
 
         if product_error:
             warnings.append(f"product_search: {product_error}")
 
+        # Request banners with IDs belonging to the matching shop only. One
+        # representative from each content category keeps the sample diverse.
         banner_status = "skipped"
-        banner_count = None
+        banner_count = 0
         banner_fields: list[str] = []
-        banner_error: str | None = None
+        banner_errors: list[str] = []
+        banner_requests_completed = 0
+        banner_category_set: set[str] = set()
         banner_filter = _first_banner_filter(configs)
-        if banner_filter and product_shop_domain and product_ids:
-            banners, banner_status, banner_error = _safe_call(
-                lambda: client.get_banners(
-                    advertise_area=banner_filter[0],
-                    advertise_kind=banner_filter[1],
-                    shop_domain=product_shop_domain,
-                    product_ids=product_ids[:5],
+
+        if banner_filter:
+            for domain in successful_shop_domains:
+                domain_ids: list[str] = []
+                for category, _title in queries:
+                    representatives = product_ids_by_shop.get(domain, {}).get(category, [])
+                    if representatives and representatives[0] not in domain_ids:
+                        domain_ids.append(representatives[0])
+                        banner_category_set.add(category)
+                    if len(domain_ids) >= 5:
+                        break
+                if not domain_ids:
+                    continue
+
+                banners, status, error = _safe_call(
+                    lambda domain=domain, domain_ids=domain_ids: client.get_banners(
+                        advertise_area=banner_filter[0],
+                        advertise_kind=banner_filter[1],
+                        shop_domain=domain,
+                        product_ids=domain_ids,
+                    )
                 )
-            )
-            if banner_status == "success":
-                banner_count = _collection_count(banners)
-                banner_fields = _first_item_fields(banners)
-            elif banner_error:
-                warnings.append(f"banners: {banner_error}")
+                if status == "success":
+                    banner_requests_completed += 1
+                    banner_status = "success"
+                    banner_count += _collection_count(banners) or 0
+                    banner_fields = banner_fields or _first_item_fields(banners)
+                elif error:
+                    banner_errors.append(error)
+
+            if banner_requests_completed == 0 and successful_shop_domains:
+                banner_status = "unavailable"
+            elif banner_requests_completed == 0 and not successful_shop_domains:
+                banner_status = "skipped"
+
+        if banner_errors:
+            warnings.append(f"banners: {banner_errors[-1]}")
+
     finally:
         client.close()
 
@@ -275,14 +302,16 @@ def run_diagnostics() -> dict[str, Any]:
         ),
         "product_search_endpoint": product_status,
         "product_queries_completed": product_search_successes,
-        "product_result_rows": product_matches,
-        "product_unique_id_count": len(unique_product_ids),
+        "product_shops_queried": len(successful_shop_domains),
+        "product_result_rows": product_result_rows,
+        "product_unique_id_count": len(product_unique_ids),
         "product_code_to_product_id_exact_matches": len(product_code_to_product_id_exact_matches),
         "product_matches_by_category": product_matches_by_category,
-        "banner_product_categories": banner_product_categories,
         "product_sample_fields": product_fields,
         "banner_endpoint": banner_status,
+        "banner_requests_completed": banner_requests_completed,
         "banner_count": banner_count,
+        "banner_product_categories": sorted(banner_category_set),
         "banner_sample_fields": banner_fields,
     }
 
