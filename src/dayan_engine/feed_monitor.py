@@ -13,6 +13,7 @@ from typing import Any, Iterable
 
 from .catalog import candidate_from_post
 from .scoring import calculate_view_acceleration, calculate_view_velocity
+from .ranking import rank_snapshot_posts
 from .telegram import TelegramPost, fetch_public_channel_posts
 
 
@@ -220,6 +221,7 @@ def update_snapshot_file(
         "posts_with_view_velocity": velocity_count,
         "posts_with_view_acceleration": acceleration_count,
         "stored_posts": len(records),
+        "top_ranked_posts": rank_snapshot_posts(records.values(), limit=5),
     }
 
 
