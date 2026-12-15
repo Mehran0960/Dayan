@@ -1,0 +1,55 @@
+import pytest
+
+from dayan_engine.auth import (
+    AUTH_API_BASE,
+    SIGN_IN_PATH,
+    DayanAuthenticationError,
+    authenticate,
+)
+from dayan_engine.config import DayanCredentials
+
+
+class FakeResponse:
+    def __init__(self, status_code=200, payload=None):
+        self.status_code = status_code
+        self._payload = payload
+
+    def json(self):
+        if isinstance(self._payload, Exception):
+            raise self._payload
+        return self._payload
+
+
+class FakeSession:
+    def __init__(self, response):
+        self.response = response
+        self.calls = []
+
+    def post(self, url, **kwargs):
+        self.calls.append((url, kwargs))
+        return self.response
+
+
+def test_authenticate_uses_verified_endpoint_and_json_payload():
+    session = FakeSession(FakeResponse(payload={"data": "sample-token"}))
+    credentials = DayanCredentials("sample-user", "sample-password")
+    token = authenticate(credentials, session=session)
+
+    assert token == "sample-token"
+    url, kwargs = session.calls[0]
+    assert url == AUTH_API_BASE + SIGN_IN_PATH
+    assert kwargs["json"] == {"username": "sample-user", "password": "sample-password"}
+    assert kwargs["allow_redirects"] is False
+
+
+def test_authenticate_rejects_unexpected_token_shape():
+    session = FakeSession(FakeResponse(payload={"data": {"token": "nested"}}))
+    with pytest.raises(DayanAuthenticationError):
+        authenticate(DayanCredentials("u", "p"), session=session)
+
+
+def test_authenticate_does_not_follow_redirects_or_accept_redirect_status():
+    session = FakeSession(FakeResponse(status_code=302, payload={"data": "x"}))
+    with pytest.raises(DayanAuthenticationError, match="HTTP 302"):
+        authenticate(DayanCredentials("u", "p"), session=session)
+    assert session.calls[0][1]["allow_redirects"] is False
