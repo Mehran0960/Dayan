@@ -47,10 +47,13 @@ jobs:
           PASSWORD: ${{ secrets.PASSWORD }}
         run: python -m dayan_engine.diagnostics
 
+      - name: Validate browser audit script
+        run: python -m py_compile scripts/dayan_report_route_audit.py
+
       - name: Install read-only browser audit
         continue-on-error: true
         run: |
-          python -m pip install playwright
+          python -m pip install playwright==1.66.0
           python -m playwright install --with-deps chromium
 
       - name: Audit order and wallet report routes without reading private rows
