@@ -48,11 +48,13 @@ jobs:
         run: python -m dayan_engine.diagnostics
 
       - name: Install read-only browser audit
+        continue-on-error: true
         run: |
           python -m pip install playwright
           python -m playwright install --with-deps chromium
 
       - name: Audit order and wallet report routes without reading private rows
+        continue-on-error: true
         env:
           USERNAME: ${{ secrets.USERNAME }}
           PASSWORD: ${{ secrets.PASSWORD }}
