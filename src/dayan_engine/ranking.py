@@ -1,4 +1,4 @@
-"""Rank public content snapshots by observed attention momentum.
+"""Rank video-only public content snapshots by observed attention momentum.
 
 Priority is lexicographic, not a blended score:
 1) observed view acceleration,
@@ -52,7 +52,7 @@ def rank_snapshot_posts(
     *,
     limit: int = 10,
 ) -> list[dict[str, Any]]:
-    """Rank post records by acceleration, then velocity, then views."""
+    """Rank video post records by acceleration, then velocity, then views."""
     if limit <= 0:
         return []
 
@@ -61,7 +61,7 @@ def rank_snapshot_posts(
         if not isinstance(record, dict):
             continue
         observation = _latest_observation(record)
-        if observation is None:
+        if observation is None or observation.get("media_type") != "video":
             continue
 
         acceleration = _number(observation.get("views_acceleration_per_hour_squared"))
