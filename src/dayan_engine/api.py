@@ -37,7 +37,7 @@ class DayanPartnerClient:
             {
                 "Authorization": f"Bearer {access_token}",
                 "Accept": "application/json",
-                "User-Agent": "dayan-engine/0.2.0",
+                "User-Agent": "dayan-engine/0.3.0",
             }
         )
         self._timeout = timeout
