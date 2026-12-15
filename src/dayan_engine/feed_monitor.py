@@ -227,7 +227,7 @@ def update_snapshot_file(
 
 def main() -> int:
     try:
-        posts = fetch_public_channel_posts("Dayan_video")
+        posts = fetch_public_channel_posts("Dayan_video", max_pages=8)
         summary = update_snapshot_file(posts)
     except FeedMonitorError:
         print(json.dumps({"status": "failed", "error": "feed_or_storage_error"}))
