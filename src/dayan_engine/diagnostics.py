@@ -141,7 +141,7 @@ def run_diagnostics() -> dict[str, Any]:
         product_status = "skipped"
         product_error: str | None = None
         product_matches_by_category: dict[str, int] = {}
-        product_code_matches = 0
+        product_code_to_product_id_exact_matches = 0
         product_codes = {
             code for candidate in candidates for code in candidate.product_codes
         }
@@ -232,7 +232,7 @@ def run_diagnostics() -> dict[str, Any]:
         "product_search_endpoint": product_status,
         "product_queries_completed": product_search_successes,
         "product_matches": product_matches,
-        "product_code_matches": product_code_matches,
+        "product_code_to_product_id_exact_matches": product_code_to_product_id_exact_matches,
         "product_matches_by_category": product_matches_by_category,
         "product_sample_fields": product_fields,
         "banner_endpoint": banner_status,
