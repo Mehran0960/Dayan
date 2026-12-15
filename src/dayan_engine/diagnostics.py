@@ -185,8 +185,10 @@ def run_diagnostics() -> dict[str, Any]:
                             break
                     if len(product_ids) >= 5:
                         break
-                if domain_match_count > 0 or stop_search or len(product_ids) >= 5:
+                if stop_search:
                     break
+            if domain_match_count > 0 or stop_search:
+                break
 
         if product_error:
             warnings.append(f"product_search: {product_error}")
