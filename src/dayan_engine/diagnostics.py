@@ -122,7 +122,7 @@ def run_diagnostics() -> dict[str, Any]:
     warnings: list[str] = []
     posts = []
     try:
-        posts = fetch_public_channel_posts("Dayan_video")
+        posts = fetch_public_channel_posts("Dayan_video", max_pages=8)
     except TelegramFeedError as exc:
         warnings.append(f"telegram_feed: {str(exc)}")
     candidates = build_candidates(posts)
