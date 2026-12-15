@@ -1,20 +1,15 @@
-"""Manual, read-only smoke test for the Dayan account and public content feed.
-
-Only sanitized counts/status are printed. Credentials, bearer tokens, account
-fields, store domains, product names, signed media URLs, and response bodies
-are never logged.
-"""
+"""Sanitized, read-only smoke tests for the Dayan account and public content feed."""
 
 from __future__ import annotations
 
 import json
 import os
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from .api import DayanAPIError, DayanPartnerClient
-from .auth import authenticate
-from .config import DayanCredentials
+from .auth import DayanAuthenticationError, authenticate
+from .config import DayanCredentials, ConfigurationError
 from .telegram import TelegramFeedError, fetch_public_channel_posts
 
 
@@ -73,6 +68,14 @@ def _first_banner_filter(configs: Any) -> tuple[str, str] | None:
     return None
 
 
+def _safe_call(call: Callable[[], Any]) -> tuple[Any, str, str | None]:
+    try:
+        return call(), "success", None
+    except DayanAPIError as exc:
+        # DayanAPIError contains only a generic message and HTTP status.
+        return None, "unavailable", str(exc)
+
+
 def run_diagnostics() -> dict[str, Any]:
     credentials = DayanCredentials.from_env()
     token = authenticate(credentials)
@@ -80,13 +83,22 @@ def run_diagnostics() -> dict[str, Any]:
 
     client = DayanPartnerClient(token)
     del token
+    warnings: list[str] = []
     try:
-        account = client.get_account()
-        shops = client.list_shops()
-        configs = client.get_advertise_configs()
+        account, account_status, account_error = _safe_call(client.get_account)
+        shops, shops_status, shops_error = _safe_call(client.list_shops)
+        configs, configs_status, configs_error = _safe_call(client.get_advertise_configs)
+
+        for name, error in (
+            ("account", account_error),
+            ("shops", shops_error),
+            ("advertise_configs", configs_error),
+        ):
+            if error:
+                warnings.append(f"{name}: {error}")
 
         shop_items = _collection_items(shops)
-        shop_domains = []
+        shop_domains: list[str] = []
         for shop in shop_items:
             domain = _first_value(shop, ("domain", "shopDomain"))
             if domain and domain not in shop_domains:
@@ -99,11 +111,29 @@ def run_diagnostics() -> dict[str, Any]:
         product_ids: list[str] = []
         product_fields: list[str] = []
         product_shop_domain: str | None = None
-        for domain in shop_domains:
-            try:
-                products = client.search_products(title="کفش", shop_domain=domain)
+        product_status = "skipped"
+        product_error: str | None = None
+
+        if shops_status == "success" and shop_domains:
+            product_status = "unavailable"
+            for domain in shop_domains:
+                products, status, error = _safe_call(
+                    lambda domain=domain: client.search_products(
+                        title="کفش",
+                        shop_domain=domain,
+                    )
+                )
+                if status != "success":
+                    product_error = error
+                    # Stop after rate-limit or server errors; do not hammer the API.
+                    if error and ("429" in error or "5" in error):
+                        break
+                    continue
+
                 product_search_successes += 1
-                product_matches += _collection_count(products) or 0
+                product_status = "success"
+                product_shop_domain = domain
+                product_matches = _collection_count(products) or 0
                 product_fields = _first_item_fields(products)
                 for item in _collection_items(products):
                     product_id = _first_value(item, ("id", "productId", "product_id"))
@@ -111,43 +141,42 @@ def run_diagnostics() -> dict[str, Any]:
                         product_ids.append(product_id)
                     if len(product_ids) >= 5:
                         break
-            except DayanAPIError:
-                continue
-            if product_ids:
-                product_shop_domain = domain
                 break
+
+        if product_error:
+            warnings.append(f"product_search: {product_error}")
 
         banner_status = "skipped"
         banner_count = None
         banner_fields: list[str] = []
+        banner_error: str | None = None
         banner_filter = _first_banner_filter(configs)
         if banner_filter and product_shop_domain and product_ids:
-            try:
-                banners = client.get_banners(
+            banners, banner_status, banner_error = _safe_call(
+                lambda: client.get_banners(
                     advertise_area=banner_filter[0],
                     advertise_kind=banner_filter[1],
                     shop_domain=product_shop_domain,
                     product_ids=product_ids[:5],
                 )
-                banner_status = "success"
+            )
+            if banner_status == "success":
                 banner_count = _collection_count(banners)
                 banner_fields = _first_item_fields(banners)
-            except DayanAPIError:
-                banner_status = "unavailable"
+            elif banner_error:
+                warnings.append(f"banners: {banner_error}")
     finally:
         client.close()
 
     summary: dict[str, Any] = {
         "dayan_authentication": "success",
-        "account_endpoint": "success" if account is not None else "empty",
+        "account_endpoint": account_status,
         "account_fields_count": len(account) if isinstance(account, dict) else None,
-        "shops_endpoint": "success",
+        "shops_endpoint": shops_status,
         "shops_count": _collection_count(shops),
-        "advertise_configs_endpoint": "success",
+        "advertise_configs_endpoint": configs_status,
         "advertise_configs_count": _collection_count(configs),
-        "product_search_endpoint": (
-            "success" if product_search_successes else "unavailable"
-        ),
+        "product_search_endpoint": product_status,
         "product_shops_queried": product_search_successes,
         "product_matches": product_matches,
         "product_sample_fields": product_fields,
@@ -162,22 +191,47 @@ def run_diagnostics() -> dict[str, Any]:
         summary["telegram_visible_posts"] = len(posts)
         summary["telegram_video_posts"] = sum(post.media_type == "video" for post in posts)
         summary["telegram_posts_with_product_text"] = sum(bool(post.text) for post in posts)
-    except TelegramFeedError:
+    except TelegramFeedError as exc:
         summary["telegram_feed"] = "unavailable"
+        warnings.append(f"telegram_feed: {str(exc)}")
 
+    required_ok = account_status == "success"
+    all_ok = (
+        required_ok
+        and shops_status == "success"
+        and configs_status == "success"
+        and product_status == "success"
+        and banner_status in {"success", "skipped"}
+        and summary.get("telegram_feed") == "success"
+    )
+    summary["status"] = "success" if all_ok else "partial"
+    summary["warnings"] = warnings
     return summary
 
 
 def main() -> int:
     try:
         summary = run_diagnostics()
+    except (DayanAuthenticationError, ConfigurationError, DayanAPIError) as exc:
+        # These exception classes use deliberately sanitized messages only.
+        payload = {
+            "status": "failed",
+            "error_type": type(exc).__name__,
+            "error": str(exc),
+        }
+        print(json.dumps(payload, ensure_ascii=False))
+        return 1
     except Exception as exc:
-        # Do not log exception text from HTTP libraries or remote responses.
-        error_type = type(exc).__name__
-        print(json.dumps({"status": "failed", "error_type": error_type}, ensure_ascii=False))
+        # Unknown exceptions are not printed because libraries may include URLs
+        # or response details in their exception messages.
+        print(
+            json.dumps(
+                {"status": "failed", "error_type": type(exc).__name__},
+                ensure_ascii=False,
+            )
+        )
         return 1
 
-    summary["status"] = "success"
     serialized = json.dumps(summary, ensure_ascii=False, indent=2)
     print(serialized)
 
@@ -189,6 +243,8 @@ def main() -> int:
             + "\n```\n",
             encoding="utf-8",
         )
+    # A partial report is a successful diagnostic run, but remains explicitly
+    # marked partial so downstream decisions cannot mistake it for full health.
     return 0
 
 
