@@ -187,7 +187,7 @@ def main() -> int:
 
             # Execute only explicitly read-only report/search routes. The browser
             # inspects response shape inside the page and returns field names only.
-            report_api_checks = await page.evaluate(
+            report_api_checks = page.evaluate(
                 """async () => {
                     const getKeys = (value, depth = 0) => {
                         const keys = new Set();
