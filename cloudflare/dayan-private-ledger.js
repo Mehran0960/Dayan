@@ -4,7 +4,10 @@ const EXPECTED = {
   repository: "Mehran0960/Dayan",
   ref: "refs/heads/main",
   actor: "Mehran0960",
-  workflowRef: "Mehran0960/Dayan/.github/workflows/dayan-read-only-check.yml@refs/heads/main",
+  workflowRefs: [
+    "Mehran0960/Dayan/.github/workflows/dayan-read-only-check.yml@refs/heads/main",
+    "Mehran0960/Dayan/.github/workflows/dayan-private-revenue-sync.yml@refs/heads/main",
+  ],
 };
 
 const JSON_HEADERS = {
@@ -57,7 +60,7 @@ async function verifyGitHubOidc(token) {
       claims.repository !== EXPECTED.repository ||
       claims.ref !== EXPECTED.ref ||
       claims.actor !== EXPECTED.actor ||
-      claims.workflow_ref !== EXPECTED.workflowRef ||
+      !EXPECTED.workflowRefs.includes(claims.workflow_ref) ||
       !["push", "schedule", "workflow_dispatch"].includes(claims.event_name) ||
       !Number.isFinite(claims.exp) || claims.exp <= now ||
       !Number.isFinite(claims.nbf) && claims.nbf !== undefined ||
