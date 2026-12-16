@@ -7,6 +7,7 @@ bundle. This endpoint is not yet backed by a public API specification.
 from __future__ import annotations
 
 from typing import Any
+import time
 
 import requests
 
@@ -15,6 +16,8 @@ from .config import DayanCredentials
 
 AUTH_API_BASE = "https://apipro.dayano.com/api/admin/v1/"
 SIGN_IN_PATH = "partner-accounts/signin"
+AUTH_MAX_ATTEMPTS = 3
+AUTH_RETRYABLE_STATUS_CODES = {408, 429}
 
 
 class DayanAuthenticationError(RuntimeError):
@@ -32,23 +35,40 @@ def authenticate(
     http = session or requests.Session()
     url = AUTH_API_BASE + SIGN_IN_PATH
     try:
-        try:
-            response = http.post(
-                url,
-                json={"username": credentials.username, "password": credentials.password},
-                headers={
-                    "Accept": "application/json",
-                    "Content-Type": "application/json",
-                    "User-Agent": "dayan-engine/0.3.0",
-                },
-                timeout=timeout,
-                allow_redirects=False,
+        response = None
+        for attempt in range(AUTH_MAX_ATTEMPTS):
+            try:
+                response = http.post(
+                    url,
+                    json={"username": credentials.username, "password": credentials.password},
+                    headers={
+                        "Accept": "application/json",
+                        "Content-Type": "application/json",
+                        "User-Agent": "dayan-engine/0.3.0",
+                    },
+                    timeout=timeout,
+                    allow_redirects=False,
+                )
+            except requests.RequestException:
+                if attempt + 1 >= AUTH_MAX_ATTEMPTS:
+                    raise DayanAuthenticationError("Dayan sign-in request failed.") from None
+                time.sleep(2 ** attempt)
+                continue
+
+            retryable_status = (
+                response.status_code in AUTH_RETRYABLE_STATUS_CODES
+                or 500 <= response.status_code < 600
             )
-        except requests.RequestException:
-            raise DayanAuthenticationError("Dayan sign-in request failed.") from None
+            if retryable_status and attempt + 1 < AUTH_MAX_ATTEMPTS:
+                time.sleep(2 ** attempt)
+                continue
+            break
     finally:
         if owns_session:
             http.close()
+
+    if response is None:
+        raise DayanAuthenticationError("Dayan sign-in request failed.")
 
     if not 200 <= response.status_code < 300:
         raise DayanAuthenticationError(
