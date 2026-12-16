@@ -265,12 +265,13 @@ def run_diagnostics() -> dict[str, Any]:
     try:
         account, account_status, account_error = _safe_call(client.get_account)
         shops, shops_status, shops_error = _safe_call(client.list_shops)
-        configs, configs_status, configs_error = _safe_call(client.get_advertise_configs)
+        configs = None
+        configs_status = "not_required_direct_fastcart"
+        configs_error = None
 
         for name, error in (
             ("account", account_error),
             ("shops", shops_error),
-            ("advertise_configs", configs_error),
         ):
             if error:
                 warnings.append(f"{name}: {error}")
@@ -375,8 +376,8 @@ def run_diagnostics() -> dict[str, Any]:
         "account_fields_count": len(account) if isinstance(account, dict) else None,
         "shops_endpoint": shops_status,
         "shops_count": _collection_count(shops),
-        "advertise_configs_endpoint": configs_status,
-        "advertise_configs_count": _collection_count(configs),
+        "advertise_configs_endpoint": "not_required_direct_fastcart",
+        "advertise_configs_count": None,
         "telegram_feed": "success" if posts else "unavailable",
         "telegram_visible_posts": len(posts),
         "telegram_video_posts": sum(post.media_type == "video" for post in posts),
