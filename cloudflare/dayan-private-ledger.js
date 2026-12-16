@@ -261,7 +261,7 @@ function cleanCatalogProduct(item) {
 
 async function handleCatalogIngest(request, env) {
   const authorization = request.headers.get("authorization") || "";
-  const match = authorization.match(/^Bearer\\s+(.+)$/i);
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
   if (!match) return json({ ok: false, error: "unauthorized" }, 401);
 
   const claims = await verifyGitHubOidc(match[1]);
