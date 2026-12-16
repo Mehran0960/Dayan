@@ -255,6 +255,23 @@ function cleanCatalogProduct(item) {
     }
   }
 
+  let affiliateProductUrl = null;
+  const rawProductUrl = cleanText(item.affiliate_product_url, 1024);
+  if (rawProductUrl) {
+    try {
+      const parsed = new URL(rawProductUrl);
+      if (parsed.protocol === "https:" &&
+          parsed.hostname.toLowerCase() === shopDomain &&
+          parsed.pathname === `/fastcart/${productId}` &&
+          !parsed.username && !parsed.password &&
+          !parsed.search && !parsed.hash) {
+        affiliateProductUrl = parsed.toString();
+      }
+    } catch {
+      affiliateProductUrl = null;
+    }
+  }
+
   return {
     product_id: productId,
     shop_domain: shopDomain,
@@ -270,9 +287,12 @@ function cleanCatalogProduct(item) {
     search_categories: categories,
     campaign_code_match: item.campaign_code_match === true,
     affiliate_short_url: affiliateShortUrl,
-    affiliate_link_status: affiliateShortUrl
-      ? "generated_by_dayan_banner_endpoint"
-      : "not_generated",
+    affiliate_product_url: affiliateProductUrl,
+    affiliate_link_status: affiliateProductUrl
+      ? "generated_direct_fastcart"
+      : affiliateShortUrl
+        ? "generated_by_dayan_banner_endpoint"
+        : "not_generated",
     commission_toman: null,
     commission_status: "unknown",
     sales_attribution_status: "not_available",
@@ -351,6 +371,8 @@ async function handleCatalogIngest(request, env) {
     full_shop_cycle_estimated_hours: safeInteger(qualityInput.full_shop_cycle_estimated_hours, 0),
     personal_affiliate_links: {
       status: cleanText(affiliateLinkInput.status, 60),
+      method: cleanText(affiliateLinkInput.method, 120),
+      direct_links_generated: safeInteger(affiliateLinkInput.direct_links_generated, 0),
       banner_filters_available: safeInteger(affiliateLinkInput.banner_filters_available, 0),
       banner_requests: safeInteger(affiliateLinkInput.banner_requests, 0),
       banner_requests_failed: safeInteger(affiliateLinkInput.banner_requests_failed, 0),
