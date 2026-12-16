@@ -1,17 +1,6 @@
-name: Dayan Product Catalog Scan
+name: Dayan Product Catalog Scan (manual fallback)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/dayan-product-catalog-scan.yml"
-      - "scripts/dayan_product_catalog_scan.py"
-      - "src/dayan_engine/product_scan.py"
-      - "src/dayan_engine/auth.py"
-      - "src/dayan_engine/api.py"
-      - "src/dayan_engine/products.py"
-  schedule:
-    - cron: "47 */3 * * *"
   workflow_dispatch:
 
 permissions:
@@ -19,7 +8,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: dayan-product-catalog-scan
+  group: dayan-product-catalog-scan-manual
   cancel-in-progress: false
 
 jobs:
@@ -46,6 +35,6 @@ jobs:
 
       - name: Discover rotating product sample and store privately
         env:
-          USERNAME: \${{ secrets.USERNAME }}
-          PASSWORD: \${{ secrets.PASSWORD }}
+          USERNAME: ${{ secrets.USERNAME }}
+          PASSWORD: ${{ secrets.PASSWORD }}
         run: python scripts/dayan_product_catalog_scan.py
