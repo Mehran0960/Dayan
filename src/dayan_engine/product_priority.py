@@ -223,9 +223,14 @@ def _diverse_order(
     category_counts: Counter[str] = Counter()
     brand_counts: Counter[str] = Counter()
 
-    # Relax category caps only when there are not enough genuinely distinct
-    # candidates. This avoids returning a short list just because the feed is narrow.
-    for category_cap in (max_per_category, max_per_category + 1, None):
+    # Relax category and brand caps only when there are not enough genuinely
+    # distinct candidates. A narrow or single-brand feed must still fill the queue.
+    cap_passes = (
+        (max_per_category, 2),
+        (max_per_category + 1, 3),
+        (None, None),
+    )
+    for category_cap, brand_cap in cap_passes:
         for item in candidates:
             key = f"{item['product_id']}:{item['shop_domain']}"
             if key in selected_keys:
@@ -234,7 +239,7 @@ def _diverse_order(
             brand = str(item.get("brand") or "").strip().casefold()
             if category_cap is not None and category_counts[category] >= category_cap:
                 continue
-            if brand and brand_counts[brand] >= 2:
+            if brand and brand_cap is not None and brand_counts[brand] >= brand_cap:
                 continue
             selected.append(item)
             selected_keys.add(key)
