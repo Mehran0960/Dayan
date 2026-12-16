@@ -111,7 +111,7 @@ async function handleIngest(request, env) {
   if (!claims) return json({ ok: false, error: "unauthorized" }, 401);
 
   const declaredLength = Number(request.headers.get("content-length") || "0");
-  if (declaredLength > 100_000) return json({ ok: false, error: "payload_too_large" }, 413);
+  if (declaredLength > 500_000) return json({ ok: false, error: "payload_too_large" }, 413);
 
   let body;
   try {
