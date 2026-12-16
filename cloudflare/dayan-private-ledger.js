@@ -476,7 +476,7 @@ function cleanContentAsset(item, capturedAt) {
 
 async function handleContentIndexState(request, env) {
   const authorization = request.headers.get("authorization") || "";
-  const match = authorization.match(/^Bearer\\s+(.+)$/i);
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
   if (!match) return json({ ok: false, error: "unauthorized" }, 401);
   const claims = await verifyGitHubOidc(match[1]);
   if (!claims) return json({ ok: false, error: "unauthorized" }, 401);
@@ -587,7 +587,7 @@ async function handleContentAssetIngest(request, env) {
     const cursorValue = stateInput.next_before;
     const nextBefore = cursorValue === null || cursorValue === undefined || cursorValue === ""
       ? null
-      : (typeof cursorValue === "string" && /^\\d{1,20}$/.test(cursorValue) ? cursorValue : "__invalid__");
+      : (typeof cursorValue === "string" && /^\d{1,20}$/.test(cursorValue) ? cursorValue : "__invalid__");
     if (nextBefore === "__invalid__") {
       return json({ ok: false, error: "invalid_next_cursor" }, 400);
     }
