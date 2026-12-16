@@ -52,7 +52,7 @@ def rank_snapshot_posts(
     *,
     limit: int = 10,
 ) -> list[dict[str, Any]]:
-    """Rank video post records by acceleration, then velocity, then views."""
+    """Rank video posts by positive acceleration, then positive velocity, then views."""
     if limit <= 0:
         return []
 
@@ -69,12 +69,12 @@ def rank_snapshot_posts(
         views = _number(observation.get("views")) or 0.0
         commission = float(_explicit_commission_toman(observation))
 
-        if acceleration is not None:
+        if acceleration is not None and acceleration > 0 and velocity is not None and velocity > 0:
             tier = 3.0
             signal_type = "acceleration"
             signal_value = acceleration
-            key = (tier, acceleration, velocity if velocity is not None else float("-inf"), commission, views)
-        elif velocity is not None:
+            key = (tier, acceleration, velocity, commission, views)
+        elif velocity is not None and velocity > 0:
             tier = 2.0
             signal_type = "velocity"
             signal_value = velocity
