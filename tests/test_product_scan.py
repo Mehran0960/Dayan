@@ -118,7 +118,7 @@ class FakeBannerClient:
         }]
 
 
-def test_catalog_scan_generates_personal_short_url_only_from_dayan_banner_endpoint():
+def test_catalog_scan_builds_direct_fastcart_link_without_banner_endpoint():
     client = FakeBannerClient()
     post = TelegramPost(
         channel="Dayan_video",
@@ -138,10 +138,11 @@ def test_catalog_scan_generates_personal_short_url_only_from_dayan_banner_endpoi
 
     product = next(item for item in scan["products"] if item["product_id"] == "12345")
     assert product["campaign_code_match"] is True
-    assert product["affiliate_short_url"] == "https://go.example/abc123"
-    assert product["affiliate_link_status"] == "generated_by_dayan_banner_endpoint"
+    assert product["affiliate_product_url"] == "https://shop-a.example/fastcart/12345"
+    assert product["affiliate_link_status"] == "generated_direct_fastcart"
     assert scan["quality"]["personal_affiliate_links"]["links_generated"] == 1
-    assert client.banner_calls == [("1", "2", "shop-a.example", ["12345"])]
+    assert scan["quality"]["personal_affiliate_links"]["method"] == "https://{shop_domain}/fastcart/{product_id}"
+    assert client.banner_calls == []
     assert product["commission_toman"] is None
     assert product["sales_attribution_status"] == "not_available"
 
@@ -179,49 +180,43 @@ def test_catalog_scan_reuses_preloaded_shops_and_banner_configuration():
     assert scan["queries_completed"] == len(SEARCH_TERMS)
     assert scan["quality"]["shop_domains"] == ["shop-a.example"]
     assert scan["quality"]["personal_affiliate_links"]["links_generated"] == 1
-    assert scan["products"][0]["affiliate_link_status"] == "generated_by_dayan_banner_endpoint"
-    assert client.banner_calls == [("1", "2", "shop-a.example", ["12345"])]
+    assert scan["products"][0]["affiliate_link_status"] == "generated_direct_fastcart"
+    assert scan["products"][0]["affiliate_product_url"] == "https://shop-a.example/fastcart/12345"
+    assert client.banner_calls == []
 
 
-def test_catalog_scan_tries_next_configured_banner_format_when_first_is_empty():
-    class MultiFilterBannerClient(FakeBannerClient):
-        def get_advertise_configs(self):
+def test_direct_fastcart_link_builder_rejects_bad_domains_and_ids():
+    from dayan_engine.product_scan import build_direct_affiliate_url
+
+    assert build_direct_affiliate_url("irangajet.affdn.ir", "52303") == (
+        "https://irangajet.affdn.ir/fastcart/52303"
+    )
+    assert build_direct_affiliate_url("https://evil.example", "52303") is None
+    assert build_direct_affiliate_url("bad..domain", "52303") is None
+    assert build_direct_affiliate_url("shop-a.example", "../12345") is None
+
+
+def test_preferred_shop_is_included_in_each_rotating_scan():
+    class PreferredShopClient(FakeBannerClient):
+        def list_shops(self):
             return [
-                {
-                    "advertiseArea": {"value": "1"},
-                    "advertiseKinds": [{"value": "2"}],
-                },
-                {
-                    "advertiseArea": {"value": "3"},
-                    "advertiseKinds": [{"value": "4"}],
-                },
+                {"domain": "shop-a.example"},
+                {"domain": "shop-b.example"},
+                {"domain": "shop-c.example"},
+                {"domain": "shop-d.example"},
+                {"domain": "shop-e.example"},
             ]
 
-        def get_banners(self, *, advertise_area, advertise_kind, shop_domain, product_ids):
-            self.banner_calls.append((advertise_area, advertise_kind, shop_domain, product_ids))
-            if advertise_area == "1":
-                return []
-            return [{
-                "productId": "12345",
-                "fastCartShortUrlAddress": "https://go.example/abc123",
-            }]
-
-    client = MultiFilterBannerClient()
     scan = scan_product_catalog(
-        client,
+        PreferredShopClient(),
         now=datetime(2026, 12, 16, 0, 0, tzinfo=timezone.utc),
+        preferred_shop_domain="shop-c.example",
         posts=[],
         sleep_fn=lambda _seconds: None,
     )
-
-    product = next(item for item in scan["products"] if item["product_id"] == "12345")
-    assert product["affiliate_short_url"] == "https://go.example/abc123"
-    assert scan["quality"]["personal_affiliate_links"]["links_generated"] == 1
-    assert scan["quality"]["personal_affiliate_links"]["banner_filters_available"] == 2
-    assert client.banner_calls == [
-        ("1", "2", "shop-a.example", ["12345"]),
-        ("3", "4", "shop-a.example", ["12345"]),
-    ]
+    assert scan["preferred_shop_domain"] == "shop-c.example"
+    assert "shop-c.example" in scan["selected_shops"]
+    assert len(scan["selected_shops"]) == 4
 
 
 def test_catalog_scan_searches_recent_campaign_codes_directly():
