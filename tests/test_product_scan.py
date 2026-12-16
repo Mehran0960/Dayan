@@ -221,3 +221,45 @@ def test_catalog_scan_tries_next_configured_banner_format_when_first_is_empty():
         ("1", "2", "shop-a.example", ["12345"]),
         ("3", "4", "shop-a.example", ["12345"]),
     ]
+
+
+def test_catalog_scan_searches_recent_campaign_codes_directly():
+    class CodeSearchClient(FakeBannerClient):
+        def __init__(self):
+            super().__init__()
+            self.search_queries = []
+
+        def search_products(self, *, title, shop_domain):
+            self.search_queries.append(title)
+            if title == "54321":
+                return [{
+                    "id": 54321,
+                    "title": "محصول کددار",
+                    "brandTitle": "نمونه",
+                    "categoryTitle": "کمپین",
+                }]
+            return super().search_products(title=title, shop_domain=shop_domain)
+
+    client = CodeSearchClient()
+    post = TelegramPost(
+        channel="Dayan_video",
+        post_id="99",
+        permalink="https://t.me/Dayan_video/99",
+        text="برای خرید کد محصول 54321 را وارد کنید",
+        posted_at="2026-12-16T08:00:00+00:00",
+        views=100,
+        media_type="video",
+    )
+    scan = scan_product_catalog(
+        client,
+        now=datetime(2026, 12, 16, 9, 0, tzinfo=timezone.utc),
+        posts=[post],
+        sleep_fn=lambda _seconds: None,
+    )
+
+    assert "54321" in client.search_queries
+    product = next(item for item in scan["products"] if item["product_id"] == "54321")
+    assert product["campaign_code_match"] is True
+    assert scan["targeted_codes_considered"] == 1
+    assert scan["targeted_code_searches"] == 1
+    assert scan["query_count"] == len(SEARCH_TERMS) + 1
