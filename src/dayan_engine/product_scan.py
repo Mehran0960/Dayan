@@ -170,6 +170,43 @@ def _safe_https_url(value: Any) -> str | None:
         return None
 
 
+def _safe_error_labels(value: Any) -> list[str]:
+    """Keep useful error wording while stripping identifiers and contact data."""
+    if isinstance(value, str):
+        raw_values = [value]
+    elif isinstance(value, dict):
+        raw_values = [
+            str(value[key]) for key in ("title", "message", "code", "description")
+            if value.get(key) is not None
+        ]
+    elif isinstance(value, list):
+        raw_values = []
+        for item in value[:8]:
+            if isinstance(item, str):
+                raw_values.append(item)
+            elif isinstance(item, dict):
+                raw_values.extend(
+                    str(item[key]) for key in ("title", "message", "code", "description")
+                    if item.get(key) is not None
+                )
+    else:
+        raw_values = []
+
+    labels: list[str] = []
+    for raw in raw_values:
+        label = raw.strip()
+        label = re.sub(r"https?://\\S+|www\\.\\S+", "[link]", label, flags=re.IGNORECASE)
+        label = re.sub(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}", "[email]", label, flags=re.IGNORECASE)
+        label = re.sub(r"(?<!\\w)\\+?[0-9۰-۹٠-٩][0-9۰-۹٠-٩\\s()-]{7,}[0-9۰-۹٠-٩](?!\\w)", "[phone]", label)
+        label = re.sub(r"[0-9۰-۹٠-٩]{4,}", "[number]", label)
+        label = re.sub(r"\\s+", " ", label).strip()
+        if label and label not in labels:
+            labels.append(label[:180])
+        if len(labels) >= 8:
+            break
+    return labels
+
+
 def _generate_personal_banner_links(
     client: DayanPartnerClient,
     products_by_key: dict[str, dict[str, Any]],
@@ -207,6 +244,8 @@ def _generate_personal_banner_links(
     rows_with_product_id = 0
     rows_with_short_url = 0
     rows_with_errors = 0
+    short_url_states = {"missing": 0, "null": 0, "empty": 0, "invalid": 0, "valid": 0}
+    safe_error_labels: list[str] = []
     shape_samples: list[dict[str, Any]] = []
     shops = sorted({row["shop_domain"] for row in products_by_key.values()})
 
@@ -295,12 +334,34 @@ def _generate_personal_banner_links(
                 ).strip()
                 if product_id:
                     rows_with_product_id += 1
-                if banner.get("errors"):
+                errors_value = banner.get("errors")
+                if errors_value:
                     rows_with_errors += 1
-                short_url = _safe_https_url(
-                    banner.get("fastCartShortUrlAddress")
-                    or banner.get("fast_cart_short_url_address")
+                    for label in _safe_error_labels(errors_value):
+                        if label not in safe_error_labels:
+                            safe_error_labels.append(label)
+                has_short_url_field = (
+                    "fastCartShortUrlAddress" in banner
+                    or "fast_cart_short_url_address" in banner
                 )
+                raw_short_url = (
+                    banner.get("fastCartShortUrlAddress")
+                    if "fastCartShortUrlAddress" in banner
+                    else banner.get("fast_cart_short_url_address")
+                )
+                if not has_short_url_field:
+                    short_url_states["missing"] += 1
+                elif raw_short_url is None:
+                    short_url_states["null"] += 1
+                elif not str(raw_short_url).strip():
+                    short_url_states["empty"] += 1
+                else:
+                    short_url = _safe_https_url(raw_short_url)
+                    if short_url:
+                        short_url_states["valid"] += 1
+                    else:
+                        short_url_states["invalid"] += 1
+                short_url = _safe_https_url(raw_short_url)
                 if short_url:
                     rows_with_short_url += 1
                 if not product_id or not short_url or product_id not in missing_ids:
@@ -327,6 +388,8 @@ def _generate_personal_banner_links(
         "rows_with_product_id": rows_with_product_id,
         "rows_with_short_url": rows_with_short_url,
         "rows_with_errors": rows_with_errors,
+        "short_url_field_states": short_url_states,
+        "safe_error_labels": safe_error_labels[:8],
         "response_shapes": shape_samples,
         "links_generated": links_generated,
     }
