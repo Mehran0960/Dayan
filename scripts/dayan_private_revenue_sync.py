@@ -567,7 +567,14 @@ def run_sync() -> dict[str, Any]:
                 balance_status = "unavailable"
         except Exception as exc:
             browser_error = type(exc).__name__
-            raise RuntimeError(f"Dayan private report collection failed at {stage} ({browser_error}).") from None
+            error_detail = str(exc)
+            if error_detail.startswith("Dayan read-only report request failed (HTTP "):
+                safe_detail = error_detail[:140]
+            else:
+                safe_detail = browser_error
+            raise RuntimeError(
+                f"Dayan private report collection failed at {stage}: {safe_detail}."
+            ) from None
         finally:
             context.close()
             browser.close()
