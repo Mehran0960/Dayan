@@ -10,6 +10,7 @@ import math
 import re
 import time
 from typing import Any, Callable, Iterable
+from urllib.parse import urlsplit
 
 from .api import DayanAPIError, DayanPartnerClient
 from .catalog import extract_product_codes
@@ -125,6 +126,159 @@ def merge_product_candidate(
             existing[field] = getattr(product, field)
 
 
+
+
+def _first_banner_filter(configs: Any) -> tuple[str, str] | None:
+    for config in collection_items(configs):
+        if not isinstance(config, dict):
+            continue
+        area = config.get("advertiseArea")
+        kinds = config.get("advertiseKinds")
+        if not isinstance(area, dict) or not isinstance(kinds, list):
+            continue
+        area_value = area.get("value")
+        for kind in kinds:
+            kind_value = kind.get("value") if isinstance(kind, dict) else None
+            if area_value is not None and kind_value is not None:
+                return str(area_value), str(kind_value)
+    return None
+
+
+def _safe_https_url(value: Any) -> str | None:
+    if not isinstance(value, str) or not value.strip() or len(value) > 1024:
+        return None
+    candidate = value.strip()
+    try:
+        parsed = urlsplit(candidate)
+        if parsed.scheme != "https" or not parsed.hostname:
+            return None
+        if parsed.username or parsed.password:
+            return None
+        if parsed.hostname.lower() in {"localhost", "127.0.0.1", "::1"}:
+            return None
+        return candidate
+    except ValueError:
+        return None
+
+
+def _generate_personal_banner_links(
+    client: DayanPartnerClient,
+    products_by_key: dict[str, dict[str, Any]],
+    *,
+    sleep_fn: Callable[[float], None],
+) -> dict[str, Any]:
+    """Request Dayan-generated personal short links; store only in private scan data."""
+    for row in products_by_key.values():
+        row["affiliate_short_url"] = None
+        row["affiliate_link_status"] = "not_generated"
+
+    try:
+        banner_filter = _first_banner_filter(client.get_advertise_configs())
+    except DayanAPIError:
+        return {
+            "status": "configs_unavailable",
+            "banner_requests": 0,
+            "links_generated": 0,
+        }
+    if banner_filter is None:
+        return {
+            "status": "no_supported_advertise_config",
+            "banner_requests": 0,
+            "links_generated": 0,
+        }
+
+    links_generated = 0
+    requests_completed = 0
+    requests_failed = 0
+    shops = sorted({row["shop_domain"] for row in products_by_key.values()})
+    for shop_domain in shops:
+        rows = [row for row in products_by_key.values() if row["shop_domain"] == shop_domain]
+        # Prioritize exact campaign-code matches, then category diversity.
+        rows.sort(key=lambda row: (
+            not bool(row.get("campaign_code_match")),
+            -len(row.get("search_categories") or []),
+            str(row.get("product_id") or ""),
+        ))
+        selected_ids: list[str] = []
+        covered_categories: set[str] = set()
+        for row in rows:
+            categories = set(row.get("search_categories") or [])
+            if categories and covered_categories.intersection(categories):
+                continue
+            product_id = str(row.get("product_id") or "")
+            if product_id and product_id not in selected_ids:
+                selected_ids.append(product_id)
+                covered_categories.update(categories)
+            if len(selected_ids) >= 5:
+                break
+        if len(selected_ids) < 5:
+            for row in rows:
+                product_id = str(row.get("product_id") or "")
+                if product_id and product_id not in selected_ids:
+                    selected_ids.append(product_id)
+                if len(selected_ids) >= 5:
+                    break
+        if not selected_ids:
+            continue
+
+        banners = None
+        for attempt in range(3):
+            try:
+                banners = client.get_banners(
+                    advertise_area=banner_filter[0],
+                    advertise_kind=banner_filter[1],
+                    shop_domain=shop_domain,
+                    product_ids=selected_ids,
+                )
+                requests_completed += 1
+                break
+            except DayanAPIError as exc:
+                message = str(exc).lower()
+                match = re.search(r"http (\d{3})", message)
+                status = int(match.group(1)) if match else None
+                transient = (
+                    "request failed." in message or status in _RETRYABLE_HTTP
+                    or (status is not None and 500 <= status < 600)
+                )
+                if transient and attempt < 2:
+                    sleep_fn(float(2 ** attempt))
+                    continue
+                requests_failed += 1
+                break
+
+        if banners is None:
+            continue
+
+        for banner in collection_items(banners):
+            if not isinstance(banner, dict):
+                continue
+            product_id = str(
+                banner.get("productId") or banner.get("product_id") or ""
+            ).strip()
+            short_url = _safe_https_url(
+                banner.get("fastCartShortUrlAddress")
+                or banner.get("fast_cart_short_url_address")
+            )
+            if not product_id or not short_url or product_id not in selected_ids:
+                continue
+            key = f"{shop_domain}:{product_id}"
+            row = products_by_key.get(key)
+            if row is None:
+                continue
+            row["affiliate_short_url"] = short_url
+            row["affiliate_link_status"] = "generated_by_dayan_banner_endpoint"
+            links_generated += 1
+        sleep_fn(REQUEST_PAUSE_SECONDS)
+
+    return {
+        "status": "success" if links_generated else (
+            "no_personal_links_returned" if requests_completed else "banner_requests_failed"
+        ),
+        "banner_requests": requests_completed,
+        "banner_requests_failed": requests_failed,
+        "links_generated": links_generated,
+    }
+
 def _search_with_retries(
     client: DayanPartnerClient,
     *,
@@ -222,6 +376,10 @@ def scan_product_catalog(
     ))
     products_truncated = len(all_products) > MAX_PRODUCTS_PER_SCAN
     stored_products = all_products[:MAX_PRODUCTS_PER_SCAN]
+    link_quality = _generate_personal_banner_links(
+        client, {f"{row['shop_domain']}:{row['product_id']}": row for row in stored_products},
+        sleep_fn=sleep_fn,
+    )
     cycle_slots = math.ceil(len(all_domains) / SHOPS_PER_SCAN)
 
     return {
@@ -243,6 +401,7 @@ def scan_product_catalog(
             "legacy_sales_used": False,
             "commission_status": "unknown_until_panel_field_mapping",
             "sales_attribution_status": "not_available_from_product_search",
+            "personal_affiliate_links": link_quality,
             "campaign_code_matches": sum(
                 1 for row in stored_products if row.get("campaign_code_match")
             ),
