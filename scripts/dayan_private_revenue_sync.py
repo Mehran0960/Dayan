@@ -36,6 +36,7 @@ OIDC_AUDIENCE = "dayan-private-ledger"
 HISTORY_START = datetime(2024, 1, 1, tzinfo=timezone.utc)
 PAGE_SIZE = 5
 MAX_PAGES_PER_PERIOD = 100
+MAX_WALLET_PAGES = 150
 MAX_TOTAL_ORDER_ROWS = 30_000
 MAX_TOTAL_WALLET_ROWS = 30_000
 
@@ -398,7 +399,7 @@ def _collect_wallet_rows(page: Any) -> tuple[list[dict[str, Any]], dict[str, Any
     seen_page_fingerprints: set[str] = set()
     pages_collected = 0
     truncated = False
-    while page_number <= MAX_PAGES_PER_PERIOD and len(rows) < MAX_TOTAL_WALLET_ROWS:
+    while page_number <= MAX_WALLET_PAGES and len(rows) < MAX_TOTAL_WALLET_ROWS:
         payload = {
             "pageID": page_number,
             "pageSize": PAGE_SIZE,
@@ -430,7 +431,7 @@ def _collect_wallet_rows(page: Any) -> tuple[list[dict[str, Any]], dict[str, Any
         if len(batch) < PAGE_SIZE and total_count is None:
             break
         page_number += 1
-    if len(rows) >= MAX_TOTAL_WALLET_ROWS or page_number > MAX_PAGES_PER_PERIOD:
+    if len(rows) >= MAX_TOTAL_WALLET_ROWS or page_number > MAX_WALLET_PAGES:
         truncated = total_count is not None and len(rows) < total_count
     elif total_count is not None and len(rows) < total_count:
         truncated = True
@@ -440,6 +441,7 @@ def _collect_wallet_rows(page: Any) -> tuple[list[dict[str, Any]], dict[str, Any
         "reported_total_count": total_count,
         "truncated": truncated,
         "page_size": PAGE_SIZE,
+        "max_pages": MAX_WALLET_PAGES,
     }
 
 
@@ -655,6 +657,10 @@ def run_sync() -> dict[str, Any]:
             "wallet_balance_status": balance_status,
             "wallet_report_field_names": sorted(str(k) for k in wallet_report_data)[:100],
             "commission_property_mapping_confirmed": False,
+            "legacy_sales_context": "manual_divar_single_product_listings",
+            "legacy_sales_forecast_eligible": False,
+            "legacy_sales_training_eligible": False,
+            "new_system_attribution_status": "not_started",
             "customer_data_persisted": False,
             "order_ids_persisted": False,
             "bank_data_persisted": False,
