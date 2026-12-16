@@ -104,19 +104,20 @@ def run() -> dict:
     else:
         # During backfill, refresh two newest pages and continue six (or more
         # on manual dispatch) older pages from the saved cursor.
-        pages_recent_target = min(2, max_pages - 1)
+        pages_recent_target = min(2, max(0, max_pages - 1))
         pages_historical_target = max_pages - pages_recent_target
-        recent = fetch_public_channel_batch(
-            "Dayan_video", max_pages=pages_recent_target
+        recent = (
+            fetch_public_channel_batch("Dayan_video", max_pages=pages_recent_target)
+            if pages_recent_target else None
         )
         historical = fetch_public_channel_batch(
             "Dayan_video",
             max_pages=pages_historical_target,
             before=str(state["next_before"]),
         )
-        posts = _merge_posts(recent, historical)
+        posts = _merge_posts(*([recent] if recent is not None else []), historical)
         next_before = historical.next_before
-        pages_recent = recent.pages_fetched
+        pages_recent = recent.pages_fetched if recent is not None else 0
         pages_historical = historical.pages_fetched
         pages_scanned_total = int(state.get("pages_scanned") or 0) + pages_historical
 
