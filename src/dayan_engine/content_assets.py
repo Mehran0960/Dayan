@@ -12,9 +12,9 @@ from typing import Iterable, Any
 from .catalog import candidate_from_post
 from .telegram import TelegramPost
 
-_URL_PATTERN = re.compile(r"https?://\\S+|www\\.\\S+", re.IGNORECASE)
+_URL_PATTERN = re.compile(r"https?://\S+|www\.\S+", re.IGNORECASE)
 _DOMAIN_PATH_PATTERN = re.compile(
-    r"(?<![\\w@])(?:[a-z0-9-]+\\.)+(?:ir|com|net|org|shop|co)(?:/\\S*)?",
+    r"(?<![\w@])(?:[a-z0-9-]+\.)+(?:ir|com|net|org|shop|co)(?:/\S*)?",
     re.IGNORECASE,
 )
 _SEASONAL_MARKERS = (
@@ -27,7 +27,7 @@ def sanitize_caption(text: str) -> str:
     """Remove external destinations so another marketer's tracking link is not reused."""
     value = _URL_PATTERN.sub("[لینک حذف شد؛ لینک اختصاصی حساب خودتان را بسازید]", text or "")
     value = _DOMAIN_PATH_PATTERN.sub("[لینک حذف شد؛ لینک اختصاصی حساب خودتان را بسازید]", value)
-    value = re.sub(r"\\s+", " ", value).strip()
+    value = re.sub(r"\s+", " ", value).strip()
     return value[:5000]
 
 
