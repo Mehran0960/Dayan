@@ -134,6 +134,7 @@ async function handleIngest(request, env) {
   const statuses = JSON.stringify(safeJsonObject(snapshot.status_breakdown));
   const transactions = JSON.stringify(safeJsonObject(snapshot.transaction_breakdown));
   const products = JSON.stringify(safeJsonObject(snapshot.product_breakdown));
+  const analytics = JSON.stringify(safeJsonObject(snapshot.analytics));
 
   try {
     const replay = await env.DB.prepare(
@@ -152,8 +153,8 @@ async function handleIngest(request, env) {
         commission_advance_toman, refund_penalty_toman, withdrawal_toman,
         wallet_balance_toman, withdrawable_balance_toman, pending_withdraw_toman,
         wallet_rows_count, quality_json, status_breakdown_json,
-        transaction_breakdown_json, product_breakdown_json
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        transaction_breakdown_json, product_breakdown_json, analytics_json
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(snapshot_id) DO UPDATE SET
         captured_at=excluded.captured_at,
         period_from=excluded.period_from,
@@ -173,7 +174,8 @@ async function handleIngest(request, env) {
         quality_json=excluded.quality_json,
         status_breakdown_json=excluded.status_breakdown_json,
         transaction_breakdown_json=excluded.transaction_breakdown_json,
-        product_breakdown_json=excluded.product_breakdown_json
+        product_breakdown_json=excluded.product_breakdown_json,
+        analytics_json=excluded.analytics_json
     `).bind(
       snapshotId,
       String(snapshot.captured_at || now).slice(0, 40),
@@ -195,6 +197,7 @@ async function handleIngest(request, env) {
       statuses,
       transactions,
       products,
+      analytics,
     ).run();
 
     await env.DB.prepare("DELETE FROM dayan_oidc_replays WHERE expires_at < ?")
