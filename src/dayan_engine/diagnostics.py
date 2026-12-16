@@ -10,12 +10,17 @@ import re
 import time
 from typing import Any, Callable
 
+import requests
+
 from .api import DayanAPIError, DayanPartnerClient
 from .auth import DayanAuthenticationError, authenticate
 from .catalog import build_candidates
 from .config import DayanCredentials, ConfigurationError
-from .products import normalize_products
+from .product_scan import scan_product_catalog
 from .telegram import TelegramFeedError, fetch_public_channel_posts
+
+CATALOG_LEDGER_URL = "https://dayan-private-ledger.m-hoseyni-6966.workers.dev/catalog/ingest"
+OIDC_AUDIENCE = "dayan-private-ledger"
 
 
 _CATEGORY_SEARCH_TERMS = {
@@ -119,6 +124,58 @@ def _safe_call(call: Callable[[], Any]) -> tuple[Any, str, str | None]:
     return None, "unavailable", "Dayan API request failed after transient retries."
 
 
+
+def _store_catalog_scan(scan: dict[str, Any]) -> dict[str, Any]:
+    """Store a catalog sample through GitHub OIDC without exposing product links."""
+    oidc_url = os.getenv("ACTIONS_ID_TOKEN_REQUEST_URL")
+    oidc_request_token = os.getenv("ACTIONS_ID_TOKEN_REQUEST_TOKEN")
+    if not oidc_url or not oidc_request_token:
+        return {"status": "missing_oidc_environment", "products_stored": 0}
+
+    session = requests.Session()
+    try:
+        try:
+            token_response = session.get(
+                oidc_url,
+                params={"audience": OIDC_AUDIENCE},
+                headers={
+                    "Authorization": f"Bearer {oidc_request_token}",
+                    "Accept": "application/json",
+                },
+                timeout=(5, 15),
+            )
+        except requests.RequestException:
+            return {"status": "oidc_request_failed", "products_stored": 0}
+        if token_response.status_code != 200:
+            return {"status": "oidc_unavailable", "products_stored": 0}
+        oidc_token = token_response.json().get("value")
+        if not isinstance(oidc_token, str) or not oidc_token:
+            return {"status": "oidc_token_missing", "products_stored": 0}
+
+        try:
+            response = session.post(
+                CATALOG_LEDGER_URL,
+                json={"scan": scan},
+                headers={
+                    "Authorization": f"Bearer {oidc_token}",
+                    "Accept": "application/json",
+                },
+                timeout=(10, 40),
+            )
+        except requests.RequestException:
+            return {"status": "private_ledger_request_failed", "products_stored": 0}
+        if response.status_code != 200:
+            return {"status": f"private_ledger_http_{response.status_code}", "products_stored": 0}
+        receipt = response.json()
+        if receipt.get("ok") is not True or receipt.get("stored") is not True:
+            return {"status": "private_ledger_rejected", "products_stored": 0}
+        return {
+            "status": "stored",
+            "products_stored": int(receipt.get("products_stored") or 0),
+        }
+    finally:
+        session.close()
+
 def run_diagnostics() -> dict[str, Any]:
     warnings: list[str] = []
     posts = []
@@ -200,127 +257,66 @@ def run_diagnostics() -> dict[str, Any]:
             if error:
                 warnings.append(f"{name}: {error}")
 
-        shop_items = _collection_items(shops)
-        shop_domains: list[str] = []
-        for shop in shop_items:
-            domain = _first_value(shop, ("domain", "shopDomain"))
-            if domain and domain not in shop_domains:
-                shop_domains.append(domain)
-            if len(shop_domains) >= 3:
-                break
-
-        product_result_rows = 0
-        product_search_successes = 0
-        product_unique_ids: set[str] = set()
-        product_ids_by_shop: dict[str, dict[str, list[str]]] = {}
-        product_fields: list[str] = []
+        catalog_scan: dict[str, Any] | None = None
+        catalog_storage = {"status": "skipped", "products_stored": 0}
         product_status = "skipped"
-        product_error: str | None = None
+        product_search_successes = 0
+        product_result_rows = 0
+        product_unique_ids = 0
+        product_code_matches = 0
         product_matches_by_category: dict[str, int] = {}
-        product_code_to_product_id_exact_matches: set[str] = set()
-        product_codes = {
-            code for candidate in candidates for code in candidate.product_codes
-        }
-        successful_shop_domains: list[str] = []
-
-        if shops_status == "success" and shop_domains:
-            product_status = "unavailable"
-            stop_search = False
-            # Search all detected categories in up to three available partner shops.
-            for domain in shop_domains[:3]:
-                domain_category_ids: dict[str, list[str]] = {}
-                domain_match_count = 0
-                for category, title in queries:
-                    products, status, error = _safe_call(
-                        lambda domain=domain, title=title: client.search_products(
-                            title=title,
-                            shop_domain=domain,
-                        )
-                    )
-                    if status != "success":
-                        product_error = error
-                        if error and ("429" in error or "5" in error):
-                            stop_search = True
-                            break
-                        continue
-
-                    product_search_successes += 1
-                    product_status = "success"
-                    product_fields = product_fields or _first_item_fields(products)
-                    normalized = normalize_products(_collection_items(products))
-                    count = len(normalized)
-                    product_result_rows += count
-                    domain_match_count += count
-                    product_matches_by_category[category] = (
-                        product_matches_by_category.get(category, 0) + count
-                    )
-
-                    representatives: list[str] = []
-                    for product in normalized:
-                        product_unique_ids.add(product.product_id)
-                        if product.product_id in product_codes:
-                            product_code_to_product_id_exact_matches.add(product.product_id)
-                        # Keep a bounded, per-store sample for the banner endpoint.
-                        if len(representatives) < 5 and product.product_id not in representatives:
-                            representatives.append(product.product_id)
-                    if representatives:
-                        domain_category_ids[category] = representatives
-
-                if domain_match_count > 0:
-                    successful_shop_domains.append(domain)
-                    product_ids_by_shop[domain] = domain_category_ids
-                if stop_search:
-                    break
-
-        if product_error:
-            warnings.append(f"product_search: {product_error}")
-
-        # Request banners with IDs belonging to the matching shop only. One
-        # representative from each content category keeps the sample diverse.
         banner_status = "skipped"
-        banner_count = 0
-        banner_fields: list[str] = []
-        banner_errors: list[str] = []
         banner_requests_completed = 0
-        banner_category_set: set[str] = set()
-        banner_filter = _first_banner_filter(configs)
+        personal_links_generated = 0
+        product_fields = [
+            "id", "title", "brandTitle", "categoryTitle", "priceToman",
+            "discountPriceToman", "discountPercent",
+        ]
 
-        if banner_filter:
-            for domain in successful_shop_domains:
-                domain_ids: list[str] = []
-                for category, _title in queries:
-                    representatives = product_ids_by_shop.get(domain, {}).get(category, [])
-                    if representatives and representatives[0] not in domain_ids:
-                        domain_ids.append(representatives[0])
-                        banner_category_set.add(category)
-                    if len(domain_ids) >= 5:
-                        break
-                if not domain_ids:
-                    continue
-
-                banners, status, error = _safe_call(
-                    lambda domain=domain, domain_ids=domain_ids: client.get_banners(
-                        advertise_area=banner_filter[0],
-                        advertise_kind=banner_filter[1],
-                        shop_domain=domain,
-                        product_ids=domain_ids,
-                    )
+        if shops_status == "success":
+            try:
+                # Crucially, catalog search and personal banner-link generation
+                # reuse this already-authenticated client and its token. No
+                # second login is attempted by a separate workflow.
+                catalog_scan = scan_product_catalog(
+                    client,
+                    posts=posts,
+                    shops_response=shops,
+                    advertise_configs=configs if configs_status == "success" else None,
                 )
-                if status == "success":
-                    banner_requests_completed += 1
-                    banner_status = "success"
-                    banner_count += _collection_count(banners) or 0
-                    banner_fields = banner_fields or _first_item_fields(banners)
-                elif error:
-                    banner_errors.append(error)
+                product_search_successes = int(catalog_scan["queries_completed"])
+                product_result_rows = int(catalog_scan["result_rows_count"])
+                product_unique_ids = int(catalog_scan["unique_products_count"])
+                product_code_matches = int(catalog_scan["quality"]["campaign_code_matches"])
+                product_status = "success" if product_search_successes else "unavailable"
+                for product in catalog_scan["products"]:
+                    for category in product.get("search_categories") or []:
+                        product_matches_by_category[category] = (
+                            product_matches_by_category.get(category, 0) + 1
+                        )
+                link_quality = catalog_scan["quality"]["personal_affiliate_links"]
+                banner_status = str(link_quality.get("status") or "unavailable")
+                banner_requests_completed = int(link_quality.get("banner_requests") or 0)
+                personal_links_generated = int(link_quality.get("links_generated") or 0)
 
-            if banner_requests_completed == 0 and successful_shop_domains:
-                banner_status = "unavailable"
-            elif banner_requests_completed == 0 and not successful_shop_domains:
-                banner_status = "skipped"
+                if product_search_successes > 0:
+                    catalog_storage = _store_catalog_scan(catalog_scan)
+                else:
+                    catalog_storage = {
+                        "status": "no_product_queries_completed",
+                        "products_stored": 0,
+                    }
+            except Exception as exc:
+                warnings.append(f"catalog_scan: {type(exc).__name__}")
+                product_status = "unavailable"
+                catalog_storage = {
+                    "status": "scan_failed",
+                    "error_type": type(exc).__name__,
+                    "products_stored": 0,
+                }
 
-        if banner_errors:
-            warnings.append(f"banners: {banner_errors[-1]}")
+        if catalog_storage["status"] != "stored" and shops_status == "success":
+            warnings.append(f"catalog_storage: {catalog_storage['status']}")
 
     finally:
         client.close()
@@ -344,17 +340,21 @@ def run_diagnostics() -> dict[str, Any]:
         ),
         "product_search_endpoint": product_status,
         "product_queries_completed": product_search_successes,
-        "product_shops_queried": len(successful_shop_domains),
+        "product_shops_queried": (
+            catalog_scan["scanned_shop_count"] if catalog_scan else 0
+        ),
         "product_result_rows": product_result_rows,
-        "product_unique_id_count": len(product_unique_ids),
-        "product_code_to_product_id_exact_matches": len(product_code_to_product_id_exact_matches),
+        "product_unique_id_count": product_unique_ids,
+        "product_code_to_product_id_exact_matches": product_code_matches,
         "product_matches_by_category": product_matches_by_category,
         "product_sample_fields": product_fields,
         "banner_endpoint": banner_status,
         "banner_requests_completed": banner_requests_completed,
-        "banner_count": banner_count,
-        "banner_product_categories": sorted(banner_category_set),
-        "banner_sample_fields": banner_fields,
+        "banner_count": personal_links_generated,
+        "personal_links_generated": personal_links_generated,
+        "catalog_scan_storage": catalog_storage,
+        "banner_product_categories": sorted(product_matches_by_category),
+        "banner_sample_fields": ["fastCartShortUrlAddress"] if personal_links_generated else [],
     }
 
     all_ok = (
@@ -362,7 +362,7 @@ def run_diagnostics() -> dict[str, Any]:
         and shops_status == "success"
         and configs_status == "success"
         and product_status == "success"
-        and banner_status in {"success", "skipped"}
+        and catalog_storage["status"] == "stored"
         and summary["telegram_feed"] == "success"
     )
     summary["status"] = "success" if all_ok else "partial"
