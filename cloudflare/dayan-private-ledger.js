@@ -322,6 +322,13 @@ async function handleCatalogIngest(request, env) {
     ? [...new Set(scan.selected_shops.map((value) => cleanText(value, 253)).filter(Boolean))].slice(0, 10)
     : [];
   const qualityInput = safeJsonObject(scan.quality);
+  const affiliateLinkInput = safeJsonObject(qualityInput.personal_affiliate_links);
+  const shortUrlStatesInput = safeJsonObject(affiliateLinkInput.short_url_field_states);
+  const safeErrorLabels = Array.isArray(affiliateLinkInput.safe_error_labels)
+    ? [...new Set(affiliateLinkInput.safe_error_labels
+      .map((value) => cleanText(value, 180))
+      .filter(Boolean))].slice(0, 8)
+    : [];
   const quality = {
     stop_reason: cleanText(qualityInput.stop_reason, 40),
     products_truncated: qualityInput.products_truncated === true,
@@ -329,14 +336,29 @@ async function handleCatalogIngest(request, env) {
     commission_status: "unknown_until_panel_field_mapping",
     sales_attribution_status: "not_available_from_product_search",
     campaign_code_matches: safeInteger(qualityInput.campaign_code_matches, 0),
+    targeted_codes_considered: safeInteger(qualityInput.targeted_codes_considered, 0),
+    targeted_code_searches: safeInteger(qualityInput.targeted_code_searches, 0),
     shop_coverage_percent: Math.max(0, Math.min(100, Number(qualityInput.shop_coverage_percent) || 0)),
     full_shop_cycle_slots: safeInteger(qualityInput.full_shop_cycle_slots, 0),
     full_shop_cycle_estimated_hours: safeInteger(qualityInput.full_shop_cycle_estimated_hours, 0),
     personal_affiliate_links: {
-      status: cleanText(safeJsonObject(qualityInput.personal_affiliate_links).status, 60),
-      banner_requests: safeInteger(safeJsonObject(qualityInput.personal_affiliate_links).banner_requests, 0),
-      banner_requests_failed: safeInteger(safeJsonObject(qualityInput.personal_affiliate_links).banner_requests_failed, 0),
-      links_generated: safeInteger(safeJsonObject(qualityInput.personal_affiliate_links).links_generated, 0),
+      status: cleanText(affiliateLinkInput.status, 60),
+      banner_filters_available: safeInteger(affiliateLinkInput.banner_filters_available, 0),
+      banner_requests: safeInteger(affiliateLinkInput.banner_requests, 0),
+      banner_requests_failed: safeInteger(affiliateLinkInput.banner_requests_failed, 0),
+      banner_rows: safeInteger(affiliateLinkInput.banner_rows, 0),
+      rows_with_product_id: safeInteger(affiliateLinkInput.rows_with_product_id, 0),
+      rows_with_short_url: safeInteger(affiliateLinkInput.rows_with_short_url, 0),
+      rows_with_errors: safeInteger(affiliateLinkInput.rows_with_errors, 0),
+      short_url_field_states: {
+        missing: safeInteger(shortUrlStatesInput.missing, 0),
+        null: safeInteger(shortUrlStatesInput.null, 0),
+        empty: safeInteger(shortUrlStatesInput.empty, 0),
+        invalid: safeInteger(shortUrlStatesInput.invalid, 0),
+        valid: safeInteger(shortUrlStatesInput.valid, 0),
+      },
+      safe_error_labels: safeErrorLabels,
+      links_generated: safeInteger(affiliateLinkInput.links_generated, 0),
     },
   };
 
