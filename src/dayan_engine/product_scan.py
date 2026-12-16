@@ -195,11 +195,11 @@ def _safe_error_labels(value: Any) -> list[str]:
     labels: list[str] = []
     for raw in raw_values:
         label = raw.strip()
-        label = re.sub(r"https?://\\S+|www\\.\\S+", "[link]", label, flags=re.IGNORECASE)
-        label = re.sub(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}", "[email]", label, flags=re.IGNORECASE)
-        label = re.sub(r"(?<!\\w)\\+?[0-9۰-۹٠-٩][0-9۰-۹٠-٩\\s()-]{7,}[0-9۰-۹٠-٩](?!\\w)", "[phone]", label)
+        label = re.sub(r"https?://\S+|www\.\S+", "[link]", label, flags=re.IGNORECASE)
+        label = re.sub(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", "[email]", label, flags=re.IGNORECASE)
+        label = re.sub(r"(?<!\w)\+?[0-9۰-۹٠-٩][0-9۰-۹٠-٩\s()-]{7,}[0-9۰-۹٠-٩](?!\w)", "[phone]", label)
         label = re.sub(r"[0-9۰-۹٠-٩]{4,}", "[number]", label)
-        label = re.sub(r"\\s+", " ", label).strip()
+        label = re.sub(r"\s+", " ", label).strip()
         if label and label not in labels:
             labels.append(label[:180])
         if len(labels) >= 8:
