@@ -240,6 +240,21 @@ function cleanCatalogProduct(item) {
     ? [...new Set(item.search_categories.map((value) => cleanText(value, 40)).filter(Boolean))].slice(0, 12)
     : [];
 
+  let affiliateShortUrl = null;
+  const rawAffiliateUrl = cleanText(item.affiliate_short_url, 1024);
+  if (rawAffiliateUrl) {
+    try {
+      const parsed = new URL(rawAffiliateUrl);
+      if (parsed.protocol === "https:" && parsed.hostname &&
+          !parsed.username && !parsed.password &&
+          parsed.hostname.toLowerCase() !== "localhost") {
+        affiliateShortUrl = parsed.toString();
+      }
+    } catch {
+      affiliateShortUrl = null;
+    }
+  }
+
   return {
     product_id: productId,
     shop_domain: shopDomain,
@@ -254,6 +269,10 @@ function cleanCatalogProduct(item) {
     max_count: safeNullableInteger(item.max_count),
     search_categories: categories,
     campaign_code_match: item.campaign_code_match === true,
+    affiliate_short_url: affiliateShortUrl,
+    affiliate_link_status: affiliateShortUrl
+      ? "generated_by_dayan_banner_endpoint"
+      : "not_generated",
     commission_toman: null,
     commission_status: "unknown",
     sales_attribution_status: "not_available",
@@ -313,6 +332,12 @@ async function handleCatalogIngest(request, env) {
     shop_coverage_percent: Math.max(0, Math.min(100, Number(qualityInput.shop_coverage_percent) || 0)),
     full_shop_cycle_slots: safeInteger(qualityInput.full_shop_cycle_slots, 0),
     full_shop_cycle_estimated_hours: safeInteger(qualityInput.full_shop_cycle_estimated_hours, 0),
+    personal_affiliate_links: {
+      status: cleanText(safeJsonObject(qualityInput.personal_affiliate_links).status, 60),
+      banner_requests: safeInteger(safeJsonObject(qualityInput.personal_affiliate_links).banner_requests, 0),
+      banner_requests_failed: safeInteger(safeJsonObject(qualityInput.personal_affiliate_links).banner_requests_failed, 0),
+      links_generated: safeInteger(safeJsonObject(qualityInput.personal_affiliate_links).links_generated, 0),
+    },
   };
 
   const windowId = cleanText(scan.window_id, 40) || scanId.slice("catalog:".length);
