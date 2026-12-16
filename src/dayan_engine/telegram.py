@@ -122,7 +122,7 @@ class _ChannelParser(HTMLParser):
         elif "tgme_widget_message_photo_wrap" in classes:
             style = attrs.get("style") or ""
             match = re.search(
-                r"background-image\\s*:\\s*url\\(['\\"]?(https://cdn4\\.telesco\\.pe/[^'\\")]+)",
+                r"""background-image\s*:\s*url\(['"]?(https://cdn4\.telesco\.pe/[^'")]+)""",
                 style,
             )
             self._record_media("image", match.group(1) if match else None)
