@@ -1,4 +1,4 @@
-from dayan_engine.revenue_sync import (
+from scripts.dayan_private_revenue_sync import (
     _aggregate_numeric_fields,
     _aggregate_products,
     _aggregate_statuses,
