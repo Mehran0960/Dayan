@@ -165,6 +165,7 @@ def _generate_personal_banner_links(
     client: DayanPartnerClient,
     products_by_key: dict[str, dict[str, Any]],
     *,
+    advertise_configs: Any | None = None,
     sleep_fn: Callable[[float], None],
 ) -> dict[str, Any]:
     """Request Dayan-generated personal short links; store only in private scan data."""
@@ -173,7 +174,8 @@ def _generate_personal_banner_links(
         row["affiliate_link_status"] = "not_generated"
 
     try:
-        banner_filter = _first_banner_filter(client.get_advertise_configs())
+        configs = advertise_configs if advertise_configs is not None else client.get_advertise_configs()
+        banner_filter = _first_banner_filter(configs)
     except DayanAPIError:
         return {
             "status": "configs_unavailable",
@@ -311,6 +313,8 @@ def scan_product_catalog(
     *,
     now: datetime | None = None,
     posts: Iterable[TelegramPost] = (),
+    shops_response: Any | None = None,
+    advertise_configs: Any | None = None,
     sleep_fn: Callable[[float], None] = time.sleep,
 ) -> dict[str, Any]:
     """Collect a rotating sample of products from all partner shops."""
@@ -319,7 +323,8 @@ def scan_product_catalog(
         raise ValueError("now must be timezone-aware.")
     captured_at = captured_at.astimezone(timezone.utc).replace(microsecond=0)
 
-    all_domains = extract_shop_domains(client.list_shops())
+    shops_value = shops_response if shops_response is not None else client.list_shops()
+    all_domains = extract_shop_domains(shops_value)
     if not all_domains:
         raise RuntimeError("Dayan did not return any valid shop domains.")
 
@@ -377,7 +382,9 @@ def scan_product_catalog(
     products_truncated = len(all_products) > MAX_PRODUCTS_PER_SCAN
     stored_products = all_products[:MAX_PRODUCTS_PER_SCAN]
     link_quality = _generate_personal_banner_links(
-        client, {f"{row['shop_domain']}:{row['product_id']}": row for row in stored_products},
+        client,
+        {f"{row['shop_domain']}:{row['product_id']}": row for row in stored_products},
+        advertise_configs=advertise_configs,
         sleep_fn=sleep_fn,
     )
     cycle_slots = math.ceil(len(all_domains) / SHOPS_PER_SCAN)
