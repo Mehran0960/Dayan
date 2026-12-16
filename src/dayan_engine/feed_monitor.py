@@ -20,6 +20,7 @@ from .telegram import TelegramPost, fetch_public_channel_posts
 DEFAULT_SNAPSHOT_PATH = Path("data/dayan_video_snapshots.json")
 MAX_OBSERVATIONS_PER_POST = 40
 MAX_STORED_POSTS = 500
+LATEST_FEED_PAGES = 3
 
 
 class FeedMonitorError(RuntimeError):
@@ -227,7 +228,7 @@ def update_snapshot_file(
 
 def main() -> int:
     try:
-        posts = fetch_public_channel_posts("Dayan_video", max_pages=8)
+        posts = fetch_public_channel_posts("Dayan_video", max_pages=LATEST_FEED_PAGES)
         summary = update_snapshot_file(posts)
     except FeedMonitorError:
         print(json.dumps({"status": "failed", "error": "feed_or_storage_error"}))
