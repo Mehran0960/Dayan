@@ -60,3 +60,10 @@ def test_snapshot_monitor_deduplicates_same_minute(tmp_path):
     state = json.loads(path.read_text(encoding="utf-8"))
     assert result["snapshots_written"] == 0
     assert len(state["posts"]["123"]["observations"]) == 1
+
+
+
+def test_latest_feed_window_is_bounded_to_three_pages():
+    from dayan_engine.feed_monitor import LATEST_FEED_PAGES
+
+    assert LATEST_FEED_PAGES == 3
