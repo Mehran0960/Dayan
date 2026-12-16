@@ -109,3 +109,69 @@ def test_non_video_posts_are_not_ranked_as_video_candidates():
 
     ranked = rank_snapshot_posts(records)
     assert [item["post_id"] for item in ranked] == ["video"]
+
+
+
+def test_zero_or_negative_acceleration_falls_back_to_positive_velocity():
+    records = [
+        {
+            "post_id": "zero-acceleration",
+            "observations": [{
+                "views": 5000,
+                "views_per_hour": 10,
+                "views_acceleration_per_hour_squared": 0,
+                "media_type": "video",
+            }],
+        },
+        {
+            "post_id": "negative-acceleration",
+            "observations": [{
+                "views": 200,
+                "views_per_hour": 30,
+                "views_acceleration_per_hour_squared": -2,
+                "media_type": "video",
+            }],
+        },
+        {
+            "post_id": "positive-velocity-only",
+            "observations": [{
+                "views": 1000,
+                "views_per_hour": 20,
+                "media_type": "video",
+            }],
+        },
+    ]
+
+    ranked = rank_snapshot_posts(records)
+    assert [item["post_id"] for item in ranked] == [
+        "negative-acceleration",
+        "positive-velocity-only",
+        "zero-acceleration",
+    ]
+    assert all(item["signal_type"] == "velocity" for item in ranked)
+
+
+def test_nonpositive_velocity_falls_back_to_total_views():
+    records = [
+        {
+            "post_id": "declining",
+            "observations": [{
+                "views": 80_000,
+                "views_per_hour": -5,
+                "views_acceleration_per_hour_squared": -1,
+                "media_type": "video",
+            }],
+        },
+        {
+            "post_id": "growing",
+            "observations": [{
+                "views": 100,
+                "views_per_hour": 1,
+                "media_type": "video",
+            }],
+        },
+    ]
+
+    ranked = rank_snapshot_posts(records)
+    assert [item["post_id"] for item in ranked] == ["growing", "declining"]
+    assert ranked[1]["signal_type"] == "views"
