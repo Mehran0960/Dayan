@@ -153,3 +153,29 @@ def test_personal_short_url_rejects_non_https_and_credentialed_urls():
     assert _safe_https_url("javascript:alert(1)") is None
     assert _safe_https_url("https://user:pass@go.example/abc") is None
     assert _safe_https_url("https://go.example/abc") == "https://go.example/abc"
+
+
+
+def test_catalog_scan_reuses_preloaded_shops_and_banner_configuration():
+    class CachedResponseClient(FakeBannerClient):
+        def list_shops(self):
+            raise AssertionError("shops should be reused from the authenticated diagnostics call")
+
+        def get_advertise_configs(self):
+            raise AssertionError("advertise configs should be reused from the authenticated diagnostics call")
+
+    client = CachedResponseClient()
+    scan = scan_product_catalog(
+        client,
+        shops_response=[{"domain": "shop-a.example"}],
+        advertise_configs=[{
+            "advertiseArea": {"value": "1"},
+            "advertiseKinds": [{"value": "2"}],
+        }],
+        posts=[],
+        sleep_fn=lambda _seconds: None,
+    )
+
+    assert scan["queries_completed"] == len(SEARCH_TERMS)
+    assert scan["quality"]["personal_affiliate_links"]["links_generated"] == 0
+    assert client.banner_calls == [("1", "2", "shop-a.example", ["12345"])]
