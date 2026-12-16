@@ -76,3 +76,80 @@ def test_discovery_queries_include_broad_categories_and_are_unique():
     assert len(categories) == len(set(categories))
     assert {"footwear", "apparel", "electronics", "home_kitchen",
             "health_beauty", "tools"} <= set(categories)
+
+
+from datetime import datetime, timezone
+
+from dayan_engine.product_scan import scan_product_catalog
+from dayan_engine.telegram import TelegramPost
+
+
+class FakeBannerClient:
+    def __init__(self):
+        self.banner_calls = []
+
+    def list_shops(self):
+        return [{"domain": "shop-a.example"}]
+
+    def search_products(self, *, title, shop_domain):
+        if title == "کفش":
+            return [{
+                "id": 12345,
+                "title": "کفش آزمایشی",
+                "brandTitle": "نمونه",
+                "categoryTitle": "پوشاک",
+                "priceToman": "250000",
+                "discountPriceToman": "200000",
+                "discountPercent": 20,
+            }]
+        return []
+
+    def get_advertise_configs(self):
+        return [{
+            "advertiseArea": {"value": "1"},
+            "advertiseKinds": [{"value": "2"}],
+        }]
+
+    def get_banners(self, *, advertise_area, advertise_kind, shop_domain, product_ids):
+        self.banner_calls.append((advertise_area, advertise_kind, shop_domain, product_ids))
+        return [{
+            "productId": "12345",
+            "fastCartShortUrlAddress": "https://go.example/abc123",
+        }]
+
+
+def test_catalog_scan_generates_personal_short_url_only_from_dayan_banner_endpoint():
+    client = FakeBannerClient()
+    post = TelegramPost(
+        channel="Dayan_video",
+        post_id="1",
+        permalink="https://t.me/Dayan_video/1",
+        text="کد محصول 12345",
+        posted_at="2026-12-15T10:00:00+00:00",
+        views=100,
+        media_type="video",
+    )
+    scan = scan_product_catalog(
+        client,
+        now=datetime(2026, 12, 16, 0, 0, tzinfo=timezone.utc),
+        posts=[post],
+        sleep_fn=lambda _seconds: None,
+    )
+
+    product = next(item for item in scan["products"] if item["product_id"] == "12345")
+    assert product["campaign_code_match"] is True
+    assert product["affiliate_short_url"] == "https://go.example/abc123"
+    assert product["affiliate_link_status"] == "generated_by_dayan_banner_endpoint"
+    assert scan["quality"]["personal_affiliate_links"]["links_generated"] == 1
+    assert client.banner_calls == [("1", "2", "shop-a.example", ["12345"])]
+    assert product["commission_toman"] is None
+    assert product["sales_attribution_status"] == "not_available"
+
+
+def test_personal_short_url_rejects_non_https_and_credentialed_urls():
+    from dayan_engine.product_scan import _safe_https_url
+
+    assert _safe_https_url("http://go.example/abc") is None
+    assert _safe_https_url("javascript:alert(1)") is None
+    assert _safe_https_url("https://user:pass@go.example/abc") is None
+    assert _safe_https_url("https://go.example/abc") == "https://go.example/abc"
