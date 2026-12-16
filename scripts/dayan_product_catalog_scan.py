@@ -84,6 +84,8 @@ def run() -> dict:
         "result_rows": scan["result_rows_count"],
         "unique_products": scan["unique_products_count"],
         "code_matches": scan["quality"]["campaign_code_matches"],
+        "personal_links_generated": scan["quality"]["personal_affiliate_links"]["links_generated"],
+        "personal_link_status": scan["quality"]["personal_affiliate_links"]["status"],
         "products_truncated": scan["quality"]["products_truncated"],
     }
 
