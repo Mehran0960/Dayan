@@ -11,13 +11,13 @@ on:
       - "src/dayan_engine/catalog.py"
       - "cloudflare/dayan-private-ledger.js"
   schedule:
-    - cron: "31 */3 * * *"
+    - cron: "0 5 * * *"
   workflow_dispatch:
     inputs:
       pages:
-        description: "Telegram archive pages to scan (1-100)"
+        description: "Newest Telegram pages to scan (1-8)"
         required: false
-        default: "100"
+        default: "2"
         type: string
 
 permissions:
@@ -32,7 +32,7 @@ jobs:
   index-ready-made-assets:
     if: github.actor == 'Mehran0960' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 8
     steps:
       - name: Check out trusted main branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -52,6 +52,6 @@ jobs:
 
       - name: Index public ready-made campaign assets
         env:
-          DAYAN_CONTENT_MAX_PAGES: ${{ github.event_name == 'schedule' && '8' || inputs.pages || '100' }}
+          DAYAN_CONTENT_MAX_PAGES: ${{ github.event_name == 'schedule' && '2' || inputs.pages || '2' }}
           DAYAN_CONTENT_BATCH_SIZE: "40"
         run: python scripts/dayan_content_asset_index.py
