@@ -472,11 +472,13 @@ def run_sync() -> dict[str, Any]:
 
             report_result = _request_in_page(page, WALLET_REPORT)
             wallet_report_payload = _check_success(report_result)
-            wallet_report_data = _response_data(wallet_report_payload)
+            wallet_report_value = _as_dict(wallet_report_payload).get("Data")
+            wallet_report_data = _as_dict(wallet_report_value)
 
             daily_result = _request_in_page(page, WALLET_DAILY)
             daily_payload = _check_success(daily_result)
-            daily_data = _collection(_response_data(daily_payload), ("Data", "data", "items"))
+            daily_value = _as_dict(daily_payload).get("Data")
+            daily_data = daily_value if isinstance(daily_value, list) else _collection(_as_dict(daily_value), ("Data", "data", "items"))
 
             balance_result = _request_in_page(page, WALLET_BALANCE)
             balance_payload = _check_success(balance_result)
