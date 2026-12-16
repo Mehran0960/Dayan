@@ -86,3 +86,65 @@ def test_read_only_api_call_does_not_retry_client_error(monkeypatch):
     assert status == "unavailable"
     assert error == "Dayan API request failed (HTTP 400)."
     assert calls["count"] == 1
+
+
+
+def test_catalog_scan_storage_uses_oidc_and_hides_product_url_from_summary(monkeypatch):
+    from types import SimpleNamespace
+
+    monkeypatch.setenv("ACTIONS_ID_TOKEN_REQUEST_URL", "https://token.example/request")
+    monkeypatch.setenv("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "runner-request-token")
+
+    class FakeResponse:
+        def __init__(self, status_code, payload):
+            self.status_code = status_code
+            self._payload = payload
+
+        def json(self):
+            return self._payload
+
+    class FakeSession:
+        def __init__(self):
+            self.get_calls = []
+            self.post_calls = []
+            self.closed = False
+
+        def get(self, url, **kwargs):
+            self.get_calls.append((url, kwargs))
+            return FakeResponse(200, {"value": "short-lived-oidc-token"})
+
+        def post(self, url, **kwargs):
+            self.post_calls.append((url, kwargs))
+            return FakeResponse(200, {
+                "ok": True, "stored": True, "products_stored": 3
+            })
+
+        def close(self):
+            self.closed = True
+
+    session = FakeSession()
+    monkeypatch.setattr(diagnostics.requests, "Session", lambda: session)
+
+    result = diagnostics._store_catalog_scan({
+        "scan_id": "catalog:20261216T0300Z",
+        "products": [{
+            "product_id": "12345",
+            "affiliate_short_url": "https://go.example/private",
+        }],
+    })
+
+    assert result == {"status": "stored", "products_stored": 3}
+    assert session.closed is True
+    assert session.post_calls[0][0] == diagnostics.CATALOG_LEDGER_URL
+    assert session.post_calls[0][1]["json"]["scan"]["products"][0]["affiliate_short_url"] == "https://go.example/private"
+    assert session.post_calls[0][1]["headers"]["Authorization"] == "Bearer short-lived-oidc-token"
+
+
+def test_catalog_scan_storage_skips_safely_without_oidc(monkeypatch):
+    monkeypatch.delenv("ACTIONS_ID_TOKEN_REQUEST_URL", raising=False)
+    monkeypatch.delenv("ACTIONS_ID_TOKEN_REQUEST_TOKEN", raising=False)
+
+    assert diagnostics._store_catalog_scan({"scan_id": "catalog:test"}) == {
+        "status": "missing_oidc_environment",
+        "products_stored": 0,
+    }
