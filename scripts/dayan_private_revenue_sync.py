@@ -267,6 +267,9 @@ def _collect_orders(page: Any, start: datetime, end: datetime) -> tuple[list[dic
         periods_attempted += 1
         page_number = 0
         expected_count = None
+        period_rows = 0
+        seen_page_fingerprints: set[str] = set()
+        seen_order_ids: set[str] = set()
         while page_number < MAX_PAGES_PER_PERIOD and len(rows) < MAX_TOTAL_ORDER_ROWS:
             filter_data = {
                 "ShowError": False,
@@ -303,11 +306,41 @@ def _collect_orders(page: Any, start: datetime, end: datetime) -> tuple[list[dic
                 })
             if not batch:
                 break
-            rows.extend(item for item in batch if isinstance(item, dict))
-            if len(batch) < PAGE_SIZE:
+
+            fingerprint = hashlib.sha256(
+                json.dumps(batch, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")
+            ).hexdigest()
+            if fingerprint in seen_page_fingerprints:
+                break
+            seen_page_fingerprints.add(fingerprint)
+
+            new_rows = []
+            for item in batch:
+                if not isinstance(item, dict):
+                    continue
+                order_id = _first_value(item, ORDER_ID_KEYS)
+                if order_id is not None:
+                    normalized_id = str(order_id)
+                    if normalized_id in seen_order_ids:
+                        continue
+                    seen_order_ids.add(normalized_id)
+                new_rows.append(item)
+            if not new_rows:
+                break
+
+            rows.extend(new_rows)
+            period_rows += len(new_rows)
+            if expected_count is not None and period_rows >= expected_count:
+                break
+            if len(batch) < PAGE_SIZE and expected_count is None:
                 break
             page_number += 1
-        if page_number >= MAX_PAGES_PER_PERIOD or len(rows) >= MAX_TOTAL_ORDER_ROWS:
+
+        if (
+            page_number >= MAX_PAGES_PER_PERIOD
+            or len(rows) >= MAX_TOTAL_ORDER_ROWS
+            or (expected_count is not None and period_rows < expected_count)
+        ):
             truncated = True
             break
     return rows, {
@@ -327,6 +360,9 @@ def _collect_wallet_rows(page: Any) -> tuple[list[dict[str, Any]], dict[str, Any
     rows: list[dict[str, Any]] = []
     page_number = 1
     total_count = None
+    seen_page_fingerprints: set[str] = set()
+    pages_collected = 0
+    truncated = False
     while page_number <= MAX_PAGES_PER_PERIOD and len(rows) < MAX_TOTAL_WALLET_ROWS:
         payload = {
             "pageID": page_number,
@@ -343,17 +379,31 @@ def _collect_wallet_rows(page: Any) -> tuple[list[dict[str, Any]], dict[str, Any
                 total_count = None
         if not batch:
             break
-        rows.extend(item for item in batch if isinstance(item, dict))
-        if len(batch) < PAGE_SIZE:
+        fingerprint = hashlib.sha256(
+            json.dumps(batch, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")
+        ).hexdigest()
+        if fingerprint in seen_page_fingerprints:
             break
+        seen_page_fingerprints.add(fingerprint)
+        new_rows = [item for item in batch if isinstance(item, dict)]
+        if not new_rows:
+            break
+        rows.extend(new_rows)
+        pages_collected += 1
         if total_count is not None and len(rows) >= total_count:
             break
+        if len(batch) < PAGE_SIZE and total_count is None:
+            break
         page_number += 1
+    if len(rows) >= MAX_TOTAL_WALLET_ROWS or page_number > MAX_PAGES_PER_PERIOD:
+        truncated = total_count is not None and len(rows) < total_count
+    elif total_count is not None and len(rows) < total_count:
+        truncated = True
     return rows, {
-        "pages_collected": page_number if rows else 0,
+        "pages_collected": pages_collected,
         "rows_collected": len(rows),
         "reported_total_count": total_count,
-        "truncated": len(rows) >= MAX_TOTAL_WALLET_ROWS or page_number > MAX_PAGES_PER_PERIOD,
+        "truncated": truncated,
         "page_size": PAGE_SIZE,
     }
 
@@ -428,7 +478,9 @@ def _get_oidc_token() -> str:
 
 
 def run_sync() -> dict[str, Any]:
+    stage = "credentials"
     credentials = DayanCredentials.from_env()
+    stage = "authentication"
     token = authenticate(credentials)
     del credentials
 
@@ -449,11 +501,13 @@ def run_sync() -> dict[str, Any]:
         "pending_withdraw_toman": None,
     }
 
+    stage = "browser_launch"
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True, args=["--no-sandbox"])
         context = browser.new_context()
         page = context.new_page()
         try:
+            stage = "dashboard_login"
             page.goto(LOGIN_URL, wait_until="domcontentloaded", timeout=45_000)
             page.evaluate(
                 """(value) => {
@@ -462,32 +516,55 @@ def run_sync() -> dict[str, Any]:
                 }""",
                 token,
             )
+            stage = "dashboard_home"
             page.goto(DASHBOARD_URL, wait_until="domcontentloaded", timeout=45_000)
             page.wait_for_timeout(900)
             if "/panel/login" in page.url.lower():
                 raise RuntimeError("Authenticated dashboard could not be opened.")
 
+            stage = "orders_history"
             order_rows, order_quality = _collect_orders(page, HISTORY_START, captured_at)
+            stage = "wallet_transactions"
             wallet_rows, wallet_quality = _collect_wallet_rows(page)
 
-            report_result = _request_in_page(page, WALLET_REPORT)
-            wallet_report_payload = _check_success(report_result)
-            wallet_report_value = _as_dict(wallet_report_payload).get("Data")
-            wallet_report_data = _as_dict(wallet_report_value)
-            if isinstance(wallet_report_value, list) and wallet_report_value:
-                wallet_report_data = _as_dict(wallet_report_value[0])
+            wallet_report_status = "unavailable"
+            wallet_report_data = {}
+            stage = "wallet_summary"
+            try:
+                report_result = _request_in_page(page, WALLET_REPORT)
+                wallet_report_payload = _check_success(report_result)
+                wallet_report_value = _as_dict(wallet_report_payload).get("Data")
+                wallet_report_data = _as_dict(wallet_report_value)
+                if isinstance(wallet_report_value, list) and wallet_report_value:
+                    wallet_report_data = _as_dict(wallet_report_value[0])
+                wallet_report_status = "success"
+            except Exception:
+                wallet_report_status = "unavailable"
 
-            daily_result = _request_in_page(page, WALLET_DAILY)
-            daily_payload = _check_success(daily_result)
-            daily_value = _as_dict(daily_payload).get("Data")
-            daily_data = daily_value if isinstance(daily_value, list) else _collection(_as_dict(daily_value), ("Data", "data", "items"))
+            daily_status = "unavailable"
+            daily_data = []
+            stage = "daily_balance"
+            try:
+                daily_result = _request_in_page(page, WALLET_DAILY)
+                daily_payload = _check_success(daily_result)
+                daily_value = _as_dict(daily_payload).get("Data")
+                daily_data = daily_value if isinstance(daily_value, list) else _collection(_as_dict(daily_value), ("Data", "data", "items"))
+                daily_status = "success"
+            except Exception:
+                daily_status = "unavailable"
 
-            balance_result = _request_in_page(page, WALLET_BALANCE)
-            balance_payload = _check_success(balance_result)
-            balance_fields = _selected_balance_fields(balance_payload)
+            balance_status = "unavailable"
+            stage = "wallet_balance"
+            try:
+                balance_result = _request_in_page(page, WALLET_BALANCE)
+                balance_payload = _check_success(balance_result)
+                balance_fields = _selected_balance_fields(balance_payload)
+                balance_status = "success"
+            except Exception:
+                balance_status = "unavailable"
         except Exception as exc:
             browser_error = type(exc).__name__
-            raise RuntimeError(f"Dayan private report collection failed ({browser_error}).") from None
+            raise RuntimeError(f"Dayan private report collection failed at {stage} ({browser_error}).") from None
         finally:
             context.close()
             browser.close()
@@ -531,6 +608,9 @@ def run_sync() -> dict[str, Any]:
             "order_status_field_values": list(order_status_breakdown)[:100],
             "wallet_transaction_types": list(transfer_breakdown),
             "daily_balance_points": len(daily_data),
+            "wallet_report_status": wallet_report_status,
+            "daily_balance_status": daily_status,
+            "wallet_balance_status": balance_status,
             "wallet_report_field_names": sorted(str(k) for k in wallet_report_data)[:100],
             "commission_property_mapping_confirmed": False,
             "customer_data_persisted": False,
@@ -542,6 +622,9 @@ def run_sync() -> dict[str, Any]:
             "wallet_numeric_field_totals": wallet_field_totals,
             "wallet_summary_numeric_field_totals": _aggregate_numeric_fields([wallet_report_data]),
             "daily_balance_points_count": len(daily_data),
+            "wallet_report_status": wallet_report_status,
+            "daily_balance_status": daily_status,
+            "wallet_balance_status": balance_status,
             "wallet_summary_field_names": sorted(str(k) for k in wallet_report_data)[:100],
         },
     }
@@ -574,8 +657,18 @@ def main() -> int:
     try:
         result = run_sync()
     except Exception as exc:
-        # Never print messages or response bodies that could contain account data.
-        print(json.dumps({"status": "failed", "error_type": type(exc).__name__}))
+        # Only known, deliberately sanitized status messages may enter public logs.
+        message = str(exc)
+        safe_prefixes = (
+            "Dayan sign-in",
+            "Browser dependency",
+            "Dayan private report collection failed at",
+            "GitHub OIDC",
+            "Private revenue ledger",
+            "Dayan read-only report request failed",
+        )
+        safe_error = message[:180] if message.startswith(safe_prefixes) else type(exc).__name__
+        print(json.dumps({"status": "failed", "error": safe_error}, ensure_ascii=False))
         return 1
     print(json.dumps(result, ensure_ascii=False))
     return 0
