@@ -7,6 +7,7 @@ const EXPECTED = {
   workflowRefs: [
     "Mehran0960/Dayan/.github/workflows/dayan-read-only-check.yml@refs/heads/main",
     "Mehran0960/Dayan/.github/workflows/dayan-private-revenue-sync.yml@refs/heads/main",
+    "Mehran0960/Dayan/.github/workflows/dayan-product-catalog-scan.yml@refs/heads/main",
   ],
 };
 
@@ -212,6 +213,175 @@ async function handleIngest(request, env) {
   }
 }
 
+function cleanText(value, maxLength) {
+  if (typeof value !== "string") return null;
+  const text = value.trim();
+  return text ? text.slice(0, maxLength) : null;
+}
+
+function safeNullableInteger(value) {
+  if (value === null || value === undefined || value === "") return null;
+  const number = Number(value);
+  if (!Number.isFinite(number) || number < 0 || number > Number.MAX_SAFE_INTEGER) return null;
+  return Math.trunc(number);
+}
+
+function cleanCatalogProduct(item) {
+  if (!item || typeof item !== "object" || Array.isArray(item)) return null;
+  const productId = cleanText(String(item.product_id || ""), 80);
+  const shopDomain = cleanText(String(item.shop_domain || ""), 253)?.toLowerCase() || null;
+  if (!productId || !shopDomain ||
+      !/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/.test(shopDomain) ||
+      shopDomain.includes("..")) return null;
+
+  const discountPercent = safeNullableInteger(item.discount_percent);
+  const categories = Array.isArray(item.search_categories)
+    ? [...new Set(item.search_categories.map((value) => cleanText(value, 40)).filter(Boolean))].slice(0, 12)
+    : [];
+
+  return {
+    product_id: productId,
+    shop_domain: shopDomain,
+    title: cleanText(item.title, 220),
+    brand: cleanText(item.brand, 100),
+    category: cleanText(item.category, 100),
+    price_toman: safeNullableInteger(item.price_toman),
+    discount_price_toman: safeNullableInteger(item.discount_price_toman),
+    discount_percent: discountPercent !== null && discountPercent <= 100 ? discountPercent : null,
+    discount_expiration: cleanText(item.discount_expiration, 80),
+    min_count: safeNullableInteger(item.min_count),
+    max_count: safeNullableInteger(item.max_count),
+    search_categories: categories,
+    campaign_code_match: item.campaign_code_match === true,
+    commission_toman: null,
+    commission_status: "unknown",
+    sales_attribution_status: "not_available",
+  };
+}
+
+async function handleCatalogIngest(request, env) {
+  const authorization = request.headers.get("authorization") || "";
+  const match = authorization.match(/^Bearer\\s+(.+)$/i);
+  if (!match) return json({ ok: false, error: "unauthorized" }, 401);
+
+  const claims = await verifyGitHubOidc(match[1]);
+  if (!claims) return json({ ok: false, error: "unauthorized" }, 401);
+
+  const declaredLength = Number(request.headers.get("content-length") || "0");
+  if (declaredLength > 500_000) return json({ ok: false, error: "payload_too_large" }, 413);
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ ok: false, error: "invalid_json" }, 400);
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body) || !body.scan) {
+    return json({ ok: false, error: "invalid_payload" }, 400);
+  }
+
+  const scan = body.scan;
+  const scanId = String(scan.scan_id || "");
+  if (!/^catalog:[0-9TZ:-]{8,40}$/.test(scanId)) {
+    return json({ ok: false, error: "invalid_scan_id" }, 400);
+  }
+  const capturedAt = cleanText(scan.captured_at, 40);
+  if (!capturedAt || !Number.isFinite(Date.parse(capturedAt))) {
+    return json({ ok: false, error: "invalid_captured_at" }, 400);
+  }
+  const totalShops = safeInteger(scan.total_shop_count, 0);
+  const scannedShops = safeInteger(scan.scanned_shop_count, 0);
+  const productsInput = Array.isArray(scan.products) ? scan.products : null;
+  if (totalShops < 1 || scannedShops < 1 || scannedShops > totalShops ||
+      !productsInput || productsInput.length > 500) {
+    return json({ ok: false, error: "invalid_scan_counts" }, 400);
+  }
+
+  const products = productsInput.map(cleanCatalogProduct).filter(Boolean);
+  const selectedShops = Array.isArray(scan.selected_shops)
+    ? [...new Set(scan.selected_shops.map((value) => cleanText(value, 253)).filter(Boolean))].slice(0, 10)
+    : [];
+  const qualityInput = safeJsonObject(scan.quality);
+  const quality = {
+    stop_reason: cleanText(qualityInput.stop_reason, 40),
+    products_truncated: qualityInput.products_truncated === true,
+    legacy_sales_used: false,
+    commission_status: "unknown_until_panel_field_mapping",
+    sales_attribution_status: "not_available_from_product_search",
+    campaign_code_matches: safeInteger(qualityInput.campaign_code_matches, 0),
+    shop_coverage_percent: Math.max(0, Math.min(100, Number(qualityInput.shop_coverage_percent) || 0)),
+    full_shop_cycle_slots: safeInteger(qualityInput.full_shop_cycle_slots, 0),
+    full_shop_cycle_estimated_hours: safeInteger(qualityInput.full_shop_cycle_estimated_hours, 0),
+  };
+
+  const windowId = cleanText(scan.window_id, 40) || scanId.slice("catalog:".length);
+  const queryCount = safeInteger(scan.query_count, 0);
+  const queriesCompleted = safeInteger(scan.queries_completed, 0);
+  const queriesFailed = safeInteger(scan.queries_failed, 0);
+  const resultRows = safeInteger(scan.result_rows_count, 0);
+  const uniqueProducts = safeInteger(scan.unique_products_count, products.length);
+
+  try {
+    const replay = await env.DB.prepare(
+      "INSERT OR IGNORE INTO dayan_oidc_replays (jti, expires_at) VALUES (?, ?)"
+    ).bind(claims.jti, safeInteger(claims.exp)).run();
+
+    if (!replay.success || Number(replay.meta?.changes || 0) !== 1) {
+      return json({ ok: false, error: "replayed_token" }, 401);
+    }
+
+    await env.DB.prepare(`
+      INSERT INTO dayan_product_catalog_scans (
+        scan_id, captured_at, window_id, total_shop_count, scanned_shop_count,
+        query_count, queries_completed, queries_failed, result_rows_count,
+        unique_products_count, selected_shops_json, products_json, quality_json
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(scan_id) DO UPDATE SET
+        captured_at=excluded.captured_at,
+        window_id=excluded.window_id,
+        total_shop_count=excluded.total_shop_count,
+        scanned_shop_count=excluded.scanned_shop_count,
+        query_count=excluded.query_count,
+        queries_completed=excluded.queries_completed,
+        queries_failed=excluded.queries_failed,
+        result_rows_count=excluded.result_rows_count,
+        unique_products_count=excluded.unique_products_count,
+        selected_shops_json=excluded.selected_shops_json,
+        products_json=excluded.products_json,
+        quality_json=excluded.quality_json
+    `).bind(
+      scanId,
+      capturedAt,
+      windowId,
+      totalShops,
+      scannedShops,
+      queryCount,
+      queriesCompleted,
+      queriesFailed,
+      resultRows,
+      uniqueProducts,
+      JSON.stringify(selectedShops),
+      JSON.stringify(products),
+      JSON.stringify(quality),
+    ).run();
+
+    const retentionCutoff = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
+    await env.DB.prepare("DELETE FROM dayan_product_catalog_scans WHERE captured_at < ?")
+      .bind(retentionCutoff).run();
+    await env.DB.prepare("DELETE FROM dayan_oidc_replays WHERE expires_at < ?")
+      .bind(Math.floor(Date.now() / 1000)).run();
+
+    return json({
+      ok: true,
+      stored: true,
+      scan_id: scanId,
+      products_stored: products.length,
+    });
+  } catch {
+    return json({ ok: false, error: "storage_failed" }, 503);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -220,6 +390,9 @@ export default {
     }
     if (request.method === "POST" && url.pathname === "/ingest") {
       return handleIngest(request, env);
+    }
+    if (request.method === "POST" && url.pathname === "/catalog/ingest") {
+      return handleCatalogIngest(request, env);
     }
     return json({ ok: false, error: "not_found" }, 404);
   },
