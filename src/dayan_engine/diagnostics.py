@@ -264,6 +264,8 @@ def run_diagnostics() -> dict[str, Any]:
         product_result_rows = 0
         product_unique_ids = 0
         product_code_matches = 0
+        product_targeted_codes_considered = 0
+        product_targeted_code_searches = 0
         product_matches_by_category: dict[str, int] = {}
         banner_status = "skipped"
         banner_requests_completed = 0
@@ -289,6 +291,8 @@ def run_diagnostics() -> dict[str, Any]:
                 product_result_rows = int(catalog_scan["result_rows_count"])
                 product_unique_ids = int(catalog_scan["unique_products_count"])
                 product_code_matches = int(catalog_scan["quality"]["campaign_code_matches"])
+                product_targeted_codes_considered = int(catalog_scan.get("targeted_codes_considered") or 0)
+                product_targeted_code_searches = int(catalog_scan.get("targeted_code_searches") or 0)
                 product_status = "success" if product_search_successes else "unavailable"
                 for product in catalog_scan["products"]:
                     for category in product.get("search_categories") or []:
@@ -356,6 +360,8 @@ def run_diagnostics() -> dict[str, Any]:
         ),
         "product_result_rows": product_result_rows,
         "product_unique_id_count": product_unique_ids,
+        "product_targeted_codes_considered": product_targeted_codes_considered,
+        "product_targeted_code_searches": product_targeted_code_searches,
         "product_code_to_product_id_exact_matches": product_code_matches,
         "product_matches_by_category": product_matches_by_category,
         "product_sample_fields": product_fields,
