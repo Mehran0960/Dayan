@@ -263,3 +263,18 @@ def test_catalog_scan_searches_recent_campaign_codes_directly():
     assert scan["targeted_codes_considered"] == 1
     assert scan["targeted_code_searches"] == 1
     assert scan["query_count"] == len(SEARCH_TERMS) + 1
+
+
+def test_banner_error_diagnostics_remove_product_ids_and_preserve_reason():
+    from dayan_engine.product_scan import _safe_error_labels
+
+    labels = _safe_error_labels([
+        {"title": "محصول 512345 یافت نشد"},
+        {"message": "لطفاً با support@example.com تماس بگیرید"},
+        {"title": "صفحه https://example.com/product/12345 در دسترس نیست"},
+    ])
+
+    assert "محصول [number] یافت نشد" in labels
+    assert all("512345" not in label for label in labels)
+    assert all("example.com" not in label for label in labels)
+    assert all("support@example.com" not in label for label in labels)
