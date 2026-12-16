@@ -329,6 +329,13 @@ async function handleCatalogIngest(request, env) {
       .map((value) => cleanText(value, 180))
       .filter(Boolean))].slice(0, 8)
     : [];
+  const shopDomains = Array.isArray(qualityInput.shop_domains)
+    ? [...new Set(qualityInput.shop_domains
+      .map((value) => cleanText(value, 253)?.toLowerCase())
+      .filter((value) => value &&
+        /^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/.test(value) &&
+        !value.includes("..")))].slice(0, 40)
+    : [];
   const quality = {
     stop_reason: cleanText(qualityInput.stop_reason, 40),
     products_truncated: qualityInput.products_truncated === true,
@@ -336,6 +343,7 @@ async function handleCatalogIngest(request, env) {
     commission_status: "unknown_until_panel_field_mapping",
     sales_attribution_status: "not_available_from_product_search",
     campaign_code_matches: safeInteger(qualityInput.campaign_code_matches, 0),
+    shop_domains: shopDomains,
     targeted_codes_considered: safeInteger(qualityInput.targeted_codes_considered, 0),
     targeted_code_searches: safeInteger(qualityInput.targeted_code_searches, 0),
     shop_coverage_percent: Math.max(0, Math.min(100, Number(qualityInput.shop_coverage_percent) || 0)),
