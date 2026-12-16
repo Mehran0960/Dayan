@@ -37,6 +37,34 @@ SEARCH_TERMS: tuple[tuple[str, str], ...] = (
 _RETRYABLE_HTTP = {408, 425, 429, 500, 502, 503, 504}
 
 
+def build_direct_affiliate_url(shop_domain: str, product_id: str) -> str | None:
+    """Build a direct FastCart link from a trusted connected-shop domain and product ID."""
+    domain = str(shop_domain or "").strip().lower()
+    identifier = str(product_id or "").strip()
+    if not re.fullmatch(r"[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?", domain):
+        return None
+    if ".." in domain or len(domain) > 253:
+        return None
+    if not re.fullmatch(r"[0-9]{1,20}", identifier):
+        return None
+    return f"https://{domain}/fastcart/{identifier}"
+
+
+def _direct_affiliate_link_summary(products: Iterable[dict[str, Any]]) -> dict[str, Any]:
+    rows = list(products)
+    generated = sum(
+        bool(build_direct_affiliate_url(row.get("shop_domain", ""), row.get("product_id", "")))
+        for row in rows
+    )
+    return {
+        "status": "direct_fastcart_links_ready" if generated else "no_valid_product_ids",
+        "method": "https://{shop_domain}/fastcart/{product_id}",
+        "banner_requests": 0,
+        "links_generated": generated,
+        "direct_links_generated": generated,
+    }
+
+
 def collection_items(value: Any) -> list[Any]:
     if isinstance(value, list):
         return value
@@ -110,6 +138,12 @@ def merge_product_candidate(
             "commission_toman": None,
             "commission_status": "unknown",
             "sales_attribution_status": "not_available",
+            "affiliate_product_url": build_direct_affiliate_url(shop_domain, product.product_id),
+            "affiliate_link_status": (
+                "generated_direct_fastcart"
+                if build_direct_affiliate_url(shop_domain, product.product_id)
+                else "invalid_shop_or_product_id"
+            ),
         })
         products_by_key[key] = row
         return
@@ -428,6 +462,7 @@ def scan_product_catalog(
     posts: Iterable[TelegramPost] = (),
     shops_response: Any | None = None,
     advertise_configs: Any | None = None,
+    preferred_shop_domain: str | None = None,
     sleep_fn: Callable[[float], None] = time.sleep,
 ) -> dict[str, Any]:
     """Collect a rotating sample of products from all partner shops."""
@@ -446,9 +481,14 @@ def scan_product_catalog(
         slot_number * SCAN_INTERVAL_SECONDS, tz=timezone.utc
     ).replace(microsecond=0)
     window_id = slot_start.strftime("%Y%m%dT%H%MZ")
+    preferred = (preferred_shop_domain or "").strip().lower()
+    has_preferred_shop = bool(preferred and preferred in all_domains)
+    rotation_domains = [domain for domain in all_domains if not has_preferred_shop or domain != preferred]
     selected_domains = select_shop_batch(
-        all_domains, slot_number=slot_number, batch_size=SHOPS_PER_SCAN
+        rotation_domains, slot_number=slot_number, batch_size=SHOPS_PER_SCAN
     )
+    if has_preferred_shop:
+        selected_domains = [preferred, *selected_domains]
     posts_list = list(posts)
     campaign_codes_ordered: list[str] = []
     for post in posts_list:
@@ -505,13 +545,8 @@ def scan_product_catalog(
     ))
     products_truncated = len(all_products) > MAX_PRODUCTS_PER_SCAN
     stored_products = all_products[:MAX_PRODUCTS_PER_SCAN]
-    link_quality = _generate_personal_banner_links(
-        client,
-        {f"{row['shop_domain']}:{row['product_id']}": row for row in stored_products},
-        advertise_configs=advertise_configs,
-        sleep_fn=sleep_fn,
-    )
-    cycle_slots = math.ceil(len(all_domains) / SHOPS_PER_SCAN)
+    link_quality = _direct_affiliate_link_summary(stored_products)
+    cycle_slots = math.ceil(len(rotation_domains) / SHOPS_PER_SCAN) if rotation_domains else 1
 
     return {
         "scan_id": f"catalog:{window_id}",
@@ -520,6 +555,7 @@ def scan_product_catalog(
         "total_shop_count": len(all_domains),
         "scanned_shop_count": len(selected_domains),
         "selected_shops": selected_domains,
+        "preferred_shop_domain": preferred if has_preferred_shop else None,
         "query_count": queries_attempted,
         "targeted_code_searches": targeted_code_searches,
         "targeted_codes_considered": len(recent_campaign_codes),

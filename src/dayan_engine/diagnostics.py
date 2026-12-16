@@ -17,6 +17,7 @@ from .auth import DayanAuthenticationError, authenticate
 from .catalog import build_candidates
 from .config import DayanCredentials, ConfigurationError
 from .product_scan import scan_product_catalog
+from .product_priority import build_product_priority_queue
 from .telegram import TelegramFeedError, fetch_public_channel_posts
 
 CATALOG_LEDGER_URL = "https://dayan-private-ledger.m-hoseyni-6966.workers.dev/catalog/ingest"
@@ -176,6 +177,16 @@ def _store_catalog_scan(scan: dict[str, Any]) -> dict[str, Any]:
     finally:
         session.close()
 
+def _load_view_snapshot_state() -> dict[str, Any]:
+    """Load only the public view history committed by the feed monitor."""
+    path = Path("data/dayan_video_snapshots.json")
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
 def run_diagnostics() -> dict[str, Any]:
     warnings: list[str] = []
     posts = []
@@ -231,7 +242,14 @@ def run_diagnostics() -> dict[str, Any]:
             "product_code_to_product_id_exact_matches": 0,
             "product_matches_by_category": {},
             "product_sample_fields": [],
-            "banner_endpoint": "skipped",
+            "product_priority_queue": {
+                "status": "authentication_required",
+                "selected_products": [],
+                "score_is_sales_probability": False,
+            },
+            "affiliate_link_method": "direct_fastcart",
+            "affiliate_links_generated": 0,
+            "banner_endpoint": "not_required_direct_fastcart",
             "banner_requests_completed": 0,
             "banner_count": 0,
             "banner_product_categories": [],
@@ -247,12 +265,13 @@ def run_diagnostics() -> dict[str, Any]:
     try:
         account, account_status, account_error = _safe_call(client.get_account)
         shops, shops_status, shops_error = _safe_call(client.list_shops)
-        configs, configs_status, configs_error = _safe_call(client.get_advertise_configs)
+        configs = None
+        configs_status = "not_required_direct_fastcart"
+        configs_error = None
 
         for name, error in (
             ("account", account_error),
             ("shops", shops_error),
-            ("advertise_configs", configs_error),
         ):
             if error:
                 warnings.append(f"{name}: {error}")
@@ -271,21 +290,29 @@ def run_diagnostics() -> dict[str, Any]:
         banner_requests_completed = 0
         personal_links_generated = 0
         banner_response_diagnostics: dict[str, Any] = {}
+        product_priority_queue: dict[str, Any] = {
+            "status": "not_ready",
+            "selected_products": [],
+            "score_is_sales_probability": False,
+        }
+        preferred_shop_domain = os.getenv(
+            "DAYAN_PREFERRED_SHOP_DOMAIN", "irangajet.affdn.ir"
+        ).strip().lower()
         product_fields = [
             "id", "title", "brandTitle", "categoryTitle", "priceToman",
-            "discountPriceToman", "discountPercent",
+            "discountPriceToman", "discountPercent", "affiliate_product_url",
         ]
 
         if shops_status == "success":
             try:
-                # Crucially, catalog search and personal banner-link generation
-                # reuse this already-authenticated client and its token. No
-                # second login is attempted by a separate workflow.
+                # Product IDs are matched to the published video codes. Direct
+                # FastCart links are constructed from the connected shop domain;
+                # banner generation is not part of this publishing flow.
                 catalog_scan = scan_product_catalog(
                     client,
                     posts=posts,
                     shops_response=shops,
-                    advertise_configs=configs if configs_status == "success" else None,
+                    preferred_shop_domain=preferred_shop_domain,
                 )
                 product_search_successes = int(catalog_scan["queries_completed"])
                 product_result_rows = int(catalog_scan["result_rows_count"])
@@ -300,21 +327,26 @@ def run_diagnostics() -> dict[str, Any]:
                             product_matches_by_category.get(category, 0) + 1
                         )
                 link_quality = catalog_scan["quality"]["personal_affiliate_links"]
-                banner_status = str(link_quality.get("status") or "unavailable")
-                banner_requests_completed = int(link_quality.get("banner_requests") or 0)
-                personal_links_generated = int(link_quality.get("links_generated") or 0)
+                banner_status = "not_required_direct_fastcart"
+                banner_requests_completed = 0
+                personal_links_generated = int(link_quality.get("direct_links_generated") or link_quality.get("links_generated") or 0)
                 banner_response_diagnostics = {
-                    "filters_available": int(link_quality.get("banner_filters_available") or 0),
-                    "requests_completed": int(link_quality.get("banner_requests") or 0),
-                    "requests_failed": int(link_quality.get("banner_requests_failed") or 0),
-                    "rows_returned": int(link_quality.get("banner_rows") or 0),
-                    "rows_with_product_id": int(link_quality.get("rows_with_product_id") or 0),
-                    "rows_with_short_url": int(link_quality.get("rows_with_short_url") or 0),
-                    "rows_with_errors": int(link_quality.get("rows_with_errors") or 0),
-                    "short_url_field_states": link_quality.get("short_url_field_states") or {},
-                    "safe_error_labels": link_quality.get("safe_error_labels") or [],
-                    "response_shapes": link_quality.get("response_shapes") or [],
+                    "method": link_quality.get("method"),
+                    "requests_required": 0,
+                    "links_generated": personal_links_generated,
                 }
+                product_priority_queue = build_product_priority_queue(
+                    posts,
+                    catalog_scan.get("products") or [],
+                    snapshot_state=_load_view_snapshot_state(),
+                    preferred_shop_domain=(
+                        preferred_shop_domain
+                        if catalog_scan.get("preferred_shop_domain") == preferred_shop_domain
+                        else None
+                    ),
+                    limit=8,
+                    max_per_category=2,
+                )
 
                 if product_search_successes > 0:
                     catalog_storage = _store_catalog_scan(catalog_scan)
@@ -344,8 +376,8 @@ def run_diagnostics() -> dict[str, Any]:
         "account_fields_count": len(account) if isinstance(account, dict) else None,
         "shops_endpoint": shops_status,
         "shops_count": _collection_count(shops),
-        "advertise_configs_endpoint": configs_status,
-        "advertise_configs_count": _collection_count(configs),
+        "advertise_configs_endpoint": "not_required_direct_fastcart",
+        "advertise_configs_count": None,
         "telegram_feed": "success" if posts else "unavailable",
         "telegram_visible_posts": len(posts),
         "telegram_video_posts": sum(post.media_type == "video" for post in posts),
@@ -369,18 +401,20 @@ def run_diagnostics() -> dict[str, Any]:
         "product_sample_fields": product_fields,
         "banner_endpoint": banner_status,
         "banner_requests_completed": banner_requests_completed,
-        "banner_count": personal_links_generated,
+        "banner_count": 0,
         "personal_links_generated": personal_links_generated,
+        "affiliate_link_method": "direct_fastcart",
+        "affiliate_links_generated": personal_links_generated,
         "banner_response_diagnostics": banner_response_diagnostics,
         "catalog_scan_storage": catalog_storage,
+        "product_priority_queue": product_priority_queue,
         "banner_product_categories": sorted(product_matches_by_category),
-        "banner_sample_fields": ["fastCartShortUrlAddress"] if personal_links_generated else [],
+        "banner_sample_fields": [],
     }
 
     all_ok = (
         account_status == "success"
         and shops_status == "success"
-        and configs_status == "success"
         and product_status == "success"
         and catalog_storage["status"] == "stored"
         and summary["telegram_feed"] == "success"
