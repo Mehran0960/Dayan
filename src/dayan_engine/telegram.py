@@ -48,6 +48,17 @@ class _ChannelParser(HTMLParser):
         self.text_stack: list[str] | None = None
         self.text_parts: list[str] = []
 
+    def _record_media(self, media_type: str, media_url: str | None = None) -> None:
+        if self.current is None:
+            return
+        existing = self.current.get("media_type")
+        if not existing:
+            self.current["media_type"] = media_type
+        elif existing != media_type and existing != "mixed":
+            self.current["media_type"] = "mixed"
+        if media_url and media_url.startswith("https://cdn4.telesco.pe/"):
+            self.current["media_url"] = media_url
+
     def handle_starttag(self, tag: str, attrs_list: list[tuple[str, str | None]]) -> None:
         attrs = dict(attrs_list)
         classes = set((attrs.get("class") or "").split())
@@ -100,16 +111,25 @@ class _ChannelParser(HTMLParser):
             if title:
                 self.current["posted_at"] = title
 
-        if tag == "video":
-            self.current["media_type"] = "video"
-            src = attrs.get("src")
-            if src and src.startswith("https://cdn4.telesco.pe/"):
-                self.current["media_url"] = src
-        elif tag == "img" and self.current["media_type"] is None:
-            src = attrs.get("src")
-            if src and "cdn4.telesco.pe" in src:
-                self.current["media_type"] = "image"
-                self.current["media_url"] = src
+        # Telegram exposes the actual post time on a nested <time datetime="...">.
+        if tag == "time" and attrs.get("datetime"):
+            self.current["posted_at"] = attrs["datetime"]
+
+        # Classify message media wrappers, not arbitrary <img> tags: user avatars
+        # are also served from Telegram's CDN and were false-positive images.
+        if "tgme_widget_message_video_player" in classes or tag == "video":
+            self._record_media("video", attrs.get("src"))
+        elif "tgme_widget_message_photo_wrap" in classes:
+            style = attrs.get("style") or ""
+            match = re.search(
+                r"background-image\\s*:\\s*url\\(['\\"]?(https://cdn4\\.telesco\\.pe/[^'\\")]+)",
+                style,
+            )
+            self._record_media("image", match.group(1) if match else None)
+        elif any("document" in value or value.endswith("_file") for value in classes):
+            self._record_media("document")
+        elif any("audio" in value or "voice_player" in value for value in classes):
+            self._record_media("audio")
 
         if "tgme_widget_message_views" in classes:
             self.current["views"] = ""
@@ -193,11 +213,11 @@ def fetch_public_channel_posts(
     timeout: tuple[float, float] = (5.0, 20.0),
     max_pages: int = 8,
 ) -> list[TelegramPost]:
-    """Fetch up to eight pages of visible posts; no Telegram login is used."""
+    """Fetch a bounded number of pages of visible posts; no Telegram login is used."""
     if not re.fullmatch(r"[A-Za-z0-9_]{5,32}", channel):
         raise ValueError("Invalid public Telegram channel name.")
-    if not isinstance(max_pages, int) or isinstance(max_pages, bool) or not 1 <= max_pages <= 8:
-        raise ValueError("max_pages must be between 1 and 8.")
+    if not isinstance(max_pages, int) or isinstance(max_pages, bool) or not 1 <= max_pages <= 100:
+        raise ValueError("max_pages must be between 1 and 100.")
 
     owns_session = session is None
     http = session or requests.Session()
