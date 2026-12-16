@@ -178,6 +178,8 @@ def _aggregate_products(rows: list[Any]) -> dict[str, dict[str, Any]]:
             if product_id is None:
                 continue
             product_id = str(product_id)[:100]
+            if product_id not in products and len(products) >= 350:
+                continue
             entry = products.setdefault(product_id, {"count": 0, "title": None, "amount_fields": {}})
             entry["count"] += 1
             title = _first_value(item, PRODUCT_TITLE_KEYS)
@@ -186,8 +188,6 @@ def _aggregate_products(rows: list[Any]) -> dict[str, dict[str, Any]]:
             entry["amount_fields"] = _merge_field_totals(
                 entry["amount_fields"], _aggregate_numeric_fields([item])
             )
-            if len(products) >= 1000 and product_id not in products:
-                break
     return dict(sorted(products.items()))
 
 
@@ -474,6 +474,8 @@ def run_sync() -> dict[str, Any]:
             wallet_report_payload = _check_success(report_result)
             wallet_report_value = _as_dict(wallet_report_payload).get("Data")
             wallet_report_data = _as_dict(wallet_report_value)
+            if isinstance(wallet_report_value, list) and wallet_report_value:
+                wallet_report_data = _as_dict(wallet_report_value[0])
 
             daily_result = _request_in_page(page, WALLET_DAILY)
             daily_payload = _check_success(daily_result)
@@ -499,7 +501,7 @@ def run_sync() -> dict[str, Any]:
     # The panel labels "سهم شما" as the partner's share, but the backend
     # property name has not yet been independently mapped. Do not book a
     # commission figure until a property-to-label mapping is confirmed.
-    snapshot_id = "dayan:" + captured_at.isoformat()
+    snapshot_id = "dayan:" + captured_at.strftime("%Y%m%dT%H%M%SZ")
     wallet_row_count = len(wallet_rows)
     snapshot = {
         "snapshot_id": snapshot_id,
@@ -513,7 +515,7 @@ def run_sync() -> dict[str, Any]:
         "commission_pending_toman": 0,
         "commission_advance_toman": 0,
         "refund_penalty_toman": 0,
-        "withdrawal_toman": sum(x["withdraw_toman"] for x in transfer_breakdown.values()),
+        "withdrawal_toman": int(transfer_breakdown.get("100", {}).get("withdraw_toman", 0)),
         "wallet_balance_toman": balance_fields["wallet_balance_toman"],
         "withdrawable_balance_toman": balance_fields["withdrawable_balance_toman"],
         "pending_withdraw_toman": balance_fields["pending_withdraw_toman"],
@@ -538,6 +540,7 @@ def run_sync() -> dict[str, Any]:
         "analytics": {
             "order_numeric_field_totals": order_field_totals,
             "wallet_numeric_field_totals": wallet_field_totals,
+            "wallet_summary_numeric_field_totals": _aggregate_numeric_fields([wallet_report_data]),
             "daily_balance_points_count": len(daily_data),
             "wallet_summary_field_names": sorted(str(k) for k in wallet_report_data)[:100],
         },
