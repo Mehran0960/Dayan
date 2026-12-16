@@ -22,6 +22,7 @@ SHOPS_PER_SCAN = 3
 MAX_PRODUCTS_PER_SCAN = 500
 REQUEST_PAUSE_SECONDS = 0.35
 MAX_BANNER_FILTERS_PER_SHOP = 8
+MAX_CAMPAIGN_CODE_SEARCHES = 6
 
 SEARCH_TERMS: tuple[tuple[str, str], ...] = (
     ("footwear", "کفش"),
@@ -385,16 +386,27 @@ def scan_product_catalog(
     selected_domains = select_shop_batch(
         all_domains, slot_number=slot_number, batch_size=SHOPS_PER_SCAN
     )
-    campaign_codes = {
-        code for post in posts for code in extract_product_codes(post.text or "")
-    }
+    posts_list = list(posts)
+    campaign_codes_ordered: list[str] = []
+    for post in posts_list:
+        for code in extract_product_codes(post.text or ""):
+            if code not in campaign_codes_ordered:
+                campaign_codes_ordered.append(code)
+    recent_campaign_codes = list(reversed(campaign_codes_ordered))[:MAX_CAMPAIGN_CODE_SEARCHES]
+    campaign_codes = set(campaign_codes_ordered)
 
     products_by_key: dict[str, dict[str, Any]] = {}
     queries_attempted = queries_completed = queries_failed = result_rows_count = 0
+    targeted_code_searches = 0
     stop_reason: str | None = None
 
+    targeted_queries = [("campaign_code", code) for code in recent_campaign_codes]
+    all_queries = list(SEARCH_TERMS) + targeted_queries
+
     for domain in selected_domains:
-        for category, term in SEARCH_TERMS:
+        for category, term in all_queries:
+            if category == "campaign_code":
+                targeted_code_searches += 1
             queries_attempted += 1
             result, status = _search_with_retries(
                 client, title=term, shop_domain=domain, sleep_fn=sleep_fn
@@ -446,6 +458,8 @@ def scan_product_catalog(
         "scanned_shop_count": len(selected_domains),
         "selected_shops": selected_domains,
         "query_count": queries_attempted,
+        "targeted_code_searches": targeted_code_searches,
+        "targeted_codes_considered": len(recent_campaign_codes),
         "queries_completed": queries_completed,
         "queries_failed": queries_failed,
         "result_rows_count": result_rows_count,
