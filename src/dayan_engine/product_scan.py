@@ -535,6 +535,8 @@ def scan_product_catalog(
             "commission_status": "unknown_until_panel_field_mapping",
             "sales_attribution_status": "not_available_from_product_search",
             "personal_affiliate_links": link_quality,
+            "targeted_codes_considered": len(recent_campaign_codes),
+            "targeted_code_searches": targeted_code_searches,
             "campaign_code_matches": sum(
                 1 for row in stored_products if row.get("campaign_code_match")
             ),
