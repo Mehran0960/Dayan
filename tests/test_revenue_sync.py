@@ -2,7 +2,9 @@ from scripts.dayan_private_revenue_sync import (
     _aggregate_numeric_fields,
     _aggregate_products,
     _aggregate_statuses,
+    _collect_wallet_rows,
     _wallet_transfer_breakdown,
+    MAX_WALLET_PAGES,
 )
 
 
@@ -49,3 +51,37 @@ def test_wallet_transfer_breakdown_uses_official_frontend_transfer_types():
     assert result["2"]["deposit_toman"] == 120000
     assert result["7"]["label"] == "returned_order_penalty"
     assert result["100"]["label"] == "withdrawal"
+
+
+
+def test_wallet_collector_can_read_more_than_100_default_size_pages():
+    rows = [
+        {"TransactionID": index, "CountRow": 584, "Deposit": 1}
+        for index in range(584)
+    ]
+
+    class FakePage:
+        def __init__(self):
+            self.requested_pages = []
+
+        def evaluate(self, _script, args):
+            page_id = args["body"]["pageID"]
+            self.requested_pages.append(page_id)
+            start = (page_id - 1) * 5
+            batch = rows[start : start + 5]
+            return {
+                "status": 200,
+                "content_type": "application/json",
+                "payload": {"Success": True, "Data": {"BalanceList": batch}},
+            }
+
+    page = FakePage()
+    collected, quality = _collect_wallet_rows(page)
+
+    assert MAX_WALLET_PAGES == 150
+    assert len(collected) == 584
+    assert quality["rows_collected"] == 584
+    assert quality["reported_total_count"] == 584
+    assert quality["pages_collected"] == 117
+    assert quality["truncated"] is False
+    assert page.requested_pages == list(range(1, 118))
