@@ -34,7 +34,7 @@ WALLET_BALANCE = "/panel//actionapi/partners/PersonWallet/UserBalanceWithAccount
 LEDGER_URL = "https://dayan-private-ledger.m-hoseyni-6966.workers.dev/ingest"
 OIDC_AUDIENCE = "dayan-private-ledger"
 HISTORY_START = datetime(2024, 1, 1, tzinfo=timezone.utc)
-PAGE_SIZE = 20
+PAGE_SIZE = 5
 MAX_PAGES_PER_PERIOD = 100
 MAX_TOTAL_ORDER_ROWS = 30_000
 MAX_TOTAL_WALLET_ROWS = 30_000
@@ -252,20 +252,28 @@ def _check_success(result: dict[str, Any]) -> dict[str, Any]:
 
 
 def _periods(start: datetime, end: datetime, chunk_days: int = 27):
-    cursor = start
-    while cursor <= end:
-        period_end = min(cursor + timedelta(days=chunk_days) - timedelta(seconds=1), end)
-        yield cursor, period_end
-        cursor = period_end + timedelta(seconds=1)
+    # Collect the newest periods first. Some affiliate panels restrict deep history;
+    # this ordering preserves current revenue data even when older dates are blocked.
+    cursor = end
+    while cursor >= start:
+        period_start = max(
+            start,
+            cursor - timedelta(days=chunk_days) + timedelta(seconds=1),
+        )
+        yield period_start, cursor
+        cursor = period_start - timedelta(seconds=1)
 
 
 def _collect_orders(page: Any, start: datetime, end: datetime) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     total_count = 0
     periods_attempted = 0
+    periods_completed = 0
     periods_with_orders = 0
     truncated = False
+    history_stop_reason = None
     returned_period_bounds: list[dict[str, str]] = []
+
     for period_start, period_end in _periods(start, end):
         periods_attempted += 1
         page_number = 0
@@ -273,6 +281,8 @@ def _collect_orders(page: Any, start: datetime, end: datetime) -> tuple[list[dic
         period_rows = 0
         seen_page_fingerprints: set[str] = set()
         seen_order_ids: set[str] = set()
+        period_has_orders = False
+
         while page_number < MAX_PAGES_PER_PERIOD and len(rows) < MAX_TOTAL_ORDER_ROWS:
             filter_data = {
                 "ShowError": False,
@@ -289,24 +299,36 @@ def _collect_orders(page: Any, start: datetime, end: datetime) -> tuple[list[dic
                 "PageSize": PAGE_SIZE,
                 "PageNumber": page_number,
             }
-            result = _request_in_page(page, ORDERS_SEARCH, "POST", filter_data)
-            payload = _check_success(result)
+
+            try:
+                result = _request_in_page(page, ORDERS_SEARCH, "POST", filter_data)
+                payload = _check_success(result)
+            except Exception as exc:
+                if periods_completed == 0:
+                    raise
+                # Preserve the already-collected newest periods when the panel
+                # rejects an older date window. Do not fabricate missing rows.
+                truncated = True
+                history_stop_reason = "older_period_not_available"
+                break
+
             data = _response_data(payload)
             batch = data.get("Orders")
             if not isinstance(batch, list):
                 batch = []
+
             if page_number == 0:
                 try:
                     expected_count = int(data.get("TotalCount") or 0)
                 except (TypeError, ValueError):
                     expected_count = 0
                 total_count += expected_count
-                if batch:
-                    periods_with_orders += 1
+                period_has_orders = bool(batch)
                 returned_period_bounds.append({
                     "from": str(data.get("DateFrom") or period_start.isoformat())[:40],
                     "to": str(data.get("DateTo") or period_end.isoformat())[:40],
                 })
+
             if not batch:
                 break
 
@@ -314,6 +336,8 @@ def _collect_orders(page: Any, start: datetime, end: datetime) -> tuple[list[dic
                 json.dumps(batch, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")
             ).hexdigest()
             if fingerprint in seen_page_fingerprints:
+                if expected_count is not None and period_rows < expected_count:
+                    truncated = True
                 break
             seen_page_fingerprints.add(fingerprint)
 
@@ -328,6 +352,7 @@ def _collect_orders(page: Any, start: datetime, end: datetime) -> tuple[list[dic
                         continue
                     seen_order_ids.add(normalized_id)
                 new_rows.append(item)
+
             if not new_rows:
                 break
 
@@ -339,19 +364,26 @@ def _collect_orders(page: Any, start: datetime, end: datetime) -> tuple[list[dic
                 break
             page_number += 1
 
-        if (
-            page_number >= MAX_PAGES_PER_PERIOD
-            or len(rows) >= MAX_TOTAL_ORDER_ROWS
-            or (expected_count is not None and period_rows < expected_count)
-        ):
+        if period_has_orders:
+            periods_with_orders += 1
+        periods_completed += 1
+
+        if page_number >= MAX_PAGES_PER_PERIOD or len(rows) >= MAX_TOTAL_ORDER_ROWS:
             truncated = True
+            history_stop_reason = "collection_limit_reached"
             break
+
+        if history_stop_reason:
+            break
+
     return rows, {
         "periods_attempted": periods_attempted,
+        "periods_completed": periods_completed,
         "periods_with_orders": periods_with_orders,
         "total_count_reported": total_count,
         "rows_collected": len(rows),
         "truncated": truncated,
+        "history_stop_reason": history_stop_reason,
         "page_size": PAGE_SIZE,
         "requested_start": start.isoformat(),
         "requested_end": end.isoformat(),
