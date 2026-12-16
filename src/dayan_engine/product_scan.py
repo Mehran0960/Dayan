@@ -540,6 +540,7 @@ def scan_product_catalog(
             "campaign_code_matches": sum(
                 1 for row in stored_products if row.get("campaign_code_match")
             ),
+            "shop_domains": all_domains,
             "shop_coverage_percent": round(
                 100 * len(selected_domains) / len(all_domains), 2
             ),
