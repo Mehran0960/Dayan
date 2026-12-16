@@ -10792,7 +10792,7 @@
     },
     "21717": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
       "latest_views": 160,
       "observations": [
         {
@@ -10964,6 +10964,23 @@
           "views": 160,
           "views_acceleration_per_hour_squared": 0.14529692264427158,
           "views_per_hour": 0.3982008753517109
+        },
+        {
+          "campaign_slugs": [],
+          "category": "footwear",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": false,
+          "has_urgency_language": false,
+          "media_type": "image",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [
+            "49932"
+          ],
+          "views": 160,
+          "views_acceleration_per_hour_squared": -0.04816599405688506,
+          "views_per_hour": 0.0
         }
       ],
       "permalink": "https://t.me/Dayan_video/21717",
@@ -10971,8 +10988,8 @@
     },
     "21718": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 182,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 183,
       "observations": [
         {
           "campaign_slugs": [
@@ -11143,6 +11160,23 @@
           "views": 182,
           "views_acceleration_per_hour_squared": 0.14529692264427158,
           "views_per_hour": 0.3982008753517109
+        },
+        {
+          "campaign_slugs": [
+            "default_affdn_-black"
+          ],
+          "category": "electronics",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": false,
+          "has_urgency_language": false,
+          "media_type": "image",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [],
+          "views": 183,
+          "views_acceleration_per_hour_squared": -0.037659264405044454,
+          "views_per_hour": 0.08686345112440177
         }
       ],
       "permalink": "https://t.me/Dayan_video/21718",
@@ -11150,8 +11184,8 @@
     },
     "21719": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 184,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 185,
       "observations": [
         {
           "campaign_slugs": [],
@@ -11302,6 +11336,21 @@
           "views": 184,
           "views_acceleration_per_hour_squared": 0.14529692264427158,
           "views_per_hour": 0.3982008753517109
+        },
+        {
+          "campaign_slugs": [],
+          "category": null,
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": false,
+          "has_urgency_language": false,
+          "media_type": "video",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [],
+          "views": 185,
+          "views_acceleration_per_hour_squared": -0.037659264405044454,
+          "views_per_hour": 0.08686345112440177
         }
       ],
       "permalink": "https://t.me/Dayan_video/21719",
@@ -11309,7 +11358,7 @@
     },
     "21720": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
       "latest_views": 165,
       "observations": [
         {
@@ -11461,6 +11510,21 @@
           "views": 165,
           "views_acceleration_per_hour_squared": 0.14529692264427158,
           "views_per_hour": 0.3982008753517109
+        },
+        {
+          "campaign_slugs": [],
+          "category": null,
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": false,
+          "has_urgency_language": false,
+          "media_type": null,
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [],
+          "views": 165,
+          "views_acceleration_per_hour_squared": -0.04816599405688506,
+          "views_per_hour": 0.0
         }
       ],
       "permalink": "https://t.me/Dayan_video/21720",
@@ -11468,7 +11532,7 @@
     },
     "21721": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
       "latest_views": 169,
       "observations": [
         {
@@ -11690,6 +11754,28 @@
           "views": 169,
           "views_acceleration_per_hour_squared": 0.14529692264427158,
           "views_per_hour": 0.3982008753517109
+        },
+        {
+          "campaign_slugs": [
+            "default_affdn_dors"
+          ],
+          "category": "clothing",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": true,
+          "has_urgency_language": false,
+          "media_type": "image",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [
+            {
+              "amount": 1500000,
+              "currency": "TOMAN"
+            }
+          ],
+          "product_codes": [],
+          "views": 169,
+          "views_acceleration_per_hour_squared": -0.04816599405688506,
+          "views_per_hour": 0.0
         }
       ],
       "permalink": "https://t.me/Dayan_video/21721",
@@ -11697,7 +11783,7 @@
     },
     "21722": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
       "latest_views": 166,
       "observations": [
         {
@@ -11889,6 +11975,25 @@
           "views": 166,
           "views_acceleration_per_hour_squared": 0.14529692264427158,
           "views_per_hour": 0.3982008753517109
+        },
+        {
+          "campaign_slugs": [
+            "default_affdn_friday_pack"
+          ],
+          "category": "footwear",
+          "commission_mentions": [],
+          "discount_percentages": [
+            60
+          ],
+          "has_purchase_call_to_action": true,
+          "has_urgency_language": true,
+          "media_type": "image",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [],
+          "views": 166,
+          "views_acceleration_per_hour_squared": -0.04816599405688506,
+          "views_per_hour": 0.0
         }
       ],
       "permalink": "https://t.me/Dayan_video/21722",
@@ -11896,7 +12001,7 @@
     },
     "21723": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
       "latest_views": 151,
       "observations": [
         {
@@ -12048,6 +12153,21 @@
           "views": 151,
           "views_acceleration_per_hour_squared": 0.14529692264427158,
           "views_per_hour": 0.3982008753517109
+        },
+        {
+          "campaign_slugs": [],
+          "category": null,
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": false,
+          "has_urgency_language": false,
+          "media_type": null,
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [],
+          "views": 151,
+          "views_acceleration_per_hour_squared": -0.04816599405688506,
+          "views_per_hour": 0.0
         }
       ],
       "permalink": "https://t.me/Dayan_video/21723",
@@ -12055,7 +12175,7 @@
     },
     "21724": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
       "latest_views": 152,
       "observations": [
         {
@@ -12227,6 +12347,23 @@
           "views": 152,
           "views_acceleration_per_hour_squared": 0.2179453839664074,
           "views_per_hour": 0.5973013130275664
+        },
+        {
+          "campaign_slugs": [],
+          "category": null,
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": true,
+          "has_urgency_language": false,
+          "media_type": "mixed",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [
+            "48671"
+          ],
+          "views": 152,
+          "views_acceleration_per_hour_squared": -0.07224899108532759,
+          "views_per_hour": 0.0
         }
       ],
       "permalink": "https://t.me/Dayan_video/21724",
@@ -12234,7 +12371,7 @@
     },
     "21726": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
       "latest_views": 149,
       "observations": [
         {
@@ -12406,6 +12543,23 @@
           "views": 149,
           "views_acceleration_per_hour_squared": 0.14529692264427158,
           "views_per_hour": 0.3982008753517109
+        },
+        {
+          "campaign_slugs": [],
+          "category": "footwear",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": false,
+          "has_urgency_language": false,
+          "media_type": "image",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [
+            "46608"
+          ],
+          "views": 149,
+          "views_acceleration_per_hour_squared": -0.04816599405688506,
+          "views_per_hour": 0.0
         }
       ],
       "permalink": "https://t.me/Dayan_video/21726",
@@ -12413,7 +12567,7 @@
     },
     "21727": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
       "latest_views": 146,
       "observations": [
         {
@@ -12585,6 +12739,23 @@
           "views": 146,
           "views_acceleration_per_hour_squared": 0.14529692264427158,
           "views_per_hour": 0.3982008753517109
+        },
+        {
+          "campaign_slugs": [],
+          "category": "footwear",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": true,
+          "has_urgency_language": false,
+          "media_type": "mixed",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [
+            "50713"
+          ],
+          "views": 146,
+          "views_acceleration_per_hour_squared": -0.04816599405688506,
+          "views_per_hour": 0.0
         }
       ],
       "permalink": "https://t.me/Dayan_video/21727",
@@ -12592,7 +12763,7 @@
     },
     "21729": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
       "latest_views": 151,
       "observations": [
         {
@@ -12764,6 +12935,23 @@
           "views": 151,
           "views_acceleration_per_hour_squared": 0.2179453839664074,
           "views_per_hour": 0.5973013130275664
+        },
+        {
+          "campaign_slugs": [],
+          "category": null,
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": true,
+          "has_urgency_language": false,
+          "media_type": "mixed",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [
+            "51808"
+          ],
+          "views": 151,
+          "views_acceleration_per_hour_squared": -0.07224899108532759,
+          "views_per_hour": 0.0
         }
       ],
       "permalink": "https://t.me/Dayan_video/21729",
@@ -12771,7 +12959,7 @@
     },
     "21731": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
       "latest_views": 176,
       "observations": [
         {
@@ -12943,6 +13131,23 @@
           "views": 176,
           "views_acceleration_per_hour_squared": 0.2179453839664074,
           "views_per_hour": 0.5973013130275664
+        },
+        {
+          "campaign_slugs": [],
+          "category": "electronics",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": true,
+          "has_urgency_language": false,
+          "media_type": "mixed",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [
+            "49741"
+          ],
+          "views": 176,
+          "views_acceleration_per_hour_squared": -0.07224899108532759,
+          "views_per_hour": 0.0
         }
       ],
       "permalink": "https://t.me/Dayan_video/21731",
@@ -12950,8 +13155,8 @@
     },
     "21733": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 206,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 208,
       "observations": [
         {
           "campaign_slugs": [],
@@ -13122,6 +13327,23 @@
           "views": 206,
           "views_acceleration_per_hour_squared": 0.29059384528854315,
           "views_per_hour": 0.7964017507034218
+        },
+        {
+          "campaign_slugs": [],
+          "category": "electronics",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": false,
+          "has_urgency_language": true,
+          "media_type": "image",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [
+            "50015"
+          ],
+          "views": 208,
+          "views_acceleration_per_hour_squared": -0.07531852881008891,
+          "views_per_hour": 0.17372690224880355
         }
       ],
       "permalink": "https://t.me/Dayan_video/21733",
@@ -13129,7 +13351,7 @@
     },
     "21734": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
       "latest_views": 202,
       "observations": [
         {
@@ -13301,6 +13523,23 @@
           "views": 202,
           "views_acceleration_per_hour_squared": 0.2179453839664074,
           "views_per_hour": 0.5973013130275664
+        },
+        {
+          "campaign_slugs": [],
+          "category": "footwear",
+          "commission_mentions": [],
+          "discount_percentages": [
+            60
+          ],
+          "has_purchase_call_to_action": true,
+          "has_urgency_language": true,
+          "media_type": null,
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [],
+          "views": 202,
+          "views_acceleration_per_hour_squared": -0.07224899108532759,
+          "views_per_hour": 0.0
         }
       ],
       "permalink": "https://t.me/Dayan_video/21734",
@@ -13308,7 +13547,7 @@
     },
     "21735": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
       "latest_views": 192,
       "observations": [
         {
@@ -13530,6 +13769,28 @@
           "views": 192,
           "views_acceleration_per_hour_squared": 0.14529692264427158,
           "views_per_hour": 0.3982008753517109
+        },
+        {
+          "campaign_slugs": [
+            "default_affdn_friday_gajet"
+          ],
+          "category": "electronics",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": false,
+          "has_urgency_language": true,
+          "media_type": "image",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [
+            {
+              "amount": 1099000,
+              "currency": "TOMAN"
+            }
+          ],
+          "product_codes": [],
+          "views": 192,
+          "views_acceleration_per_hour_squared": -0.04816599405688506,
+          "views_per_hour": 0.0
         }
       ],
       "permalink": "https://t.me/Dayan_video/21735",
@@ -13537,8 +13798,8 @@
     },
     "21736": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 232,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 233,
       "observations": [
         {
           "campaign_slugs": [
@@ -13759,6 +14020,28 @@
           "views": 232,
           "views_acceleration_per_hour_squared": 0.14529692264427158,
           "views_per_hour": 0.3982008753517109
+        },
+        {
+          "campaign_slugs": [
+            "default_affdn_friday_poosh"
+          ],
+          "category": "footwear",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": false,
+          "has_urgency_language": true,
+          "media_type": "image",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [
+            {
+              "amount": 999000,
+              "currency": "TOMAN"
+            }
+          ],
+          "product_codes": [],
+          "views": 233,
+          "views_acceleration_per_hour_squared": -0.037659264405044454,
+          "views_per_hour": 0.08686345112440177
         }
       ],
       "permalink": "https://t.me/Dayan_video/21736",
@@ -13766,8 +14049,8 @@
     },
     "21737": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 218,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 219,
       "observations": [
         {
           "campaign_slugs": [],
@@ -13968,6 +14251,26 @@
           "views": 218,
           "views_acceleration_per_hour_squared": 0.14529692264427158,
           "views_per_hour": 0.3982008753517109
+        },
+        {
+          "campaign_slugs": [],
+          "category": null,
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": false,
+          "has_urgency_language": false,
+          "media_type": null,
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [
+            {
+              "amount": 10000,
+              "currency": "TOMAN"
+            }
+          ],
+          "product_codes": [],
+          "views": 219,
+          "views_acceleration_per_hour_squared": -0.037659264405044454,
+          "views_per_hour": 0.08686345112440177
         }
       ],
       "permalink": "https://t.me/Dayan_video/21737",
@@ -13975,8 +14278,8 @@
     },
     "21739": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 226,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 227,
       "observations": [
         {
           "campaign_slugs": [],
@@ -14147,6 +14450,23 @@
           "views": 226,
           "views_acceleration_per_hour_squared": 0.2179453839664074,
           "views_per_hour": 0.5973013130275664
+        },
+        {
+          "campaign_slugs": [],
+          "category": "footwear",
+          "commission_mentions": [],
+          "discount_percentages": [
+            60
+          ],
+          "has_purchase_call_to_action": true,
+          "has_urgency_language": true,
+          "media_type": null,
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [],
+          "views": 227,
+          "views_acceleration_per_hour_squared": -0.061742261433486975,
+          "views_per_hour": 0.08686345112440177
         }
       ],
       "permalink": "https://t.me/Dayan_video/21739",
@@ -14154,8 +14474,8 @@
     },
     "21740": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 190,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 192,
       "observations": [
         {
           "campaign_slugs": [
@@ -14376,6 +14696,28 @@
           "views": 190,
           "views_acceleration_per_hour_squared": 0.29059384528854315,
           "views_per_hour": 0.7964017507034218
+        },
+        {
+          "campaign_slugs": [
+            "default_affdn_friday_gajet"
+          ],
+          "category": "electronics",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": false,
+          "has_urgency_language": true,
+          "media_type": "image",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [
+            {
+              "amount": 1099000,
+              "currency": "TOMAN"
+            }
+          ],
+          "product_codes": [],
+          "views": 192,
+          "views_acceleration_per_hour_squared": -0.07531852881008891,
+          "views_per_hour": 0.17372690224880355
         }
       ],
       "permalink": "https://t.me/Dayan_video/21740",
@@ -14383,8 +14725,8 @@
     },
     "21741": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 195,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 198,
       "observations": [
         {
           "campaign_slugs": [
@@ -14605,6 +14947,28 @@
           "views": 195,
           "views_acceleration_per_hour_squared": 0.29059384528854315,
           "views_per_hour": 0.7964017507034218
+        },
+        {
+          "campaign_slugs": [
+            "default_affdn_friday_poosh"
+          ],
+          "category": "footwear",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": false,
+          "has_urgency_language": false,
+          "media_type": "image",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [
+            {
+              "amount": 999000,
+              "currency": "TOMAN"
+            }
+          ],
+          "product_codes": [],
+          "views": 198,
+          "views_acceleration_per_hour_squared": -0.06481179915824828,
+          "views_per_hour": 0.26059035337320535
         }
       ],
       "permalink": "https://t.me/Dayan_video/21741",
@@ -14612,8 +14976,8 @@
     },
     "21742": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 203,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 206,
       "observations": [
         {
           "campaign_slugs": [
@@ -14784,6 +15148,23 @@
           "views": 203,
           "views_acceleration_per_hour_squared": 0.2179453839664074,
           "views_per_hour": 0.5973013130275664
+        },
+        {
+          "campaign_slugs": [
+            "default_affdn_friday_sett"
+          ],
+          "category": "clothing",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": true,
+          "has_urgency_language": false,
+          "media_type": "image",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [],
+          "views": 206,
+          "views_acceleration_per_hour_squared": -0.040728802129805744,
+          "views_per_hour": 0.26059035337320535
         }
       ],
       "permalink": "https://t.me/Dayan_video/21742",
@@ -14791,8 +15172,8 @@
     },
     "21743": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 222,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 227,
       "observations": [
         {
           "campaign_slugs": [
@@ -14963,6 +15344,23 @@
           "views": 222,
           "views_acceleration_per_hour_squared": 0.2179453839664074,
           "views_per_hour": 0.5973013130275664
+        },
+        {
+          "campaign_slugs": [
+            "default_affdn_friday_boot"
+          ],
+          "category": "footwear",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": true,
+          "has_urgency_language": true,
+          "media_type": "image",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [],
+          "views": 227,
+          "views_acceleration_per_hour_squared": -0.01971534282612452,
+          "views_per_hour": 0.4343172556220089
         }
       ],
       "permalink": "https://t.me/Dayan_video/21743",
@@ -14970,8 +15368,8 @@
     },
     "21744": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 236,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 241,
       "observations": [
         {
           "campaign_slugs": [
@@ -15182,6 +15580,27 @@
           "views": 236,
           "views_acceleration_per_hour_squared": 0.14529692264427158,
           "views_per_hour": 0.3982008753517109
+        },
+        {
+          "campaign_slugs": [
+            "default_affdn_friday_kot"
+          ],
+          "category": "clothing",
+          "commission_mentions": [],
+          "discount_percentages": [
+            60
+          ],
+          "has_purchase_call_to_action": true,
+          "has_urgency_language": true,
+          "media_type": "image",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [
+            "51873"
+          ],
+          "views": 241,
+          "views_acceleration_per_hour_squared": 0.004367654202318003,
+          "views_per_hour": 0.4343172556220089
         }
       ],
       "permalink": "https://t.me/Dayan_video/21744",
@@ -15189,8 +15608,8 @@
     },
     "21745": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 255,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 260,
       "observations": [
         {
           "campaign_slugs": [],
@@ -15361,6 +15780,23 @@
           "views": 255,
           "views_acceleration_per_hour_squared": 0.14529692264427158,
           "views_per_hour": 0.3982008753517109
+        },
+        {
+          "campaign_slugs": [],
+          "category": "clothing",
+          "commission_mentions": [],
+          "discount_percentages": [
+            60
+          ],
+          "has_purchase_call_to_action": false,
+          "has_urgency_language": true,
+          "media_type": null,
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [],
+          "views": 260,
+          "views_acceleration_per_hour_squared": 0.004367654202318003,
+          "views_per_hour": 0.4343172556220089
         }
       ],
       "permalink": "https://t.me/Dayan_video/21745",
@@ -15368,7 +15804,7 @@
     },
     "21746": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
       "latest_views": null,
       "observations": [
         {
@@ -15520,6 +15956,21 @@
           "views": null,
           "views_acceleration_per_hour_squared": null,
           "views_per_hour": null
+        },
+        {
+          "campaign_slugs": [],
+          "category": null,
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": false,
+          "has_urgency_language": false,
+          "media_type": null,
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [],
+          "views": null,
+          "views_acceleration_per_hour_squared": null,
+          "views_per_hour": null
         }
       ],
       "permalink": "https://t.me/Dayan_video/21746",
@@ -15527,8 +15978,8 @@
     },
     "21747": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 207,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 212,
       "observations": [
         {
           "campaign_slugs": [],
@@ -15679,6 +16130,21 @@
           "views": 207,
           "views_acceleration_per_hour_squared": 0.14529692264427158,
           "views_per_hour": 0.3982008753517109
+        },
+        {
+          "campaign_slugs": [],
+          "category": "home",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": false,
+          "has_urgency_language": false,
+          "media_type": null,
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [],
+          "views": 212,
+          "views_acceleration_per_hour_squared": 0.004367654202318003,
+          "views_per_hour": 0.4343172556220089
         }
       ],
       "permalink": "https://t.me/Dayan_video/21747",
@@ -15686,8 +16152,8 @@
     },
     "21748": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 215,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 219,
       "observations": [
         {
           "campaign_slugs": [],
@@ -15838,6 +16304,21 @@
           "views": 215,
           "views_acceleration_per_hour_squared": 0.2179453839664074,
           "views_per_hour": 0.5973013130275664
+        },
+        {
+          "campaign_slugs": [],
+          "category": null,
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": false,
+          "has_urgency_language": false,
+          "media_type": "video",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [],
+          "views": 219,
+          "views_acceleration_per_hour_squared": -0.030222072477965135,
+          "views_per_hour": 0.3474538044976071
         }
       ],
       "permalink": "https://t.me/Dayan_video/21748",
@@ -15845,8 +16326,8 @@
     },
     "21749": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 203,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 207,
       "observations": [
         {
           "campaign_slugs": [],
@@ -15997,6 +16478,21 @@
           "views": 203,
           "views_acceleration_per_hour_squared": 0.2179453839664074,
           "views_per_hour": 0.5973013130275664
+        },
+        {
+          "campaign_slugs": [],
+          "category": "clothing",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": false,
+          "has_urgency_language": false,
+          "media_type": "mixed",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [],
+          "views": 207,
+          "views_acceleration_per_hour_squared": -0.030222072477965135,
+          "views_per_hour": 0.3474538044976071
         }
       ],
       "permalink": "https://t.me/Dayan_video/21749",
@@ -16004,8 +16500,8 @@
     },
     "21752": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 198,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 202,
       "observations": [
         {
           "campaign_slugs": [],
@@ -16156,6 +16652,21 @@
           "views": 198,
           "views_acceleration_per_hour_squared": 0.14529692264427158,
           "views_per_hour": 0.3982008753517109
+        },
+        {
+          "campaign_slugs": [],
+          "category": "health",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": true,
+          "has_urgency_language": false,
+          "media_type": "video",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [],
+          "views": 202,
+          "views_acceleration_per_hour_squared": -0.006139075449522613,
+          "views_per_hour": 0.3474538044976071
         }
       ],
       "permalink": "https://t.me/Dayan_video/21752",
@@ -16163,8 +16674,8 @@
     },
     "21753": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 191,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 197,
       "observations": [
         {
           "campaign_slugs": [],
@@ -16315,6 +16826,21 @@
           "views": 191,
           "views_acceleration_per_hour_squared": 0.2179453839664074,
           "views_per_hour": 0.5973013130275664
+        },
+        {
+          "campaign_slugs": [],
+          "category": null,
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": false,
+          "has_urgency_language": false,
+          "media_type": "image",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [],
+          "views": 197,
+          "views_acceleration_per_hour_squared": -0.009208613174283906,
+          "views_per_hour": 0.5211807067464107
         }
       ],
       "permalink": "https://t.me/Dayan_video/21753",
@@ -16322,8 +16848,8 @@
     },
     "21754": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 175,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 180,
       "observations": [
         {
           "campaign_slugs": [],
@@ -16494,6 +17020,23 @@
           "views": 175,
           "views_acceleration_per_hour_squared": 0.2179453839664074,
           "views_per_hour": 0.5973013130275664
+        },
+        {
+          "campaign_slugs": [],
+          "category": "health",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": true,
+          "has_urgency_language": false,
+          "media_type": "image",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [
+            "51795"
+          ],
+          "views": 180,
+          "views_acceleration_per_hour_squared": -0.01971534282612452,
+          "views_per_hour": 0.4343172556220089
         }
       ],
       "permalink": "https://t.me/Dayan_video/21754",
@@ -16501,8 +17044,8 @@
     },
     "21755": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 214,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 220,
       "observations": [
         {
           "campaign_slugs": [],
@@ -16673,6 +17216,23 @@
           "views": 214,
           "views_acceleration_per_hour_squared": 0.07264846132213579,
           "views_per_hour": 0.19910043767585545
+        },
+        {
+          "campaign_slugs": [],
+          "category": "health",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": true,
+          "has_urgency_language": false,
+          "media_type": "image",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [
+            "44820"
+          ],
+          "views": 220,
+          "views_acceleration_per_hour_squared": 0.03895738088260115,
+          "views_per_hour": 0.5211807067464107
         }
       ],
       "permalink": "https://t.me/Dayan_video/21755",
@@ -16680,8 +17240,8 @@
     },
     "21756": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 218,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 223,
       "observations": [
         {
           "campaign_slugs": [],
@@ -16832,6 +17392,21 @@
           "views": 218,
           "views_acceleration_per_hour_squared": 0.07264846132213579,
           "views_per_hour": 0.19910043767585545
+        },
+        {
+          "campaign_slugs": [],
+          "category": null,
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": false,
+          "has_urgency_language": false,
+          "media_type": "image",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [],
+          "views": 223,
+          "views_acceleration_per_hour_squared": 0.028450651230760533,
+          "views_per_hour": 0.4343172556220089
         }
       ],
       "permalink": "https://t.me/Dayan_video/21756",
@@ -16839,8 +17414,8 @@
     },
     "21757": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 268,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 273,
       "observations": [
         {
           "campaign_slugs": [],
@@ -17011,6 +17586,23 @@
           "views": 268,
           "views_acceleration_per_hour_squared": 0.07264846132213579,
           "views_per_hour": 0.19910043767585545
+        },
+        {
+          "campaign_slugs": [],
+          "category": "clothing",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": true,
+          "has_urgency_language": false,
+          "media_type": "video",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [
+            "51635"
+          ],
+          "views": 273,
+          "views_acceleration_per_hour_squared": 0.028450651230760533,
+          "views_per_hour": 0.4343172556220089
         }
       ],
       "permalink": "https://t.me/Dayan_video/21757",
@@ -17018,8 +17610,8 @@
     },
     "21758": {
       "first_seen_at": "2026-12-15T18:38:22+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 236,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 242,
       "observations": [
         {
           "campaign_slugs": [],
@@ -17170,6 +17762,21 @@
           "views": 236,
           "views_acceleration_per_hour_squared": 0.14529692264427158,
           "views_per_hour": 0.3982008753517109
+        },
+        {
+          "campaign_slugs": [],
+          "category": "health",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": false,
+          "has_urgency_language": false,
+          "media_type": null,
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [],
+          "views": 242,
+          "views_acceleration_per_hour_squared": 0.014874383854158619,
+          "views_per_hour": 0.5211807067464107
         }
       ],
       "permalink": "https://t.me/Dayan_video/21758",
@@ -17177,8 +17784,8 @@
     },
     "21759": {
       "first_seen_at": "2026-12-15T18:19:57+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 189,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 197,
       "observations": [
         {
           "campaign_slugs": [],
@@ -17381,6 +17988,23 @@
           "views": 189,
           "views_acceleration_per_hour_squared": 0.14529692264427158,
           "views_per_hour": 0.3982008753517109
+        },
+        {
+          "campaign_slugs": [],
+          "category": "clothing",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": true,
+          "has_urgency_language": false,
+          "media_type": "video",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [
+            "51635"
+          ],
+          "views": 197,
+          "views_acceleration_per_hour_squared": 0.035887843157839834,
+          "views_per_hour": 0.6949076089952142
         }
       ],
       "permalink": "https://t.me/Dayan_video/21759",
@@ -17388,8 +18012,8 @@
     },
     "21760": {
       "first_seen_at": "2026-12-15T18:19:57+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 168,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 174,
       "observations": [
         {
           "campaign_slugs": [],
@@ -17592,6 +18216,23 @@
           "views": 168,
           "views_acceleration_per_hour_squared": 0.14529692264427158,
           "views_per_hour": 0.3982008753517109
+        },
+        {
+          "campaign_slugs": [],
+          "category": null,
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": false,
+          "has_urgency_language": false,
+          "media_type": "image",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [
+            "51635"
+          ],
+          "views": 174,
+          "views_acceleration_per_hour_squared": 0.014874383854158619,
+          "views_per_hour": 0.5211807067464107
         }
       ],
       "permalink": "https://t.me/Dayan_video/21760",
@@ -17599,8 +18240,8 @@
     },
     "21761": {
       "first_seen_at": "2026-12-15T18:19:57+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 163,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 169,
       "observations": [
         {
           "campaign_slugs": [],
@@ -17803,6 +18444,23 @@
           "views": 163,
           "views_acceleration_per_hour_squared": 0.07264846132213579,
           "views_per_hour": 0.19910043767585545
+        },
+        {
+          "campaign_slugs": [],
+          "category": "clothing",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": false,
+          "has_urgency_language": false,
+          "media_type": "image",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [
+            "51240"
+          ],
+          "views": 169,
+          "views_acceleration_per_hour_squared": 0.03895738088260115,
+          "views_per_hour": 0.5211807067464107
         }
       ],
       "permalink": "https://t.me/Dayan_video/21761",
@@ -17810,8 +18468,8 @@
     },
     "21762": {
       "first_seen_at": "2026-12-15T18:19:57+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 162,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 167,
       "observations": [
         {
           "campaign_slugs": [],
@@ -18014,6 +18672,23 @@
           "views": 162,
           "views_acceleration_per_hour_squared": 0.14529692264427158,
           "views_per_hour": 0.3982008753517109
+        },
+        {
+          "campaign_slugs": [],
+          "category": "clothing",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": false,
+          "has_urgency_language": false,
+          "media_type": "video",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [
+            "51240"
+          ],
+          "views": 167,
+          "views_acceleration_per_hour_squared": 0.004367654202318003,
+          "views_per_hour": 0.4343172556220089
         }
       ],
       "permalink": "https://t.me/Dayan_video/21762",
@@ -18021,8 +18696,8 @@
     },
     "21763": {
       "first_seen_at": "2026-12-15T18:19:57+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 168,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 178,
       "observations": [
         {
           "campaign_slugs": [],
@@ -18225,6 +18900,23 @@
           "views": 168,
           "views_acceleration_per_hour_squared": 0.14529692264427158,
           "views_per_hour": 0.3982008753517109
+        },
+        {
+          "campaign_slugs": [],
+          "category": null,
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": false,
+          "has_urgency_language": false,
+          "media_type": "image",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [
+            "48671"
+          ],
+          "views": 178,
+          "views_acceleration_per_hour_squared": 0.056901302461521065,
+          "views_per_hour": 0.8686345112440178
         }
       ],
       "permalink": "https://t.me/Dayan_video/21763",
@@ -18232,8 +18924,8 @@
     },
     "21764": {
       "first_seen_at": "2026-12-15T18:19:57+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 163,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 170,
       "observations": [
         {
           "campaign_slugs": [],
@@ -18436,6 +19128,23 @@
           "views": 163,
           "views_acceleration_per_hour_squared": 0.07264846132213579,
           "views_per_hour": 0.19910043767585545
+        },
+        {
+          "campaign_slugs": [],
+          "category": null,
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": false,
+          "has_urgency_language": false,
+          "media_type": "video",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [
+            "48671"
+          ],
+          "views": 170,
+          "views_acceleration_per_hour_squared": 0.04946411053444176,
+          "views_per_hour": 0.6080441578708125
         }
       ],
       "permalink": "https://t.me/Dayan_video/21764",
@@ -18443,8 +19152,8 @@
     },
     "21765": {
       "first_seen_at": "2026-12-15T18:19:57+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 210,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 216,
       "observations": [
         {
           "campaign_slugs": [],
@@ -18647,6 +19356,23 @@
           "views": 210,
           "views_acceleration_per_hour_squared": 0.29059384528854315,
           "views_per_hour": 0.7964017507034218
+        },
+        {
+          "campaign_slugs": [],
+          "category": "footwear",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": false,
+          "has_urgency_language": false,
+          "media_type": "video",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [
+            "51792"
+          ],
+          "views": 216,
+          "views_acceleration_per_hour_squared": -0.033291610202726446,
+          "views_per_hour": 0.5211807067464107
         }
       ],
       "permalink": "https://t.me/Dayan_video/21765",
@@ -18654,8 +19380,8 @@
     },
     "21766": {
       "first_seen_at": "2026-12-15T18:19:57+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 220,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 227,
       "observations": [
         {
           "campaign_slugs": [],
@@ -18858,6 +19584,23 @@
           "views": 220,
           "views_acceleration_per_hour_squared": 0.14529692264427158,
           "views_per_hour": 0.3982008753517109
+        },
+        {
+          "campaign_slugs": [],
+          "category": "footwear",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": false,
+          "has_urgency_language": false,
+          "media_type": "image",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [
+            "51792"
+          ],
+          "views": 227,
+          "views_acceleration_per_hour_squared": 0.025381113505999225,
+          "views_per_hour": 0.6080441578708125
         }
       ],
       "permalink": "https://t.me/Dayan_video/21766",
@@ -18865,8 +19608,8 @@
     },
     "21767": {
       "first_seen_at": "2026-12-15T18:19:57+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 236,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 244,
       "observations": [
         {
           "campaign_slugs": [],
@@ -19069,6 +19812,23 @@
           "views": 236,
           "views_acceleration_per_hour_squared": 0.14529692264427158,
           "views_per_hour": 0.3982008753517109
+        },
+        {
+          "campaign_slugs": [],
+          "category": "clothing",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": false,
+          "has_urgency_language": false,
+          "media_type": "image",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [
+            "51635"
+          ],
+          "views": 244,
+          "views_acceleration_per_hour_squared": 0.035887843157839834,
+          "views_per_hour": 0.6949076089952142
         }
       ],
       "permalink": "https://t.me/Dayan_video/21767",
@@ -19076,8 +19836,8 @@
     },
     "21768": {
       "first_seen_at": "2026-12-15T18:19:57+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 285,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 295,
       "observations": [
         {
           "campaign_slugs": [],
@@ -19280,6 +20040,23 @@
           "views": 285,
           "views_acceleration_per_hour_squared": 0.14529692264427158,
           "views_per_hour": 0.3982008753517109
+        },
+        {
+          "campaign_slugs": [],
+          "category": "footwear",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": true,
+          "has_urgency_language": false,
+          "media_type": "image",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [
+            "50709"
+          ],
+          "views": 295,
+          "views_acceleration_per_hour_squared": 0.056901302461521065,
+          "views_per_hour": 0.8686345112440178
         }
       ],
       "permalink": "https://t.me/Dayan_video/21768",
@@ -19287,8 +20064,8 @@
     },
     "21769": {
       "first_seen_at": "2026-12-15T18:19:57+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 147,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 156,
       "observations": [
         {
           "campaign_slugs": [
@@ -19551,6 +20328,28 @@
           "views": 147,
           "views_acceleration_per_hour_squared": 0.07264846132213579,
           "views_per_hour": 0.19910043767585545
+        },
+        {
+          "campaign_slugs": [
+            "default_affdn_shoes"
+          ],
+          "category": "footwear",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": true,
+          "has_urgency_language": false,
+          "media_type": "image",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [
+            {
+              "amount": 1339000,
+              "currency": "TOMAN"
+            }
+          ],
+          "product_codes": [],
+          "views": 156,
+          "views_acceleration_per_hour_squared": 0.07047756983812298,
+          "views_per_hour": 0.781771060119616
         }
       ],
       "permalink": "https://t.me/Dayan_video/21769",
@@ -19558,8 +20357,8 @@
     },
     "21770": {
       "first_seen_at": "2026-12-15T18:19:57+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 160,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 168,
       "observations": [
         {
           "campaign_slugs": [],
@@ -19738,6 +20537,21 @@
           "views": 160,
           "views_acceleration_per_hour_squared": 0.14529692264427158,
           "views_per_hour": 0.3982008753517109
+        },
+        {
+          "campaign_slugs": [],
+          "category": null,
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": false,
+          "has_urgency_language": false,
+          "media_type": "video",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [],
+          "views": 168,
+          "views_acceleration_per_hour_squared": 0.035887843157839834,
+          "views_per_hour": 0.6949076089952142
         }
       ],
       "permalink": "https://t.me/Dayan_video/21770",
@@ -19745,8 +20559,8 @@
     },
     "21771": {
       "first_seen_at": "2026-12-15T18:19:57+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 171,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 179,
       "observations": [
         {
           "campaign_slugs": [],
@@ -20004,6 +20818,28 @@
           "views": 171,
           "views_acceleration_per_hour_squared": 0.07264846132213579,
           "views_per_hour": 0.19910043767585545
+        },
+        {
+          "campaign_slugs": [],
+          "category": "footwear",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": true,
+          "has_urgency_language": false,
+          "media_type": "image",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [
+            {
+              "amount": 900000,
+              "currency": "TOMAN"
+            }
+          ],
+          "product_codes": [
+            "52282"
+          ],
+          "views": 179,
+          "views_acceleration_per_hour_squared": 0.05997084018628237,
+          "views_per_hour": 0.6949076089952142
         }
       ],
       "permalink": "https://t.me/Dayan_video/21771",
@@ -20011,8 +20847,8 @@
     },
     "21772": {
       "first_seen_at": "2026-12-15T18:19:57+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 181,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 191,
       "observations": [
         {
           "campaign_slugs": [
@@ -20215,6 +21051,23 @@
           "views": 181,
           "views_acceleration_per_hour_squared": 0.14529692264427158,
           "views_per_hour": 0.3982008753517109
+        },
+        {
+          "campaign_slugs": [
+            "default_affdn_CoupleJackets"
+          ],
+          "category": "clothing",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": true,
+          "has_urgency_language": false,
+          "media_type": "image",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [],
+          "views": 191,
+          "views_acceleration_per_hour_squared": 0.056901302461521065,
+          "views_per_hour": 0.8686345112440178
         }
       ],
       "permalink": "https://t.me/Dayan_video/21772",
@@ -20222,8 +21075,8 @@
     },
     "21773": {
       "first_seen_at": "2026-12-15T18:19:57+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 184,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 195,
       "observations": [
         {
           "campaign_slugs": [],
@@ -20452,6 +21305,26 @@
           "views": 184,
           "views_acceleration_per_hour_squared": 0.14529692264427158,
           "views_per_hour": 0.3982008753517109
+        },
+        {
+          "campaign_slugs": [],
+          "category": "clothing",
+          "commission_mentions": [
+            {
+              "amount": 530000,
+              "currency": "TOMAN"
+            }
+          ],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": true,
+          "has_urgency_language": false,
+          "media_type": null,
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [],
+          "views": 195,
+          "views_acceleration_per_hour_squared": 0.06740803211336167,
+          "views_per_hour": 0.9554979623684196
         }
       ],
       "permalink": "https://t.me/Dayan_video/21773",
@@ -20459,8 +21332,8 @@
     },
     "21774": {
       "first_seen_at": "2026-12-15T18:19:57+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 192,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 204,
       "observations": [
         {
           "campaign_slugs": [],
@@ -20639,6 +21512,21 @@
           "views": 192,
           "views_acceleration_per_hour_squared": 0.2179453839664074,
           "views_per_hour": 0.5973013130275664
+        },
+        {
+          "campaign_slugs": [],
+          "category": "clothing",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": true,
+          "has_urgency_language": false,
+          "media_type": "image",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [],
+          "views": 204,
+          "views_acceleration_per_hour_squared": 0.053831764736759775,
+          "views_per_hour": 1.0423614134928214
         }
       ],
       "permalink": "https://t.me/Dayan_video/21774",
@@ -20646,8 +21534,8 @@
     },
     "21775": {
       "first_seen_at": "2026-12-15T18:19:57+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 101,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 115,
       "observations": [
         {
           "campaign_slugs": [],
@@ -20826,6 +21714,21 @@
           "views": 101,
           "views_acceleration_per_hour_squared": 0.14529692264427158,
           "views_per_hour": 0.3982008753517109
+        },
+        {
+          "campaign_slugs": [],
+          "category": "footwear",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": false,
+          "has_urgency_language": false,
+          "media_type": "image",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [],
+          "views": 115,
+          "views_acceleration_per_hour_squared": 0.09892822106888352,
+          "views_per_hour": 1.216088315741625
         }
       ],
       "permalink": "https://t.me/Dayan_video/21775",
@@ -20833,8 +21736,8 @@
     },
     "21776": {
       "first_seen_at": "2026-12-15T18:19:57+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 92,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 107,
       "observations": [
         {
           "campaign_slugs": [],
@@ -21037,6 +21940,23 @@
           "views": 92,
           "views_acceleration_per_hour_squared": 0.14529692264427158,
           "views_per_hour": 0.3982008753517109
+        },
+        {
+          "campaign_slugs": [],
+          "category": "footwear",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": false,
+          "has_urgency_language": false,
+          "media_type": "image",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [
+            "52282"
+          ],
+          "views": 107,
+          "views_acceleration_per_hour_squared": 0.10943495072072412,
+          "views_per_hour": 1.3029517668660267
         }
       ],
       "permalink": "https://t.me/Dayan_video/21776",
@@ -21044,8 +21964,8 @@
     },
     "21777": {
       "first_seen_at": "2026-12-15T18:19:57+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 103,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 121,
       "observations": [
         {
           "campaign_slugs": [],
@@ -21248,6 +22168,23 @@
           "views": 103,
           "views_acceleration_per_hour_squared": 0.2179453839664074,
           "views_per_hour": 0.5973013130275664
+        },
+        {
+          "campaign_slugs": [],
+          "category": "health",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": true,
+          "has_urgency_language": false,
+          "media_type": "image",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [
+            "44820"
+          ],
+          "views": 121,
+          "views_acceleration_per_hour_squared": 0.11687214264780342,
+          "views_per_hour": 1.563542120239232
         }
       ],
       "permalink": "https://t.me/Dayan_video/21777",
@@ -21255,8 +22192,8 @@
     },
     "21778": {
       "first_seen_at": "2026-12-15T18:19:57+00:00",
-      "latest_observed_at": "2026-12-16T09:29:56+00:00",
-      "latest_views": 106,
+      "latest_observed_at": "2026-12-16T21:00:40+00:00",
+      "latest_views": 123,
       "observations": [
         {
           "campaign_slugs": [],
@@ -21459,6 +22396,23 @@
           "views": 106,
           "views_acceleration_per_hour_squared": 0.2179453839664074,
           "views_per_hour": 0.5973013130275664
+        },
+        {
+          "campaign_slugs": [],
+          "category": "tools",
+          "commission_mentions": [],
+          "discount_percentages": [],
+          "has_purchase_call_to_action": true,
+          "has_urgency_language": true,
+          "media_type": "image",
+          "observed_at": "2026-12-16T21:00:40+00:00",
+          "price_mentions": [],
+          "product_codes": [
+            "48502"
+          ],
+          "views": 123,
+          "views_acceleration_per_hour_squared": 0.10636541299596282,
+          "views_per_hour": 1.4766786691148301
         }
       ],
       "permalink": "https://t.me/Dayan_video/21778",
@@ -21466,5 +22420,5 @@
     }
   },
   "schema_version": 1,
-  "updated_at": "2026-12-16T09:29:56+00:00"
+  "updated_at": "2026-12-16T21:00:40+00:00"
 }
