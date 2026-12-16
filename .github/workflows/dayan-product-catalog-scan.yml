@@ -1,0 +1,42 @@
+name: Dayan Product Catalog Scan
+
+on:
+  schedule:
+    - cron: "47 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: dayan-product-catalog-scan
+  cancel-in-progress: false
+
+jobs:
+  scan-private-product-catalog:
+    if: github.actor == 'Mehran0960' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Check out trusted main branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install Dayan engine
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install .
+
+      - name: Discover rotating product sample and store privately
+        env:
+          USERNAME: \${{ secrets.USERNAME }}
+          PASSWORD: \${{ secrets.PASSWORD }}
+        run: python scripts/dayan_product_catalog_scan.py
