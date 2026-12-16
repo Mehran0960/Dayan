@@ -34,7 +34,7 @@ WALLET_BALANCE = "/panel//actionapi/partners/PersonWallet/UserBalanceWithAccount
 LEDGER_URL = "https://dayan-private-ledger.m-hoseyni-6966.workers.dev/ingest"
 OIDC_AUDIENCE = "dayan-private-ledger"
 HISTORY_START = datetime(2024, 1, 1, tzinfo=timezone.utc)
-PAGE_SIZE = 100
+PAGE_SIZE = 20
 MAX_PAGES_PER_PERIOD = 100
 MAX_TOTAL_ORDER_ROWS = 30_000
 MAX_TOTAL_WALLET_ROWS = 30_000
@@ -243,8 +243,11 @@ def _request_in_page(page: Any, path: str, method: str = "GET", body: dict[str, 
 def _check_success(result: dict[str, Any]) -> dict[str, Any]:
     status = int(result.get("status") or 0)
     payload = _as_dict(result.get("payload"))
-    if status < 200 or status >= 300 or payload.get("Success") is not True:
-        raise RuntimeError(f"Dayan read-only report request failed (HTTP {status}).")
+    success = payload.get("Success") is True
+    if status < 200 or status >= 300 or not success:
+        raise RuntimeError(
+            f"Dayan read-only report request failed (HTTP {status}, success={success})."
+        )
     return payload
 
 
@@ -273,9 +276,9 @@ def _collect_orders(page: Any, start: datetime, end: datetime) -> tuple[list[dic
         while page_number < MAX_PAGES_PER_PERIOD and len(rows) < MAX_TOTAL_ORDER_ROWS:
             filter_data = {
                 "ShowError": False,
-                "DateFrom": period_start.isoformat(),
-                "DateTo": period_end.isoformat(),
-                "IsExisting": True,
+                "DateFrom": period_start.astimezone(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+                "DateTo": period_end.astimezone(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+                "IsExisting": False,
                 "SelectedFolder": -1,
                 "SelectedStatus": 0,
                 "SelectedShop": -1,
