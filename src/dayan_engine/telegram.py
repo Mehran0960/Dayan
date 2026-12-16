@@ -206,25 +206,38 @@ class _ChannelParser(HTMLParser):
         self.text_parts = []
 
 
-def fetch_public_channel_posts(
+@dataclass(frozen=True)
+class TelegramFeedBatch:
+    posts: list[TelegramPost]
+    next_before: str | None
+    pages_fetched: int
+
+
+def fetch_public_channel_batch(
     channel: str = "Dayan_video",
     *,
     session: requests.Session | None = None,
     timeout: tuple[float, float] = (5.0, 20.0),
     max_pages: int = 8,
-) -> list[TelegramPost]:
-    """Fetch a bounded number of pages of visible posts; no Telegram login is used."""
+    before: str | None = None,
+) -> TelegramFeedBatch:
+    """Fetch a bounded public-channel page batch and expose its older-page cursor."""
     if not re.fullmatch(r"[A-Za-z0-9_]{5,32}", channel):
         raise ValueError("Invalid public Telegram channel name.")
     if not isinstance(max_pages, int) or isinstance(max_pages, bool) or not 1 <= max_pages <= 100:
         raise ValueError("max_pages must be between 1 and 100.")
+    if before is not None and (not isinstance(before, str) or not before.isdigit()):
+        raise ValueError("before must contain only numeric cursor characters.")
 
     owns_session = session is None
     http = session or requests.Session()
     base_url = f"https://t.me/s/{channel}"
-    cursor: str | None = None
+    cursor: str | None = before
     visited_cursors: set[str] = set()
+    if cursor:
+        visited_cursors.add(cursor)
     posts_by_id: dict[str, TelegramPost] = {}
+    pages_fetched = 0
 
     try:
         for page_number in range(max_pages):
@@ -259,6 +272,7 @@ def fetch_public_channel_posts(
                     )
                 break
 
+            pages_fetched += 1
             parser = _ChannelParser(channel)
             parser.feed(response.text)
             for post in parser.posts:
@@ -267,6 +281,7 @@ def fetch_public_channel_posts(
 
             next_cursor = parser.next_before
             if not next_cursor or next_cursor in visited_cursors:
+                cursor = None
                 break
             visited_cursors.add(next_cursor)
             cursor = next_cursor
@@ -278,4 +293,24 @@ def fetch_public_channel_posts(
         post_id = post.post_id or ""
         return (0, f"{int(post_id):020d}") if post_id.isdigit() else (1, post_id)
 
-    return sorted(posts_by_id.values(), key=sort_key)
+    return TelegramFeedBatch(
+        posts=sorted(posts_by_id.values(), key=sort_key),
+        next_before=cursor,
+        pages_fetched=pages_fetched,
+    )
+
+
+def fetch_public_channel_posts(
+    channel: str = "Dayan_video",
+    *,
+    session: requests.Session | None = None,
+    timeout: tuple[float, float] = (5.0, 20.0),
+    max_pages: int = 8,
+) -> list[TelegramPost]:
+    """Compatibility wrapper returning only posts from a bounded public scan."""
+    return fetch_public_channel_batch(
+        channel,
+        session=session,
+        timeout=timeout,
+        max_pages=max_pages,
+    ).posts
