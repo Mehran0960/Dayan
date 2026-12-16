@@ -27,7 +27,6 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-      id-token: write
     steps:
       - name: Check out trusted main branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -72,8 +71,3 @@ jobs:
           PASSWORD: ${{ secrets.PASSWORD }}
         run: python scripts/dayan_report_route_audit.py
 
-      - name: Collect private revenue aggregates
-        env:
-          USERNAME: ${{ secrets.USERNAME }}
-          PASSWORD: ${{ secrets.PASSWORD }}
-        run: python scripts/dayan_private_revenue_sync.py
