@@ -67,3 +67,8 @@ def test_explicit_commission_is_separated_from_product_price():
 
 def test_persian_percent_symbol_is_supported():
     assert extract_discounts("تخفیف تا ۶۰٪") == (60,)
+
+
+def test_product_code_extraction_reads_fastcart_and_lead_ids():
+    text = "محصول آماده است: /fastcart/51366 و آدرس کمپین /lead/51366"
+    assert extract_product_codes(text) == ("51366",)
