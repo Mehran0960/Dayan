@@ -474,6 +474,32 @@ function cleanContentAsset(item, capturedAt) {
   };
 }
 
+async function handleContentIndexState(request, env) {
+  const authorization = request.headers.get("authorization") || "";
+  const match = authorization.match(/^Bearer\\s+(.+)$/i);
+  if (!match) return json({ ok: false, error: "unauthorized" }, 401);
+  const claims = await verifyGitHubOidc(match[1]);
+  if (!claims) return json({ ok: false, error: "unauthorized" }, 401);
+
+  try {
+    const state = await env.DB.prepare(
+      "SELECT channel, next_before, backfill_complete, pages_scanned, last_batch_at FROM dayan_content_index_state WHERE channel=?"
+    ).bind("Dayan_video").first();
+    return json({
+      ok: true,
+      state: state ? {
+        channel: state.channel,
+        next_before: state.next_before,
+        backfill_complete: Number(state.backfill_complete) === 1,
+        pages_scanned: safeInteger(state.pages_scanned, 0),
+        last_batch_at: state.last_batch_at,
+      } : null,
+    });
+  } catch {
+    return json({ ok: false, error: "state_read_failed" }, 503);
+  }
+}
+
 async function handleContentAssetIngest(request, env) {
   const authorization = request.headers.get("authorization") || "";
   const match = authorization.match(/^Bearer\s+(.+)$/i);
@@ -551,6 +577,33 @@ async function handleContentAssetIngest(request, env) {
     ));
   }
 
+  const batchIndex = safeInteger(body.batch_index, 1);
+  const batchCount = safeInteger(body.batch_count, 1);
+  const stateInput = safeJsonObject(body.index_state);
+  if (batchIndex < 1 || batchCount < 1 || batchIndex > batchCount) {
+    return json({ ok: false, error: "invalid_batch_index" }, 400);
+  }
+  if (batchIndex === batchCount && Object.keys(stateInput).length > 0) {
+    const cursorValue = stateInput.next_before;
+    const nextBefore = cursorValue === null || cursorValue === undefined || cursorValue === ""
+      ? null
+      : (typeof cursorValue === "string" && /^\\d{1,20}$/.test(cursorValue) ? cursorValue : "__invalid__");
+    if (nextBefore === "__invalid__") {
+      return json({ ok: false, error: "invalid_next_cursor" }, 400);
+    }
+    const backfillComplete = stateInput.backfill_complete === true || nextBefore === null;
+    const pagesScanned = safeInteger(stateInput.pages_scanned, 0);
+    statements.push(env.DB.prepare(
+      "INSERT INTO dayan_content_index_state (channel, next_before, backfill_complete, pages_scanned, last_batch_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(channel) DO UPDATE SET next_before=excluded.next_before, backfill_complete=excluded.backfill_complete, pages_scanned=excluded.pages_scanned, last_batch_at=excluded.last_batch_at"
+    ).bind(
+      "Dayan_video",
+      nextBefore,
+      backfillComplete ? 1 : 0,
+      pagesScanned,
+      capturedAt,
+    ));
+  }
+
   try {
     const results = await env.DB.batch(statements);
     const replay = results[0];
@@ -589,6 +642,9 @@ export default {
     }
     if (request.method === "POST" && url.pathname === "/catalog/ingest") {
       return handleCatalogIngest(request, env);
+    }
+    if (request.method === "GET" && url.pathname === "/content/state") {
+      return handleContentIndexState(request, env);
     }
     if (request.method === "POST" && url.pathname === "/content/ingest") {
       return handleContentAssetIngest(request, env);
