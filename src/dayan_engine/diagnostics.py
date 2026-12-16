@@ -268,6 +268,7 @@ def run_diagnostics() -> dict[str, Any]:
         banner_status = "skipped"
         banner_requests_completed = 0
         personal_links_generated = 0
+        banner_response_diagnostics: dict[str, Any] = {}
         product_fields = [
             "id", "title", "brandTitle", "categoryTitle", "priceToman",
             "discountPriceToman", "discountPercent",
@@ -298,6 +299,16 @@ def run_diagnostics() -> dict[str, Any]:
                 banner_status = str(link_quality.get("status") or "unavailable")
                 banner_requests_completed = int(link_quality.get("banner_requests") or 0)
                 personal_links_generated = int(link_quality.get("links_generated") or 0)
+                banner_response_diagnostics = {
+                    "filters_available": int(link_quality.get("banner_filters_available") or 0),
+                    "requests_completed": int(link_quality.get("banner_requests") or 0),
+                    "requests_failed": int(link_quality.get("banner_requests_failed") or 0),
+                    "rows_returned": int(link_quality.get("banner_rows") or 0),
+                    "rows_with_product_id": int(link_quality.get("rows_with_product_id") or 0),
+                    "rows_with_short_url": int(link_quality.get("rows_with_short_url") or 0),
+                    "rows_with_errors": int(link_quality.get("rows_with_errors") or 0),
+                    "response_shapes": link_quality.get("response_shapes") or [],
+                }
 
                 if product_search_successes > 0:
                     catalog_storage = _store_catalog_scan(catalog_scan)
@@ -352,6 +363,7 @@ def run_diagnostics() -> dict[str, Any]:
         "banner_requests_completed": banner_requests_completed,
         "banner_count": personal_links_generated,
         "personal_links_generated": personal_links_generated,
+        "banner_response_diagnostics": banner_response_diagnostics,
         "catalog_scan_storage": catalog_storage,
         "banner_product_categories": sorted(product_matches_by_category),
         "banner_sample_fields": ["fastCartShortUrlAddress"] if personal_links_generated else [],
