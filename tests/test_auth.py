@@ -79,7 +79,7 @@ def test_authenticate_retries_transient_server_error(monkeypatch):
     token = authenticate(DayanCredentials("u", "p"), session=session)
 
     assert token == "recovered-token"
-    assert len(session.calls) == 5
+    assert len(session.calls) == 2
 
 
 def test_authenticate_retries_transient_network_error(monkeypatch):
@@ -133,4 +133,4 @@ def test_authenticate_retries_transient_sign_in_404(monkeypatch):
     token = authenticate(DayanCredentials("u", "p"), session=session)
 
     assert token == "recovered-after-404"
-    assert len(session.calls) == 2
+    assert len(session.calls) == 5
