@@ -1,5 +1,6 @@
 from dayan_engine.telegram import (
     _ChannelParser,
+    fetch_public_channel_batch,
     fetch_public_channel_posts,
 )
 
@@ -147,3 +148,48 @@ def test_parser_detects_documents_and_audio_without_media_urls():
     parser = _ChannelParser("Dayan_video")
     parser.feed(html)
     assert parser.posts[0].media_type == "document"
+
+
+
+def test_fetch_public_channel_batch_returns_cursor_for_next_historical_run():
+    page = """
+    <div class="tgme_widget_message_centered">
+      <a class="tme_messages_more js-messages_more" data-before="9876"></a>
+    </div>
+    <div class="tgme_widget_message_wrap">
+      <div class="tgme_widget_message" data-post="Dayan_video/200">
+        <div class="tgme_widget_message_text">Batch page</div>
+      </div>
+    </div>
+    """
+    session = FakeSession([FakeResponse(page, "https://t.me/s/Dayan_video")])
+
+    batch = fetch_public_channel_batch(
+        "Dayan_video", session=session, max_pages=1
+    )
+
+    assert batch.pages_fetched == 1
+    assert [post.post_id for post in batch.posts] == ["200"]
+    assert batch.next_before == "9876"
+
+
+def test_fetch_public_channel_batch_resumes_from_cursor_and_detects_end():
+    page = """
+    <div class="tgme_widget_message_wrap">
+      <div class="tgme_widget_message" data-post="Dayan_video/199">
+        <div class="tgme_widget_message_text">Older page</div>
+      </div>
+    </div>
+    """
+    session = FakeSession([
+        FakeResponse(page, "https://t.me/s/Dayan_video?before=9876")
+    ])
+
+    batch = fetch_public_channel_batch(
+        "Dayan_video", session=session, max_pages=1, before="9876"
+    )
+
+    assert batch.pages_fetched == 1
+    assert [post.post_id for post in batch.posts] == ["199"]
+    assert batch.next_before is None
+    assert session.calls[0][0] == "https://t.me/s/Dayan_video?before=9876"
