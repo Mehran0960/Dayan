@@ -180,3 +180,44 @@ def test_catalog_scan_reuses_preloaded_shops_and_banner_configuration():
     assert scan["quality"]["personal_affiliate_links"]["links_generated"] == 1
     assert scan["products"][0]["affiliate_link_status"] == "generated_by_dayan_banner_endpoint"
     assert client.banner_calls == [("1", "2", "shop-a.example", ["12345"])]
+
+
+def test_catalog_scan_tries_next_configured_banner_format_when_first_is_empty():
+    class MultiFilterBannerClient(FakeBannerClient):
+        def get_advertise_configs(self):
+            return [
+                {
+                    "advertiseArea": {"value": "1"},
+                    "advertiseKinds": [{"value": "2"}],
+                },
+                {
+                    "advertiseArea": {"value": "3"},
+                    "advertiseKinds": [{"value": "4"}],
+                },
+            ]
+
+        def get_banners(self, *, advertise_area, advertise_kind, shop_domain, product_ids):
+            self.banner_calls.append((advertise_area, advertise_kind, shop_domain, product_ids))
+            if advertise_area == "1":
+                return []
+            return [{
+                "productId": "12345",
+                "fastCartShortUrlAddress": "https://go.example/abc123",
+            }]
+
+    client = MultiFilterBannerClient()
+    scan = scan_product_catalog(
+        client,
+        now=datetime(2026, 12, 16, 0, 0, tzinfo=timezone.utc),
+        posts=[],
+        sleep_fn=lambda _seconds: None,
+    )
+
+    product = next(item for item in scan["products"] if item["product_id"] == "12345")
+    assert product["affiliate_short_url"] == "https://go.example/abc123"
+    assert scan["quality"]["personal_affiliate_links"]["links_generated"] == 1
+    assert scan["quality"]["personal_affiliate_links"]["banner_filters_available"] == 2
+    assert client.banner_calls == [
+        ("1", "2", "shop-a.example", ["12345"]),
+        ("3", "4", "shop-a.example", ["12345"]),
+    ]
