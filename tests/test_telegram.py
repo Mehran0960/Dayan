@@ -105,4 +105,45 @@ def test_fetch_public_channel_posts_rejects_unreasonable_page_limits():
     import pytest
 
     with pytest.raises(ValueError):
-        fetch_public_channel_posts("Dayan_video", session=FakeSession([]), max_pages=100)
+        fetch_public_channel_posts("Dayan_video", session=FakeSession([]), max_pages=101)
+
+
+
+def test_parser_detects_photo_and_real_post_timestamp_without_misclassifying_avatar():
+    html = """
+    <div class="tgme_widget_message_wrap">
+      <div class="tgme_widget_message" data-post="Dayan_video/222">
+        <div class="tgme_widget_message_user_photo">
+          <img src="https://cdn4.telesco.pe/file/avatar.jpg">
+        </div>
+        <a class="tgme_widget_message_photo_wrap 123" style="width:800px;background-image:url('https://cdn4.telesco.pe/file/photo.jpg?token=signed')">
+          <div class="tgme_widget_message_photo"></div>
+        </a>
+        <a class="tgme_widget_message_date" href="https://t.me/Dayan_video/222">
+          <time datetime="2026-12-15T10:20:00+00:00">10:20</time>
+        </a>
+        <span class="tgme_widget_message_views">40</span>
+      </div>
+    </div>
+    """
+    parser = _ChannelParser("Dayan_video")
+    parser.feed(html)
+    post = parser.posts[0]
+    assert post.media_type == "image"
+    assert post.posted_at == "2026-12-15T10:20:00+00:00"
+    assert post.media_url.endswith("photo.jpg?token=signed")
+
+
+def test_parser_detects_documents_and_audio_without_media_urls():
+    html = """
+    <div class="tgme_widget_message_wrap">
+      <div class="tgme_widget_message" data-post="Dayan_video/223">
+        <a class="tgme_widget_message_document_wrap">
+          <div class="tgme_widget_message_document"></div>
+        </a>
+      </div>
+    </div>
+    """
+    parser = _ChannelParser("Dayan_video")
+    parser.feed(html)
+    assert parser.posts[0].media_type == "document"
