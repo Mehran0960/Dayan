@@ -71,14 +71,19 @@ def _unique(values: Iterable[str]) -> tuple[str, ...]:
 
 
 def extract_product_codes(text: str) -> tuple[str, ...]:
-    """Extract 4–8 digit codes only when explicitly tied to a code label."""
+    """Extract explicit product codes and IDs embedded in Dayan fastcart/lead paths."""
     normalized = normalize_digits(text)
     pattern = re.compile(
         rf"(?:لینک\s*)?کد(?:\s*محصول)?\s*(?:[:：-]\s*)?([{_DIGIT}]{{4,8}})",
         flags=re.IGNORECASE,
     )
-    return _unique(match.group(1) for match in pattern.finditer(normalized))
-
+    path_pattern = re.compile(
+        rf"/(?:fastcart|lead)/([{_DIGIT}]{{4,8}})(?:[/?#]|$)",
+        flags=re.IGNORECASE,
+    )
+    values = [match.group(1) for match in pattern.finditer(normalized)]
+    values.extend(match.group(1) for match in path_pattern.finditer(normalized))
+    return _unique(values)
 
 def extract_campaign_slugs(text: str) -> tuple[str, ...]:
     """Extract public campaign list slugs without retaining tracking URLs."""
