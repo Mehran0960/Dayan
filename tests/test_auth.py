@@ -79,7 +79,7 @@ def test_authenticate_retries_transient_server_error(monkeypatch):
     token = authenticate(DayanCredentials("u", "p"), session=session)
 
     assert token == "recovered-token"
-    assert len(session.calls) == 2
+    assert len(session.calls) == 5
 
 
 def test_authenticate_retries_transient_network_error(monkeypatch):
@@ -123,6 +123,9 @@ def test_authenticate_retries_transient_sign_in_404(monkeypatch):
 
     monkeypatch.setattr("dayan_engine.auth.time.sleep", lambda _seconds: None)
     session = SequenceSession([
+        FakeResponse(status_code=404, payload={}),
+        FakeResponse(status_code=404, payload={}),
+        FakeResponse(status_code=404, payload={}),
         FakeResponse(status_code=404, payload={}),
         FakeResponse(payload={"data": "recovered-after-404"}),
     ])
