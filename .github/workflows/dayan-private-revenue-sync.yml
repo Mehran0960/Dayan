@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "scripts/dayan_private_revenue_sync.py"
+      - "src/dayan_engine/auth.py"
       - "cloudflare/dayan-private-ledger.js"
       - ".github/workflows/dayan-private-revenue-sync.yml"
   workflow_dispatch:
