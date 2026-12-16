@@ -177,5 +177,6 @@ def test_catalog_scan_reuses_preloaded_shops_and_banner_configuration():
     )
 
     assert scan["queries_completed"] == len(SEARCH_TERMS)
-    assert scan["quality"]["personal_affiliate_links"]["links_generated"] == 0
+    assert scan["quality"]["personal_affiliate_links"]["links_generated"] == 1
+    assert scan["products"][0]["affiliate_link_status"] == "generated_by_dayan_banner_endpoint"
     assert client.banner_calls == [("1", "2", "shop-a.example", ["12345"])]
