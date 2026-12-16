@@ -54,6 +54,4 @@ jobs:
         env:
           DAYAN_CONTENT_MAX_PAGES: ${{ github.event_name == 'schedule' && '8' || inputs.pages || '100' }}
           DAYAN_CONTENT_BATCH_SIZE: "40"
-          ACTIONS_ID_TOKEN_REQUEST_URL: ${{ env.ACTIONS_ID_TOKEN_REQUEST_URL }}
-          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ${{ env.ACTIONS_ID_TOKEN_REQUEST_TOKEN }}
         run: python scripts/dayan_content_asset_index.py
