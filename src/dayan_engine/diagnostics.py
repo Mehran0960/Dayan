@@ -311,6 +311,8 @@ def run_diagnostics() -> dict[str, Any]:
                     "rows_with_product_id": int(link_quality.get("rows_with_product_id") or 0),
                     "rows_with_short_url": int(link_quality.get("rows_with_short_url") or 0),
                     "rows_with_errors": int(link_quality.get("rows_with_errors") or 0),
+                    "short_url_field_states": link_quality.get("short_url_field_states") or {},
+                    "safe_error_labels": link_quality.get("safe_error_labels") or [],
                     "response_shapes": link_quality.get("response_shapes") or [],
                 }
 
