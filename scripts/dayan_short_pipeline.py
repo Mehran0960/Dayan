@@ -395,7 +395,7 @@ def publish_best_review_short() -> bool:
                     "[DAYAN_ONE_SHOT_REVIEW_20261217_1912]" in commit_message
                 )
                 one_shot_target = re.search(
-                    r"\\[DAYAN_ONE_SHOT_PRODUCT:(\\d{4,8}):(\\d{4,12})\\]",
+                    r"\[DAYAN_ONE_SHOT_PRODUCT:(\d{4,8}):(\d{4,12})\]",
                     commit_message,
                 )
                 if one_shot_target:
