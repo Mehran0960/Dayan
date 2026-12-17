@@ -1,0 +1,162 @@
+"""Read-only inspection of Dayan's affiliate SMS order pages.
+
+The script never creates orders, sends SMS, exports customer records, or prints
+credentials/tokens/customer phone numbers. It only reports short-code instructions
+visible on the partner's own SMS pages and the API route names used by the UI.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+from urllib.parse import urlparse
+
+from playwright.sync_api import sync_playwright
+
+from dayan_engine.auth import authenticate
+from dayan_engine.config import DayanCredentials
+
+LOGIN_URL = "https://dayanaffiliate.com/panel/login"
+DASHBOARD_URL = "https://dayanaffiliate.com/panel/dashboard"
+SMS_ROUTES = (
+    "/panel/sms@GeneralReport.ds",
+    "/panel/sms@SmsProductDissociation.ds",
+)
+
+
+def load_credentials() -> DayanCredentials:
+    # DAYAN_DASHBOARD may be a JSON bundle; current production workflows also
+    # use the existing USERNAME/PASSWORD secrets. Never print the source value.
+    raw = os.getenv("DAYAN_DASHBOARD", "").strip()
+    if raw:
+        try:
+            payload = json.loads(raw)
+        except (TypeError, ValueError):
+            payload = None
+        if isinstance(payload, dict):
+            user = next((payload.get(k) for k in ("username", "user", "login", "mobile") if payload.get(k)), None)
+            password = next((payload.get(k) for k in ("password", "pass") if payload.get(k)), None)
+            if user and password:
+                os.environ["DAYAN_USERNAME"] = str(user)
+                os.environ["DAYAN_PASSWORD"] = str(password)
+    return DayanCredentials.from_env()
+
+
+def normalize_digit_line(line: str) -> str:
+    # Preserve short codes, but remove mobile/long numeric identifiers.
+    line = re.sub(r"(?<!\d)(?:\+98|0098|98)?9\d{9}(?!\d)", "[شماره همراه حذف شد]", line)
+    line = re.sub(r"(?<!\d)0\d{10,}(?!\d)", "[شماره طولانی حذف شد]", line)
+    line = re.sub(r"(?<!\d)\d{7,}(?!\d)", "[شناسه عددی حذف شد]", line)
+    return re.sub(r"\s+", " ", line).strip()
+
+
+def inspect_page(page, route: str) -> None:
+    seen_api_paths: set[str] = set()
+
+    def capture_response(response):
+        try:
+            parsed = urlparse(response.url)
+            if parsed.hostname and ("dayan" in parsed.hostname.lower()) and "/api/" in parsed.path.lower():
+                seen_api_paths.add(f"{response.request.method} {parsed.path}")
+        except Exception:
+            pass
+
+    page.on("response", capture_response)
+    target = "https://dayanaffiliate.com" + route
+    page.goto(target, wait_until="domcontentloaded", timeout=60000)
+    try:
+        page.wait_for_load_state("networkidle", timeout=15000)
+    except Exception:
+        pass
+    page.wait_for_timeout(1800)
+
+    result = page.evaluate(
+        """() => {
+          const root = document.querySelector('#root') || document.body;
+          const clone = root.cloneNode(true);
+          clone.querySelectorAll('script,style,svg,table,[role="table"],[role="row"],.ant-table,.data-table').forEach(x => x.remove());
+          const lines = (clone.innerText || clone.textContent || '')
+            .split(/\\n+/).map(x => x.trim()).filter(Boolean);
+          const headings = [...root.querySelectorAll('h1,h2,h3,h4,label,button')]
+            .map(x => (x.innerText || x.textContent || '').trim())
+            .filter(Boolean).slice(0, 60);
+          const tableHeaders = [...root.querySelectorAll('table thead tr')]
+            .map(r => [...r.querySelectorAll('th')].map(x => (x.innerText||'').trim()).filter(Boolean));
+          const inputs = [...root.querySelectorAll('input,select')]
+            .map(x => ({name:x.name||'',type:x.type||x.tagName,placeholder:x.placeholder||'',label:x.getAttribute('aria-label')||''}))
+            .slice(0,30);
+          return {title:document.title,url:location.href,lines,headings,tableHeaders,inputs};
+        }"""
+    )
+
+    print(f"PAGE route={route} title={result.get('title','')!r} final_path={urlparse(result.get('url','')).path!r}")
+    if "/panel/login" in str(result.get("url", "")).lower():
+        print("AUTH_STATUS=redirected_to_login")
+        return
+
+    keyword = re.compile(r"پیامک|سرشماره|شماره اختصاصی|شماره سامانه|کد پیامکی|کد ارسال|ثبت سفارش|ارسال کنید|پیام کوتاه|short.?code|sms", re.I)
+    printed = set()
+    for line in result.get("lines", []):
+        if keyword.search(line):
+            safe = normalize_digit_line(line)
+            if safe and safe not in printed:
+                printed.add(safe)
+                print("VISIBLE_INSTRUCTION=" + safe[:320])
+
+    for item in result.get("headings", []):
+        if keyword.search(item):
+            print("HEADING=" + normalize_digit_line(item)[:180])
+    if result.get("tableHeaders"):
+        print("TABLE_HEADERS=" + json.dumps(result["tableHeaders"][:8], ensure_ascii=False))
+    if result.get("inputs"):
+        print("FORM_FIELDS=" + json.dumps(result["inputs"], ensure_ascii=False))
+    if seen_api_paths:
+        print("API_ROUTES=" + json.dumps(sorted(seen_api_paths), ensure_ascii=False))
+    print("VISIBLE_LINE_COUNT=" + str(len(result.get("lines", []))))
+
+
+def main() -> int:
+    try:
+        credentials = load_credentials()
+        token = authenticate(credentials)
+    except Exception as exc:
+        # Only sanitized error type/message is allowed in the public Actions log.
+        message = str(exc)
+        safe = message if message.startswith(("Missing runtime secret", "Dayan sign-in")) else type(exc).__name__
+        print("AUTH_FAILED=" + safe[:180])
+        return 1
+
+    try:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=True, args=["--no-sandbox"])
+            context = browser.new_context()
+            page = context.new_page()
+            try:
+                page.goto(LOGIN_URL, wait_until="domcontentloaded", timeout=45000)
+                page.evaluate(
+                    """value => {
+                      localStorage.setItem('affiliatePanel:ACCESS_TOKEN', value);
+                      document.cookie = 'token=' + encodeURIComponent(value) + '; path=/; Secure; SameSite=Lax';
+                    }""",
+                    token,
+                )
+                page.goto(DASHBOARD_URL, wait_until="domcontentloaded", timeout=45000)
+                page.wait_for_timeout(1000)
+                if "/panel/login" in page.url.lower():
+                    print("DASHBOARD_STATUS=redirected_to_login")
+                    return 1
+                print("DASHBOARD_STATUS=authenticated")
+                for route in SMS_ROUTES:
+                    inspect_page(page, route)
+            finally:
+                context.close()
+                browser.close()
+    except Exception as exc:
+        print(f"INSPECTION_FAILED={type(exc).__name__}")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
