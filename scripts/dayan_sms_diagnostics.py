@@ -53,16 +53,35 @@ def normalize_digit_line(line: str) -> str:
 
 def inspect_page(page, route: str) -> None:
     seen_api_paths: set[str] = set()
+    seen_requests: list[str] = []
+    seen_responses: list[str] = []
+    page_errors: list[str] = []
+
+    def capture_request(request):
+        try:
+            parsed = urlparse(request.url)
+            if parsed.hostname and "dayan" in parsed.hostname.lower():
+                seen_requests.append(
+                    f"{request.method} {parsed.path} type={request.resource_type}"
+                )
+        except Exception:
+            pass
 
     def capture_response(response):
         try:
             parsed = urlparse(response.url)
-            if parsed.hostname and ("dayan" in parsed.hostname.lower()) and "/api/" in parsed.path.lower():
-                seen_api_paths.add(f"{response.request.method} {parsed.path}")
+            if parsed.hostname and "dayan" in parsed.hostname.lower():
+                seen_responses.append(
+                    f"{response.status} {response.request.method} {parsed.path}"
+                )
+                if "/api/" in parsed.path.lower():
+                    seen_api_paths.add(f"{response.request.method} {parsed.path}")
         except Exception:
             pass
 
+    page.on("request", capture_request)
     page.on("response", capture_response)
+    page.on("pageerror", lambda exc: page_errors.append(str(exc)[:240]))
     target = "https://dayanaffiliate.com" + route
     page.goto(target, wait_until="domcontentloaded", timeout=60000)
     try:
@@ -155,7 +174,29 @@ def inspect_page(page, route: str) -> None:
                 )
             if store_selected:
                 page.wait_for_timeout(1800)
-                print("BANNER_AFTER_STORE=" + (page.locator("body").inner_text() or "")[-1800:])
+                banner_state = page.evaluate("""() => {
+                  const root = document.querySelector('#root') || document.body;
+                  const form = root.querySelector('form');
+                  const select = document.querySelector('#tomselect-1');
+                  const ts = select && select.tomselect;
+                  const ad = document.querySelector('#advetiseKind');
+                  return {
+                    url:location.pathname,
+                    bodyText:(document.body.innerText||'').slice(0,500),
+                    rootText:(root.innerText||'').slice(0,1200),
+                    formText:(form?.innerText||'').slice(0,1200),
+                    formHtml:(form?.innerHTML||'').slice(0,5000),
+                    storeValue:select?.value||'',
+                    storeOptions:select?[...select.options].map(o=>({value:o.value,text:o.textContent})):[],
+                    tomSelectItems:ts?.items||[],
+                    adOptions:ad?[...ad.options].map(o=>({value:o.value,text:o.textContent})):[],
+                    visibleChoiceTexts:[...root.querySelectorAll('label,button,[role="button"],input')]
+                      .filter(x=>{const r=x.getBoundingClientRect();return r.width>0&&r.height>0;})
+                      .map(x=>(x.innerText||x.textContent||x.getAttribute('aria-label')||'').trim())
+                      .filter(Boolean).slice(0,40)
+                  };
+                }""")
+                print("BANNER_STATE_AFTER_STORE=" + json.dumps(banner_state, ensure_ascii=False))
                 telegram = page.get_by_text("تلگرام", exact=True).last
                 if telegram.count():
                     telegram.click()
@@ -332,6 +373,10 @@ def inspect_page(page, route: str) -> None:
         ], ensure_ascii=False))
     if seen_api_paths:
         print("API_ROUTES=" + json.dumps(sorted(seen_api_paths), ensure_ascii=False))
+    if route == "/panel/createBanner":
+        print("BANNER_NETWORK_REQUESTS=" + json.dumps(seen_requests[-80:], ensure_ascii=False))
+        print("BANNER_NETWORK_RESPONSES=" + json.dumps(seen_responses[-80:], ensure_ascii=False))
+        print("BANNER_PAGE_ERRORS=" + json.dumps(page_errors[-20:], ensure_ascii=False))
     print("VISIBLE_LINE_COUNT=" + str(len(result.get("lines", []))))
 
 
