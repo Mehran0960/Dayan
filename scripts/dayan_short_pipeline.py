@@ -711,6 +711,17 @@ def publish_best_review_short() -> bool:
                 )
                 return False
             # A one-shot sample never falls back to another product or source; normal quality gates still apply.
+
+def _remaining_video_candidates(candidates, chosen):
+    """Return unattempted candidates after the chosen source, preserving rank order."""
+    if not chosen:
+        return []
+    chosen_id = int(chosen.get("source_message_id", 0) or 0)
+    return [
+        item for item in candidates
+        if int(item.get("source_message_id", 0) or 0) != chosen_id
+    ]
+
             fallback_candidates = []
             candidates = preferred_candidates
 
@@ -722,17 +733,17 @@ def publish_best_review_short() -> bool:
             chosen, product_ref, product_details, _ = engine.select_next_price_verified_candidate(
                 candidates, overrides, sent_codes, store_base, state
             )
+            # Keep remaining ranked candidates for a video-download/render fallback.
+            fallback_candidates = _remaining_video_candidates(candidates, chosen)
         if not chosen and fallback_candidates:
             print("Preferred video did not pass product/price checks; trying the next eligible recent video.")
             remaining_candidates = fallback_candidates
             chosen, product_ref, product_details, _ = engine.select_next_price_verified_candidate(
                 remaining_candidates, overrides, sent_codes, store_base, state
             )
-            fallback_candidates = [
-                item for item in remaining_candidates
-                if chosen and int(item.get("source_message_id", 0) or 0)
-                != int(chosen.get("source_message_id", 0) or 0)
-            ]
+            fallback_candidates = _remaining_video_candidates(
+                remaining_candidates, chosen
+            )
 
     if not chosen or not product_ref or not product_details:
         engine.write_state(state)
@@ -771,11 +782,9 @@ def publish_best_review_short() -> bool:
                 chosen, product_ref, product_details, _ = engine.select_next_price_verified_candidate(
                     remaining_candidates, overrides, sent_codes, store_base, state
                 )
-                fallback_candidates = [
-                    item for item in remaining_candidates
-                    if chosen and int(item.get("source_message_id", 0) or 0)
-                    != int(chosen.get("source_message_id", 0) or 0)
-                ]
+                fallback_candidates = _remaining_video_candidates(
+                    remaining_candidates, chosen
+                )
 
         if not chosen or not product_ref or not product_details:
             engine.write_state(state)

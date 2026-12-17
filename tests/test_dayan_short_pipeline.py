@@ -49,3 +49,17 @@ def test_caption_contains_sms_instruction_affiliate_url_and_disclosure():
     assert "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به سرشماره ۱۰۰۰۸۱" in caption
     assert 'href="https://shop.affdn.ir/fastcart/12345?a=1&amp;b=2"' in caption
     assert "همکاری در فروش" in caption
+
+
+def test_remaining_video_candidates_excludes_only_the_chosen_source_and_keeps_rank_order():
+    from scripts.dayan_short_pipeline import _remaining_video_candidates
+
+    candidates = [
+        {"source_message_id": 11},
+        {"source_message_id": 22},
+        {"source_message_id": 33},
+    ]
+    assert _remaining_video_candidates(candidates, candidates[1]) == [
+        candidates[0], candidates[2]
+    ]
+    assert _remaining_video_candidates(candidates, None) == []
