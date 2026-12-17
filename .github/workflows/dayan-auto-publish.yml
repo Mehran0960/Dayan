@@ -80,6 +80,9 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           DAYAN_STORE_HOST: ${{ secrets.DAYAN_STORE_HOST }}
+          DAYAN_DASHBOARD: ${{ secrets.DAYAN_DASHBOARD }}
+          USERNAME: ${{ secrets.USERNAME }}
+          PASSWORD: ${{ secrets.PASSWORD }}
           PYTHONUNBUFFERED: "1"
         run: python scripts/dayan_short_pipeline.py
 
