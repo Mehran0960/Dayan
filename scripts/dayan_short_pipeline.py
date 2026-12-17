@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 import html
 import json
 import os
@@ -25,8 +24,6 @@ TARGET_CHANNEL = "@testeentesharedayan"
 MAX_SOURCE_BYTES = 49 * 1024 * 1024
 MAX_OUTPUT_BYTES = 48 * 1024 * 1024
 MAX_SHORT_SECONDS = 58
-VOICE = "fa-IR-FaridNeural"
-
 
 def build_video_title(product_title: str, max_chars: int = 72) -> str:
     title = re.sub(r"\s+", " ", str(product_title or "")).strip(" -|،؛:")
@@ -58,27 +55,88 @@ def _compact_price_toman(raw_value: object) -> str | None:
     return None
 
 
-def build_narration(
-    product_title: str,
-    source_caption: str,
-    product_details: dict | None = None,
-    product_code: str | None = None,
-) -> str:
-    title = build_video_title(product_title, 68)
-    feature = engine.summarize_source_description(source_caption, max_chars=105)
-    parts = [title]
-    if feature and feature.casefold() not in title.casefold():
-        parts.append(feature)
-    short_price = _compact_price_toman((product_details or {}).get("discounted_price"))
-    if short_price:
-        parts.append(f"قیمت: {short_price} تومان.")
-    if product_code:
-        parts.append(f"کد محصول برای استعلام: {_fa_digits(product_code)}.")
-    parts.append(
-        "پرداخت در محل، ضمانت تعویض و برگشت، و ارسال طی چند روز کاری."
+def extract_sms_order_details(banner_caption: str) -> dict[str, str] | None:
+    text = html.unescape(str(banner_caption or ""))
+    text = re.sub(r"<br\s*/?>", " ", text, flags=re.IGNORECASE)
+    text = engine.normalize_digits(re.sub(r"<[^>]+>", " ", text))
+    text = re.sub(r"\s+", " ", text).strip()
+    match = re.search(
+        r"(?:عدد|کد)\s*[:：]?\s*(\d{4,12})\s*را\s*به\s*شماره\s*[:：]?\s*(\d{4,12})",
+        text,
     )
-    parts.append("برای بررسی قیمت و موجودی به‌روز و سفارش، لینک اختصاصی خرید در توضیحات ویدئو قرار دارد.")
-    return " ".join(parts)
+    if not match:
+        match = re.search(
+            r"(?:ثبت\s*سفارش\s*[:：]?\s*)?ارسال\s+(\d{4,12})\s+به\s+(\d{4,12})",
+            text,
+        )
+    if not match:
+        return None
+    sms_code, sms_number = match.groups()
+    return {
+        "sms_code": sms_code,
+        "sms_number": sms_number,
+        "instruction": f"ثبت سفارش: ارسال {_fa_digits(sms_code)} به {_fa_digits(sms_number)}",
+    }
+
+
+def fetch_sms_order_details(product_code: str, store_base: str) -> dict[str, str]:
+    from dayan_engine.auth import authenticate
+    from dayan_engine.config import DayanCredentials
+
+    raw = os.getenv("DAYAN_DASHBOARD", "").strip()
+    if raw:
+        try:
+            bundle = json.loads(raw)
+        except (TypeError, ValueError):
+            bundle = None
+        if isinstance(bundle, dict):
+            username = next((bundle.get(k) for k in ("username", "user", "login", "mobile") if bundle.get(k)), None)
+            password = next((bundle.get(k) for k in ("password", "pass") if bundle.get(k)), None)
+            if username and password:
+                os.environ["DAYAN_USERNAME"] = str(username)
+                os.environ["DAYAN_PASSWORD"] = str(password)
+
+    token = authenticate(DayanCredentials.from_env())
+    host = urlparse(store_base).hostname
+    if not host:
+        raise RuntimeError("Dayan store host is invalid; SMS order lookup stopped.")
+    url = (
+        "https://newapi.dayanaffiliate.com/api/partner/v1/banners"
+        f"?advertiseArea=1&advertiseKind=2&shopDomain={host}&productIds={product_code}"
+    )
+    response = requests.get(
+        url,
+        headers={
+            "Accept": "application/json",
+            "Authorization": f"Bearer {token}",
+            "Origin": "https://dayanaffiliate.com",
+            "Referer": "https://dayanaffiliate.com/panel/createBanner",
+            "User-Agent": "Mozilla/5.0 (compatible; DayanSMSOrderLookup/1.0)",
+        },
+        timeout=(12, 35),
+    )
+    response.raise_for_status()
+    payload = response.json()
+    data = payload.get("data") if isinstance(payload, dict) else payload
+    if isinstance(data, dict) and isinstance(data.get("data"), (list, dict)):
+        data = data.get("data")
+    items = data if isinstance(data, list) else (
+        data.get("items", []) if isinstance(data, dict) else []
+    )
+    selected = next(
+        (item for item in items if str(item.get("productId") or "") == str(product_code)),
+        None,
+    )
+    if not selected:
+        raise RuntimeError(f"No Instagram SMS Post banner for product {product_code}; no video was sent.")
+    order = extract_sms_order_details(str(selected.get("caption") or ""))
+    if not order:
+        raise RuntimeError(f"No readable SMS instruction for product {product_code}; no video was sent.")
+    print(
+        f"DAYAN_SMS_ORDER_READY product_code={product_code} "
+        f"sms_code={order['sms_code']} sms_number={order['sms_number']} settings=Instagram/SMSPost"
+    )
+    return order
 
 
 def build_short_caption(
@@ -87,11 +145,10 @@ def build_short_caption(
     affiliate_url: str,
     product_details: dict | None = None,
     product_code: str | None = None,
+    sms_instruction: str | None = None,
 ) -> str:
     title = html.escape(build_video_title(product_title, 90))
-    feature = html.escape(
-        engine.summarize_source_description(source_caption, max_chars=180)
-    )
+    feature = html.escape(engine.summarize_source_description(source_caption, max_chars=140))
     parts = [f"🛍 <b>{title}</b>"]
     if feature:
         parts.append(feature)
@@ -99,21 +156,21 @@ def build_short_caption(
     if short_price:
         parts.append(f"💰 <b>قیمت: {short_price} تومان</b>")
     if product_code:
-        parts.append(f"🧾 کد محصول برای استعلام: <b>{_fa_digits(product_code)}</b>")
+        parts.append(f"🧾 کد محصول: <b>{_fa_digits(product_code)}</b>")
+    if sms_instruction:
+        parts.append(f"📩 <b>{html.escape(sms_instruction)}</b>")
     parts.extend([
         "✅ پرداخت در محل",
         "🔄 ضمانت تعویض و برگشت",
         "🚚 ارسال طی چند روز کاری",
-        "برای مشاهده قیمت و موجودی به‌روز، دکمه خرید را بزنید.",
+        "برای بررسی قیمت و موجودی به‌روز، لینک خرید را باز کنید.",
     ])
     safe_url = html.escape(affiliate_url, quote=True)
     parts.extend([
         f'🔗 <a href="{safe_url}">لینک اختصاصی خرید</a>',
         "این لینک، لینک همکاری در فروش اختصاصی ماست.",
     ])
-    caption = "\n\n".join(parts)
-    return caption[:1000]
-
+    return "\n\n".join(parts)[:1000]
 
 def _run(command: list[str], timeout: int = 180) -> str:
     try:
@@ -180,16 +237,6 @@ def _download_source(source_id: int, destination: Path) -> None:
         raise RuntimeError("Downloaded source video is empty or incomplete.")
 
 
-async def _make_voiceover(text: str, output: Path) -> None:
-    try:
-        import edge_tts
-        communicate = edge_tts.Communicate(text, VOICE, rate="+8%")
-        await communicate.save(str(output))
-    except Exception as exc:
-        raise RuntimeError(
-            f"Persian voice generation failed ({type(exc).__name__}); no post was sent."
-        ) from None
-
 
 def _ass_time(seconds: float) -> str:
     centiseconds = max(0, int(seconds * 100))
@@ -211,13 +258,24 @@ def _find_font() -> tuple[str, str]:
     family = _run(["fc-match", "-f", "%{family}", "Noto Naskh Arabic"], timeout=15)
     font_file = _run(["fc-match", "-f", "%{file}", "Noto Naskh Arabic"], timeout=15)
     if not font_file or not Path(font_file).exists():
-        raise RuntimeError("Persian subtitle font is not available on the runner.")
+        raise RuntimeError("Persian overlay font is not available on the runner.")
     return family.split(",")[0].strip(), str(Path(font_file).parent)
 
 
-def _write_ass(path: Path, title: str, narration: str, narration_seconds: float) -> tuple[str, str]:
+def build_overlay_texts(title: str, product_code: str, sms_instruction: str) -> tuple[str, str]:
+    header = f"{build_video_title(title, 58)}\nکد محصول: {_fa_digits(product_code)}"
+    return header, str(sms_instruction)
+
+
+def _write_ass_overlay(
+    path: Path, title: str, product_code: str,
+    sms_instruction: str, duration: float,
+) -> tuple[str, str]:
     font_name, fonts_dir = _find_font()
-    subtitle = textwrap.fill(narration, width=28, break_long_words=False)
+    header, order = build_overlay_texts(title, product_code, sms_instruction)
+    header = textwrap.fill(header, width=25, break_long_words=False)
+    order = textwrap.fill(order, width=28, break_long_words=False)
+    end_time = _ass_time(min(duration, MAX_SHORT_SECONDS))
     ass = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: 1080
@@ -227,48 +285,42 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Title,{font_name},54,&H00FFFFFF,&H000000FF,&H00101010,&H99000000,1,0,0,0,100,100,0,0,1,3,2,8,90,90,250,1
-Style: Spoken,{font_name},43,&H00FFFFFF,&H000000FF,&H00000000,&HAA000000,1,0,0,0,100,100,0,0,1,3,1,2,95,95,185,1
+Style: Header,{font_name},54,&H00FFFFFF,&H000000FF,&H00101010,&HAA000000,1,0,0,0,100,100,0,0,3,18,0,8,70,70,165,1
+Style: Order,{font_name},48,&H00FFFFFF,&H000000FF,&H00101010,&HAA000000,1,0,0,0,100,100,0,0,3,18,0,2,65,65,150,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 0,0:00:00.00,{_ass_time(MAX_SHORT_SECONDS)},Title,,0,0,0,,{_ass_escape(textwrap.fill(title, width=24, break_long_words=False))}
-Dialogue: 1,0:00:00.00,{_ass_time(min(narration_seconds + 0.6, MAX_SHORT_SECONDS))},Spoken,,0,0,0,,{_ass_escape(subtitle)}
+Dialogue: 0,0:00:00.00,{end_time},Header,,0,0,0,,{_ass_escape(header)}
+Dialogue: 1,0:00:00.00,{end_time},Order,,0,0,0,,{_ass_escape(order)}
 """
     path.write_text(ass, encoding="utf-8-sig")
     return font_name, fonts_dir
 
 
-def render_vertical_short(source: Path, voice: Path, output: Path,
-                          title: str, narration: str, duration: float,
-                          work_dir: Path) -> None:
-    voice_duration = _probe_duration(voice)
-    ass_path = work_dir / "captions.ass"
-    _, fonts_dir = _write_ass(ass_path, title, narration, voice_duration)
-    subtitle_filter = (
-        f"subtitles='{ass_path.as_posix()}':fontsdir='{fonts_dir}'"
+def render_vertical_sms_short(
+    source: Path, output: Path, title: str, product_code: str,
+    sms_instruction: str, duration: float, work_dir: Path,
+) -> None:
+    if not sms_instruction.strip():
+        raise RuntimeError("Missing product-specific SMS order instruction.")
+    ass_path = work_dir / "sms-order-overlay.ass"
+    _, fonts_dir = _write_ass_overlay(
+        ass_path, title, product_code, sms_instruction, duration
     )
+    overlay_filter = f"subtitles='{ass_path.as_posix()}':fontsdir='{fonts_dir}'"
     video_filter = (
         "[0:v]split=2[bgsrc][fgsrc];"
         "[bgsrc]scale=1080:1920:force_original_aspect_ratio=increase,"
         "crop=1080:1920,boxblur=24:10[bg];"
         "[fgsrc]scale=1000:1320:force_original_aspect_ratio=decrease:"
         "flags=lanczos,pad=1000:1320:(ow-iw)/2:(oh-ih)/2:color=black@0[fg];"
-        f"[bg][fg]overlay=(W-w)/2:300:shortest=1,{subtitle_filter}[v]"
+        f"[bg][fg]overlay=(W-w)/2:300:shortest=1,{overlay_filter}[v]"
     )
-    if _has_audio(source):
-        audio_filter = (
-            "[0:a]volume=0.16[original];[1:a]volume=1.0[voice];"
-            "[original][voice]amix=inputs=2:duration=longest:"
-            "dropout_transition=2,apad[a]"
-        )
-    else:
-        audio_filter = "[1:a]apad[a]"
     _run([
         "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
-        "-i", str(source), "-i", str(voice),
-        "-filter_complex", video_filter + ";" + audio_filter,
-        "-map", "[v]", "-map", "[a]",
+        "-i", str(source),
+        "-filter_complex", video_filter,
+        "-map", "[v]", "-map", "0:a?",
         "-t", f"{min(duration, MAX_SHORT_SECONDS):.2f}",
         "-r", "30", "-c:v", "libx264", "-preset", "veryfast",
         "-crf", "24", "-maxrate", "2200k", "-bufsize", "4400k",
@@ -336,6 +388,45 @@ def _send_review_short(bot_token: str, video: Path, title: str,
         )
     return int(result["result"]["message_id"])
 
+
+
+
+def _edit_review_short(
+    bot_token: str, video: Path, message_id: int,
+    caption: str, affiliate_url: str,
+) -> int:
+    media_payload = {
+        "type": "video", "media": "attach://video",
+        "caption": caption, "parse_mode": "HTML",
+        "supports_streaming": True,
+    }
+    payload = {
+        "chat_id": TARGET_CHANNEL,
+        "message_id": str(message_id),
+        "media": json.dumps(media_payload, ensure_ascii=False),
+        "reply_markup": json.dumps({
+            "inline_keyboard": [[{
+                "text": "🛍 مشاهده محصول و خرید", "url": affiliate_url,
+            }]]
+        }, ensure_ascii=False),
+    }
+    with video.open("rb") as media:
+        response = requests.post(
+            f"https://api.telegram.org/bot{bot_token}/editMessageMedia",
+            data=payload,
+            files={"video": (f"dayan-corrected-{message_id}.mp4", media, "video/mp4")},
+            timeout=(30, 240),
+        )
+    try:
+        result = response.json()
+    except ValueError:
+        raise RuntimeError("Telegram returned an unreadable edit response.") from None
+    if response.status_code != 200 or not result.get("ok"):
+        raise RuntimeError(f"Telegram video edit failed (HTTP {response.status_code}).")
+    returned_id = int(result["result"]["message_id"])
+    if returned_id != int(message_id):
+        raise RuntimeError("Telegram returned a different message id while editing.")
+    return returned_id
 
 def _recent_video_posts(posts, now):
     recent = []
