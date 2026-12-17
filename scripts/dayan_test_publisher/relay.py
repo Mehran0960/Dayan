@@ -2790,6 +2790,9 @@ def main():
     if sys.argv[1:] == ["--publish-test-video-once"]:
         publish_best_test_video_once()
         return
+    if len(sys.argv) == 3 and sys.argv[1] == "--stock-diagnostic":
+        debug_stock_page(sys.argv[2])
+        return
     if sys.argv[1:] == ["--check"]:
         posts = fetch_preview()
         videos = [item for item in posts if item.get("video_url")]
