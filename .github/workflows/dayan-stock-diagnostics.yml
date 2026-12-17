@@ -1,0 +1,62 @@
+name: Dayan Read-only Stock Diagnostics
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/dayan-stock-diagnostic-request.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dayan-stock-diagnostics
+  cancel-in-progress: false
+
+jobs:
+  inspect-product-stock-markup:
+    if: github.actor == 'Mehran0960' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out trusted main branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install diagnostic dependencies
+        run: python -m pip install -r scripts/dayan_test_publisher/requirements.txt
+
+      - name: Inspect current product stock signals without publishing
+        env:
+          DAYAN_STORE_HOST: ${{ secrets.DAYAN_STORE_HOST }}
+        run: |
+          python - <<'PY'
+          import json, os, subprocess, sys
+          from pathlib import Path
+
+          request = json.loads(Path(".github/dayan-stock-diagnostic-request.json").read_text(encoding="utf-8"))
+          codes = request.get("product_codes", [])
+          if not isinstance(codes, list) or not codes:
+              raise SystemExit("No product codes supplied for stock diagnostics.")
+          script = "scripts/dayan_test_publisher/relay.py"
+          for code in codes:
+              code = str(code)
+              if not code.isdigit() or not 4 <= len(code) <= 8:
+                  print("Skipping invalid product-code entry.")
+                  continue
+              print(f"\\n===== Stock diagnostic for product code {code} =====")
+              result = subprocess.run(
+                  [sys.executable, script, "--stock-diagnostic", f"fastcart:{code}"],
+                  check=False,
+                  env=os.environ.copy(),
+              )
+              if result.returncode:
+                  print(f"Diagnostic for product code {code} returned {result.returncode}.")
+          PY
