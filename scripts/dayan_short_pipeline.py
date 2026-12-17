@@ -468,6 +468,7 @@ def publish_best_review_short() -> bool:
     one_shot_review = False
     required_product_code = None
     required_source_id = None
+    edit_message_id = None
     if (
         os.getenv("GITHUB_EVENT_NAME") == "push"
         and os.getenv("GITHUB_ACTOR") == "Mehran0960"
@@ -485,19 +486,41 @@ def publish_best_review_short() -> bool:
                 one_shot_review = (
                     "[DAYAN_ONE_SHOT_REVIEW_20261217_1912]" in commit_message
                 )
-                one_shot_target = re.search(
-                    r"\[DAYAN_ONE_SHOT_PRODUCT:(\d{4,8}):(\d{4,12})\]",
+                edit_target = re.search(
+                    r"\[DAYAN_EDIT_SHORT:(\d+):(\d{4,8}):(\d{4,12})\]",
                     commit_message,
                 )
-                if one_shot_target:
-                    required_product_code = one_shot_target.group(1)
-                    required_source_id = int(one_shot_target.group(2))
+                if edit_target:
+                    edit_message_id = int(edit_target.group(1))
+                    required_product_code = edit_target.group(2)
+                    required_source_id = int(edit_target.group(3))
+                    existing = next(
+                        (
+                            item for item in state.get("review_shorts", [])
+                            if int(item.get("destination_message_id", 0) or 0) == edit_message_id
+                            and str(item.get("product_code", "")) == required_product_code
+                            and int(item.get("source_message_id", 0) or 0) == required_source_id
+                            and item.get("destination") == TARGET_CHANNEL
+                        ),
+                        None,
+                    )
+                    if not existing:
+                        raise RuntimeError("Requested message/product/source does not match the saved Dayan publication record.")
                     one_shot_review = True
+                else:
+                    one_shot_target = re.search(
+                        r"\[DAYAN_ONE_SHOT_PRODUCT:(\d{4,8}):(\d{4,12})\]",
+                        commit_message,
+                    )
+                    if one_shot_target:
+                        required_product_code = one_shot_target.group(1)
+                        required_source_id = int(one_shot_target.group(2))
+                        one_shot_review = True
             except (OSError, ValueError):
                 one_shot_review = False
                 required_product_code = None
                 required_source_id = None
-
+                edit_message_id = None
     if remaining and not one_shot_review:
         print(
             f"Short review skipped: shared Telegram publishing cooldown has "
@@ -528,78 +551,91 @@ def publish_best_review_short() -> bool:
         rejected_product_codes=state.get("price_rejected_product_codes", []),
         now=now,
     )
-    candidates = []
-    short_rejected_ids = {
-        int(value) for value in state.get("short_rejected_source_ids", [])
-    }
-    for item in ranked:
-        source_id = int(item.get("source_message_id", 0) or 0)
-        ref = engine.resolve_product_ref(item, overrides)
-        code = str(ref.get("code")) if ref else ""
-        if (
-            source_id not in sent_ids
-            and source_id not in short_rejected_ids
-            and code
-            and code not in sent_codes
-        ):
-            candidates.append(item)
-
     fallback_candidates = []
-    if required_product_code and required_source_id:
-        preferred_candidates = [
-            item for item in candidates
-            if int(item.get("source_message_id", 0) or 0) == required_source_id
-            and str((engine.resolve_product_ref(item, overrides) or {}).get("code", ""))
-            == required_product_code
-        ]
-        if preferred_candidates:
-            fallback_candidates = [
-                item for item in candidates
-                if int(item.get("source_message_id", 0) or 0) != required_source_id
-            ]
-            candidates = preferred_candidates
-            print(
-                f"One-shot publication target preferred: source={required_source_id} "
-                f"product_code={required_product_code}; shorter/unusable media may fall back "
-                "to the next verified recent video."
-            )
-        else:
-            print(
-                f"One-shot target source={required_source_id} was not eligible; "
-                "falling back to the next verified recent video."
-            )
-            fallback_candidates = candidates
-            candidates = []
-
-    if not candidates and not fallback_candidates:
-        print("No new, recent Dayan video candidate is ready for a Short; nothing was sent.")
-        return False
-
     chosen = product_ref = product_details = None
-    if candidates:
+
+    if edit_message_id:
+        edit_candidates = []
+        for item in posts:
+            source_id = int(item.get("source_message_id", 0) or 0)
+            ref = engine.resolve_product_ref(item, overrides)
+            if (
+                source_id == required_source_id
+                and str((ref or {}).get("code", "")) == required_product_code
+                and item.get("video_url")
+            ):
+                candidate = dict(item)
+                candidate["media_type"] = "video"
+                edit_candidates.append(candidate)
+        if not edit_candidates:
+            raise RuntimeError("The exact source video for the requested existing post is no longer available.")
         chosen, product_ref, product_details, _ = engine.select_next_price_verified_candidate(
-            candidates, overrides, sent_codes, store_base, state
+            edit_candidates, overrides, set(), store_base, state
         )
-    if not chosen and fallback_candidates:
-        print("Preferred video did not pass product/price checks; trying the next eligible recent video.")
-        remaining_candidates = fallback_candidates
-        chosen, product_ref, product_details, _ = engine.select_next_price_verified_candidate(
-            remaining_candidates, overrides, sent_codes, store_base, state
+        print(
+            f"Existing Telegram message edit locked: message_id={edit_message_id} "
+            f"source={required_source_id} product_code={required_product_code}."
         )
-        fallback_candidates = [
-            item for item in remaining_candidates
-            if chosen and int(item.get("source_message_id", 0) or 0)
-            != int(chosen.get("source_message_id", 0) or 0)
-        ]
+    else:
+        candidates = []
+        short_rejected_ids = {
+            int(value) for value in state.get("short_rejected_source_ids", [])
+        }
+        for item in ranked:
+            source_id = int(item.get("source_message_id", 0) or 0)
+            ref = engine.resolve_product_ref(item, overrides)
+            code = str(ref.get("code")) if ref else ""
+            if (
+                source_id not in sent_ids
+                and source_id not in short_rejected_ids
+                and code
+                and code not in sent_codes
+            ):
+                candidates.append(item)
+
+        if required_product_code and required_source_id:
+            preferred_candidates = [
+                item for item in candidates
+                if int(item.get("source_message_id", 0) or 0) == required_source_id
+                and str((engine.resolve_product_ref(item, overrides) or {}).get("code", ""))
+                == required_product_code
+            ]
+            if preferred_candidates:
+                fallback_candidates = [
+                    item for item in candidates
+                    if int(item.get("source_message_id", 0) or 0) != required_source_id
+                ]
+                candidates = preferred_candidates
+            else:
+                fallback_candidates = candidates
+                candidates = []
+
+        if not candidates and not fallback_candidates:
+            print("No new, recent Dayan video candidate is ready for a Short; nothing was sent.")
+            return False
+
+        if candidates:
+            chosen, product_ref, product_details, _ = engine.select_next_price_verified_candidate(
+                candidates, overrides, sent_codes, store_base, state
+            )
+        if not chosen and fallback_candidates:
+            print("Preferred video did not pass product/price checks; trying the next eligible recent video.")
+            remaining_candidates = fallback_candidates
+            chosen, product_ref, product_details, _ = engine.select_next_price_verified_candidate(
+                remaining_candidates, overrides, sent_codes, store_base, state
+            )
+            fallback_candidates = [
+                item for item in remaining_candidates
+                if chosen and int(item.get("source_message_id", 0) or 0)
+                != int(chosen.get("source_message_id", 0) or 0)
+            ]
 
     if not chosen or not product_ref or not product_details:
         engine.write_state(state)
         print("No video passed current product-page and creative-price checks; nothing was sent.")
         return False
-
     with tempfile.TemporaryDirectory(prefix="dayan-short-") as temp:
         work_dir = Path(temp)
-        voice = work_dir / "voice.mp3"
         output = work_dir / "review-short.mp4"
 
         while chosen and product_ref and product_details:
@@ -610,6 +646,10 @@ def publish_best_review_short() -> bool:
                 source_duration = _probe_duration(source)
                 break
             except (RuntimeError, requests.RequestException) as exc:
+                if edit_message_id:
+                    raise RuntimeError(
+                        f"Cannot safely rebuild existing message {edit_message_id}: source video is unusable."
+                    ) from None
                 short_rejected = state.setdefault("short_rejected_source_ids", [])
                 short_rejected.append(source_id_to_check)
                 state["short_rejected_source_ids"] = list(dict.fromkeys(
@@ -639,55 +679,69 @@ def publish_best_review_short() -> bool:
             return False
 
         affiliate_url = engine.make_affiliate_url(store_base, product_ref)
+        code = str(product_ref["code"])
+        sms_order = fetch_sms_order_details(code, store_base)
         product_title = (
             product_details.get("title")
             or engine.summarize_source_description(chosen.get("source_caption", ""), max_chars=70)
-            or f"محصول کد {product_ref['code']}"
+            or f"محصول کد {code}"
         )
         title = build_video_title(product_title)
-        narration = build_narration(
-            product_title, chosen.get("source_caption", ""),
-            product_details=product_details, product_code=str(product_ref["code"]),
-        )
         caption = build_short_caption(
             product_title, chosen.get("source_caption", ""), affiliate_url,
-            product_details=product_details, product_code=str(product_ref["code"]),
+            product_details=product_details, product_code=code,
+            sms_instruction=sms_order["instruction"],
         )
-        asyncio.run(_make_voiceover(narration, voice))
-        render_vertical_short(
-            source, voice, output, title, narration,
+        render_vertical_sms_short(
+            source, output, title, code, sms_order["instruction"],
             min(source_duration, MAX_SHORT_SECONDS), work_dir,
         )
-        message_id = _send_review_short(
-            bot_token, output, title, caption, affiliate_url
-        )
-
+        if edit_message_id:
+            message_id = _edit_review_short(
+                bot_token, output, edit_message_id, caption, affiliate_url
+            )
+        else:
+            message_id = _send_review_short(
+                bot_token, output, title, caption, affiliate_url
+            )
     source_id = int(chosen["source_message_id"])
     code = str(product_ref["code"])
-    state.setdefault("sent_source_ids", []).append(source_id)
-    state["sent_source_ids"] = list(dict.fromkeys(
-        int(value) for value in state["sent_source_ids"]
-    ))[-engine.MAX_SENT_IDS:]
-    state.setdefault("sent_product_codes", []).append(code)
-    state["sent_product_codes"] = list(dict.fromkeys(
-        str(value) for value in state["sent_product_codes"]
-    ))[-engine.MAX_SENT_IDS:]
-    state.setdefault("video_cycle_seen_source_ids", []).append(source_id)
-    state.setdefault("video_cycle_seen_product_codes", []).append(code)
-    state["video_cycle_seen_source_ids"] = list(dict.fromkeys(
-        int(value) for value in state["video_cycle_seen_source_ids"]
-    ))[-engine.MAX_SENT_IDS:]
-    state["video_cycle_seen_product_codes"] = list(dict.fromkeys(
-        str(value) for value in state["video_cycle_seen_product_codes"]
-    ))[-engine.MAX_SENT_IDS:]
-    state.setdefault("review_shorts", []).append({
-        "source_message_id": source_id,
-        "product_code": code,
-        "destination": TARGET_CHANNEL,
-        "destination_message_id": message_id,
-        "published_at": datetime.now(engine.TIMEZONE).isoformat(),
-        "quality_status": "awaiting_owner_review",
-    })
+    edited_at = datetime.now(engine.TIMEZONE).isoformat()
+    if not edit_message_id:
+        state.setdefault("sent_source_ids", []).append(source_id)
+        state["sent_source_ids"] = list(dict.fromkeys(
+            int(value) for value in state["sent_source_ids"]
+        ))[-engine.MAX_SENT_IDS:]
+        state.setdefault("sent_product_codes", []).append(code)
+        state["sent_product_codes"] = list(dict.fromkeys(
+            str(value) for value in state["sent_product_codes"]
+        ))[-engine.MAX_SENT_IDS:]
+        state.setdefault("video_cycle_seen_source_ids", []).append(source_id)
+        state.setdefault("video_cycle_seen_product_codes", []).append(code)
+        state["video_cycle_seen_source_ids"] = list(dict.fromkeys(
+            int(value) for value in state["video_cycle_seen_source_ids"]
+        ))[-engine.MAX_SENT_IDS:]
+        state["video_cycle_seen_product_codes"] = list(dict.fromkeys(
+            str(value) for value in state["video_cycle_seen_product_codes"]
+        ))[-engine.MAX_SENT_IDS:]
+        state.setdefault("review_shorts", []).append({
+            "source_message_id": source_id,
+            "product_code": code,
+            "destination": TARGET_CHANNEL,
+            "destination_message_id": message_id,
+            "published_at": edited_at,
+            "sms_code": sms_order["sms_code"],
+            "sms_number": sms_order["sms_number"],
+            "quality_status": "awaiting_owner_review",
+        })
+    else:
+        for record in state.get("review_shorts", []):
+            if int(record.get("destination_message_id", 0) or 0) == edit_message_id:
+                record["sms_code"] = sms_order["sms_code"]
+                record["sms_number"] = sms_order["sms_number"]
+                record["edited_at"] = edited_at
+                record["quality_status"] = "corrected_no_voiceover_sms_overlay"
+                break
     state["review_shorts"] = state["review_shorts"][-100:]
     slot_key = engine.due_slot(datetime.now(engine.TIMEZONE), state.get("published_slots", []))
     if slot_key:
@@ -698,9 +752,10 @@ def publish_best_review_short() -> bool:
     state.pop("last_publish_error", None)
     engine.write_state(state)
     print(
-        f"DAYAN SHORT SENT FOR QUALITY REVIEW source={source_id} "
-        f"target={TARGET_CHANNEL} message_id={message_id} product_code={code}. "
-        "No external platform was published."
+        f"DAYAN SHORT {'EDITED' if edit_message_id else 'SENT'} "
+        f"source={source_id} target={TARGET_CHANNEL} message_id={message_id} "
+        f"product_code={code} sms_code={sms_order['sms_code']} "
+        f"sms_number={sms_order['sms_number']}. No external platform was published."
     )
     return True
 
