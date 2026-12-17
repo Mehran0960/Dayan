@@ -8,30 +8,24 @@
   ],
   "sent_source_ids": [
     21777,
-    21724
+    21724,
+    21731
   ],
   "sent_product_codes": [
     "44820",
-    "48671"
+    "48671",
+    "49741"
   ],
-  "price_rejected_source_ids": [
-    21699,
-    21727,
-    21729,
-    21731,
-    21757,
-    21759,
-    21762,
-    21764,
-    21765
-  ],
+  "price_rejected_source_ids": [],
   "price_rejected_product_codes": [],
-  "price_check_version": 5,
+  "price_check_version": 6,
   "video_cycle_seen_source_ids": [
-    21724
+    21724,
+    21731
   ],
   "video_cycle_seen_product_codes": [
-    "48671"
+    "48671",
+    "49741"
   ],
   "video_cycle_number": 1,
   "video_cycle_initialized": true,
@@ -39,7 +33,7 @@
     "49741": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-17T17:51:00.888494+03:30"
+      "checked_at": "2026-12-17T23:25:12.915899+03:30"
     },
     "50713": {
       "status": "unknown",
@@ -64,7 +58,7 @@
     "51635": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-17T23:17:34.364355+03:30"
+      "checked_at": "2026-12-17T23:25:07.469940+03:30"
     },
     "48671": {
       "status": "unknown",
@@ -82,8 +76,8 @@
       "checked_at": "2026-12-17T17:51:25.642664+03:30"
     }
   },
-  "last_published_at": "2026-12-17T19:17:03.314373+03:30",
-  "last_destination_message_id": "3",
+  "last_published_at": "2026-12-17T23:26:59.585393+03:30",
+  "last_destination_message_id": "4",
   "review_shorts": [
     {
       "source_message_id": 21724,
@@ -92,6 +86,17 @@
       "destination_message_id": 3,
       "published_at": "2026-12-17T19:17:03.314289+03:30",
       "quality_status": "awaiting_owner_review"
+    },
+    {
+      "source_message_id": 21731,
+      "product_code": "49741",
+      "destination": "@testeentesharedayan",
+      "destination_message_id": 4,
+      "published_at": "2026-12-17T23:26:59.585282+03:30",
+      "quality_status": "awaiting_owner_review"
     }
+  ],
+  "short_rejected_source_ids": [
+    21757
   ]
 }
