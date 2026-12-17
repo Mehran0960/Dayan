@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import textwrap
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
@@ -24,6 +25,7 @@ TARGET_CHANNEL = "@testeentesharedayan"
 MAX_SOURCE_BYTES = 49 * 1024 * 1024
 MAX_OUTPUT_BYTES = 48 * 1024 * 1024
 MAX_SHORT_SECONDS = 58
+SMS_ORDER_CACHE_FILE = ROOT / "scripts" / "dayan_test_publisher" / "sms_order_cache.json"
 SMS_OVERLAY_TEMPLATE_REVISION = 1  # Static product header and SMS order footer; no generated voice or speech subtitles.
 
 def build_video_title(product_title: str, max_chars: int = 72) -> str:
@@ -80,6 +82,33 @@ def extract_sms_order_details(banner_caption: str) -> dict[str, str] | None:
     }
 
 
+def _cached_sms_order(product_code: str, shop_domain: str) -> dict[str, str] | None:
+    cache = engine.read_json(SMS_ORDER_CACHE_FILE, {})
+    item = cache.get(str(product_code)) if isinstance(cache, dict) else None
+    if not isinstance(item, dict) or item.get("shop_domain") != shop_domain:
+        return None
+    try:
+        checked_at = datetime.fromisoformat(
+            str(item.get("verified_at", "")).replace("Z", "+00:00")
+        )
+        if checked_at.tzinfo is None:
+            checked_at = checked_at.replace(tzinfo=timezone.utc)
+        age_days = (datetime.now(timezone.utc) - checked_at.astimezone(timezone.utc)).total_seconds() / 86400
+    except (TypeError, ValueError):
+        return None
+    if age_days < 0 or age_days > 7:
+        return None
+    sms_code = str(item.get("sms_code", ""))
+    sms_number = str(item.get("sms_number", ""))
+    if not (re.fullmatch(r"\d{4,12}", sms_code) and re.fullmatch(r"\d{4,12}", sms_number)):
+        return None
+    return {
+        "sms_code": sms_code,
+        "sms_number": sms_number,
+        "instruction": f"ثبت سفارش: ارسال {_fa_digits(sms_code)} به {_fa_digits(sms_number)}",
+    }
+
+
 def fetch_sms_order_details(product_code: str, store_base: str) -> dict[str, str]:
     from dayan_engine.auth import authenticate
     from dayan_engine.config import DayanCredentials
@@ -105,19 +134,45 @@ def fetch_sms_order_details(product_code: str, store_base: str) -> dict[str, str
         "https://newapi.dayanaffiliate.com/api/partner/v1/banners"
         f"?advertiseArea=1&advertiseKind=2&shopDomain={host}&productIds={product_code}"
     )
-    response = requests.get(
-        url,
-        headers={
-            "Accept": "application/json",
-            "Authorization": f"Bearer {token}",
-            "Origin": "https://dayanaffiliate.com",
-            "Referer": "https://dayanaffiliate.com/panel/createBanner",
-            "User-Agent": "Mozilla/5.0 (compatible; DayanSMSOrderLookup/1.0)",
-        },
-        timeout=(12, 35),
-    )
-    response.raise_for_status()
-    payload = response.json()
+    response = None
+    last_error = None
+    for attempt in range(3):
+        try:
+            response = requests.get(
+                url,
+                headers={
+                    "Accept": "application/json",
+                    "Authorization": f"Bearer {token}",
+                    "Origin": "https://dayanaffiliate.com",
+                    "Referer": "https://dayanaffiliate.com/panel/createBanner",
+                    "User-Agent": "Mozilla/5.0 (compatible; DayanSMSOrderLookup/1.0)",
+                },
+                timeout=(20, 45),
+            )
+            response.raise_for_status()
+            break
+        except requests.RequestException as exc:
+            last_error = exc
+            response = None
+            if attempt < 2:
+                time.sleep(2 ** (attempt + 1))
+
+    if response is None:
+        cached = _cached_sms_order(str(product_code), host)
+        if cached:
+            print(
+                f"DAYAN_SMS_ORDER_CACHE_FALLBACK product_code={product_code} "
+                f"sms_code={cached['sms_code']} sms_number={cached['sms_number']}"
+            )
+            return cached
+        raise RuntimeError(
+            f"Dayan SMS Post lookup unavailable for product {product_code}; no video was sent ({type(last_error).__name__})."
+        ) from None
+
+    try:
+        payload = response.json()
+    except ValueError:
+        raise RuntimeError("Dayan SMS Post lookup returned invalid JSON; no video was sent.") from None
     data = payload.get("data") if isinstance(payload, dict) else payload
     if isinstance(data, dict) and isinstance(data.get("data"), (list, dict)):
         data = data.get("data")
@@ -133,6 +188,21 @@ def fetch_sms_order_details(product_code: str, store_base: str) -> dict[str, str
     order = extract_sms_order_details(str(selected.get("caption") or ""))
     if not order:
         raise RuntimeError(f"No readable SMS instruction for product {product_code}; no video was sent.")
+
+    cache = engine.read_json(SMS_ORDER_CACHE_FILE, {})
+    if not isinstance(cache, dict):
+        cache = {}
+    cache[str(product_code)] = {
+        "sms_code": order["sms_code"],
+        "sms_number": order["sms_number"],
+        "shop_domain": host,
+        "verified_at": datetime.now(timezone.utc).isoformat(),
+    }
+    SMS_ORDER_CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    SMS_ORDER_CACHE_FILE.write_text(
+        json.dumps(cache, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
     print(
         f"DAYAN_SMS_ORDER_READY product_code={product_code} "
         f"sms_code={order['sms_code']} sms_number={order['sms_number']} settings=Instagram/SMSPost"
