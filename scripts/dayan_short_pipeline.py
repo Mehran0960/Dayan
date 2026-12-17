@@ -8,7 +8,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import textwrap
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -26,7 +25,7 @@ MAX_SOURCE_BYTES = 49 * 1024 * 1024
 MAX_OUTPUT_BYTES = 48 * 1024 * 1024
 MAX_SHORT_SECONDS = 58
 SMS_ORDER_CACHE_FILE = ROOT / "scripts" / "dayan_test_publisher" / "sms_order_cache.json"
-SMS_OVERLAY_TEMPLATE_REVISION = 1  # Static product header and SMS order footer; no generated voice or speech subtitles.
+SMS_OVERLAY_TEMPLATE_REVISION = 2  # Single-line, high-contrast sales overlays; no generated voice or subtitles.
 
 def build_video_title(product_title: str, max_chars: int = 72) -> str:
     title = re.sub(r"\s+", " ", str(product_title or "")).strip(" -|،؛:")
@@ -58,18 +57,25 @@ def _compact_price_toman(raw_value: object) -> str | None:
     return None
 
 
+def _format_sms_order_instruction(sms_code: str, sms_number: str) -> str:
+    return (
+        f"ثبت سفارش : ارسال عدد {_fa_digits(sms_code)} "
+        f"به سرشماره {_fa_digits(sms_number)}"
+    )
+
+
 def extract_sms_order_details(banner_caption: str) -> dict[str, str] | None:
     text = html.unescape(str(banner_caption or ""))
     text = re.sub(r"<br\s*/?>", " ", text, flags=re.IGNORECASE)
     text = engine.normalize_digits(re.sub(r"<[^>]+>", " ", text))
     text = re.sub(r"\s+", " ", text).strip()
     match = re.search(
-        r"(?:عدد|کد)\s*[:：]?\s*(\d{4,12})\s*را\s*به\s*شماره\s*[:：]?\s*(\d{4,12})",
+        r"(?:عدد|کد)\s*[:：]?\s*(\d{4,12})\s*(?:را\s*)?به\s*(?:سر)?شماره\s*[:：]?\s*(\d{4,12})",
         text,
     )
     if not match:
         match = re.search(
-            r"(?:ثبت\s*سفارش\s*[:：]?\s*)?ارسال\s+(\d{4,12})\s+به\s+(\d{4,12})",
+            r"(?:ثبت\s*سفارش\s*[:：]?\s*)?ارسال\s+(?:(?:عدد|کد)\s*)?(\d{4,12})\s+به\s+(?:(?:سر)?شماره\s*)?(\d{4,12})",
             text,
         )
     if not match:
@@ -78,7 +84,7 @@ def extract_sms_order_details(banner_caption: str) -> dict[str, str] | None:
     return {
         "sms_code": sms_code,
         "sms_number": sms_number,
-        "instruction": f"ثبت سفارش: ارسال {_fa_digits(sms_code)} به {_fa_digits(sms_number)}",
+        "instruction": _format_sms_order_instruction(sms_code, sms_number),
     }
 
 
@@ -105,7 +111,7 @@ def _cached_sms_order(product_code: str, shop_domain: str) -> dict[str, str] | N
     return {
         "sms_code": sms_code,
         "sms_number": sms_number,
-        "instruction": f"ثبت سفارش: ارسال {_fa_digits(sms_code)} به {_fa_digits(sms_number)}",
+        "instruction": _format_sms_order_instruction(sms_code, sms_number),
     }
 
 
@@ -325,27 +331,54 @@ def _ass_escape(value: str) -> str:
     )
 
 
-def _find_font() -> tuple[str, str]:
+def _find_font() -> tuple[str, str, str]:
     family = _run(["fc-match", "-f", "%{family}", "Noto Naskh Arabic"], timeout=15)
     font_file = _run(["fc-match", "-f", "%{file}", "Noto Naskh Arabic"], timeout=15)
     if not font_file or not Path(font_file).exists():
         raise RuntimeError("Persian overlay font is not available on the runner.")
-    return family.split(",")[0].strip(), str(Path(font_file).parent)
+    return family.split(",")[0].strip(), str(Path(font_file).parent), font_file
+
+
+def _fit_ass_font_size(
+    text: str, font_file: str, base_size: int, max_width: int,
+    min_size: int = 28,
+) -> int:
+    from PIL import ImageFont
+
+    try:
+        for size in range(base_size, min_size - 1, -1):
+            font = ImageFont.truetype(font_file, size)
+            try:
+                measured_width = font.getlength(
+                    text, direction="rtl", language="fa"
+                )
+            except (TypeError, ValueError):
+                measured_width = font.getlength(text)
+            # Keep a little safety margin for libass shaping and border thickness.
+            if measured_width * 1.08 <= max_width:
+                return size
+    except (OSError, ValueError):
+        pass
+    return min_size
 
 
 def build_overlay_texts(title: str, product_code: str, sms_instruction: str) -> tuple[str, str]:
-    header = f"{build_video_title(title, 58)}\nکد محصول: {_fa_digits(product_code)}"
-    return header, str(sms_instruction)
+    suffix = f"  •  کد {_fa_digits(product_code)}"
+    title_limit = max(12, 50 - len(suffix))
+    compact_title = build_video_title(title, title_limit)
+    header = re.sub(r"\s+", " ", f"{compact_title}{suffix}").strip()
+    order = re.sub(r"\s+", " ", str(sms_instruction or "")).strip()
+    return header, order
 
 
 def _write_ass_overlay(
     path: Path, title: str, product_code: str,
     sms_instruction: str, duration: float,
 ) -> tuple[str, str]:
-    font_name, fonts_dir = _find_font()
+    font_name, fonts_dir, font_file = _find_font()
     header, order = build_overlay_texts(title, product_code, sms_instruction)
-    header = textwrap.fill(header, width=25, break_long_words=False)
-    order = textwrap.fill(order, width=28, break_long_words=False)
+    header_size = _fit_ass_font_size(header, font_file, 46, 992)
+    order_size = _fit_ass_font_size(order, font_file, 42, 992)
     end_time = _ass_time(min(duration, MAX_SHORT_SECONDS))
     ass = f"""[Script Info]
 ScriptType: v4.00+
@@ -356,8 +389,8 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Header,{font_name},54,&H00FFFFFF,&H000000FF,&H00101010,&HAA000000,1,0,0,0,100,100,0,0,3,18,0,8,70,70,165,1
-Style: Order,{font_name},48,&H00FFFFFF,&H000000FF,&H00101010,&HAA000000,1,0,0,0,100,100,0,0,3,18,0,2,65,65,150,1
+Style: Header,{font_name},{header_size},&H00FFFFFF,&H000000FF,&H0000C8FF,&H302D1216,1,0,0,0,100,100,0,0,3,5,2,8,42,42,135,1
+Style: Order,{font_name},{order_size},&H00FFFFFF,&H000000FF,&H0000D7FF,&H302E3F06,1,0,0,0,100,100,0,0,3,6,3,2,42,42,80,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text

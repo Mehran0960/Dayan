@@ -18,7 +18,7 @@ def test_sms_order_details_are_read_from_instagram_sms_post_caption():
     assert details == {
         "sms_code": "1189601",
         "sms_number": "100081",
-        "instruction": "ثبت سفارش: ارسال ۱۱۸۹۶۰۱ به ۱۰۰۰۸۱",
+        "instruction": "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به سرشماره ۱۰۰۰۸۱",
     }
 
 
@@ -26,11 +26,13 @@ def test_video_overlays_are_only_product_title_code_and_sms_instruction():
     header, order = build_overlay_texts(
         "ایرپاد بلوتوثی Anker R50i",
         "49741",
-        "ثبت سفارش: ارسال ۱۱۸۹۶۰۱ به ۱۰۰۰۸۱",
+        "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به سرشماره ۱۰۰۰۸۱",
     )
     assert "ایرپاد بلوتوثی Anker R50i" in header
-    assert "کد محصول: ۴۹۷۴۱" in header
-    assert order == "ثبت سفارش: ارسال ۱۱۸۹۶۰۱ به ۱۰۰۰۸۱"
+    assert "کد ۴۹۷۴۱" in header
+    assert "\n" not in header
+    assert order == "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به سرشماره ۱۰۰۰۸۱"
+    assert "\n" not in order
 
 
 def test_caption_contains_sms_instruction_affiliate_url_and_disclosure():
@@ -40,10 +42,10 @@ def test_caption_contains_sms_instruction_affiliate_url_and_disclosure():
         "ویژگی کاربردی محصول",
         url,
         product_code="12345",
-        sms_instruction="ثبت سفارش: ارسال ۱۱۸۹۶۰۱ به ۱۰۰۰۸۱",
+        sms_instruction="ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به سرشماره ۱۰۰۰۸۱",
     )
     assert "گجت &lt;مدل ویژه&gt;" in caption
     assert "کد محصول: <b>۱۲۳۴۵</b>" in caption
-    assert "ثبت سفارش: ارسال ۱۱۸۹۶۰۱ به ۱۰۰۰۸۱" in caption
+    assert "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به سرشماره ۱۰۰۰۸۱" in caption
     assert 'href="https://shop.affdn.ir/fastcart/12345?a=1&amp;b=2"' in caption
     assert "همکاری در فروش" in caption
