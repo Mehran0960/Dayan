@@ -323,12 +323,41 @@ def publish_best_review_short() -> bool:
     state = engine.ensure_video_cycle_history(state)
     now = datetime.now(engine.TIMEZONE)
     remaining = engine.publish_cooldown_remaining_seconds(state, now=now)
-    if remaining:
+
+    # A narrowly scoped, owner-requested one-shot override for this exact push.
+    # It cannot affect scheduled runs or reruns of the same workflow attempt.
+    one_shot_review = False
+    if (
+        os.getenv("GITHUB_EVENT_NAME") == "push"
+        and os.getenv("GITHUB_ACTOR") == "Mehran0960"
+        and os.getenv("GITHUB_RUN_ATTEMPT", "1") == "1"
+    ):
+        event_path = os.getenv("GITHUB_EVENT_PATH", "")
+        if event_path:
+            try:
+                event_payload = json.loads(
+                    Path(event_path).read_text(encoding="utf-8")
+                )
+                commit_message = str(
+                    (event_payload.get("head_commit") or {}).get("message") or ""
+                )
+                one_shot_review = (
+                    "[DAYAN_ONE_SHOT_REVIEW_20261217_1912]" in commit_message
+                )
+            except (OSError, ValueError):
+                one_shot_review = False
+
+    if remaining and not one_shot_review:
         print(
             f"Short review skipped: shared Telegram publishing cooldown has "
             f"{max(1, remaining // 60)} minute(s) remaining."
         )
         return False
+    if remaining and one_shot_review:
+        print(
+            "Owner-requested one-shot review override accepted for this run only; "
+            "the normal shared cooldown remains unchanged for subsequent runs."
+        )
 
     overrides = engine.read_json(engine.OVERRIDES_FILE, {})
     posts = _recent_video_posts(
