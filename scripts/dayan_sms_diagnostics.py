@@ -23,6 +23,7 @@ SMS_ROUTES = (
     "/panel/sms@GeneralReport.ds",
     "/panel/sms@SmsProductDissociation.ds",
     "/panel/Support@SupportRequest.ds",
+    "/panel/Support@TrackingSupportShopOrder.ds",
 )
 
 
