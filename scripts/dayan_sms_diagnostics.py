@@ -112,14 +112,26 @@ def inspect_page(page, route: str) -> None:
             store_control = page.locator(".ts-wrapper.single .ts-control").first
             store_control.click()
             store_search = page.locator(".ts-wrapper.single .dropdown-input").first
-            store_search.fill("irangajet.affdn.ir")
-            page.wait_for_timeout(1200)
-            store_options = page.locator(".ts-wrapper.single .ts-dropdown-content .option")
-            print("BANNER_STORE_OPTIONS=" + json.dumps(
-                store_options.all_inner_texts()[:20], ensure_ascii=False
-            ))
-            store_option = store_options.filter(has_text="irangajet.affdn.ir").first
-            if store_option.count():
+            store_terms = [
+                os.getenv("DAYAN_STORE_HOST", "").strip(),
+                "irangajet",
+                "irangadget",
+                "ایران گجت",
+            ]
+            store_option = None
+            for term in [x for x in dict.fromkeys(store_terms) if x]:
+                store_search.fill(term)
+                page.wait_for_timeout(1500)
+                store_options = page.locator(".ts-wrapper.single .ts-dropdown-content .option")
+                options = store_options.all_inner_texts()[:20]
+                print("BANNER_STORE_SEARCH=" + json.dumps(
+                    {"term": term, "options": options}, ensure_ascii=False
+                ))
+                match = store_options.filter(has_text=term).first
+                if match.count():
+                    store_option = match
+                    break
+            if store_option and store_option.count():
                 store_option.click()
                 page.wait_for_timeout(1000)
                 print("BANNER_AFTER_STORE=" + (page.locator("body").inner_text() or "")[-1800:])
@@ -158,6 +170,7 @@ def inspect_page(page, route: str) -> None:
                     print("BANNER_LOOKUP_STATUS=ad_type_not_loaded")
             else:
                 print("BANNER_LOOKUP_STATUS=store_option_not_found")
+
         except Exception as exc:
             print("BANNER_LOOKUP_FAILED=" + type(exc).__name__)
 
