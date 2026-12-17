@@ -131,7 +131,10 @@ def inspect_page(page, route: str, target_override: str | None = None) -> None:
                 if re.fullmatch(r"\d{4,8}", value.strip())
             ]
             if not requested_codes:
-                requested_codes = ["51635", "51792", "51808", "51240", "50713", "49932"]
+                requested_codes = [
+                    "46287", "41669", "45636", "39833", "50428",
+                    "51635", "51792", "51808", "51240", "50713", "49932",
+                ]
             for product_code in requested_codes[:20]:
                 if not visible_text_inputs.count():
                     print("PRODUCT_SEARCH_INPUT_UNAVAILABLE")
@@ -240,13 +243,22 @@ def inspect_page(page, route: str, target_override: str | None = None) -> None:
                     product_control = page.locator(".ts-wrapper.multi .ts-control").first
                     product_control.click()
                     product_search = page.locator(".ts-wrapper.multi .dropdown-input").first
-                    product_search.fill("51635")
+                    probe_code = next(
+                        (
+                            value.strip()
+                            for value in os.getenv("DAYAN_SMS_PRODUCT_CODES", "").split(",")
+                            if re.fullmatch(r"\\d{4,8}", value.strip())
+                        ),
+                        "46287",
+                    )
+                    print("BANNER_PRODUCT_PROBE_CODE=" + probe_code)
+                    product_search.fill(probe_code)
                     page.wait_for_timeout(1400)
                     product_options = page.locator(".ts-wrapper.multi .ts-dropdown-content .option")
                     print("BANNER_PRODUCT_OPTIONS=" + json.dumps(
                         product_options.all_inner_texts()[:20], ensure_ascii=False
                     ))
-                    candidate_option = product_options.filter(has_text="51635").first
+                    candidate_option = product_options.filter(has_text=probe_code).first
                     if candidate_option.count():
                         candidate_option.click()
                         page.get_by_role("button", name=re.compile("دریافت بنر")).first.click()
@@ -475,7 +487,15 @@ def recent_unpublished_product_codes() -> list[str]:
         for item in reversed(state.get("review_shorts", []))
         if re.fullmatch(r"\d{4,8}", str(item.get("product_code", "")).strip())
     ]
+    # Market/content candidates found in the latest 100 source videos.
+    # Probe them explicitly before the general newest-first queue so the panel
+    # can confirm product details and the exact SMS instruction for each item.
+    market_candidate_codes = ["46287", "41669", "45636", "39833", "50428"]
     codes = []
+    for code in market_candidate_codes:
+        if code not in codes:
+            codes.append(code)
+            print("MARKET_CANDIDATE_PRODUCT_FOR_SMS code=" + code)
     for code in recent_published_codes[:5]:
         if code not in codes:
             codes.append(code)
@@ -536,7 +556,7 @@ def inspect_partner_api(token: str) -> None:
         if re.fullmatch(r"\d{4,8}", value.strip())
     ]
     if not codes:
-        codes = ["49741", "51635"]
+        codes = ["46287", "41669", "45636", "39833", "50428", "49741", "51635"]
     # Values confirmed by Dayan's own advertises/configs response and the user's screenshot:
     # Instagram = advertiseArea 1; SMS Post = advertiseKind 2.
     routes = [
