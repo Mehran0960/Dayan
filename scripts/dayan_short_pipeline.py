@@ -551,6 +551,17 @@ def _recent_video_posts(posts, now):
     return recent
 
 
+def _remaining_video_candidates(candidates, chosen):
+    """Return unattempted candidates after the chosen source, preserving rank order."""
+    if not chosen:
+        return []
+    chosen_id = int(chosen.get("source_message_id", 0) or 0)
+    return [
+        item for item in candidates
+        if int(item.get("source_message_id", 0) or 0) != chosen_id
+    ]
+
+
 def publish_best_review_short() -> bool:
     bot_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
     if not bot_token:
@@ -711,16 +722,6 @@ def publish_best_review_short() -> bool:
                 )
                 return False
             # A one-shot sample never falls back to another product or source; normal quality gates still apply.
-
-def _remaining_video_candidates(candidates, chosen):
-    """Return unattempted candidates after the chosen source, preserving rank order."""
-    if not chosen:
-        return []
-    chosen_id = int(chosen.get("source_message_id", 0) or 0)
-    return [
-        item for item in candidates
-        if int(item.get("source_message_id", 0) or 0) != chosen_id
-    ]
 
             fallback_candidates = []
             candidates = preferred_candidates
