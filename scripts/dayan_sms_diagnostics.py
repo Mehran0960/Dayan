@@ -175,7 +175,24 @@ def inspect_page(page, route: str) -> None:
             .filter(cells => cells.length>=3 && /^\\d{4,8}$/.test((cells[0]||'').replace(/\\D/g,'')))
             .slice(0,60)
             .map(cells => cells.slice(0,4));
-          return {title:document.title,url:location.href,lines,headings,tableHeaders,inputs,selectOptions,radios,buttons,textareas,internalLinks,smsNumberCandidates,leafLabels,productRows};
+          const bannerControls = location.pathname.toLowerCase().endsWith('/createbanner') ? {
+            selects:[...root.querySelectorAll('select')].map((x,i)=>({
+              index:i,id:x.id||'',name:x.name||'',className:String(x.className||''),
+              multiple:!!x.multiple,disabled:!!x.disabled,
+              options:[...x.options].map(o=>({text:(o.textContent||'').trim(),value:o.value,disabled:!!o.disabled})),
+              parentText:(x.parentElement?.parentElement?.innerText||'').trim().slice(0,240),
+              outerHTML:x.outerHTML.slice(0,1800)
+            })),
+            inputs:[...root.querySelectorAll('input')].map((x,i)=>({
+              index:i,id:x.id||'',name:x.name||'',type:x.type||'',placeholder:x.placeholder||'',
+              disabled:!!x.disabled,readOnly:!!x.readOnly,
+              labels:[...root.querySelectorAll('label')].filter(l=>l.htmlFor===x.id).map(l=>(l.innerText||'').trim())
+            })),
+            labels:[...root.querySelectorAll('label')].map(x=>(x.innerText||'').trim()).filter(Boolean).slice(0,50),
+            forms:[...root.querySelectorAll('form')].map(x=>({action:x.getAttribute('action'),method:x.method,html:x.innerHTML.slice(0,3000)})),
+            mainText:(root.querySelector('main')?.innerText||root.querySelector('.content')?.innerText||'').trim().slice(0,3500)
+          } : null;
+          return {title:document.title,url:location.href,lines,headings,tableHeaders,inputs,selectOptions,radios,buttons,textareas,internalLinks,smsNumberCandidates,leafLabels,productRows,bannerControls};
         }"""
     )
 
@@ -205,6 +222,8 @@ def inspect_page(page, route: str) -> None:
         print("SMS_LABEL_CONTEXTS=" + json.dumps(result["leafLabels"], ensure_ascii=False))
     if result.get("productRows"):
         print("SMS_PRODUCT_MAPPING=" + json.dumps(result["productRows"], ensure_ascii=False))
+    if result.get("bannerControls"):
+        print("BANNER_CONTROLS=" + json.dumps(result["bannerControls"], ensure_ascii=False))
     if result.get("selectOptions"):
         print("SELECT_OPTIONS=" + json.dumps(result["selectOptions"], ensure_ascii=False))
     if result.get("radios"):
