@@ -222,9 +222,10 @@ def fetch_sms_order_details(product_code: str, store_base: str) -> dict[str, str
 def _extract_banner_copy(banner_caption: str | None) -> tuple[str | None, list[str], str | None]:
     """Extract the panel's exact product heading, verifiable features and delivery line."""
     raw = html.unescape(str(banner_caption or ""))
-    raw = re.sub(r"<br\\s*/?>", "\\n", raw, flags=re.IGNORECASE)
+    raw = re.sub(r"<br\s*/?>", "\n", raw, flags=re.IGNORECASE)
+    raw = re.sub(r"</(?:div|p|li)\s*>", "\n", raw, flags=re.IGNORECASE)
     raw = re.sub(r"<[^>]+>", "", raw)
-    lines = [re.sub(r"\\s+", " ", line).strip() for line in raw.splitlines()]
+    lines = [re.sub(r"\s+", " ", line).strip() for line in raw.splitlines()]
     lines = [line for line in lines if line and line not in {".", "•"}]
     if not lines:
         return None, [], None
@@ -245,7 +246,7 @@ def _extract_banner_copy(banner_caption: str | None) -> tuple[str | None, list[s
         if "ارسال سریع" in normalized or "پرداخت درب منزل" in normalized:
             delivery = normalized.lstrip("🔴🔺▪️• ").strip()
             continue
-        normalized = re.sub(r"^سایر توضیحات\\s*[:：]\\s*", "", normalized).strip()
+        normalized = re.sub(r"^سایر توضیحات\s*[:：]\s*", "", normalized).strip()
         if normalized:
             features.append(normalized[:150])
     return title or None, features[:8], delivery
@@ -344,7 +345,7 @@ def _download_source(source_id: int, destination: Path) -> None:
         # Telegram's public CDN sometimes labels playable MP4 bytes with a generic
         # or vendor content-type. Validate the file signature as well as headers.
         looks_like_mp4 = len(first_chunk) >= 8 and first_chunk[4:8] == b"ftyp"
-        looks_like_webm = first_chunk.startswith(b"\\x1aE\\xdf\\xa3")
+        looks_like_webm = first_chunk.startswith(b"\x1aE\xdf\xa3")
         looks_like_mpeg_ts = first_chunk.startswith(b"\\x47")
         if not (
             "video" in content_type
@@ -834,9 +835,9 @@ def publish_best_review_short() -> bool:
                 source_duration = _probe_duration(source)
                 break
             except (RuntimeError, requests.RequestException) as exc:
-                safe_reason = re.sub(r"https?://\\S+", "[لینک موقت حذف شد]", str(exc))
-                safe_reason = re.sub(r"(?i)Bearer\\s+\\S+", "Bearer [حذف شد]", safe_reason)
-                safe_reason = re.sub(r"[\\r\\n\\t]+", " ", safe_reason).strip()[:360]
+                safe_reason = re.sub(r"https?://\S+", "[لینک موقت حذف شد]", str(exc))
+                safe_reason = re.sub(r"(?i)Bearer\s+\S+", "Bearer [حذف شد]", safe_reason)
+                safe_reason = re.sub(r"[\r\n\t]+", " ", safe_reason).strip()[:360]
                 if edit_message_id:
                     raise RuntimeError(
                         f"Cannot rebuild existing message {edit_message_id}; media stage failed: "
