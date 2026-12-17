@@ -279,8 +279,8 @@ def build_short_caption(
         parts.append(f"📩 <b>{html.escape(sms_instruction)}</b>")
     if delivery:
         parts.append(f"🚚 {html.escape(delivery)}")
-    else:
-        parts.append("برای بررسی قیمت و موجودی به‌روز، لینک خرید را باز کنید.")
+    if (product_details or {}).get("availability_status", "unknown") == "unknown":
+        parts.append("برای بررسی موجودی و قیمت لحظه‌ای، لینک خرید را باز کنید.")
     safe_url = html.escape(affiliate_url, quote=True)
     parts.extend([
         f'🔗 <a href="{safe_url}">لینک اختصاصی خرید</a>',
@@ -346,7 +346,7 @@ def _download_source(source_id: int, destination: Path) -> None:
         # or vendor content-type. Validate the file signature as well as headers.
         looks_like_mp4 = len(first_chunk) >= 8 and first_chunk[4:8] == b"ftyp"
         looks_like_webm = first_chunk.startswith(b"\x1aE\xdf\xa3")
-        looks_like_mpeg_ts = first_chunk.startswith(b"\\x47")
+        looks_like_mpeg_ts = first_chunk.startswith(b"\x47")
         if not (
             "video" in content_type
             or "octet-stream" in content_type

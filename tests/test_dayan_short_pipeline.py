@@ -97,7 +97,7 @@ def test_caption_uses_banner_features_without_rewriting_the_sms_instruction():
         "چراغ قوه چند کاره مدل 41669",
         "لینک کد 41669 را در اینجا وارد کنید",
         "https://irangajet.affdn.ir/fastcart/41669",
-        product_details={"discounted_price": 969000},
+        product_details={"discounted_price": 969000, "availability_status": "unknown"},
         product_code="41669",
         sms_instruction=sms,
         banner_caption=(
@@ -112,6 +112,7 @@ def test_caption_uses_banner_features_without_rewriting_the_sms_instruction():
     assert "۴ حالت نوردهی" not in caption  # The banner's own wording is preserved.
     assert sms in caption
     assert "ضمانت تعویض و برگشت" not in caption
+    assert "برای بررسی موجودی و قیمت لحظه‌ای، لینک خرید را باز کنید." in caption
 
 
 def test_recent_video_window_can_be_extended_only_for_an_explicit_archive_sample():
