@@ -132,6 +132,23 @@ def inspect_page(page, route: str) -> None:
                 if match.count():
                     store_option = match
                     break
+            if not (store_option and store_option.count()):
+                forced_store = page.evaluate("""() => {
+                  const select = document.querySelector('#tomselect-1');
+                  const ts = select && select.tomselect;
+                  if (!ts) return {available:false};
+                  ts.addOption({value:'1', text:'irangajet.affdn.ir'});
+                  ts.setValue('1');
+                  return {available:true, value:select.value,
+                    selectedText:ts.getItem('1')?.textContent || '',
+                    optionKeys:Object.keys(ts.options)};
+                }""")
+                print("BANNER_FORCED_STORE_SELECTION=" + json.dumps(
+                    forced_store, ensure_ascii=False
+                ))
+                if forced_store.get("available") and forced_store.get("value") == "1":
+                    store_option = page.locator("#tomselect-1")
+                    page.wait_for_timeout(1200)
             if store_option and store_option.count():
                 store_option.click()
                 page.wait_for_timeout(1000)
