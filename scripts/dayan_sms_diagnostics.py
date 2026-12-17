@@ -67,7 +67,7 @@ def inspect_page(page, route: str) -> None:
                 header_names = sorted(str(k).lower() for k in request.headers.keys())
                 auth_present = "authorization" in header_names
                 seen_requests.append(
-                    f"{request.method} {parsed.path} type={request.resource_type} "
+                    f"{request.method} {parsed.hostname}{parsed.path} type={request.resource_type} "
                     f"auth_header={auth_present}"
                 )
         except Exception:
@@ -78,7 +78,7 @@ def inspect_page(page, route: str) -> None:
             parsed = urlparse(response.url)
             if parsed.hostname and "dayan" in parsed.hostname.lower():
                 seen_responses.append(
-                    f"{response.status} {response.request.method} {parsed.path}"
+                    f"{response.status} {response.request.method} {parsed.hostname}{parsed.path}"
                 )
                 if "/api/" in parsed.path.lower():
                     seen_api_paths.add(f"{response.request.method} {parsed.path}")
@@ -90,7 +90,7 @@ def inspect_page(page, route: str) -> None:
             parsed = urlparse(request.url)
             if parsed.hostname and "dayan" in parsed.hostname.lower():
                 failed_requests.append(
-                    f"{request.method} {parsed.path} type={request.resource_type} "
+                    f"{request.method} {parsed.hostname}{parsed.path} type={request.resource_type} "
                     f"failure={request.failure or 'unknown'}"
                 )
         except Exception:
@@ -404,7 +404,7 @@ def inspect_page(page, route: str) -> None:
                 try {
                   const response = await fetch(url);
                   const text = await response.text();
-                  for (const marker of ['/api/partner/v1/shops','/api/partner/v1/advertises/configs','advertises/configs']) {
+                  for (const marker of ['/api/partner/v1/shops','/api/partner/v1/advertises/configs','advertises/configs','baseURL','apipro.dayano.com','dayano.com','dayanaffiliate.com','axios.create','create({']) {
                     let from = 0, count = 0;
                     while (count < 4) {
                       const index = text.indexOf(marker, from);
