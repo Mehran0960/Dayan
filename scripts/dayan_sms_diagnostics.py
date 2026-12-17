@@ -84,9 +84,35 @@ def inspect_page(page, route: str) -> None:
           const tableHeaders = [...root.querySelectorAll('table thead tr')]
             .map(r => [...r.querySelectorAll('th')].map(x => (x.innerText||'').trim()).filter(Boolean));
           const inputs = [...root.querySelectorAll('input,select')]
-            .map(x => ({name:x.name||'',type:x.type||x.tagName,placeholder:x.placeholder||'',label:x.getAttribute('aria-label')||''}))
-            .slice(0,30);
-          return {title:document.title,url:location.href,lines,headings,tableHeaders,inputs};
+            .map(x => ({
+              name:x.name||'',type:x.type||x.tagName,
+              placeholder:x.placeholder||'',label:x.getAttribute('aria-label')||'',
+              value:(x.value||'').trim(),
+              context:(x.parentElement?.parentElement?.innerText||'').slice(0,240)
+            }))
+            .slice(0,50);
+          const smsNumberCandidates = inputs
+            .filter(x => /پیامک|sms|short.?code/i.test(x.context+' '+x.name+' '+x.label+' '+x.placeholder))
+            .map(x => ({type:x.type,label:x.label,context:(x.context||'').slice(0,120),value:/^\\d{4,11}$/.test(x.value)&&!/^09\\d{9}$/.test(x.value)?x.value:''}))
+            .filter(x => x.value || x.context);
+          const leafLabels = [...root.querySelectorAll('*')]
+            .filter(x => x.children.length===0 && /شماره پیامکی|کد پیامکی/i.test((x.innerText||x.textContent||'').trim()))
+            .slice(0,12)
+            .map(x => {
+              let p=x;
+              for(let i=0;i<3 && p.parentElement;i++) p=p.parentElement;
+              const clone=p.cloneNode(true);
+              clone.querySelectorAll('table,script,style').forEach(y=>y.remove());
+              const text=(clone.innerText||clone.textContent||'').replace(/\\s+/g,' ').trim();
+              const numbers=[...text.matchAll(/(?<!\\d)\\d{4,11}(?!\\d)/g)].map(m=>m[0]).filter(v=>!/^09\\d{9}$/.test(v));
+              return {label:(x.innerText||x.textContent||'').trim(),context:text.slice(0,300),numbers:[...new Set(numbers)]};
+            });
+          const productRows = [...root.querySelectorAll('table tbody tr')]
+            .map(row => [...row.querySelectorAll('td')].map(td=>(td.innerText||td.textContent||'').trim()))
+            .filter(cells => cells.length>=3 && /^\\d{4,8}$/.test((cells[0]||'').replace(/\\D/g,'')))
+            .slice(0,60)
+            .map(cells => cells.slice(0,4));
+          return {title:document.title,url:location.href,lines,headings,tableHeaders,inputs,smsNumberCandidates,leafLabels,productRows};
         }"""
     )
 
@@ -109,8 +135,17 @@ def inspect_page(page, route: str) -> None:
             print("HEADING=" + normalize_digit_line(item)[:180])
     if result.get("tableHeaders"):
         print("TABLE_HEADERS=" + json.dumps(result["tableHeaders"][:8], ensure_ascii=False))
+    if result.get("smsNumberCandidates"):
+        # Only SMS-labelled fields are considered; mobile/contact fields are excluded.
+        print("SMS_NUMBER_CANDIDATES=" + json.dumps(result["smsNumberCandidates"], ensure_ascii=False))
+    if result.get("leafLabels"):
+        print("SMS_LABEL_CONTEXTS=" + json.dumps(result["leafLabels"], ensure_ascii=False))
+    if result.get("productRows"):
+        print("SMS_PRODUCT_MAPPING=" + json.dumps(result["productRows"], ensure_ascii=False))
     if result.get("inputs"):
-        print("FORM_FIELDS=" + json.dumps(result["inputs"], ensure_ascii=False))
+        print("FORM_FIELDS=" + json.dumps([
+            {k:v for k,v in x.items() if k != "value" and k != "context"} for x in result["inputs"]
+        ], ensure_ascii=False))
     if seen_api_paths:
         print("API_ROUTES=" + json.dumps(sorted(seen_api_paths), ensure_ascii=False))
     print("VISIBLE_LINE_COUNT=" + str(len(result.get("lines", []))))
