@@ -4,7 +4,8 @@
   "queue": [],
   "published_slots": [
     "2026-12-17|17:30",
-    "2026-12-17|19:00"
+    "2026-12-17|19:00",
+    "2026-12-18|00:00"
   ],
   "sent_source_ids": [
     21777,
@@ -33,7 +34,7 @@
     "49741": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-17T23:25:12.915899+03:30"
+      "checked_at": "2026-12-18T00:00:07.641489+03:30"
     },
     "50713": {
       "status": "unknown",
@@ -76,7 +77,7 @@
       "checked_at": "2026-12-17T17:51:25.642664+03:30"
     }
   },
-  "last_published_at": "2026-12-17T23:26:59.585393+03:30",
+  "last_published_at": "2026-12-18T00:02:07.489928+03:30",
   "last_destination_message_id": "4",
   "review_shorts": [
     {
@@ -93,7 +94,10 @@
       "destination": "@testeentesharedayan",
       "destination_message_id": 4,
       "published_at": "2026-12-17T23:26:59.585282+03:30",
-      "quality_status": "awaiting_owner_review"
+      "quality_status": "corrected_no_voiceover_sms_overlay",
+      "sms_code": "1189601",
+      "sms_number": "100081",
+      "edited_at": "2026-12-18T00:02:07.489880+03:30"
     }
   ],
   "short_rejected_source_ids": [
