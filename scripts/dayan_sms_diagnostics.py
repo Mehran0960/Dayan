@@ -22,6 +22,7 @@ DASHBOARD_URL = "https://dayanaffiliate.com/panel/dashboard"
 SMS_ROUTES = (
     "/panel/sms@GeneralReport.ds",
     "/panel/sms@SmsProductDissociation.ds",
+    "/panel/Support@SupportRequest.ds",
 )
 
 
@@ -140,6 +141,10 @@ def inspect_page(page, route: str) -> None:
             type:x.type||x.tagName,
             disabled:!!x.disabled
           }));
+          const textareas = [...root.querySelectorAll('textarea')].map(x=>({
+            name:x.name||'',id:x.id||'',placeholder:x.placeholder||'',
+            label:(x.closest('label')?.innerText||x.parentElement?.innerText||'').trim().slice(0,160)
+          }));
           const smsNumberCandidates = inputs
             .filter(x => /پیامک|sms|short.?code/i.test(x.context+' '+x.name+' '+x.label+' '+x.placeholder))
             .map(x => ({type:x.type,label:x.label,context:(x.context||'').slice(0,120),value:/^\\d{4,11}$/.test(x.value)&&!/^09\\d{9}$/.test(x.value)?x.value:''}))
@@ -161,7 +166,7 @@ def inspect_page(page, route: str) -> None:
             .filter(cells => cells.length>=3 && /^\\d{4,8}$/.test((cells[0]||'').replace(/\\D/g,'')))
             .slice(0,60)
             .map(cells => cells.slice(0,4));
-          return {title:document.title,url:location.href,lines,headings,tableHeaders,inputs,selectOptions,radios,buttons,smsNumberCandidates,leafLabels,productRows};
+          return {title:document.title,url:location.href,lines,headings,tableHeaders,inputs,selectOptions,radios,buttons,textareas,smsNumberCandidates,leafLabels,productRows};
         }"""
     )
 
@@ -197,6 +202,8 @@ def inspect_page(page, route: str) -> None:
         print("RADIO_OPTIONS=" + json.dumps(result["radios"], ensure_ascii=False))
     if result.get("buttons"):
         print("BUTTONS=" + json.dumps(result["buttons"][:30], ensure_ascii=False))
+    if result.get("textareas"):
+        print("TEXTAREAS=" + json.dumps(result["textareas"][:10], ensure_ascii=False))
     if result.get("inputs"):
         print("FORM_FIELDS=" + json.dumps([
             {k:v for k,v in x.items() if k != "value" and k != "context"} for x in result["inputs"]
