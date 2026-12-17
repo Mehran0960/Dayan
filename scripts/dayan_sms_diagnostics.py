@@ -120,9 +120,10 @@ def inspect_page(page, route: str) -> None:
                 "ایران گجت",
             ]
             store_option = None
+            store_selected = False
             for term in [x for x in dict.fromkeys(store_terms) if x]:
                 store_search.fill(term)
-                page.wait_for_timeout(1500)
+                page.wait_for_timeout(1200)
                 store_options = page.locator(".ts-wrapper.single .ts-dropdown-content .option")
                 options = store_options.all_inner_texts()[:20]
                 print("BANNER_STORE_SEARCH=" + json.dumps(
@@ -130,9 +131,10 @@ def inspect_page(page, route: str) -> None:
                 ))
                 match = store_options.filter(has_text=term).first
                 if match.count():
-                    store_option = match
+                    match.click()
+                    store_selected = True
                     break
-            if not (store_option and store_option.count()):
+            if not store_selected:
                 forced_store = page.evaluate("""() => {
                   const select = document.querySelector('#tomselect-1');
                   const ts = select && select.tomselect;
@@ -146,12 +148,11 @@ def inspect_page(page, route: str) -> None:
                 print("BANNER_FORCED_STORE_SELECTION=" + json.dumps(
                     forced_store, ensure_ascii=False
                 ))
-                if forced_store.get("available") and forced_store.get("value") == "1":
-                    store_option = page.locator("#tomselect-1")
-                    page.wait_for_timeout(1200)
-            if store_option and store_option.count():
-                store_option.click()
-                page.wait_for_timeout(1000)
+                store_selected = bool(
+                    forced_store.get("available") and forced_store.get("value") == "1"
+                )
+            if store_selected:
+                page.wait_for_timeout(1800)
                 print("BANNER_AFTER_STORE=" + (page.locator("body").inner_text() or "")[-1800:])
                 telegram = page.get_by_text("تلگرام", exact=True).last
                 if telegram.count():
