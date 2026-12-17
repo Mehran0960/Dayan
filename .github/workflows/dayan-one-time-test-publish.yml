@@ -1,0 +1,114 @@
+name: Dayan One-time Test Video Publish
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/dayan-test-publish-request.json"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dayan-one-time-test-publish
+  cancel-in-progress: false
+
+jobs:
+  publish-one-test-video:
+    if: github.actor == 'Mehran0960' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check out trusted main branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Check whether a one-time request is pending
+        id: request
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          path = Path(".github/dayan-test-publish-request.json")
+          request = json.loads(path.read_text(encoding="utf-8"))
+          pending = isinstance(request, dict) and request.get("status") == "pending"
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"pending={'true' if pending else 'false'}\\n")
+          print("One-time publication request: " + ("pending" if pending else "already completed or absent"))
+          PY
+
+      - name: Install OCR system packages
+        if: steps.request.outputs.pending == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-fas tesseract-ocr-eng
+
+      - name: Install publisher dependencies
+        if: steps.request.outputs.pending == 'true'
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r scripts/dayan_test_publisher/requirements.txt
+
+      - name: Compile isolated publisher
+        if: steps.request.outputs.pending == 'true'
+        run: python -m py_compile scripts/dayan_test_publisher/relay.py
+
+      - name: Verify Telegram bot and test-channel administrator permission
+        if: steps.request.outputs.pending == 'true'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          python - <<'PY'
+          import json, os, sys, urllib.parse, urllib.request
+          token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+          if not token:
+              raise SystemExit("TELEGRAM_BOT_TOKEN is missing in the Dayan repository secrets.")
+          def call(method, **params):
+              url = f"https://api.telegram.org/bot{token}/{method}"
+              request = urllib.request.Request(url, data=urllib.parse.urlencode(params).encode())
+              try:
+                  with urllib.request.urlopen(request, timeout=20) as response:
+                      body = json.loads(response.read().decode())
+              except Exception as exc:
+                  raise SystemExit(f"Telegram {method} check failed ({type(exc).__name__}); no message sent.")
+              if not body.get("ok"):
+                  raise SystemExit(f"Telegram {method} check was rejected; no message sent.")
+              return body["result"]
+          bot = call("getMe")
+          channel = call("getChat", chat_id="@testeentesharedayan")
+          member = call("getChatMember", chat_id="@testeentesharedayan", user_id=bot["id"])
+          role = member.get("status")
+          can_post = member.get("can_post_messages")
+          print(f"Bot identity verified: @{bot.get('username', 'unknown')}")
+          print(f"Test destination verified: {channel.get('title', 'channel')}")
+          print(f"Bot role: {role}; can_post_messages={can_post}")
+          if role not in ("administrator", "creator") or can_post is False:
+              raise SystemExit("Bot is not an administrator with posting permission; no message sent.")
+          print("Telegram preflight passed; no message has been sent yet.")
+          PY
+
+      - name: Publish one best eligible video to the test channel
+        if: steps.request.outputs.pending == 'true'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          DAYAN_STORE_HOST: ${{ secrets.DAYAN_STORE_HOST }}
+          PYTHONUNBUFFERED: "1"
+        run: python scripts/dayan_test_publisher/relay.py --publish-test-video-once
+
+      - name: Save test result and duplicate-prevention state
+        if: steps.request.outputs.pending == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/dayan-test-publish-request.json scripts/dayan_test_publisher/state.json
+          if git diff --cached --quiet; then
+            echo "No publication state changes to save."
+          else
+            git commit -m "Record one-time Dayan test publication"
+            git push origin HEAD:main
+          fi
