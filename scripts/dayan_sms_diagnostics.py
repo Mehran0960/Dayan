@@ -139,17 +139,19 @@ def inspect_page(page, route: str) -> None:
                   const select = document.querySelector('#tomselect-1');
                   const ts = select && select.tomselect;
                   if (!ts) return {available:false};
-                  ts.addOption({value:'1', text:'irangajet.affdn.ir'});
-                  ts.setValue('1');
+                  ts.addOption({value:'number:123402', text:'irangajet.affdn.ir'});
+                  ts.setValue('number:123402');
+                  select.dispatchEvent(new Event('input', {bubbles:true}));
+                  select.dispatchEvent(new Event('change', {bubbles:true}));
                   return {available:true, value:select.value,
-                    selectedText:ts.getItem('1')?.textContent || '',
+                    selectedText:ts.getItem('number:123402')?.textContent || '',
                     optionKeys:Object.keys(ts.options)};
                 }""")
                 print("BANNER_FORCED_STORE_SELECTION=" + json.dumps(
                     forced_store, ensure_ascii=False
                 ))
                 store_selected = bool(
-                    forced_store.get("available") and forced_store.get("value") == "1"
+                    forced_store.get("available") and forced_store.get("value") == "number:123402"
                 )
             if store_selected:
                 page.wait_for_timeout(1800)
