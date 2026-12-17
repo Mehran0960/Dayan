@@ -89,6 +89,8 @@ def parse_sms_instruction(caption: str) -> dict | None:
     value = html.unescape(str(caption or ""))
     value = re.sub(r"<br\\s*/?>", " ", value, flags=re.IGNORECASE)
     value = re.sub(r"<[^>]+>", " ", value)
+    digit_map = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+    value = value.translate(digit_map)
     value = re.sub(r"\\s+", " ", value).strip()
     patterns = (
         r"(?:عدد|کد)\\s*[:：]?\\s*(\\d{4,12})\\s*(?:را\\s*)?به\\s*(?:سر)?شماره\\s*[:：]?\\s*(\\d{4,12})",

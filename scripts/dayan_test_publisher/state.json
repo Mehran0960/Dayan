@@ -32,10 +32,25 @@
   "video_cycle_number": 1,
   "video_cycle_initialized": true,
   "product_availability_cache": {
+    "44820": {
+      "status": "unknown",
+      "source": "no_reliable_stock_signal",
+      "checked_at": "2026-12-17T17:51:25.642664+03:30"
+    },
+    "48671": {
+      "status": "unknown",
+      "source": "no_reliable_stock_signal",
+      "checked_at": "2026-12-17T19:15:06.864913+03:30"
+    },
     "49741": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
       "checked_at": "2026-12-18T00:43:38.486930+03:30"
+    },
+    "49932": {
+      "status": "unknown",
+      "source": "page_request_failed",
+      "checked_at": "2026-12-18T00:42:06.441123+03:30"
     },
     "50713": {
       "status": "unknown",
@@ -47,35 +62,20 @@
       "source": "no_reliable_stock_signal",
       "checked_at": "2026-12-18T00:38:12.418295+03:30"
     },
-    "51808": {
+    "51635": {
       "status": "unknown",
-      "source": "page_request_failed",
-      "checked_at": "2026-12-18T00:41:51.000614+03:30"
+      "source": "no_reliable_stock_signal",
+      "checked_at": "2026-12-18T00:34:06.402616+03:30"
     },
     "51792": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
       "checked_at": "2026-12-18T00:35:48.130225+03:30"
     },
-    "51635": {
-      "status": "unknown",
-      "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-18T00:34:06.402616+03:30"
-    },
-    "48671": {
-      "status": "unknown",
-      "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-17T19:15:06.864913+03:30"
-    },
-    "49932": {
+    "51808": {
       "status": "unknown",
       "source": "page_request_failed",
-      "checked_at": "2026-12-18T00:42:06.441123+03:30"
-    },
-    "44820": {
-      "status": "unknown",
-      "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-17T17:51:25.642664+03:30"
+      "checked_at": "2026-12-18T00:41:51.000614+03:30"
     }
   },
   "last_published_at": "2026-12-18T00:45:10.781414+03:30",
@@ -101,10 +101,5 @@
       "edited_at": "2026-12-18T00:45:10.781371+03:30"
     }
   ],
-  "short_rejected_source_ids": [
-    21757,
-    21759,
-    21765,
-    21762
-  ]
+  "short_rejected_source_ids": []
 }

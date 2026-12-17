@@ -191,9 +191,12 @@ def fetch_sms_order_details(product_code: str, store_base: str) -> dict[str, str
     )
     if not selected:
         raise RuntimeError(f"No Instagram SMS Post banner for product {product_code}; no video was sent.")
-    order = extract_sms_order_details(str(selected.get("caption") or ""))
+    banner_caption = str(selected.get("caption") or "")
+    order = extract_sms_order_details(banner_caption)
     if not order:
         raise RuntimeError(f"No readable SMS instruction for product {product_code}; no video was sent.")
+    # Retain the exact live Dayan banner copy for a feature-accurate caption.
+    order["banner_caption"] = banner_caption
 
     cache = engine.read_json(SMS_ORDER_CACHE_FILE, {})
     if not isinstance(cache, dict):
@@ -216,6 +219,38 @@ def fetch_sms_order_details(product_code: str, store_base: str) -> dict[str, str
     return order
 
 
+def _extract_banner_copy(banner_caption: str | None) -> tuple[str | None, list[str], str | None]:
+    """Extract the panel's exact product heading, verifiable features and delivery line."""
+    raw = html.unescape(str(banner_caption or ""))
+    raw = re.sub(r"<br\\s*/?>", "\\n", raw, flags=re.IGNORECASE)
+    raw = re.sub(r"<[^>]+>", "", raw)
+    lines = [re.sub(r"\\s+", " ", line).strip() for line in raw.splitlines()]
+    lines = [line for line in lines if line and line not in {".", "•"}]
+    if not lines:
+        return None, [], None
+
+    title = lines[0].lstrip("🔺🔸♦️▪️• ").strip(" :؛")
+    features: list[str] = []
+    delivery = None
+    for line in lines[1:]:
+        if line.startswith(("🛍 روش های خرید", "روش های خرید", "1-", "2-", "🔸 سوالات")):
+            break
+        if ("عدد" in line and "شماره" in line) or ("اس ام اس" in line.lower()):
+            break
+        normalized = line.lstrip("🔺🔸♦️▪️• ").strip()
+        if not normalized:
+            continue
+        if normalized.startswith("قیمت"):
+            continue
+        if "ارسال سریع" in normalized or "پرداخت درب منزل" in normalized:
+            delivery = normalized.lstrip("🔴🔺▪️• ").strip()
+            continue
+        normalized = re.sub(r"^سایر توضیحات\\s*[:：]\\s*", "", normalized).strip()
+        if normalized:
+            features.append(normalized[:150])
+    return title or None, features[:8], delivery
+
+
 def build_short_caption(
     product_title: str,
     source_caption: str,
@@ -223,11 +258,15 @@ def build_short_caption(
     product_details: dict | None = None,
     product_code: str | None = None,
     sms_instruction: str | None = None,
+    banner_caption: str | None = None,
 ) -> str:
-    title = html.escape(build_video_title(product_title, 90))
+    banner_title, banner_features, delivery = _extract_banner_copy(banner_caption)
+    title = html.escape(build_video_title(banner_title or product_title, 90))
     feature = html.escape(engine.summarize_source_description(source_caption, max_chars=140))
     parts = [f"🛍 <b>{title}</b>"]
-    if feature:
+    if banner_features:
+        parts.extend(f"✅ {html.escape(item)}" for item in banner_features)
+    elif feature:
         parts.append(feature)
     short_price = _compact_price_toman((product_details or {}).get("discounted_price"))
     if short_price:
@@ -235,13 +274,12 @@ def build_short_caption(
     if product_code:
         parts.append(f"🧾 کد محصول: <b>{_fa_digits(product_code)}</b>")
     if sms_instruction:
+        # Preserve the exact SMS order instruction returned by Dayan.
         parts.append(f"📩 <b>{html.escape(sms_instruction)}</b>")
-    parts.extend([
-        "✅ پرداخت در محل",
-        "🔄 ضمانت تعویض و برگشت",
-        "🚚 ارسال طی چند روز کاری",
-        "برای بررسی قیمت و موجودی به‌روز، لینک خرید را باز کنید.",
-    ])
+    if delivery:
+        parts.append(f"🚚 {html.escape(delivery)}")
+    else:
+        parts.append("برای بررسی قیمت و موجودی به‌روز، لینک خرید را باز کنید.")
     safe_url = html.escape(affiliate_url, quote=True)
     parts.extend([
         f'🔗 <a href="{safe_url}">لینک اختصاصی خرید</a>',
@@ -297,12 +335,29 @@ def _download_source(source_id: int, destination: Path) -> None:
     with engine.SESSION.get(media_url, stream=True, timeout=(15, 120)) as response:
         response.raise_for_status()
         content_type = (response.headers.get("Content-Type") or "").lower()
-        if "video" not in content_type and "octet-stream" not in content_type:
-            raise RuntimeError("Telegram source did not return a video file.")
         length = response.headers.get("Content-Length")
         if length and int(length) > MAX_SOURCE_BYTES:
             raise RuntimeError("Source video exceeds the safe download limit.")
+        first_chunk = next(response.iter_content(chunk_size=1024 * 1024), b"")
+        if not first_chunk:
+            raise RuntimeError("Telegram source returned an empty media response.")
+        # Telegram's public CDN sometimes labels playable MP4 bytes with a generic
+        # or vendor content-type. Validate the file signature as well as headers.
+        looks_like_mp4 = len(first_chunk) >= 8 and first_chunk[4:8] == b"ftyp"
+        looks_like_webm = first_chunk.startswith(b"\\x1aE\\xdf\\xa3")
+        looks_like_mpeg_ts = first_chunk.startswith(b"\\x47")
+        if not (
+            "video" in content_type
+            or "octet-stream" in content_type
+            or "application/mp4" in content_type
+            or looks_like_mp4 or looks_like_webm or looks_like_mpeg_ts
+        ):
+            raise RuntimeError(
+                f"Telegram media response was not recognized as video (content-type={content_type or 'missing'})."
+            )
         with destination.open("wb") as target:
+            total += len(first_chunk)
+            target.write(first_chunk)
             for chunk in response.iter_content(chunk_size=1024 * 1024):
                 if not chunk:
                     continue
@@ -532,7 +587,8 @@ def _edit_review_short(
         raise RuntimeError("Telegram returned a different message id while editing.")
     return returned_id
 
-def _recent_video_posts(posts, now):
+def _recent_video_posts(posts, now, max_age_days: int = 30):
+    """Keep normal scheduled content fresh; allow explicit owner-selected archive samples."""
     recent = []
     for item in posts:
         if not item.get("video_url") or not item.get("source_date"):
@@ -546,9 +602,24 @@ def _recent_video_posts(posts, now):
             age = (now.astimezone(timezone.utc) - posted.astimezone(timezone.utc)).total_seconds() / 86400
         except (TypeError, ValueError):
             continue
-        if 0 <= age <= 30:
+        if 0 <= age <= max_age_days:
             recent.append(item)
     return recent
+
+
+def _one_shot_product_candidates(candidates, required_source_id, required_product_code, overrides):
+    """Prefer the selected source, then other videos for the same product only."""
+    preferred = []
+    same_product = []
+    for item in candidates:
+        ref = engine.resolve_product_ref(item, overrides)
+        if str((ref or {}).get("code", "")) != str(required_product_code):
+            continue
+        if int(item.get("source_message_id", 0) or 0) == int(required_source_id):
+            preferred.append(item)
+        else:
+            same_product.append(item)
+    return preferred + same_product
 
 
 def _remaining_video_candidates(candidates, chosen):
@@ -649,12 +720,16 @@ def publish_best_review_short() -> bool:
         )
 
     overrides = engine.read_json(engine.OVERRIDES_FILE, {})
+    # The normal cadence uses only videos from the last 30 days.
+    # An explicit owner-selected sample may be drawn from the analyzed recent-100 archive.
+    sample_age_limit = 180 if one_shot_review and required_product_code else 30
     posts = _recent_video_posts(
         engine.fetch_recent_archive(
             max_pages=engine.MAX_POLL_PAGES,
             max_posts=engine.MAX_ARCHIVE_POSTS,
         ),
         now,
+        max_age_days=sample_age_limit,
     )
     sent_ids = {int(value) for value in state.get("sent_source_ids", [])}
     sent_codes = {str(value) for value in state.get("sent_product_codes", [])}
@@ -709,22 +784,19 @@ def publish_best_review_short() -> bool:
                 candidates.append(item)
 
         if required_product_code and required_source_id:
-            preferred_candidates = [
-                item for item in candidates
-                if int(item.get("source_message_id", 0) or 0) == required_source_id
-                and str((engine.resolve_product_ref(item, overrides) or {}).get("code", ""))
-                == required_product_code
-            ]
+            preferred_candidates = _one_shot_product_candidates(
+                candidates, required_source_id, required_product_code, overrides
+            )
             if not preferred_candidates:
                 print(
-                    f"Requested sample target unavailable: source={required_source_id} "
-                    f"product_code={required_product_code}; no other product was sent."
+                    f"Requested sample product unavailable: source={required_source_id} "
+                    f"product_code={required_product_code}; no different product was sent."
                 )
                 return False
-            # A one-shot sample never falls back to another product or source; normal quality gates still apply.
-
-            fallback_candidates = []
+            # Keep the product fixed; if the preferred source cannot be fetched,
+            # try another source-channel video for this same product only.
             candidates = preferred_candidates
+            fallback_candidates = []
 
         if not candidates and not fallback_candidates:
             print("No new, recent Dayan video candidate is ready for a Short; nothing was sent.")
@@ -762,19 +834,19 @@ def publish_best_review_short() -> bool:
                 source_duration = _probe_duration(source)
                 break
             except (RuntimeError, requests.RequestException) as exc:
+                safe_reason = re.sub(r"https?://\\S+", "[لینک موقت حذف شد]", str(exc))
+                safe_reason = re.sub(r"(?i)Bearer\\s+\\S+", "Bearer [حذف شد]", safe_reason)
+                safe_reason = re.sub(r"[\\r\\n\\t]+", " ", safe_reason).strip()[:360]
                 if edit_message_id:
                     raise RuntimeError(
-                        f"Cannot safely rebuild existing message {edit_message_id}: source video is unusable."
+                        f"Cannot rebuild existing message {edit_message_id}; media stage failed: "
+                        f"{safe_reason or type(exc).__name__}"
                     ) from None
-                short_rejected = state.setdefault("short_rejected_source_ids", [])
-                short_rejected.append(source_id_to_check)
-                state["short_rejected_source_ids"] = list(dict.fromkeys(
-                    int(value) for value in short_rejected
-                ))[-engine.MAX_SENT_IDS:]
-                engine.write_state(state)
+                # Do not permanently blacklist a source for a temporary CDN/network
+                # failure: the Telegram media URL is refreshed on every attempt.
                 print(
-                    f"Skipping unusable source video {source_id_to_check} "
-                    f"({type(exc).__name__}); trying another recent verified video."
+                    f"Source media attempt failed source={source_id_to_check}: "
+                    f"{safe_reason or type(exc).__name__}; trying another video for the same product."
                 )
                 if not fallback_candidates:
                     chosen = product_ref = product_details = None
@@ -795,8 +867,10 @@ def publish_best_review_short() -> bool:
         affiliate_url = engine.make_affiliate_url(store_base, product_ref)
         code = str(product_ref["code"])
         sms_order = fetch_sms_order_details(code, store_base)
+        banner_title, _, _ = _extract_banner_copy(sms_order.get("banner_caption"))
         product_title = (
-            product_details.get("title")
+            banner_title
+            or product_details.get("title")
             or engine.summarize_source_description(chosen.get("source_caption", ""), max_chars=70)
             or f"محصول کد {code}"
         )
@@ -805,6 +879,7 @@ def publish_best_review_short() -> bool:
             product_title, chosen.get("source_caption", ""), affiliate_url,
             product_details=product_details, product_code=code,
             sms_instruction=sms_order["instruction"],
+            banner_caption=sms_order.get("banner_caption"),
         )
         render_vertical_sms_short(
             source, output, title, code, sms_order["instruction"],

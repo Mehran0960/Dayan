@@ -63,3 +63,77 @@ def test_remaining_video_candidates_excludes_only_the_chosen_source_and_keeps_ra
         candidates[0], candidates[2]
     ]
     assert _remaining_video_candidates(candidates, None) == []
+
+
+
+def test_banner_copy_uses_dayans_exact_product_heading_and_verified_features():
+    from scripts.dayan_short_pipeline import _extract_banner_copy
+
+    caption = (
+        "🔺چراغ قوه چند کاره انزو<br>.<br>"
+        "♦️قیمت: 969 تومان<br>"
+        "♦️سایر توضیحات: دارای بدنه ای بسیار محکم و بادوام از جنس آلیاژ بوده<br>"
+        "♦️طراحی ضد آب<br>♦️دارای کابل یو اس بی<br>"
+        "♦️قابلیت نگهداری شارژ طولانی مدت<br>"
+        "♦️دارای حالت sos یا چشمک زن<br>"
+        "♦️دارای 4 حالت نوردهی بسیار عالی<br>"
+        "♦️مناسب استفاده کوهنوردان<br>"
+        "🔴 ارسال سریع و ارزان و پرداخت درب منزل<br>"
+        "🛍 روش های خرید:<br>1- 💌 عدد 1127912 را به شماره 100081 اس ام اس کنید."
+    )
+    title, features, delivery = _extract_banner_copy(caption)
+    assert title == "چراغ قوه چند کاره انزو"
+    assert "طراحی ضد آب" in features
+    assert "دارای 4 حالت نوردهی بسیار عالی" in features
+    assert "مناسب استفاده کوهنوردان" in features
+    assert delivery == "ارسال سریع و ارزان و پرداخت درب منزل"
+
+
+def test_caption_uses_banner_features_without_rewriting_the_sms_instruction():
+    from scripts.dayan_short_pipeline import build_short_caption
+
+    sms = "ثبت سفارش : ارسال عدد ۱۱۲۷۹۱۲ به سرشماره ۱۰۰۰۸۱"
+    caption = build_short_caption(
+        "چراغ قوه چند کاره مدل 41669",
+        "لینک کد 41669 را در اینجا وارد کنید",
+        "https://irangajet.affdn.ir/fastcart/41669",
+        product_details={"discounted_price": 969000},
+        product_code="41669",
+        sms_instruction=sms,
+        banner_caption=(
+            "🔺چراغ قوه چند کاره انزو<br>"
+            "♦️طراحی ضد آب<br>♦️دارای 4 حالت نوردهی عالی<br>"
+            "🔴 ارسال سریع و ارزان و پرداخت درب منزل<br>"
+            "1- 💌 عدد 1127912 را به شماره 100081 اس ام اس کنید."
+        ),
+    )
+    assert "چراغ قوه چند کاره انزو" in caption
+    assert "طراحی ضد آب" in caption
+    assert "۴ حالت نوردهی" not in caption  # The banner's own wording is preserved.
+    assert sms in caption
+    assert "ضمانت تعویض و برگشت" not in caption
+
+
+def test_recent_video_window_can_be_extended_only_for_an_explicit_archive_sample():
+    from datetime import datetime, timezone
+    from scripts.dayan_short_pipeline import _recent_video_posts
+
+    now = datetime(2026, 12, 18, tzinfo=timezone.utc)
+    post = {
+        "video_url": "https://telesco.pe/example",
+        "source_date": "2026-11-05T14:05:33+00:00",
+    }
+    assert _recent_video_posts([post], now) == []
+    assert _recent_video_posts([post], now, max_age_days=180) == [post]
+
+
+def test_one_shot_fallback_stays_on_the_selected_product_code():
+    from scripts.dayan_short_pipeline import _one_shot_product_candidates
+
+    candidates = [
+        {"source_message_id": 21691, "product_refs": [{"route": "fastcart", "code": "41669"}]},
+        {"source_message_id": 21557, "product_refs": [{"route": "fastcart", "code": "41669"}]},
+        {"source_message_id": 21676, "product_refs": [{"route": "fastcart", "code": "46287"}]},
+    ]
+    selected = _one_shot_product_candidates(candidates, 21691, "41669", {})
+    assert [item["source_message_id"] for item in selected] == [21691, 21557]
