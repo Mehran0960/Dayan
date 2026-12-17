@@ -468,7 +468,18 @@ def recent_unpublished_product_codes() -> list[str]:
             eligible.append((source_id, code, item))
     eligible.sort(key=lambda x: x[0], reverse=True)
 
+    # Re-check recently published products too, so their post captions/videos
+    # can be corrected with the same product-specific SMS order instruction.
+    recent_published_codes = [
+        str(item.get("product_code", "")).strip()
+        for item in reversed(state.get("review_shorts", []))
+        if re.fullmatch(r"\d{4,8}", str(item.get("product_code", "")).strip())
+    ]
     codes = []
+    for code in recent_published_codes[:5]:
+        if code not in codes:
+            codes.append(code)
+            print("RECENT_PUBLISHED_PRODUCT_FOR_SMS code=" + code)
     for source_id, code, item in eligible:
         if code not in codes:
             codes.append(code)
@@ -478,9 +489,9 @@ def recent_unpublished_product_codes() -> list[str]:
                 f"source_id={source_id} product_code={code} "
                 f"date={item.get('source_date') or 'unknown'} caption={caption!r}"
             )
-        if len(codes) >= 20:
+        if len(codes) >= 12:
             break
-    print("LATEST_UNUSED_VIDEO_CANDIDATE_COUNT=" + str(len(codes)))
+    print("SMS_PRODUCT_CODES_TO_CHECK=" + json.dumps(codes, ensure_ascii=False))
     return codes
 
 
@@ -511,7 +522,7 @@ PARTNER_API_BASE = "https://newapi.dayanaffiliate.com/api/partner/v1/"
 
 
 def inspect_partner_api(token: str) -> None:
-    """Read the banner generator's partner APIs directly; never mutate account data."""
+    """Read the exact Instagram -> SMS Post banner configuration; never mutate account data."""
     session = requests.Session()
     headers = {
         "Accept": "application/json",
@@ -520,12 +531,26 @@ def inspect_partner_api(token: str) -> None:
         "Referer": "https://dayanaffiliate.com/panel/createBanner",
         "User-Agent": "Mozilla/5.0 (compatible; DayanPartnerDiagnostics/1.0)",
     }
-    for route in (
+    codes = [
+        value.strip() for value in os.getenv("DAYAN_SMS_PRODUCT_CODES", "").split(",")
+        if re.fullmatch(r"\d{4,8}", value.strip())
+    ]
+    if not codes:
+        codes = ["49741", "51635"]
+    # Values confirmed by Dayan's own advertises/configs response and the user's screenshot:
+    # Instagram = advertiseArea 1; SMS Post = advertiseKind 2.
+    routes = [
         "shops",
         "advertises/configs",
-        "products?title=51635&shopDomain=irangajet.affdn.ir",
-        "banners?advertiseArea=2&advertiseKind=3&shopDomain=irangajet.affdn.ir&productIds=51635",
-    ):
+    ]
+    for code in codes[:12]:
+        routes.append(
+            f"products?title={code}&shopDomain=irangajet.affdn.ir"
+        )
+        routes.append(
+            f"banners?advertiseArea=1&advertiseKind=2&shopDomain=irangajet.affdn.ir&productIds={code}"
+        )
+    for route in routes:
         try:
             response = session.get(
                 PARTNER_API_BASE + route,
@@ -546,16 +571,40 @@ def inspect_partner_api(token: str) -> None:
             data = payload.get("data") if isinstance(payload, dict) else payload
             if isinstance(data, dict) and isinstance(data.get("data"), (list, dict)):
                 data = data.get("data")
-            if isinstance(data, list):
-                summary = data[:30]
-            elif isinstance(data, dict):
-                summary = {key: value for key, value in list(data.items())[:40]}
+            if route.startswith("banners?"):
+                items = data if isinstance(data, list) else (
+                    data.get("items", []) if isinstance(data, dict) else []
+                )
+                for item in items[:10]:
+                    code = str(item.get("productId") or "")
+                    caption = str(item.get("caption") or "")
+                    print(
+                        "INSTAGRAM_SMS_POST_BANNER "
+                        f"product_code={code} caption={json.dumps(caption, ensure_ascii=False)}"
+                    )
+            elif route.startswith("products?"):
+                items = data if isinstance(data, list) else (
+                    data.get("items", []) if isinstance(data, dict) else []
+                )
+                print(
+                    "PARTNER_PRODUCT_RESULT "
+                    + json.dumps([
+                        {
+                            "id": item.get("id"),
+                            "title": item.get("title"),
+                            "priceTomanTemp": item.get("priceTomanTemp"),
+                            "discountPriceTomanTemp": item.get("discountPriceTomanTemp"),
+                            "discountPercent": item.get("discountPercent"),
+                        }
+                        for item in items[:5]
+                    ], ensure_ascii=False)
+                )
             else:
-                summary = data
-            print(
-                f"PARTNER_API_DATA route={route.split('?')[0]} "
-                + json.dumps(summary, ensure_ascii=False, default=str)[:7000]
-            )
+                summary = data[:30] if isinstance(data, list) else data
+                print(
+                    f"PARTNER_API_DATA route={route.split('?')[0]} "
+                    + json.dumps(summary, ensure_ascii=False, default=str)[:7000]
+                )
         except requests.RequestException as exc:
             print(
                 f"PARTNER_API_FAILED route={route.split('?')[0]} "
