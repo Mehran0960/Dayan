@@ -438,63 +438,130 @@ def publish_best_review_short() -> bool:
         now=now,
     )
     candidates = []
+    short_rejected_ids = {
+        int(value) for value in state.get("short_rejected_source_ids", [])
+    }
     for item in ranked:
         source_id = int(item.get("source_message_id", 0) or 0)
         ref = engine.resolve_product_ref(item, overrides)
         code = str(ref.get("code")) if ref else ""
-        if source_id not in sent_ids and code and code not in sent_codes:
+        if (
+            source_id not in sent_ids
+            and source_id not in short_rejected_ids
+            and code
+            and code not in sent_codes
+        ):
             candidates.append(item)
+
+    fallback_candidates = []
     if required_product_code and required_source_id:
-        candidates = [
+        preferred_candidates = [
             item for item in candidates
             if int(item.get("source_message_id", 0) or 0) == required_source_id
             and str((engine.resolve_product_ref(item, overrides) or {}).get("code", ""))
             == required_product_code
         ]
-        if not candidates:
-            raise RuntimeError(
-                "The one-shot requested Dayan source/product is not an eligible unused recent video; no post was sent."
+        if preferred_candidates:
+            fallback_candidates = [
+                item for item in candidates
+                if int(item.get("source_message_id", 0) or 0) != required_source_id
+            ]
+            candidates = preferred_candidates
+            print(
+                f"One-shot publication target preferred: source={required_source_id} "
+                f"product_code={required_product_code}; shorter/unusable media may fall back "
+                "to the next verified recent video."
             )
-        print(
-            f"One-shot publication target locked: source={required_source_id} "
-            f"product_code={required_product_code}."
-        )
+        else:
+            print(
+                f"One-shot target source={required_source_id} was not eligible; "
+                "falling back to the next verified recent video."
+            )
+            fallback_candidates = candidates
+            candidates = []
 
-    if not candidates:
+    if not candidates and not fallback_candidates:
         print("No new, recent Dayan video candidate is ready for a Short; nothing was sent.")
         return False
 
-    chosen, product_ref, product_details, _ = engine.select_next_price_verified_candidate(
-        candidates, overrides, sent_codes, store_base, state
-    )
+    chosen = product_ref = product_details = None
+    if candidates:
+        chosen, product_ref, product_details, _ = engine.select_next_price_verified_candidate(
+            candidates, overrides, sent_codes, store_base, state
+        )
+    if not chosen and fallback_candidates:
+        print("Preferred video did not pass product/price checks; trying the next eligible recent video.")
+        remaining_candidates = fallback_candidates
+        chosen, product_ref, product_details, _ = engine.select_next_price_verified_candidate(
+            remaining_candidates, overrides, sent_codes, store_base, state
+        )
+        fallback_candidates = [
+            item for item in remaining_candidates
+            if chosen and int(item.get("source_message_id", 0) or 0)
+            != int(chosen.get("source_message_id", 0) or 0)
+        ]
+
     if not chosen or not product_ref or not product_details:
         engine.write_state(state)
         print("No video passed current product-page and creative-price checks; nothing was sent.")
         return False
 
-    affiliate_url = engine.make_affiliate_url(store_base, product_ref)
-    product_title = (
-        product_details.get("title")
-        or engine.summarize_source_description(chosen.get("source_caption", ""), max_chars=70)
-        or f"محصول کد {product_ref['code']}"
-    )
-    title = build_video_title(product_title)
-    narration = build_narration(
-        product_title, chosen.get("source_caption", ""),
-        product_details=product_details, product_code=str(product_ref["code"]),
-    )
-    caption = build_short_caption(
-        product_title, chosen.get("source_caption", ""), affiliate_url,
-        product_details=product_details, product_code=str(product_ref["code"]),
-    )
-
     with tempfile.TemporaryDirectory(prefix="dayan-short-") as temp:
         work_dir = Path(temp)
-        source = work_dir / "source.mp4"
         voice = work_dir / "voice.mp3"
         output = work_dir / "review-short.mp4"
-        _download_source(int(chosen["source_message_id"]), source)
-        source_duration = _probe_duration(source)
+
+        while chosen and product_ref and product_details:
+            source_id_to_check = int(chosen["source_message_id"])
+            source = work_dir / f"source-{source_id_to_check}.mp4"
+            try:
+                _download_source(source_id_to_check, source)
+                source_duration = _probe_duration(source)
+                break
+            except (RuntimeError, requests.RequestException) as exc:
+                short_rejected = state.setdefault("short_rejected_source_ids", [])
+                short_rejected.append(source_id_to_check)
+                state["short_rejected_source_ids"] = list(dict.fromkeys(
+                    int(value) for value in short_rejected
+                ))[-engine.MAX_SENT_IDS:]
+                engine.write_state(state)
+                print(
+                    f"Skipping unusable source video {source_id_to_check} "
+                    f"({type(exc).__name__}); trying another recent verified video."
+                )
+                if not fallback_candidates:
+                    chosen = product_ref = product_details = None
+                    break
+                remaining_candidates = fallback_candidates
+                chosen, product_ref, product_details, _ = engine.select_next_price_verified_candidate(
+                    remaining_candidates, overrides, sent_codes, store_base, state
+                )
+                fallback_candidates = [
+                    item for item in remaining_candidates
+                    if chosen and int(item.get("source_message_id", 0) or 0)
+                    != int(chosen.get("source_message_id", 0) or 0)
+                ]
+
+        if not chosen or not product_ref or not product_details:
+            engine.write_state(state)
+            print("No recent Dayan video of usable duration passed verification; nothing was sent.")
+            return False
+
+        affiliate_url = engine.make_affiliate_url(store_base, product_ref)
+        product_title = (
+            product_details.get("title")
+            or engine.summarize_source_description(chosen.get("source_caption", ""), max_chars=70)
+            or f"محصول کد {product_ref['code']}"
+        )
+        title = build_video_title(product_title)
+        narration = build_narration(
+            product_title, chosen.get("source_caption", ""),
+            product_details=product_details, product_code=str(product_ref["code"]),
+        )
+        caption = build_short_caption(
+            product_title, chosen.get("source_caption", ""), affiliate_url,
+            product_details=product_details, product_code=str(product_ref["code"]),
+        )
         asyncio.run(_make_voiceover(narration, voice))
         render_vertical_short(
             source, voice, output, title, narration,
