@@ -2779,7 +2779,7 @@ def publish_best_test_video_once():
     request["destination_message_id"] = int(destination_message_id)
     request["product_code"] = product_code
     request["completed_at"] = datetime.now(TIMEZONE).isoformat()
-    request_path.write_text(json.dumps(request, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    request_path.write_text(json.dumps(request, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(
         f"TEST VIDEO SENT source_id={source_id} target={TARGET_CHANNEL} "
         f"destination_message_id={destination_message_id} product_code={product_code}."
