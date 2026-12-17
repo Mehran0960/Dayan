@@ -91,6 +91,19 @@ def inspect_page(page, route: str) -> None:
               context:(x.parentElement?.parentElement?.innerText||'').slice(0,240)
             }))
             .slice(0,50);
+          const selectOptions = [...root.querySelectorAll('select')].map((x,index)=>({
+            index,name:x.name||'',value:x.value||'',
+            options:[...x.options].map(o=>({text:(o.textContent||'').trim(),value:o.value}))
+          }));
+          const radios = [...root.querySelectorAll('input[type="radio"]')].map(x=>({
+            name:x.name||'',value:x.value||'',checked:x.checked,
+            label:(x.closest('label')?.innerText||x.parentElement?.innerText||'').trim()
+          }));
+          const buttons = [...root.querySelectorAll('button,input[type="button"],input[type="submit"]')].map(x=>({
+            text:(x.innerText||x.textContent||x.value||'').trim(),
+            type:x.type||x.tagName,
+            disabled:!!x.disabled
+          }));
           const smsNumberCandidates = inputs
             .filter(x => /پیامک|sms|short.?code/i.test(x.context+' '+x.name+' '+x.label+' '+x.placeholder))
             .map(x => ({type:x.type,label:x.label,context:(x.context||'').slice(0,120),value:/^\\d{4,11}$/.test(x.value)&&!/^09\\d{9}$/.test(x.value)?x.value:''}))
@@ -112,7 +125,7 @@ def inspect_page(page, route: str) -> None:
             .filter(cells => cells.length>=3 && /^\\d{4,8}$/.test((cells[0]||'').replace(/\\D/g,'')))
             .slice(0,60)
             .map(cells => cells.slice(0,4));
-          return {title:document.title,url:location.href,lines,headings,tableHeaders,inputs,smsNumberCandidates,leafLabels,productRows};
+          return {title:document.title,url:location.href,lines,headings,tableHeaders,inputs,selectOptions,radios,buttons,smsNumberCandidates,leafLabels,productRows};
         }"""
     )
 
@@ -142,6 +155,12 @@ def inspect_page(page, route: str) -> None:
         print("SMS_LABEL_CONTEXTS=" + json.dumps(result["leafLabels"], ensure_ascii=False))
     if result.get("productRows"):
         print("SMS_PRODUCT_MAPPING=" + json.dumps(result["productRows"], ensure_ascii=False))
+    if result.get("selectOptions"):
+        print("SELECT_OPTIONS=" + json.dumps(result["selectOptions"], ensure_ascii=False))
+    if result.get("radios"):
+        print("RADIO_OPTIONS=" + json.dumps(result["radios"], ensure_ascii=False))
+    if result.get("buttons"):
+        print("BUTTONS=" + json.dumps(result["buttons"][:30], ensure_ascii=False))
     if result.get("inputs"):
         print("FORM_FIELDS=" + json.dumps([
             {k:v for k,v in x.items() if k != "value" and k != "context"} for x in result["inputs"]
