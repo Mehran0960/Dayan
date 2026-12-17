@@ -1,7 +1,8 @@
 from scripts.dayan_short_pipeline import (
-    build_narration,
+    build_overlay_texts,
     build_short_caption,
     build_video_title,
+    extract_sms_order_details,
 )
 
 
@@ -10,23 +11,39 @@ def test_video_title_is_compact_and_not_empty():
     assert len(build_video_title("محصول کاربردی " * 20)) <= 72
 
 
-def test_narration_has_product_and_affiliate_call_to_action():
-    narration = build_narration(
-        "هدفون بی سیم مدل نمونه",
-        "هدفون بی سیم با قابلیت اتصال بلوتوث",
+def test_sms_order_details_are_read_from_instagram_sms_post_caption():
+    details = extract_sms_order_details(
+        "روش خرید: عدد ۱۱۸۹۶۰۱ را به شماره ۱۰۰۰۸۱ اس ام اس کنید."
     )
-    assert "هدفون بی سیم مدل نمونه" in narration
-    assert "لینک اختصاصی" in narration
-    assert "قیمت و موجودی" in narration
+    assert details == {
+        "sms_code": "1189601",
+        "sms_number": "100081",
+        "instruction": "ثبت سفارش: ارسال ۱۱۸۹۶۰۱ به ۱۰۰۰۸۱",
+    }
 
 
-def test_caption_contains_clickable_affiliate_url_and_disclosure():
+def test_video_overlays_are_only_product_title_code_and_sms_instruction():
+    header, order = build_overlay_texts(
+        "ایرپاد بلوتوثی Anker R50i",
+        "49741",
+        "ثبت سفارش: ارسال ۱۱۸۹۶۰۱ به ۱۰۰۰۸۱",
+    )
+    assert "ایرپاد بلوتوثی Anker R50i" in header
+    assert "کد محصول: ۴۹۷۴۱" in header
+    assert order == "ثبت سفارش: ارسال ۱۱۸۹۶۰۱ به ۱۰۰۰۸۱"
+
+
+def test_caption_contains_sms_instruction_affiliate_url_and_disclosure():
     url = "https://shop.affdn.ir/fastcart/12345?a=1&b=2"
     caption = build_short_caption(
         "گجت <مدل ویژه>",
         "ویژگی کاربردی محصول",
         url,
+        product_code="12345",
+        sms_instruction="ثبت سفارش: ارسال ۱۱۸۹۶۰۱ به ۱۰۰۰۸۱",
     )
     assert "گجت &lt;مدل ویژه&gt;" in caption
+    assert "کد محصول: <b>۱۲۳۴۵</b>" in caption
+    assert "ثبت سفارش: ارسال ۱۱۸۹۶۰۱ به ۱۰۰۰۸۱" in caption
     assert 'href="https://shop.affdn.ir/fastcart/12345?a=1&amp;b=2"' in caption
     assert "همکاری در فروش" in caption
