@@ -1,0 +1,48 @@
+name: Dayan Read-only SMS Order Diagnostics
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/dayan_sms_diagnostics.py"
+      - ".github/workflows/dayan-sms-diagnostics.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dayan-sms-diagnostics
+  cancel-in-progress: false
+
+jobs:
+  inspect-sms-order-pages:
+    if: github.actor == 'Mehran0960' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out trusted main branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install read-only browser dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install .
+          python -m pip install playwright==1.66.0
+          python -m playwright install --with-deps chromium
+
+      - name: Inspect SMS pages without changing account data
+        env:
+          DAYAN_DASHBOARD: ${{ secrets.DAYAN_DASHBOARD }}
+          USERNAME: ${{ secrets.USERNAME }}
+          PASSWORD: ${{ secrets.PASSWORD }}
+          PYTHONUNBUFFERED: "1"
+        run: python scripts/dayan_sms_diagnostics.py
