@@ -40,7 +40,7 @@ MAX_PHOTO_BYTES = 9 * 1024 * 1024
 MAX_POLL_PAGES = 56
 MAX_ARCHIVE_POSTS = 1000
 MAX_PRICE_CHECK_CANDIDATES_PER_RUN = 12
-PRICE_CHECK_VERSION = 5
+PRICE_CHECK_VERSION = 6
 HTTP_TIMEOUT = 25
 
 DIGIT_TRANSLATION = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
@@ -313,6 +313,12 @@ def extract_source_price_values(text):
 
 
 IMAGE_PRICE_CUE_RE = re.compile(r"تومان|ریال|قیمت|ق[^\s‌]{0,3}مت|میلیون|هزار|فروش\s*ویژه|تخفیف\s*(?:ویژه|تا|\d)", re.IGNORECASE)
+# A generic phrase such as «با قیمتی که فکرشم نمی‌کنی» is not a displayed
+# numeric price. Fail closed only when OCR sees an actual price label/value cue.
+UNREADABLE_PRICE_CUE_RE = re.compile(
+    r"تومان|ریال|قیمت\s*[:：=]|قیمت\s+(?:فقط|اصلی|تخفیفی|نهایی)\s*\d|قیمت\s+\d|فروش\s*ویژه\s*[:：=]|تخفیف\s*[:：=]",
+    re.IGNORECASE,
+)
 INSTALLMENT_CUE_RE = re.compile(r"قسط|اقساط|پیش[\s‌-]*پرداخت|ماهانه|در\s*\d+\s*ماه", re.IGNORECASE)
 
 
@@ -390,11 +396,22 @@ def compare_image_prices_to_product(image_text, product_details):
             _price_to_integer((product_details or {}).get("original_price")),
         ) if amount is not None
     })
+    # Match the affiliate's abbreviated format (e.g. «1999 تومان») only when
+    # multiplying it by 1,000 exactly equals a live product-page price.
+    for match in re.finditer(r"(?<!\d)(\d{3,5})\s*تومان", text):
+        short_amount = int(match.group(1))
+        implied_prices = [
+            amount for amount in page_prices
+            if amount >= 100_000 and amount % 1_000 == 0
+            and amount // 1_000 == short_amount
+        ]
+        image_prices.extend(implied_prices)
+    image_prices = sorted(set(image_prices))
     if not image_prices:
         # A video/photo that contains no displayed price cannot conflict with
         # the live caption price. But if OCR sees a price cue and cannot recover
         # its amount, fail closed rather than guessing.
-        has_price_cue = bool(IMAGE_PRICE_CUE_RE.search(text))
+        has_price_cue = bool(UNREADABLE_PRICE_CUE_RE.search(text))
         if has_price_cue:
             return {
                 "ok": False, "status": "unverifiable",
