@@ -17,7 +17,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: dayan-affiliate-auto-publish
+  group: ${{ contains(github.event.head_commit.message || '', '[DAYAN_EDIT_SHORT:') && 'dayan-affiliate-edit' || 'dayan-affiliate-auto-publish' }}
   cancel-in-progress: false
 
 jobs:
