@@ -10,6 +10,8 @@ import json
 import os
 import re
 import sys
+
+import requests
 from urllib.parse import urlparse
 
 from playwright.sync_api import sync_playwright
@@ -423,10 +425,69 @@ def inspect_page(page, route: str) -> None:
     print("VISIBLE_LINE_COUNT=" + str(len(result.get("lines", []))))
 
 
+
+PARTNER_API_BASE = "https://apipro.dayano.com/api/partner/v1/"
+
+
+def inspect_partner_api(token: str) -> None:
+    """Read the banner generator's partner APIs directly; never mutate account data."""
+    session = requests.Session()
+    headers = {
+        "Accept": "application/json",
+        "Authorization": f"Bearer {token}",
+        "Origin": "https://dayanaffiliate.com",
+        "Referer": "https://dayanaffiliate.com/panel/createBanner",
+        "User-Agent": "Mozilla/5.0 (compatible; DayanPartnerDiagnostics/1.0)",
+    }
+    for route in (
+        "shops",
+        "advertises/configs",
+        "products?title=51635&shopDomain=irangajet.affdn.ir",
+    ):
+        try:
+            response = session.get(
+                PARTNER_API_BASE + route,
+                headers=headers,
+                timeout=(10, 30),
+            )
+            print(
+                f"PARTNER_API_STATUS route={route.split('?')[0]} "
+                f"http={response.status_code} "
+                f"content_type={(response.headers.get('Content-Type') or '')[:80]} "
+                f"bytes={len(response.content)}"
+            )
+            try:
+                payload = response.json()
+            except ValueError:
+                print(f"PARTNER_API_NON_JSON route={route.split('?')[0]} body={response.text[:500]!r}")
+                continue
+            data = payload.get("data") if isinstance(payload, dict) else payload
+            if isinstance(data, dict) and isinstance(data.get("data"), (list, dict)):
+                data = data.get("data")
+            if isinstance(data, list):
+                summary = data[:30]
+            elif isinstance(data, dict):
+                summary = {key: value for key, value in list(data.items())[:40]}
+            else:
+                summary = data
+            print(
+                f"PARTNER_API_DATA route={route.split('?')[0]} "
+                + json.dumps(summary, ensure_ascii=False, default=str)[:7000]
+            )
+        except requests.RequestException as exc:
+            print(
+                f"PARTNER_API_FAILED route={route.split('?')[0]} "
+                f"error={type(exc).__name__}"
+            )
+    session.close()
+
+
+
 def main() -> int:
     try:
         credentials = load_credentials()
         token = authenticate(credentials)
+        inspect_partner_api(token)
     except Exception as exc:
         # Only sanitized error type/message is allowed in the public Actions log.
         message = str(exc)
