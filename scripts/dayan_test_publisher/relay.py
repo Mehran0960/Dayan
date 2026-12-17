@@ -24,14 +24,14 @@ STATE_FILE = ROOT / "state.json"
 OVERRIDES_FILE = CONFIG / "post_overrides.json"
 
 SOURCE_CHANNEL = "Dayan_video"
-# Permanently restricted to the public test channel; no production destination override.
+# The owner-confirmed destination for Dayan affiliate publishing.
 TARGET_CHANNEL = "@testeentesharedayan"
-CHANNEL_FOLLOW_HTML = '<a href="https://t.me/testeentesharedayan">📣 کانال آزمایشی | @testeentesharedayan</a>'
+CHANNEL_FOLLOW_HTML = '<a href="https://t.me/testeentesharedayan">📣 کانال ما | @testeentesharedayan</a>'
 SOURCE_URL = f"https://t.me/s/{SOURCE_CHANNEL}"
 TIMEZONE = ZoneInfo("Asia/Tehran")
 PUBLISH_SLOTS = [f"{hour:02d}:{minute:02d}" for hour in range(24) for minute in (0, 30)]
 SLOT_GRACE_MINUTES = 25
-MIN_PUBLISH_INTERVAL_MINUTES = 25
+MIN_PUBLISH_INTERVAL_MINUTES = 170
 MAX_QUEUE_ITEMS = 500
 MAX_SENT_IDS = 10000
 MAX_VIDEO_CATALOG_ITEMS = 10000
@@ -761,18 +761,40 @@ def select_next_price_verified_candidate(queue, overrides, sent_product_codes, s
                 state["product_availability_cache"] = dict(
                     list(stock_cache.items())[-MAX_VIDEO_CATALOG_ITEMS:]
                 )
-            if availability_status != "in_stock":
+            if availability_status == "out_of_stock":
                 stock_skipped_codes.add(str(product_ref["code"]))
                 print(
                     f"Skipping source={chosen.get('source_message_id')} product_code={product_ref['code']}: "
-                    f"availability={availability_status}, source={product_details.get('availability_source', 'unknown')}; "
-                    "moving to the next highest-demand video."
+                    f"product page explicitly reports out of stock "
+                    f"(source={product_details.get('availability_source', 'unknown')})."
                 )
                 continue
-            print(
-                f"Stock check passed source={chosen.get('source_message_id')} "
-                f"product_code={product_ref['code']} source={product_details.get('availability_source', 'unknown')}."
-            )
+            if availability_status == "unknown":
+                has_live_product_details = bool(
+                    product_details.get("page_found")
+                    and product_details.get("title")
+                    and (
+                        product_details.get("discounted_price")
+                        or product_details.get("original_price")
+                    )
+                )
+                if not has_live_product_details:
+                    stock_skipped_codes.add(str(product_ref["code"]))
+                    print(
+                        f"Skipping source={chosen.get('source_message_id')} product_code={product_ref['code']}: "
+                        "stock is unknown and the live product page lacks a verified title/price."
+                    )
+                    continue
+                print(
+                    f"Stock not explicitly confirmed for source={chosen.get('source_message_id')} "
+                    f"product_code={product_ref['code']}; live product title and price are present. "
+                    "Publishing only with an availability-check notice."
+                )
+            else:
+                print(
+                    f"Stock check passed source={chosen.get('source_message_id')} "
+                    f"product_code={product_ref['code']} source={product_details.get('availability_source', 'unknown')}."
+                )
             media_type = chosen.get("media_type") or ("video" if chosen.get("video_url") else "photo")
             if media_type == "video":
                 # Automated relay media must come from the established Dayan source channel.
@@ -916,9 +938,7 @@ def publish_cooldown_remaining_seconds(state, now=None):
     return max(0, int(minimum - elapsed))
 
 PRODUCT_BENEFITS = [
-    "✅ پرداخت درب منزل",
-    "✅ ارسال به سراسر کشور",
-    "✅ گارانتی تعویض و برگشت",
+    "ℹ️ قیمت و موجودی نهایی را هنگام ثبت سفارش در صفحه فروشگاه بررسی کنید.",
 ]
 PRICE_NUMBER_RE = re.compile(r"(?<!\d)(\d{1,3}(?:[,٬،]\d{3})+|\d{4,})(?!\d)")
 
@@ -1167,11 +1187,14 @@ STOCK_UNKNOWN_TTL_MINUTES = 30
 
 
 def availability_cache_is_blocked(state, product_code, now=None):
-    """Use short-lived cached stock checks to avoid repeatedly retrying a known bad item."""
+    """Block only products that were explicitly confirmed out of stock.
+
+    An unknown stock signal is not proof of unavailability; it must be
+    rechecked against the live product page on each publishing cycle.
+    """
     cache = state.get("product_availability_cache", {})
     entry = cache.get(str(product_code), {}) if isinstance(cache, dict) else {}
-    status = entry.get("status")
-    if status not in {"out_of_stock", "unknown"} or not entry.get("checked_at"):
+    if entry.get("status") != "out_of_stock" or not entry.get("checked_at"):
         return False
     try:
         checked = datetime.fromisoformat(entry["checked_at"])
@@ -1181,8 +1204,7 @@ def availability_cache_is_blocked(state, product_code, now=None):
         age = max(0.0, (current - checked).total_seconds())
     except (TypeError, ValueError):
         return False
-    ttl = STOCK_OUT_TTL_HOURS * 3600 if status == "out_of_stock" else STOCK_UNKNOWN_TTL_MINUTES * 60
-    return age < ttl
+    return age < STOCK_OUT_TTL_HOURS * 3600
 
 
 def extract_product_details(page_html, page_url=None):
@@ -2606,7 +2628,7 @@ def run_test_post(source_message_id):
 
 
 def publish_best_archive_post():
-    """Publish the highest-scoring eligible product from up to 500 recent archive posts."""
+    """Publish the strongest recent product creative, with a three-hour minimum gap."""
     bot_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
     if not bot_token:
         raise RuntimeError("Missing GitHub Actions secret TELEGRAM_BOT_TOKEN.")
@@ -2619,7 +2641,34 @@ def publish_best_archive_post():
     state = ensure_video_cycle_history(state)
     overrides = read_json(OVERRIDES_FILE, {})
     now = datetime.now(TIMEZONE)
+    cooldown = publish_cooldown_remaining_seconds(state, now=now)
+    if cooldown:
+        print(
+            f"Publication skipped: the previous post was sent recently; "
+            f"{max(1, cooldown // 60)} minute(s) remain in the three-hour cooldown."
+        )
+        return False
+
     archive_posts = fetch_recent_archive(max_pages=MAX_POLL_PAGES)
+    recent_posts = []
+    for item in archive_posts:
+        raw_date = item.get("source_date")
+        if not raw_date:
+            continue
+        try:
+            posted = datetime.fromisoformat(str(raw_date).replace("Z", "+00:00"))
+            if posted.tzinfo is None:
+                posted = posted.replace(tzinfo=TIMEZONE)
+            age_days = (now.astimezone(timezone.utc) - posted.astimezone(timezone.utc)).total_seconds() / 86400
+        except (TypeError, ValueError):
+            continue
+        if 0 <= age_days <= 30:
+            recent_posts.append(item)
+    archive_posts = recent_posts
+    print(
+        f"Recent-source filter: {len(archive_posts)} post(s) within 30 days "
+        "remain eligible for product ranking."
+    )
     sent_codes = {str(code) for code in state.get("sent_product_codes", [])}
     sent_ids = {int(value) for value in state.get("sent_source_ids", [])}
     for queued in state.get("queue", []):
@@ -2637,7 +2686,8 @@ def publish_best_archive_post():
     )
     if not chosen or not product_ref:
         write_state(state)
-        raise RuntimeError("No unpublished product passed the media-specific price checks.")
+        print("No unpublished product passed live product-page and media-price checks; no Telegram post was sent.")
+        return False
     affiliate_url = make_affiliate_url(store_base, product_ref)
     media_type = chosen["media_type"]
     try:
@@ -2667,12 +2717,13 @@ def publish_best_archive_post():
     state.pop("last_publish_error", None)
     write_state(state)
     print(
-        f"ARCHIVE BEST POST SENT source={chosen['source_url']} target={TARGET_CHANNEL} "
+        f"AUTO POST SENT source={chosen['source_url']} target={TARGET_CHANNEL} "
         f"destination_message_id={destination_message_id} media={media_type} "
         f"market_demand={chosen.get('market_demand_score', 0)}/75 "
         f"total={chosen.get('popularity_score', 0)}/100 "
         f"category={chosen.get('product_category', 'unknown')} product_code={product_ref['code']}"
     )
+    return True
 
 
 
@@ -2787,6 +2838,9 @@ def publish_best_test_video_once():
 
 
 def main():
+    if sys.argv[1:] == ["--publish-best-post"]:
+        publish_best_archive_post()
+        return
     if sys.argv[1:] == ["--publish-test-video-once"]:
         publish_best_test_video_once()
         return
@@ -2804,7 +2858,7 @@ def main():
                 f"product_refs={item.get('product_refs', [])}"
             )
         return
-    raise RuntimeError("This isolated Dayan publisher supports only --check and --publish-test-video-once.")
+    raise RuntimeError("Dayan publisher supports --check, --publish-test-video-once, and --publish-best-post.")
 
 
 if __name__ == "__main__":
