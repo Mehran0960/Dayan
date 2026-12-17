@@ -47,7 +47,7 @@ def _fa_digits(value: object) -> str:
 def _compact_price_toman(raw_value: object) -> str | None:
     if raw_value is None:
         return None
-    digits = re.sub(r"\\D", "", engine.normalize_digits(str(raw_value)))
+    digits = re.sub(r"\D", "", engine.normalize_digits(str(raw_value)))
     if not digits:
         return None
     amount = int(digits)
