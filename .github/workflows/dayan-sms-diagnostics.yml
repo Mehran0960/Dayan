@@ -42,6 +42,7 @@ jobs:
       - name: Inspect SMS pages without changing account data
         env:
           DAYAN_DASHBOARD: ${{ secrets.DAYAN_DASHBOARD }}
+          DAYAN_STORE_HOST: ${{ secrets.DAYAN_STORE_HOST }}
           USERNAME: ${{ secrets.USERNAME }}
           PASSWORD: ${{ secrets.PASSWORD }}
           PYTHONUNBUFFERED: "1"
