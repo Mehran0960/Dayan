@@ -426,7 +426,7 @@ def inspect_page(page, route: str) -> None:
 
 
 
-PARTNER_API_BASE = "https://apipro.dayano.com/api/partner/v1/"
+PARTNER_API_BASE = "https://newapi.dayanaffiliate.com/api/partner/v1/"
 
 
 def inspect_partner_api(token: str) -> None:
