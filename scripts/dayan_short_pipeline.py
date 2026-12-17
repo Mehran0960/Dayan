@@ -24,6 +24,7 @@ TARGET_CHANNEL = "@testeentesharedayan"
 MAX_SOURCE_BYTES = 49 * 1024 * 1024
 MAX_OUTPUT_BYTES = 48 * 1024 * 1024
 MAX_SHORT_SECONDS = 58
+SMS_OVERLAY_TEMPLATE_REVISION = 1  # Static product header and SMS order footer; no generated voice or speech subtitles.
 
 def build_video_title(product_title: str, max_chars: int = 72) -> str:
     title = re.sub(r"\s+", " ", str(product_title or "")).strip(" -|،؛:")
