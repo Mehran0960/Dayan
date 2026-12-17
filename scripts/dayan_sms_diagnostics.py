@@ -13,8 +13,13 @@ import sys
 
 import requests
 from urllib.parse import urlparse
+from pathlib import Path
 
 from playwright.sync_api import sync_playwright
+
+# Reuse Dayan's own public-channel parser and product-code resolver.
+sys.path.insert(0, str(Path(__file__).resolve().parents[0]))
+from dayan_test_publisher import relay as engine  # noqa: E402
 
 from dayan_engine.auth import authenticate
 from dayan_engine.config import DayanCredentials
@@ -24,6 +29,7 @@ DASHBOARD_URL = "https://dayanaffiliate.com/panel/dashboard"
 SMS_ROUTES = (
     "/panel/shops@list",
     "/panel/createBanner",
+    "/panel/sms@SmsProductDissociation.ds",
 )
 
 
@@ -53,7 +59,7 @@ def normalize_digit_line(line: str) -> str:
     return re.sub(r"\s+", " ", line).strip()
 
 
-def inspect_page(page, route: str) -> None:
+def inspect_page(page, route: str, target_override: str | None = None) -> None:
     seen_api_paths: set[str] = set()
     seen_requests: list[str] = []
     seen_responses: list[str] = []
@@ -100,7 +106,7 @@ def inspect_page(page, route: str) -> None:
     page.on("response", capture_response)
     page.on("requestfailed", capture_failed_request)
     page.on("pageerror", lambda exc: page_errors.append(str(exc)[:240]))
-    target = "https://dayanaffiliate.com" + route
+    target = target_override or ("https://dayanaffiliate.com" + route)
     page.goto(target, wait_until="domcontentloaded", timeout=60000)
     try:
         page.wait_for_load_state("networkidle", timeout=15000)
@@ -120,7 +126,13 @@ def inspect_page(page, route: str) -> None:
                 selects.nth(1).select_option(value="100")
             visible_text_inputs = page.locator('input[type="text"]:visible')
             print("PRODUCT_SEARCH_VISIBLE_TEXT_INPUTS=" + str(visible_text_inputs.count()))
-            for product_code in ("48671", "44820", "48502", "51239", "52320", "52252", "52282"):
+            requested_codes = [
+                value.strip() for value in os.getenv("DAYAN_SMS_PRODUCT_CODES", "").split(",")
+                if re.fullmatch(r"\d{4,8}", value.strip())
+            ]
+            if not requested_codes:
+                requested_codes = ["51635", "51792", "51808", "51240", "50713", "49932"]
+            for product_code in requested_codes[:20]:
                 if not visible_text_inputs.count():
                     print("PRODUCT_SEARCH_INPUT_UNAVAILABLE")
                     break
@@ -426,6 +438,75 @@ def inspect_page(page, route: str) -> None:
 
 
 
+
+def recent_unpublished_product_codes() -> list[str]:
+    """Get recent, unused source-video products and order them newest-first."""
+    state = engine.read_json(engine.STATE_FILE, {
+        "sent_source_ids": [], "sent_product_codes": [],
+        "video_cycle_seen_source_ids": [], "video_cycle_seen_product_codes": [],
+    })
+    overrides = engine.read_json(engine.OVERRIDES_FILE, {})
+    posts = engine.fetch_recent_archive(
+        max_pages=engine.MAX_POLL_PAGES,
+        max_posts=engine.MAX_ARCHIVE_POSTS,
+    )
+    ranked = engine.rank_video_cycle_candidates(
+        posts, overrides,
+        cycle_seen_source_ids=state.get("video_cycle_seen_source_ids", []),
+        cycle_seen_product_codes=state.get("video_cycle_seen_product_codes", []),
+        rejected_source_ids=state.get("price_rejected_source_ids", []),
+        rejected_product_codes=state.get("price_rejected_product_codes", []),
+    )
+    sent_ids = {int(value) for value in state.get("sent_source_ids", [])}
+    sent_codes = {str(value) for value in state.get("sent_product_codes", [])}
+    eligible = []
+    for item in ranked:
+        source_id = int(item.get("source_message_id", 0) or 0)
+        ref = engine.resolve_product_ref(item, overrides)
+        code = str(ref.get("code")) if ref else ""
+        if source_id and code and source_id not in sent_ids and code not in sent_codes:
+            eligible.append((source_id, code, item))
+    eligible.sort(key=lambda x: x[0], reverse=True)
+
+    codes = []
+    for source_id, code, item in eligible:
+        if code not in codes:
+            codes.append(code)
+            caption = re.sub(r"\s+", " ", str(item.get("source_caption", ""))).strip()[:150]
+            print(
+                "LATEST_UNUSED_VIDEO_CANDIDATE "
+                f"source_id={source_id} product_code={code} "
+                f"date={item.get('source_date') or 'unknown'} caption={caption!r}"
+            )
+        if len(codes) >= 20:
+            break
+    print("LATEST_UNUSED_VIDEO_CANDIDATE_COUNT=" + str(len(codes)))
+    return codes
+
+
+def configured_sms_purchase_target() -> str | None:
+    """Resolve the SMS page secret without ever logging its value."""
+    raw = os.getenv("SMS_PURCHASE_PAGE", "").strip()
+    if not raw:
+        print("SMS_PURCHASE_PAGE_STATUS=not_configured")
+        return None
+    if raw.lower().startswith("dayanaffiliate.com/"):
+        raw = "https://" + raw
+    parsed = urlparse(raw)
+    if parsed.scheme:
+        if parsed.scheme != "https" or parsed.hostname not in (
+            "dayanaffiliate.com", "www.dayanaffiliate.com"
+        ):
+            print("SMS_PURCHASE_PAGE_STATUS=rejected_untrusted_host_or_scheme")
+            return None
+        target = raw
+    else:
+        path = raw if raw.startswith("/") else "/" + raw
+        target = "https://dayanaffiliate.com" + path
+    print("SMS_PURCHASE_PAGE_STATUS=configured")
+    return target
+
+
 PARTNER_API_BASE = "https://newapi.dayanaffiliate.com/api/partner/v1/"
 
 
@@ -488,6 +569,11 @@ def main() -> int:
     try:
         credentials = load_credentials()
         token = authenticate(credentials)
+        try:
+            candidate_codes = recent_unpublished_product_codes()
+            os.environ["DAYAN_SMS_PRODUCT_CODES"] = ",".join(candidate_codes)
+        except Exception as exc:
+            print("LATEST_CHANNEL_SCAN_FAILED=" + type(exc).__name__)
         inspect_partner_api(token)
     except Exception as exc:
         # Only sanitized error type/message is allowed in the public Actions log.
@@ -518,6 +604,9 @@ def main() -> int:
                 print("DASHBOARD_STATUS=authenticated")
                 for route in SMS_ROUTES:
                     inspect_page(page, route)
+                purchase_target = configured_sms_purchase_target()
+                if purchase_target:
+                    inspect_page(page, "/configured-sms-purchase-page", purchase_target)
             finally:
                 context.close()
                 browser.close()
