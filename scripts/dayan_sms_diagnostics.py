@@ -27,6 +27,7 @@ SMS_ROUTES = (
     "/panel/support@Department.ds",
     "/panel/Tickets@DepartmentList.ds",
     "/panel/AdvertMsg@PartnerSMSList.ds/",
+    "/panel/createBanner",
 )
 
 
