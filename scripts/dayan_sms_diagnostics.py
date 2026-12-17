@@ -20,13 +20,6 @@ from dayan_engine.config import DayanCredentials
 LOGIN_URL = "https://dayanaffiliate.com/panel/login"
 DASHBOARD_URL = "https://dayanaffiliate.com/panel/dashboard"
 SMS_ROUTES = (
-    "/panel/sms@GeneralReport.ds",
-    "/panel/sms@SmsProductDissociation.ds",
-    "/panel/Support@SupportRequest.ds",
-    "/panel/Support@TrackingSupportShopOrder.ds",
-    "/panel/support@Department.ds",
-    "/panel/Tickets@DepartmentList.ds",
-    "/panel/AdvertMsg@PartnerSMSList.ds/",
     "/panel/createBanner",
 )
 
@@ -112,6 +105,61 @@ def inspect_page(page, route: str) -> None:
                 print("PRODUCT_SMS_QUERY=" + product_code + " " + json.dumps(safe_rows[:20], ensure_ascii=False))
         except Exception as exc:
             print("PRODUCT_SMS_QUERY_FAILED=" + type(exc).__name__)
+
+    if route == "/panel/createBanner" and "/panel/login" not in page.url.lower():
+        try:
+            # Generate only the on-screen banner text; never publish or send SMS.
+            store_control = page.locator(".ts-wrapper.single .ts-control").first
+            store_control.click()
+            store_search = page.locator(".ts-wrapper.single .dropdown-input").first
+            store_search.fill("irangajet.affdn.ir")
+            page.wait_for_timeout(1200)
+            store_options = page.locator(".ts-wrapper.single .ts-dropdown-content .option")
+            print("BANNER_STORE_OPTIONS=" + json.dumps(
+                store_options.all_inner_texts()[:20], ensure_ascii=False
+            ))
+            store_option = store_options.filter(has_text="irangajet.affdn.ir").first
+            if store_option.count():
+                store_option.click()
+                page.wait_for_timeout(1000)
+                print("BANNER_AFTER_STORE=" + (page.locator("body").inner_text() or "")[-1800:])
+                telegram = page.get_by_text("تلگرام", exact=True).last
+                if telegram.count():
+                    telegram.click()
+                    page.wait_for_timeout(700)
+                ad_type = page.locator("#advetiseKind")
+                ad_options = ad_type.locator("option").all_text_contents()
+                print("BANNER_AD_TYPES=" + json.dumps(ad_options, ensure_ascii=False))
+                if any("پست پیامکی" in str(x) for x in ad_options):
+                    ad_type.select_option(label="پست پیامکی")
+                    page.wait_for_timeout(500)
+                    product_control = page.locator(".ts-wrapper.multi .ts-control").first
+                    product_control.click()
+                    product_search = page.locator(".ts-wrapper.multi .dropdown-input").first
+                    product_search.fill("51635")
+                    page.wait_for_timeout(1400)
+                    product_options = page.locator(".ts-wrapper.multi .ts-dropdown-content .option")
+                    print("BANNER_PRODUCT_OPTIONS=" + json.dumps(
+                        product_options.all_inner_texts()[:20], ensure_ascii=False
+                    ))
+                    candidate_option = product_options.filter(has_text="51635").first
+                    if candidate_option.count():
+                        candidate_option.click()
+                        page.get_by_role("button", name=re.compile("دریافت بنر")).first.click()
+                        try:
+                            page.wait_for_load_state("networkidle", timeout=10000)
+                        except Exception:
+                            pass
+                        page.wait_for_timeout(1200)
+                        print("BANNER_GENERATED_TEXT=" + (page.locator("body").inner_text() or "")[-5000:])
+                    else:
+                        print("BANNER_LOOKUP_STATUS=product_option_not_found")
+                else:
+                    print("BANNER_LOOKUP_STATUS=ad_type_not_loaded")
+            else:
+                print("BANNER_LOOKUP_STATUS=store_option_not_found")
+        except Exception as exc:
+            print("BANNER_LOOKUP_FAILED=" + type(exc).__name__)
 
     result = page.evaluate(
         """() => {
