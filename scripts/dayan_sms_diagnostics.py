@@ -26,6 +26,7 @@ SMS_ROUTES = (
     "/panel/Support@TrackingSupportShopOrder.ds",
     "/panel/support@Department.ds",
     "/panel/Tickets@DepartmentList.ds",
+    "/panel/AdvertMsg@PartnerSMSList.ds/",
 )
 
 
@@ -211,9 +212,9 @@ def inspect_page(page, route: str) -> None:
         print("BUTTONS=" + json.dumps(result["buttons"][:30], ensure_ascii=False))
     if result.get("textareas"):
         print("TEXTAREAS=" + json.dumps(result["textareas"][:10], ensure_ascii=False))
-    if route in ("/panel/support@Department.ds", "/panel/Tickets@DepartmentList.ds"):
-        print("SUPPORT_PAGE_LINES=" + json.dumps(result.get("lines", [])[:100], ensure_ascii=False))
-        print("SUPPORT_PAGE_LINKS=" + json.dumps(result.get("internalLinks", [])[:100], ensure_ascii=False))
+    if route in ("/panel/support@Department.ds", "/panel/Tickets@DepartmentList.ds", "/panel/AdvertMsg@PartnerSMSList.ds/"):
+        print("SPECIAL_PAGE_LINES=" + json.dumps(result.get("lines", [])[:100], ensure_ascii=False))
+        print("SPECIAL_PAGE_LINKS=" + json.dumps(result.get("internalLinks", [])[:100], ensure_ascii=False))
     if result.get("inputs"):
         print("FORM_FIELDS=" + json.dumps([
             {k:v for k,v in x.items() if k != "value" and k != "context"} for x in result["inputs"]
