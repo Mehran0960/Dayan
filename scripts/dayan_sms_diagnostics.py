@@ -71,6 +71,42 @@ def inspect_page(page, route: str) -> None:
         pass
     page.wait_for_timeout(1800)
 
+    if route.endswith("sms@SmsProductDissociation.ds") and "/panel/login" not in page.url.lower():
+        try:
+            selects = page.locator("select")
+            if selects.count() >= 1:
+                selects.nth(0).select_option(value="1")  # search by product code
+            radios = page.locator('input[type="radio"][name="group1"][value="4"]')
+            if radios.count():
+                radios.first.check()
+            if selects.count() >= 2:
+                selects.nth(1).select_option(value="100")
+            visible_text_inputs = page.locator('input[type="text"]:visible')
+            print("PRODUCT_SEARCH_VISIBLE_TEXT_INPUTS=" + str(visible_text_inputs.count()))
+            for product_code in ("48671", "44820", "48502", "51239", "52320", "52252", "52282"):
+                if not visible_text_inputs.count():
+                    print("PRODUCT_SEARCH_INPUT_UNAVAILABLE")
+                    break
+                visible_text_inputs.first.fill(product_code)
+                page.get_by_role("button", name=re.compile("جستجو")).click()
+                try:
+                    page.wait_for_load_state("networkidle", timeout=8000)
+                except Exception:
+                    pass
+                page.wait_for_timeout(900)
+                rows = page.locator("table tbody tr").evaluate_all(
+                    """rows => rows.map(row => [...row.querySelectorAll('td')]
+                    .map(td => (td.innerText || td.textContent || '').trim())
+                    .slice(0,4))"""
+                )
+                safe_rows = [
+                    row for row in rows
+                    if row and row[0].strip() == product_code
+                ]
+                print("PRODUCT_SMS_QUERY=" + product_code + " " + json.dumps(safe_rows[:20], ensure_ascii=False))
+        except Exception as exc:
+            print("PRODUCT_SMS_QUERY_FAILED=" + type(exc).__name__)
+
     result = page.evaluate(
         """() => {
           const root = document.querySelector('#root') || document.body;
