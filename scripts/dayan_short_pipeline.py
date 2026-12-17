@@ -710,7 +710,7 @@ def publish_best_review_short() -> bool:
                     f"product_code={required_product_code}; no other product was sent."
                 )
                 return False
-            # An explicitly requested sample must never silently fall back to a different product or source video.
+            # A one-shot sample never falls back to another product or source; normal quality gates still apply.
             fallback_candidates = []
             candidates = preferred_candidates
 
