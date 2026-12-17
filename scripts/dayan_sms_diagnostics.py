@@ -20,6 +20,7 @@ from dayan_engine.config import DayanCredentials
 LOGIN_URL = "https://dayanaffiliate.com/panel/login"
 DASHBOARD_URL = "https://dayanaffiliate.com/panel/dashboard"
 SMS_ROUTES = (
+    "/panel/shops@list",
     "/panel/createBanner",
 )
 
@@ -285,6 +286,15 @@ def inspect_page(page, route: str) -> None:
         print("SMS_PRODUCT_MAPPING=" + json.dumps(result["productRows"], ensure_ascii=False))
     if result.get("bannerControls"):
         print("BANNER_CONTROLS=" + json.dumps(result["bannerControls"], ensure_ascii=False))
+    if route.endswith("/shops@list"):
+        rows = page.locator("table tbody tr").evaluate_all(
+            """rows => rows.map(row => [...row.querySelectorAll('td')]
+            .map(td => (td.innerText || td.textContent || '').trim()).slice(0,8))"""
+        )
+        print("SHOPS_PAGE_ROWS=" + json.dumps(rows[:80], ensure_ascii=False))
+        print("SHOPS_PAGE_TEXT=" + normalize_digit_line(
+            (page.locator("body").inner_text() or "")[-5000:]
+        ))
     if result.get("selectOptions"):
         print("SELECT_OPTIONS=" + json.dumps(result["selectOptions"], ensure_ascii=False))
     if result.get("radios"):
