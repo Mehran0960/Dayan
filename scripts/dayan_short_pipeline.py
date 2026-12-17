@@ -704,15 +704,15 @@ def publish_best_review_short() -> bool:
                 and str((engine.resolve_product_ref(item, overrides) or {}).get("code", ""))
                 == required_product_code
             ]
-            if preferred_candidates:
-                fallback_candidates = [
-                    item for item in candidates
-                    if int(item.get("source_message_id", 0) or 0) != required_source_id
-                ]
-                candidates = preferred_candidates
-            else:
-                fallback_candidates = candidates
-                candidates = []
+            if not preferred_candidates:
+                print(
+                    f"Requested sample target unavailable: source={required_source_id} "
+                    f"product_code={required_product_code}; no other product was sent."
+                )
+                return False
+            # An explicitly requested sample must never silently fall back to a different product.
+            fallback_candidates = []
+            candidates = preferred_candidates
 
         if not candidates and not fallback_candidates:
             print("No new, recent Dayan video candidate is ready for a Short; nothing was sent.")
