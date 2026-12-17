@@ -1,12 +1,7 @@
-name: Dayan Affiliate Auto Publisher
+name: Dayan Short Quality Review Publisher
 
 on:
-  # Run once when this workflow is introduced; later edits are cooldown-protected.
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/dayan-auto-publish.yml"
-  # One post per run, with a three-hour minimum interval enforced in the publisher.
+  # One quality-review Short per run, with a shared three-hour Telegram cooldown.
   schedule:
     - cron: "23 */3 * * *"
   workflow_dispatch:
@@ -19,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish-best-recent-product:
+  publish-review-short:
     if: github.actor == 'Mehran0960' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -34,15 +29,17 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install Persian and English OCR support
+      - name: Install Persian OCR, video processing and font support
         run: |
           sudo apt-get update
-          sudo apt-get install -y tesseract-ocr tesseract-ocr-fas tesseract-ocr-eng
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-fas tesseract-ocr-eng ffmpeg fontconfig fonts-noto-core
+          fc-cache -f
 
       - name: Install publisher dependencies
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r scripts/dayan_test_publisher/requirements.txt
+          python -m pip install -r scripts/dayan_short_pipeline_requirements.txt
 
       - name: Verify Telegram bot and destination permissions
         env:
@@ -72,12 +69,12 @@ jobs:
           print(f"Bot verified: @{bot.get('username', 'unknown')}; posting permission confirmed.")
           PY
 
-      - name: Publish the best eligible recent Dayan product
+      - name: Create a vertical Short and publish it to Telegram for quality review
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           DAYAN_STORE_HOST: ${{ secrets.DAYAN_STORE_HOST }}
           PYTHONUNBUFFERED: "1"
-        run: python scripts/dayan_test_publisher/relay.py --publish-best-post
+        run: python scripts/dayan_short_pipeline.py
 
       - name: Save duplicate-prevention and publication state
         if: always()
