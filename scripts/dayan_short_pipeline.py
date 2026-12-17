@@ -37,19 +37,57 @@ def build_video_title(product_title: str, max_chars: int = 72) -> str:
     return title
 
 
-def build_narration(product_title: str, source_caption: str) -> str:
+FA_DIGITS = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
+
+
+def _fa_digits(value: object) -> str:
+    return str(value).translate(FA_DIGITS)
+
+
+def _compact_price_toman(raw_value: object) -> str | None:
+    if raw_value is None:
+        return None
+    digits = re.sub(r"\\D", "", engine.normalize_digits(str(raw_value)))
+    if not digits:
+        return None
+    amount = int(digits)
+    # Dayan's banner intentionally expresses toman prices in thousands
+    # (e.g. 1,999,000 -> 1999 toman) to keep the visual short.
+    if amount >= 100_000 and amount % 1_000 == 0:
+        return _fa_digits(amount // 1_000)
+    return None
+
+
+def build_narration(
+    product_title: str,
+    source_caption: str,
+    product_details: dict | None = None,
+    product_code: str | None = None,
+) -> str:
     title = build_video_title(product_title, 68)
     feature = engine.summarize_source_description(source_caption, max_chars=105)
     parts = [title]
     if feature and feature.casefold() not in title.casefold():
         parts.append(feature)
+    short_price = _compact_price_toman((product_details or {}).get("discounted_price"))
+    if short_price:
+        parts.append(f"قیمت: {short_price} تومان.")
+    if product_code:
+        parts.append(f"کد محصول برای استعلام: {_fa_digits(product_code)}.")
     parts.append(
-        "برای بررسی قیمت و موجودی به‌روز و خرید، لینک اختصاصی در توضیحات ویدئو قرار دارد."
+        "پرداخت در محل، ضمانت تعویض و برگشت، و ارسال طی چند روز کاری."
     )
+    parts.append("برای سفارش، لینک اختصاصی خرید در توضیحات ویدئو قرار دارد.")
     return " ".join(parts)
 
 
-def build_short_caption(product_title: str, source_caption: str, affiliate_url: str) -> str:
+def build_short_caption(
+    product_title: str,
+    source_caption: str,
+    affiliate_url: str,
+    product_details: dict | None = None,
+    product_code: str | None = None,
+) -> str:
     title = html.escape(build_video_title(product_title, 90))
     feature = html.escape(
         engine.summarize_source_description(source_caption, max_chars=180)
@@ -57,9 +95,19 @@ def build_short_caption(product_title: str, source_caption: str, affiliate_url: 
     parts = [f"🛍 <b>{title}</b>"]
     if feature:
         parts.append(feature)
+    short_price = _compact_price_toman((product_details or {}).get("discounted_price"))
+    if short_price:
+        parts.append(f"💰 <b>قیمت: {short_price} تومان</b>")
+    if product_code:
+        parts.append(f"🧾 کد محصول برای استعلام: <b>{_fa_digits(product_code)}</b>")
+    parts.extend([
+        "✅ پرداخت در محل",
+        "🔄 ضمانت تعویض و برگشت",
+        "🚚 ارسال طی چند روز کاری",
+        "برای مشاهده قیمت و موجودی به‌روز، دکمه خرید را بزنید.",
+    ])
     safe_url = html.escape(affiliate_url, quote=True)
     parts.extend([
-        "برای مشاهده قیمت و موجودی به‌روز، دکمه خرید را بزنید.",
         f'🔗 <a href="{safe_url}">لینک اختصاصی خرید</a>',
         "این لینک، لینک همکاری در فروش اختصاصی ماست.",
     ])
@@ -327,6 +375,8 @@ def publish_best_review_short() -> bool:
     # A narrowly scoped, owner-requested one-shot override for this exact push.
     # It cannot affect scheduled runs or reruns of the same workflow attempt.
     one_shot_review = False
+    required_product_code = None
+    required_source_id = None
     if (
         os.getenv("GITHUB_EVENT_NAME") == "push"
         and os.getenv("GITHUB_ACTOR") == "Mehran0960"
@@ -344,8 +394,18 @@ def publish_best_review_short() -> bool:
                 one_shot_review = (
                     "[DAYAN_ONE_SHOT_REVIEW_20261217_1912]" in commit_message
                 )
+                one_shot_target = re.search(
+                    r"\\[DAYAN_ONE_SHOT_PRODUCT:(\\d{4,8}):(\\d{4,12})\\]",
+                    commit_message,
+                )
+                if one_shot_target:
+                    required_product_code = one_shot_target.group(1)
+                    required_source_id = int(one_shot_target.group(2))
+                    one_shot_review = True
             except (OSError, ValueError):
                 one_shot_review = False
+                required_product_code = None
+                required_source_id = None
 
     if remaining and not one_shot_review:
         print(
@@ -384,6 +444,22 @@ def publish_best_review_short() -> bool:
         code = str(ref.get("code")) if ref else ""
         if source_id not in sent_ids and code and code not in sent_codes:
             candidates.append(item)
+    if required_product_code and required_source_id:
+        candidates = [
+            item for item in candidates
+            if int(item.get("source_message_id", 0) or 0) == required_source_id
+            and str((engine.resolve_product_ref(item, overrides) or {}).get("code", ""))
+            == required_product_code
+        ]
+        if not candidates:
+            raise RuntimeError(
+                "The one-shot requested Dayan source/product is not an eligible unused recent video; no post was sent."
+            )
+        print(
+            f"One-shot publication target locked: source={required_source_id} "
+            f"product_code={required_product_code}."
+        )
+
     if not candidates:
         print("No new, recent Dayan video candidate is ready for a Short; nothing was sent.")
         return False
@@ -403,9 +479,13 @@ def publish_best_review_short() -> bool:
         or f"محصول کد {product_ref['code']}"
     )
     title = build_video_title(product_title)
-    narration = build_narration(product_title, chosen.get("source_caption", ""))
+    narration = build_narration(
+        product_title, chosen.get("source_caption", ""),
+        product_details=product_details, product_code=str(product_ref["code"]),
+    )
     caption = build_short_caption(
-        product_title, chosen.get("source_caption", ""), affiliate_url
+        product_title, chosen.get("source_caption", ""), affiliate_url,
+        product_details=product_details, product_code=str(product_ref["code"]),
     )
 
     with tempfile.TemporaryDirectory(prefix="dayan-short-") as temp:
