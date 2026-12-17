@@ -734,7 +734,7 @@ def publish_best_review_short() -> bool:
             chosen, product_ref, product_details, _ = engine.select_next_price_verified_candidate(
                 candidates, overrides, sent_codes, store_base, state
             )
-            # Keep remaining ranked candidates for a video-download/render fallback.
+            # Keep the remaining ranked candidates for fallback; exact edit requests stay product/source-locked.
             fallback_candidates = _remaining_video_candidates(candidates, chosen)
         if not chosen and fallback_candidates:
             print("Preferred video did not pass product/price checks; trying the next eligible recent video.")
