@@ -1,6 +1,13 @@
 name: Dayan Short Quality Review Publisher
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/dayan-auto-publish.yml"
+      - "scripts/dayan_short_pipeline.py"
+      - "scripts/dayan_short_pipeline_requirements.txt"
+      - "scripts/dayan_test_publisher/relay.py"
   # One quality-review Short per run, with a shared three-hour Telegram cooldown.
   schedule:
     - cron: "23 */3 * * *"
