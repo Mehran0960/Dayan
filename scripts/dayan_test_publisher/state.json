@@ -6,28 +6,33 @@
     "2026-12-17|17:30",
     "2026-12-17|19:00",
     "2026-12-18|00:00",
-    "2026-12-18|00:30"
+    "2026-12-18|00:30",
+    "2026-12-18|01:00"
   ],
   "sent_source_ids": [
     21777,
     21724,
-    21731
+    21731,
+    21311
   ],
   "sent_product_codes": [
     "44820",
     "48671",
-    "49741"
+    "49741",
+    "41669"
   ],
   "price_rejected_source_ids": [],
   "price_rejected_product_codes": [],
   "price_check_version": 6,
   "video_cycle_seen_source_ids": [
     21724,
-    21731
+    21731,
+    21311
   ],
   "video_cycle_seen_product_codes": [
     "48671",
-    "49741"
+    "49741",
+    "41669"
   ],
   "video_cycle_number": 1,
   "video_cycle_initialized": true,
@@ -76,10 +81,15 @@
       "status": "unknown",
       "source": "page_request_failed",
       "checked_at": "2026-12-18T00:41:51.000614+03:30"
+    },
+    "41669": {
+      "status": "unknown",
+      "source": "no_reliable_stock_signal",
+      "checked_at": "2026-12-18T01:14:10.248991+03:30"
     }
   },
-  "last_published_at": "2026-12-18T00:45:10.781414+03:30",
-  "last_destination_message_id": "4",
+  "last_published_at": "2026-12-18T01:16:27.549993+03:30",
+  "last_destination_message_id": "5",
   "review_shorts": [
     {
       "source_message_id": 21724,
@@ -99,6 +109,16 @@
       "sms_code": "1189601",
       "sms_number": "100081",
       "edited_at": "2026-12-18T00:45:10.781371+03:30"
+    },
+    {
+      "source_message_id": 21311,
+      "product_code": "41669",
+      "destination": "@testeentesharedayan",
+      "destination_message_id": 5,
+      "published_at": "2026-12-18T01:16:27.549936+03:30",
+      "sms_code": "1127912",
+      "sms_number": "100081",
+      "quality_status": "awaiting_owner_review"
     }
   ],
   "short_rejected_source_ids": []
