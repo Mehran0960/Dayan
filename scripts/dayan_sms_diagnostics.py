@@ -443,6 +443,7 @@ def inspect_partner_api(token: str) -> None:
         "shops",
         "advertises/configs",
         "products?title=51635&shopDomain=irangajet.affdn.ir",
+        "banners?advertiseArea=2&advertiseKind=3&shopDomain=irangajet.affdn.ir&productIds=51635",
     ):
         try:
             response = session.get(
