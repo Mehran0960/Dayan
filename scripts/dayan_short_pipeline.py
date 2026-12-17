@@ -57,8 +57,10 @@ def build_short_caption(product_title: str, source_caption: str, affiliate_url: 
     parts = [f"🛍 <b>{title}</b>"]
     if feature:
         parts.append(feature)
+    safe_url = html.escape(affiliate_url, quote=True)
     parts.extend([
         "برای مشاهده قیمت و موجودی به‌روز، دکمه خرید را بزنید.",
+        f'🔗 <a href="{safe_url}">لینک اختصاصی خرید</a>',
         "این لینک، لینک همکاری در فروش اختصاصی ماست.",
     ])
     caption = "\n\n".join(parts)
@@ -182,7 +184,7 @@ Style: Spoken,{font_name},43,&H00FFFFFF,&H000000FF,&H00000000,&HAA000000,1,0,0,0
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 0,0:00:00.00,{_ass_time(MAX_SHORT_SECONDS)},Title,,0,0,0,,{_ass_escape(title)}
+Dialogue: 0,0:00:00.00,{_ass_time(MAX_SHORT_SECONDS)},Title,,0,0,0,,{_ass_escape(textwrap.fill(title, width=24, break_long_words=False))}
 Dialogue: 1,0:00:00.00,{_ass_time(min(narration_seconds + 0.6, MAX_SHORT_SECONDS))},Spoken,,0,0,0,,{_ass_escape(subtitle)}
 """
     path.write_text(ass, encoding="utf-8-sig")
@@ -420,6 +422,10 @@ def publish_best_review_short() -> bool:
         "quality_status": "awaiting_owner_review",
     })
     state["review_shorts"] = state["review_shorts"][-100:]
+    slot_key = engine.due_slot(datetime.now(engine.TIMEZONE), state.get("published_slots", []))
+    if slot_key:
+        state.setdefault("published_slots", []).append(slot_key)
+        state["published_slots"] = list(dict.fromkeys(state["published_slots"]))[-60:]
     state["last_published_at"] = datetime.now(engine.TIMEZONE).isoformat()
     state["last_destination_message_id"] = str(message_id)
     state.pop("last_publish_error", None)
