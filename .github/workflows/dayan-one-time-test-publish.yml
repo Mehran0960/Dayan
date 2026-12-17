@@ -38,7 +38,7 @@ jobs:
           request = json.loads(path.read_text(encoding="utf-8"))
           pending = isinstance(request, dict) and request.get("status") == "pending"
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write(f"pending={'true' if pending else 'false'}\\n")
+              output.write(f"pending={'true' if pending else 'false'}\n")
           print("One-time publication request: " + ("pending" if pending else "already completed or absent"))
           PY
 
