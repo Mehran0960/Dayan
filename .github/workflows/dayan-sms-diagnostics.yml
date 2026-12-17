@@ -45,5 +45,6 @@ jobs:
           DAYAN_STORE_HOST: ${{ secrets.DAYAN_STORE_HOST }}
           USERNAME: ${{ secrets.USERNAME }}
           PASSWORD: ${{ secrets.PASSWORD }}
+          SMS_PURCHASE_PAGE: ${{ secrets.SMS_PURCHASE_PAGE }}
           PYTHONUNBUFFERED: "1"
         run: python scripts/dayan_sms_diagnostics.py
