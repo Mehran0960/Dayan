@@ -55,14 +55,18 @@ def inspect_page(page, route: str) -> None:
     seen_api_paths: set[str] = set()
     seen_requests: list[str] = []
     seen_responses: list[str] = []
+    failed_requests: list[str] = []
     page_errors: list[str] = []
 
     def capture_request(request):
         try:
             parsed = urlparse(request.url)
             if parsed.hostname and "dayan" in parsed.hostname.lower():
+                header_names = sorted(str(k).lower() for k in request.headers.keys())
+                auth_present = "authorization" in header_names
                 seen_requests.append(
-                    f"{request.method} {parsed.path} type={request.resource_type}"
+                    f"{request.method} {parsed.path} type={request.resource_type} "
+                    f"auth_header={auth_present}"
                 )
         except Exception:
             pass
@@ -79,8 +83,20 @@ def inspect_page(page, route: str) -> None:
         except Exception:
             pass
 
+    def capture_failed_request(request):
+        try:
+            parsed = urlparse(request.url)
+            if parsed.hostname and "dayan" in parsed.hostname.lower():
+                failed_requests.append(
+                    f"{request.method} {parsed.path} type={request.resource_type} "
+                    f"failure={request.failure or 'unknown'}"
+                )
+        except Exception:
+            pass
+
     page.on("request", capture_request)
     page.on("response", capture_response)
+    page.on("requestfailed", capture_failed_request)
     page.on("pageerror", lambda exc: page_errors.append(str(exc)[:240]))
     target = "https://dayanaffiliate.com" + route
     page.goto(target, wait_until="domcontentloaded", timeout=60000)
@@ -376,7 +392,34 @@ def inspect_page(page, route: str) -> None:
     if route == "/panel/createBanner":
         print("BANNER_NETWORK_REQUESTS=" + json.dumps(seen_requests[-80:], ensure_ascii=False))
         print("BANNER_NETWORK_RESPONSES=" + json.dumps(seen_responses[-80:], ensure_ascii=False))
+        print("BANNER_FAILED_REQUESTS=" + json.dumps(failed_requests[-80:], ensure_ascii=False))
         print("BANNER_PAGE_ERRORS=" + json.dumps(page_errors[-20:], ensure_ascii=False))
+        try:
+            bundle = page.evaluate("""async () => {
+              const urls = [...document.scripts].map(x => x.src).filter(Boolean);
+              const matches = [];
+              for (const url of urls) {
+                try {
+                  const response = await fetch(url);
+                  const text = await response.text();
+                  for (const marker of ['/api/partner/v1/shops','/api/partner/v1/advertises/configs','advertises/configs']) {
+                    let from = 0, count = 0;
+                    while (count < 4) {
+                      const index = text.indexOf(marker, from);
+                      if (index < 0) break;
+                      matches.push({marker, url:new URL(url).pathname,
+                        snippet:text.slice(Math.max(0,index-260), Math.min(text.length,index+520))});
+                      from = index + marker.length;
+                      count++;
+                    }
+                  }
+                } catch (e) {}
+              }
+              return matches.slice(0,12);
+            }""")
+            print("BANNER_BUNDLE_SNIPPETS=" + json.dumps(bundle, ensure_ascii=False))
+        except Exception as exc:
+            print("BANNER_BUNDLE_INSPECT_FAILED=" + type(exc).__name__)
     print("VISIBLE_LINE_COUNT=" + str(len(result.get("lines", []))))
 
 
