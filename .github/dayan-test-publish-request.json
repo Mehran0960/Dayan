@@ -1,1 +1,7 @@
-{"status":"pending","purpose":"single_test_video","requested_at":"2026-12-17"}
+{
+  "status": "blocked_stock_verification",
+  "purpose": "single_test_video",
+  "requested_at": "2026-12-17",
+  "blocked_at": "2026-12-17",
+  "reason": "No candidate produced reliable in-stock evidence; no Telegram message was sent."
+}
