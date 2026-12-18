@@ -256,7 +256,7 @@ def test_sms_cta_render_uses_second_lower_quarter_and_looped_fade_frames(tmp_pat
     monkeypatch.setattr(pipeline, "_run", fake_run)
     monkeypatch.setattr(
         pipeline, "_write_branding_text_png",
-        lambda path: path.write_bytes(b"test-png"),
+        lambda path: (path.parent.mkdir(parents=True, exist_ok=True), path.write_bytes(b"test-png")),
     )
     pipeline.render_vertical_sms_short(
         source, output, "عنوان آزمایشی", "49932",
