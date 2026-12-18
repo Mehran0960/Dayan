@@ -92,7 +92,7 @@ def test_banner_copy_uses_dayans_exact_product_heading_and_verified_features():
 def test_caption_uses_banner_features_without_rewriting_the_sms_instruction():
     from scripts.dayan_short_pipeline import build_short_caption
 
-    sms = "ثبت سفارش : ارسال عدد ۱۱۲۷۹۱۲ به سرشماره ۱۰۰۰۸۱"
+    sms = "ثبت سفارش : ارسال عدد '۱۱۲۷۹۱۲' به شماره '۱۰۰۰۸۱'"
     caption = build_short_caption(
         "چراغ قوه چند کاره مدل 41669",
         "لینک کد 41669 را در اینجا وارد کنید",
