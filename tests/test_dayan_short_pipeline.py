@@ -153,25 +153,57 @@ def test_sms_cta_is_rasterized_as_compact_turquoise_panel_with_short_persian_tex
     )
     image = Image.open(overlay_path).convert("RGBA")
     assert image.size == (1000, 250)
-    assert image.getpixel((0, 0))[3] == 0  # transparent outside the panel
-    assert image.getpixel((500, 20))[:3] == (65, 198, 180)  # calm, vivid turquoise
+    assert image.getpixel((0, 0))[3] == 0
+    assert image.getpixel((500, 20))[:3] == (65, 198, 180)
     navy_pixels = sum(
         1 for red, green, blue, alpha in image.getdata()
         if alpha > 200 and red < 45 and green < 55 and blue < 80
     )
-    assert navy_pixels > 1000  # actual dark text pixels are present
+    assert navy_pixels > 1000
 
-    label, instruction = pipeline._sms_display_parts(
-        "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به سرشماره ۱۰۰۰۸۱"
+
+def test_sms_cta_is_in_second_quarter_counted_from_bottom():
+    from scripts import dayan_short_pipeline as pipeline
+
+    assert pipeline.CTA_SECOND_ZONE_FROM_BOTTOM_TOP == 960
+    assert pipeline.CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM == 1440
+    assert pipeline._sms_cta_vertical_position() == 1180
+    assert pipeline.CTA_PANEL_Y + pipeline.CTA_PANEL_HEIGHT <= 1440
+    assert pipeline.CTA_PANEL_Y >= 960
+
+
+def test_sms_cta_uses_smooth_fade_in_and_fade_out_with_preview_visible_first_frame():
+    from scripts.dayan_short_pipeline import _sms_cta_fade_alpha
+
+    # The opening frame is fully visible for Telegram's initial preview.
+    assert _sms_cta_fade_alpha(0) == 1.0
+    # Smooth fade-out, a short clear interval, and fade-in before the next cycle.
+    assert _sms_cta_fade_alpha(20) == 1.0
+    assert 0.0 < _sms_cta_fade_alpha(28) < 1.0
+    assert _sms_cta_fade_alpha(33) == 0.0
+    assert _sms_cta_fade_alpha(40) == 0.0
+    assert 0.0 < _sms_cta_fade_alpha(47) < 1.0
+
+
+def test_sms_cta_fade_frames_have_real_alpha_variation(tmp_path):
+    from PIL import Image
+    from scripts import dayan_short_pipeline as pipeline
+
+    base = tmp_path / "base.png"
+    frames = tmp_path / "frames"
+    pattern = pipeline._write_sms_cta_fade_frames(
+        base, frames, "کفش", "49932",
+        "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به سرشماره ۱۰۰۰۸۱",
     )
-    assert label == "ثبت سفارش:"
-    assert instruction == "ارسال عدد ۱۱۸۹۶۰۱ به سرشماره ۱۰۰۰۸۱"
-
-
-def test_sms_cta_blink_is_faster_and_repeats_once_per_second():
-    from scripts.dayan_short_pipeline import _sms_cta_enable_expression
-
-    assert _sms_cta_enable_expression() == "lt(mod(t,1.0),0.72)"
+    assert pattern.name == "sms-cta-%03d.png"
+    alpha_values = []
+    for index in (0, 28, 33, 40, 47):
+        frame = Image.open(frames / f"sms-cta-{index:03d}.png").convert("RGBA")
+        alpha_values.append(frame.getpixel((500, 20))[3])
+    assert alpha_values[0] == 255
+    assert 0 < alpha_values[1] < 255
+    assert alpha_values[2] == 0 and alpha_values[3] == 0
+    assert 0 < alpha_values[4] < 255
 
 
 def test_sms_overlay_falls_back_without_losing_an_unrecognized_instruction():
@@ -190,3 +222,36 @@ def test_owner_one_shot_review_marker_accepts_a_timestamped_manual_trigger():
     assert _is_owner_one_shot_review("[DAYAN_ONE_SHOT_REVIEW_20270101_0001]")
     assert not _is_owner_one_shot_review("[DAYAN_ONE_SHOT_REVIEW]")
     assert not _is_owner_one_shot_review("[DAYAN_ONE_SHOT_PRODUCT:51808:21729]")
+
+
+def test_sms_cta_render_uses_second_lower_quarter_and_looped_fade_frames(tmp_path, monkeypatch):
+    from scripts import dayan_short_pipeline as pipeline
+
+    source = tmp_path / "source.mp4"
+    source.write_bytes(b"source")
+    output = tmp_path / "rendered.mp4"
+    work_dir = tmp_path / "work"
+    captured = {}
+
+    monkeypatch.setattr(
+        pipeline,
+        "_write_sms_cta_fade_frames",
+        lambda *args, **kwargs: work_dir / "sms-cta-%03d.png",
+    )
+
+    def fake_run(args, timeout=None):
+        captured["args"] = args
+        output.write_bytes(b"x" * 20_000)
+
+    monkeypatch.setattr(pipeline, "_run", fake_run)
+    pipeline.render_vertical_sms_short(
+        source, output, "عنوان آزمایشی", "49932",
+        "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به سرشماره ۱۰۰۰۸۱",
+        12.0, work_dir,
+    )
+    args = captured["args"]
+    assert "-stream_loop" in args and args[args.index("-stream_loop") + 1] == "-1"
+    assert str(work_dir / "sms-cta-%03d.png") in args
+    graph = args[args.index("-filter_complex") + 1]
+    assert "overlay=(W-w)/2:1180" in graph
+    assert "shortest=1[v]" in graph
