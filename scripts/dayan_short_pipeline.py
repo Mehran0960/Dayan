@@ -22,12 +22,12 @@ from dayan_test_publisher import relay as engine  # noqa: E402
 
 TARGET_CHANNEL = "@testeentesharedayan"
 # Permanent boundary: @Dayan_video is read-only; only TARGET_CHANNEL is editable.
-ORDER_TERMS_VIDEO_TARGET = (7, "51808", 21729)  # Existing polyurethane-adhesive QA video only.
+ORDER_TERMS_VIDEO_TARGETS = {(7, "51808", 21729), (8, "49932", 21699)}  # Explicitly approved existing QA videos.
 MAX_SOURCE_BYTES = 49 * 1024 * 1024
 MAX_OUTPUT_BYTES = 48 * 1024 * 1024
 MAX_SHORT_SECONDS = 58
 SMS_ORDER_CACHE_FILE = ROOT / "scripts" / "dayan_test_publisher" / "sms_order_cache.json"
-SMS_OVERLAY_TEMPLATE_REVISION = 19  # Larger matched payment/returns typography and preview-safe raised CTA.
+SMS_OVERLAY_TEMPLATE_REVISION = 20  # Match the Enzo reference CTA position and retain the same-size order-terms row.
 SMS_ORDER_CACHE_MAX_AGE = timedelta(hours=24)
 # Owner-requested one-shot QA run with unchanged shared cooldown.
 # One owner-requested visual sample for the SMS-only blinking CTA.
@@ -492,6 +492,7 @@ def build_short_caption(
         f"{divider}\n\n"
         "💳 پرداخت درب منزل\n"
         "🔁 ضمانت مرجوعی\n\n"
+        "\u200b"  # Preserve the final visually blank line in Telegram captions.
     )
     if len(caption) > 1000:
         raise RuntimeError("The generated ad caption exceeds the safe Telegram caption length.")
@@ -740,9 +741,8 @@ CTA_ZONE_HEIGHT = CTA_VIDEO_HEIGHT // 4
 # Counting from the bottom: zone 1 is y=1440..1920; zone 2 is y=960..1440.
 CTA_SECOND_ZONE_FROM_BOTTOM_TOP = CTA_VIDEO_HEIGHT - (2 * CTA_ZONE_HEIGHT)
 CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM = CTA_VIDEO_HEIGHT - CTA_ZONE_HEIGHT
-CTA_PANEL_HEIGHT = 290
-CTA_PANEL_BOTTOM_INSET = 100  # Keep the whole panel clear of the lower Telegram preview crop.
-CTA_PANEL_Y = CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM - CTA_PANEL_HEIGHT - CTA_PANEL_BOTTOM_INSET
+CTA_PANEL_HEIGHT = 250
+CTA_PANEL_Y = CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM - CTA_PANEL_HEIGHT - 10  # Exact position used by the Enzo flashlight reference.
 
 CTA_FADE_FPS = 30
 CTA_FADE_IN_FRAMES = 6  # Keep the smooth 0.2-second switch-on.
@@ -757,8 +757,8 @@ CTA_FADE_MIN_ALPHA = 0.0  # The CTA fully switches off between flashes.
 
 
 def _sms_cta_vertical_position(panel_height: int = CTA_PANEL_HEIGHT) -> int:
-    """Raise the complete CTA within the second lower quarter for preview-safe visibility."""
-    return CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM - int(panel_height) - CTA_PANEL_BOTTOM_INSET
+    """Match the Enzo reference CTA placement at the bottom of the second lower quarter."""
+    return CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM - int(panel_height) - 10
 
 
 def _foreground_fit_size(source_width: int, source_height: int) -> tuple[int, int]:
@@ -1473,12 +1473,12 @@ def _is_owner_bulk_caption_refresh(commit_message: str) -> bool:
 
 
 def _is_order_terms_video_target(message_id, product_code, source_id) -> bool:
-    """Permit the one-off payment/returns overlay only on the approved polyurethane QA post."""
+    """Permit the payment/returns overlay only on explicitly approved existing review posts."""
     try:
         target = (int(message_id), str(product_code), int(source_id))
     except (TypeError, ValueError):
         return False
-    return target == ORDER_TERMS_VIDEO_TARGET
+    return target in ORDER_TERMS_VIDEO_TARGETS
 
 
 def refresh_existing_review_captions(
@@ -1622,7 +1622,7 @@ def refresh_existing_review_captions(
             edited_at = datetime.now(engine.TIMEZONE).isoformat()
             record["sms_code"] = sms_order["sms_code"]
             record["sms_number"] = sms_order["sms_number"]
-            record["caption_revision"] = "fixed_title_price_sms_purchase_terms_v2"
+            record["caption_revision"] = "fixed_title_price_sms_purchase_terms_v3_blank_line_reference_cta"
             record["caption_price"] = full_price
             record["caption_edited_at"] = edited_at
             record["caption_price_checked_at"] = edited_at
@@ -1648,7 +1648,7 @@ def refresh_existing_review_captions(
     state["last_caption_refresh_attempt_at"] = datetime.now(engine.TIMEZONE).isoformat()
     if not pending_ids:
         state["last_caption_refresh_completed_at"] = datetime.now(engine.TIMEZONE).isoformat()
-        state["caption_template_version"] = "fixed_title_price_sms_purchase_terms_v2"
+        state["caption_template_version"] = "fixed_title_price_sms_purchase_terms_v3_blank_line_reference_cta"
         state["last_caption_template_verification_at"] = state["last_caption_refresh_completed_at"]
         state.pop("last_caption_refresh_error", None)
         state["consecutive_publish_failures"] = 0
@@ -1739,7 +1739,7 @@ def publish_best_review_short() -> bool:
                         edit_message_id, required_product_code, required_source_id
                     ):
                         raise RuntimeError(
-                            "Payment/return video overlay is restricted to the saved polyurethane QA post."
+                            "Payment/return video overlay is restricted to explicitly approved existing QA posts."
                         )
                 else:
                     one_shot_target = re.search(
