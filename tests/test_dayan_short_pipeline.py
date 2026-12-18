@@ -732,3 +732,14 @@ def test_order_terms_video_edit_is_limited_to_explicitly_approved_qa_posts():
     assert not _is_order_terms_video_target(6, "51808", 21729)
     assert not _is_order_terms_video_target(7, "49932", 21729)
     assert not _is_order_terms_video_target(8, "51808", 21699)
+
+def test_new_shorts_include_order_terms_by_default_but_existing_media_edits_are_gated():
+    from scripts.dayan_short_pipeline import _should_include_order_terms_video
+
+    assert _should_include_order_terms_video(existing_media_edit=False) is True
+    assert _should_include_order_terms_video(
+        existing_media_edit=True, explicitly_requested=False
+    ) is False
+    assert _should_include_order_terms_video(
+        existing_media_edit=True, explicitly_requested=True
+    ) is True
