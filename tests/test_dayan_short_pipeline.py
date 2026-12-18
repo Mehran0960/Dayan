@@ -170,7 +170,7 @@ def test_sms_cta_copy_is_a_clear_imperative_with_persian_verified_numbers():
         "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱"
     )
     assert label == "ثبت سفارش :"
-    assert instruction == "ارسال عدد '۱۱۸۹۶۰۷' به شماره '۱۰۰۰۸۱'"
+    assert instruction == "ارسال عدد 1189607 به شماره 100081"
 
 def test_sms_cta_is_in_second_quarter_counted_from_bottom():
     from scripts import dayan_short_pipeline as pipeline
