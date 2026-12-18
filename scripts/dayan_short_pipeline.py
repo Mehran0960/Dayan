@@ -176,7 +176,7 @@ def _is_temporary_auth_failure(exc: Exception) -> bool:
     return "sign-in request failed" in message or "signin request failed" in message
 
 
-def fetch_sms_order_details(product_code: str, store_base: str) -> dict[str, str]:
+def _dayan_access_token() -> str:
     from dayan_engine.auth import authenticate
     from dayan_engine.config import DayanCredentials
 
@@ -192,22 +192,31 @@ def fetch_sms_order_details(product_code: str, store_base: str) -> dict[str, str
             if username and password:
                 os.environ["DAYAN_USERNAME"] = str(username)
                 os.environ["DAYAN_PASSWORD"] = str(password)
+    return authenticate(DayanCredentials.from_env())
 
+
+def fetch_sms_order_details(
+    product_code: str,
+    store_base: str,
+    *,
+    access_token: str | None = None,
+) -> dict[str, str]:
     host = urlparse(store_base).hostname
-    try:
-        token = authenticate(DayanCredentials.from_env())
-    except Exception as exc:
-        # Use a previous exact match only for transient service/network failures.
-        # Invalid credentials or contradictory/stale cache data always fail closed.
-        if _is_temporary_auth_failure(exc):
-            cached_order = _load_verified_sms_order_cache(product_code, host or "")
-            if cached_order:
-                print(
-                    f"DAYAN_SMS_ORDER_CACHE_FALLBACK product_code={product_code} "
-                    "scope=exact_product_store_verified_state age_limit_hours=24"
-                )
-                return cached_order
-        raise
+    if access_token:
+        token = access_token
+    else:
+        try:
+            token = _dayan_access_token()
+        except Exception as exc:
+            if _is_temporary_auth_failure(exc):
+                cached_order = _load_verified_sms_order_cache(product_code, host or "")
+                if cached_order:
+                    print(
+                        f"DAYAN_SMS_ORDER_CACHE_FALLBACK product_code={product_code} "
+                        "scope=exact_product_store_verified_state age_limit_hours=24"
+                    )
+                    return cached_order
+            raise
     if not host:
         raise RuntimeError("Dayan store host is invalid; SMS order lookup stopped.")
     url = (
@@ -238,10 +247,23 @@ def fetch_sms_order_details(product_code: str, store_base: str) -> dict[str, str
                 time.sleep(2 ** (attempt + 1))
 
     if response is None:
-        # SMS order details are transactional: never publish from a stale cache.
+        status_code = getattr(getattr(last_error, "response", None), "status_code", None)
+        transient = (
+            status_code is None
+            or status_code in {408, 429}
+            or (isinstance(status_code, int) and 500 <= status_code < 600)
+        )
+        if transient:
+            cached_order = _load_verified_sms_order_cache(product_code, host)
+            if cached_order:
+                print(
+                    f"DAYAN_SMS_ORDER_CACHE_FALLBACK product_code={product_code} "
+                    "scope=exact_product_store_verified_state age_limit_hours=24"
+                )
+                return cached_order
         raise RuntimeError(
             f"Live Dayan SMS Post lookup unavailable for product {product_code}; "
-            f"no cached SMS code was used and no video was sent ({type(last_error).__name__})."
+            f"no unverified SMS code was used ({type(last_error).__name__})."
         ) from None
 
     try:
@@ -333,6 +355,34 @@ def _extract_banner_copy(banner_caption: str | None) -> tuple[str | None, list[s
     return title or None, features[:8], delivery
 
 
+def _format_full_price_toman(raw_value: object) -> str | None:
+    """Format the full current toman amount; never abbreviate or drop trailing zeros."""
+    if raw_value is None:
+        return None
+    normalized = engine.normalize_digits(str(raw_value))
+    digits = re.sub(r"\D", "", normalized)
+    if not digits:
+        return None
+    amount = int(digits)
+    if amount < 1_000:
+        return None
+    grouped = f"{amount:,}".replace(",", "،")
+    return f"{_fa_digits(grouped)} تومان"
+
+
+def _extract_caption_guarantee(banner_caption: str | None) -> str | None:
+    """Return guarantee/return claims only when the Dayan banner explicitly states them."""
+    raw = html.unescape(str(banner_caption or ""))
+    raw = re.sub(r"<br\s*/?>", "\n", raw, flags=re.IGNORECASE)
+    raw = re.sub(r"</(?:div|p|li)\s*>", "\n", raw, flags=re.IGNORECASE)
+    raw = re.sub(r"<[^>]+>", "", raw)
+    for line in raw.splitlines():
+        normalized = re.sub(r"\s+", " ", line).strip(" 🔺🔸♦️▪️•")
+        if normalized and re.search(r"ضمانت|تعویض|بازگشت|برگشت", normalized):
+            return normalized[:100]
+    return None
+
+
 def build_short_caption(
     product_title: str,
     source_caption: str,
@@ -344,30 +394,55 @@ def build_short_caption(
 ) -> str:
     banner_title, banner_features, delivery = _extract_banner_copy(banner_caption)
     title = html.escape(build_video_title(banner_title or product_title, 90))
-    feature = html.escape(engine.summarize_source_description(source_caption, max_chars=140))
+
+    current_price = (product_details or {}).get("discounted_price") or (product_details or {}).get("original_price")
+    full_price = _format_full_price_toman(current_price)
+    if not full_price:
+        raise RuntimeError("A verified full product price is required before building the ad caption.")
+
+    guarantee = _extract_caption_guarantee(banner_caption)
+    features = []
+    for item in banner_features:
+        normalized = re.sub(r"\s+", " ", str(item or "")).strip()
+        if not normalized or re.search(r"ضمانت|تعویض|بازگشت|برگشت", normalized):
+            continue
+        if normalized not in features:
+            features.append(normalized)
+        if len(features) >= 3:
+            break
+
+    if not features:
+        fallback_feature = engine.summarize_source_description(source_caption, max_chars=110)
+        if fallback_feature:
+            features.append(fallback_feature)
+
     parts = [f"🛍 <b>{title}</b>"]
-    if banner_features:
-        parts.extend(f"✅ {html.escape(item)}" for item in banner_features)
-    elif feature:
-        parts.append(feature)
-    short_price = _compact_price_toman((product_details or {}).get("discounted_price"))
-    if short_price:
-        parts.append(f"💰 <b>قیمت: {short_price} تومان</b>")
-    if product_code:
-        parts.append(f"🧾 کد محصول: <b>{_fa_digits(product_code)}</b>")
+    parts.extend(f"✅ {html.escape(item)}" for item in features)
+    parts.append(f"💰 <b>قیمت: {full_price}</b>")
+
     if sms_instruction:
-        # Preserve the exact SMS order instruction returned by Dayan.
         parts.append(f"📩 <b>{html.escape(sms_instruction)}</b>")
-    if delivery:
-        parts.append(f"🚚 {html.escape(delivery)}")
+
+    delivery_text = re.sub(r"\s+", " ", str(delivery or "")).strip()
+    if delivery_text:
+        if "پرداخت درب منزل" in delivery_text:
+            delivery_text = "پرداخت درب منزل"
+        elif "ارسال سریع" in delivery_text:
+            delivery_text = "ارسال سریع"
+        parts.append(f"🚚 {html.escape(delivery_text)}")
+
+    if guarantee:
+        parts.append(f"🔁 {html.escape(guarantee)}")
+
     if (product_details or {}).get("availability_status", "unknown") == "unknown":
-        parts.append("برای بررسی موجودی و قیمت لحظه‌ای، لینک خرید را باز کنید.")
+        parts.append("ℹ️ موجودی نهایی را در صفحهٔ خرید بررسی کنید.")
+
     safe_url = html.escape(affiliate_url, quote=True)
-    parts.extend([
-        f'🔗 <a href="{safe_url}">لینک اختصاصی خرید</a>',
-        "این لینک، لینک همکاری در فروش اختصاصی ماست.",
-    ])
-    return "\n\n".join(parts)[:1000]
+    parts.append(f'🔗 <a href="{safe_url}">لینک اختصاصی خرید</a>')
+    caption = "\n\n".join(parts)
+    if len(caption) > 1000:
+        raise RuntimeError("The generated ad caption exceeds the safe Telegram caption length.")
+    return caption
 
 def _run(command: list[str], timeout: int = 180) -> str:
     try:
