@@ -35,21 +35,31 @@ def test_video_overlays_are_only_product_title_code_and_sms_instruction():
     assert "\n" not in order
 
 
-def test_caption_contains_sms_instruction_and_encoded_affiliate_url():
+def test_caption_contains_sms_instruction_and_encoded_affiliate_url_in_fixed_layout():
     url = "https://shop.affdn.ir/fastcart/12345?a=1&b=2"
     caption = build_short_caption(
         "گجت <مدل ویژه>",
         "ویژگی کاربردی محصول",
         url,
-        product_details={"discounted_price": 1234000, "availability_status": "available"},
+        product_details={
+            "discounted_price": 1234000,
+            "availability_status": "available",
+            "features": ["ویژگی کاربردی محصول"],
+        },
         product_code="12345",
         sms_instruction="ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱",
     )
-    assert "گجت &lt;مدل ویژه&gt;" in caption
-    assert "قیمت: ۱،۲۳۴،۰۰۰ تومان" in caption
-    assert "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱" in caption
+    divider = "_" * 40
+    assert caption.startswith("🛍 <b>گجت &lt;مدل ویژه&gt;</b>")
+    assert caption.count(divider) == 3
+    assert caption.index(divider) < caption.index("✅ ویژگی کاربردی محصول")
+    assert caption.index("💰 <b>قیمت: ۱،۲۳۴،۰۰۰ تومان</b>") < caption.index("ثبت سفارش")
+    assert "✅ <b>ثبت سفارش :</b>" in caption
+    assert "<b>📩 ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱</b>" in caption
     assert 'href="https://shop.affdn.ir/fastcart/12345?a=1&amp;b=2"' in caption
-    assert "این لینک، لینک همکاری در فروش" not in caption
+    assert "💳 پرداخت درب منزل" in caption
+    assert "🔁 ضمانت تعویض و برگشت" in caption
+    assert "کد محصول:" not in caption
 
 
 def test_remaining_video_candidates_excludes_only_the_chosen_source_and_keeps_rank_order():
@@ -500,7 +510,7 @@ def test_only_transient_dayan_authentication_failures_allow_cache_fallback():
 
 
 
-def test_caption_uses_full_toman_price_and_only_verified_delivery_and_guarantee():
+def test_caption_uses_key_features_full_price_and_requested_sms_layout():
     from scripts.dayan_short_pipeline import build_short_caption
 
     caption = build_short_caption(
@@ -510,6 +520,7 @@ def test_caption_uses_full_toman_price_and_only_verified_delivery_and_guarantee(
         product_details={
             "discounted_price": "1,739,000 تومان",
             "availability_status": "available",
+            "features": ["جنس رویه: چرم مصنوعی", "جنس زیره: Pu"],
         },
         product_code="49932",
         sms_instruction="ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱",
@@ -525,8 +536,9 @@ def test_caption_uses_full_toman_price_and_only_verified_delivery_and_guarantee(
     assert "💰 <b>قیمت: ۱،۷۳۹،۰۰۰ تومان</b>" in caption
     assert "✅ جنس رویه: چرم مصنوعی" in caption
     assert "✅ جنس زیره: Pu" in caption
-    assert "📩 <b>ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱</b>" in caption
-    assert "🚚 پرداخت درب منزل" in caption
+    assert "✅ <b>ثبت سفارش :</b>" in caption
+    assert "<b>📩 ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱</b>" in caption
+    assert "🚚 پرداخت درب منزل" not in caption
     assert "🔁 ضمانت تعویض و برگشت" in caption
     assert 'href="https://irangajet.affdn.ir/fastcart/49932"' in caption
     assert "کد محصول:" not in caption
@@ -554,3 +566,62 @@ def test_caption_requires_a_verified_full_price():
             product_code="49932",
             sms_instruction="ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱",
         )
+
+
+
+def test_caption_selects_between_one_and_five_high_value_features():
+    from scripts.dayan_short_pipeline import _select_key_product_features
+
+    selected = _select_key_product_features(
+        [
+            "جنس بدنه: فلز",
+            "توان مصرفی: ۴۰۰ وات",
+            "ولتاژ ورودی: ۲۲۰ الی ۲۴۰ ولت",
+            "ابعاد: ۲۰ در ۳۰ سانتی‌متر",
+            "وزن: ۱۲۰۰ گرم",
+            "رنگ: مشکی",
+            "کیفیت بسیار عالی و بی‌نظیر",
+        ],
+        ["پرداخت درب منزل", "ضمانت تعویض و برگشت"],
+    )
+    assert 1 <= len(selected) <= 5
+    assert "توان مصرفی: ۴۰۰ وات" in selected
+    assert "ولتاژ ورودی: ۲۲۰ الی ۲۴۰ ولت" in selected
+    assert "پرداخت درب منزل" not in selected
+    assert "ضمانت تعویض و برگشت" not in selected
+
+
+def test_product_page_specs_are_extracted_from_tables_and_jsonld():
+    from scripts import dayan_short_pipeline as pipeline
+
+    page = """
+    <html><head><title>هیتر برقی دیواری</title>
+    <script type="application/ld+json">
+    {
+      "@type": "Product",
+      "name": "هیتر برقی دیواری",
+      "additionalProperty": [
+        {"@type": "PropertyValue", "name": "توان مصرفی", "value": "400 وات"}
+      ]
+    }
+    </script></head>
+    <body>
+      <main>
+        <h1>هیتر برقی دیواری</h1>
+        <table class="product-specifications">
+          <tr><th>جنس بدنه</th><td>فلز و پلاستیک فوق العاده مقاوم</td></tr>
+          <tr><th>ولتاژ ورودی</th><td>220 الی 240 ولت</td></tr>
+          <tr><th>قیمت</th><td>3،229،000 تومان</td></tr>
+          <tr><th>ضمانت</th><td>تعویض و برگشت</td></tr>
+        </table>
+      </main>
+    </body></html>
+    """
+    details = pipeline.engine.extract_product_details(
+        page,
+        page_url="https://irangajet.affdn.ir/fastcart/48671",
+    )
+    assert "توان مصرفی: 400 وات" in details["features"]
+    assert "جنس بدنه: فلز و پلاستیک فوق العاده مقاوم" in details["features"]
+    assert "ولتاژ ورودی: 220 الی 240 ولت" in details["features"]
+    assert not any("قیمت" in item or "ضمانت" in item for item in details["features"])
