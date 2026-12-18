@@ -1400,3 +1400,5 @@ if __name__ == "__main__":
 # [DAYAN_EDIT_SHORT:7:51808:21729] Rebuild the polyurethane QA sample with frame-matched CTA width and phone beneath website.
 
 # [DAYAN_EDIT_SHORT:6:50713:21727] Re-render the existing Nike shoe QA video with the 2:1 turn-signal SMS CTA blink.
+
+# [DAYAN_EDIT_SHORT:3:48671:21724] Rebuild the existing heater video with a 2-second fade-in, 1-second reading hold and 1-second fade-out.
