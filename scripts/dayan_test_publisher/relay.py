@@ -1241,14 +1241,14 @@ def _extract_product_features(soup):
             text = f"{label}: {value}"
         else:
             text = str(label or "")
-        text = re.sub(r"\\s+", " ", html_lib.unescape(text)).strip(" •▪️🔹🔸-–—")
-        text = re.sub(r"^(?:سایر توضیحات|ویژگی|مشخصات)\\s*[:：]\\s*", "", text).strip()
+        text = re.sub(r"\s+", " ", html_lib.unescape(text)).strip(" •▪️🔹🔸-–—")
+        text = re.sub(r"^(?:سایر توضیحات|ویژگی|مشخصات)\s*[:：]\s*", "", text).strip()
         if not text or len(text) < 5 or len(text) > 180:
             return
         if skip_re.search(text):
             return
         # Avoid prices and links even when a store uses unexpected labels.
-        if re.search(r"https?://|www\\.|@\\w+|\\d{1,3}(?:[,،٬]\\d{3}){2}", text):
+        if re.search(r"https?://|www\.|@\w+|\d{1,3}(?:[,،٬]\d{3}){2}", text):
             return
         if not force and ":" not in text and not re.search(
             r"جنس|بدنه|رویه|زیره|توان|ولتاژ|فرکانس|ابعاد|وزن|ظرفیت|باتری|شارژ|"
@@ -1260,8 +1260,8 @@ def _extract_product_features(soup):
             re.IGNORECASE,
         ):
             return
-        key = re.sub(r"[^\\wآ-ی]+", "", text).lower()
-        if any(re.sub(r"[^\\wآ-ی]+", "", item).lower() == key for item in candidates):
+        key = re.sub(r"[^\wآ-ی]+", "", text).lower()
+        if any(re.sub(r"[^\wآ-ی]+", "", item).lower() == key for item in candidates):
             return
         candidates.append(text)
 
