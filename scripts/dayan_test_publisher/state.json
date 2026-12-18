@@ -70,7 +70,7 @@
     "49932": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-18T11:14:55.450683+03:30"
+      "checked_at": "2026-12-18T12:24:50.225648+03:30"
     },
     "50713": {
       "status": "unknown",
@@ -103,8 +103,8 @@
       "checked_at": "2026-12-18T12:20:16.564000+03:30"
     }
   },
-  "last_published_at": "2026-12-18T12:22:21.461733+03:30",
-  "last_destination_message_id": "5",
+  "last_published_at": "2026-12-18T12:26:01.847370+03:30",
+  "last_destination_message_id": "8",
   "review_shorts": [
     {
       "source_message_id": 21724,
@@ -164,7 +164,8 @@
       "published_at": "2026-12-18T11:15:39.897992+03:30",
       "sms_code": "1189607",
       "sms_number": "100081",
-      "quality_status": "awaiting_owner_review"
+      "quality_status": "corrected_no_voiceover_sms_overlay",
+      "edited_at": "2026-12-18T12:26:01.847281+03:30"
     }
   ],
   "short_rejected_source_ids": []
