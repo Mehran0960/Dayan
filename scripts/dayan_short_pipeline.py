@@ -455,11 +455,11 @@ def _ass_pulse_tags(duration: float, period_seconds: float = 2.8) -> str:
         return_ms = min(peak_ms + fade_out_ms, total_ms)
         if peak_ms > start_ms:
             transforms.append(
-                f"\t({start_ms},{peak_ms},\4a&H10&\3a&H24&)"
+                f"\\t({start_ms},{peak_ms},\\4a&H10&\\3a&H24&)"
             )
         if return_ms > peak_ms:
             transforms.append(
-                f"\t({peak_ms},{return_ms},\4a&H28&\3a&H58&)"
+                f"\\t({peak_ms},{return_ms},\\4a&H28&\\3a&H58&)"
             )
     return "{" + "".join(transforms) + "}"
 
