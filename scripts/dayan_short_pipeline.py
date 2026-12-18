@@ -1396,4 +1396,4 @@ if __name__ == "__main__":
 
 # [DAYAN_EDIT_SHORT:7:51808:21729] Rebuild the polyurethane QA sample with frame-matched CTA width and phone beneath website.
 
-# [DAYAN_ONE_SHOT_PRODUCT:49872:0001] Publish only the black synthetic-leather Nike men's sports shoe as a one-shot QA sample.
+# [DAYAN_EDIT_SHORT:6:50713:21727] Re-render the existing Nike shoe QA video with the 2:1 turn-signal SMS CTA blink.
