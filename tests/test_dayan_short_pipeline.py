@@ -18,7 +18,7 @@ def test_sms_order_details_are_read_from_instagram_sms_post_caption():
     assert details == {
         "sms_code": "1189601",
         "sms_number": "100081",
-        "instruction": "ثبت سفارش : ارسال عدد '۱۱۸۹۶۰۱' به شماره '۱۰۰۰۸۱'",
+        "instruction": "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱",
     }
 
 
@@ -26,12 +26,12 @@ def test_video_overlays_are_only_product_title_code_and_sms_instruction():
     header, order = build_overlay_texts(
         "ایرپاد بلوتوثی Anker R50i",
         "49741",
-        "ثبت سفارش : ارسال عدد '۱۱۸۹۶۰۱' به شماره '۱۰۰۰۸۱'",
+        "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱",
     )
     assert "ایرپاد بلوتوثی Anker R50i" in header
     assert "کد ۴۹۷۴۱" in header
     assert "\n" not in header
-    assert order == "ثبت سفارش : ارسال عدد '۱۱۸۹۶۰۱' به شماره '۱۰۰۰۸۱'"
+    assert order == "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱"
     assert "\n" not in order
 
 
@@ -42,11 +42,11 @@ def test_caption_contains_sms_instruction_affiliate_url_and_disclosure():
         "ویژگی کاربردی محصول",
         url,
         product_code="12345",
-        sms_instruction="ثبت سفارش : ارسال عدد '۱۱۸۹۶۰۱' به شماره '۱۰۰۰۸۱'",
+        sms_instruction="ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱",
     )
     assert "گجت &lt;مدل ویژه&gt;" in caption
     assert "کد محصول: <b>۱۲۳۴۵</b>" in caption
-    assert "ثبت سفارش : ارسال عدد &#x27;۱۱۸۹۶۰۱&#x27; به شماره &#x27;۱۰۰۰۸۱&#x27;" in caption
+    assert "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱" in caption
     assert 'href="https://shop.affdn.ir/fastcart/12345?a=1&amp;b=2"' in caption
     assert "همکاری در فروش" in caption
 
@@ -92,7 +92,7 @@ def test_banner_copy_uses_dayans_exact_product_heading_and_verified_features():
 def test_caption_uses_banner_features_without_rewriting_the_sms_instruction():
     from scripts.dayan_short_pipeline import build_short_caption
 
-    sms = "ثبت سفارش : ارسال عدد '۱۱۲۷۹۱۲' به شماره '۱۰۰۰۸۱'"
+    sms = "ثبت سفارش : ارسال عدد ۱۱۲۷۹۱۲ به شماره ۱۰۰۰۸۱"
     caption = build_short_caption(
         "چراغ قوه چند کاره مدل 41669",
         "لینک کد 41669 را در اینجا وارد کنید",
@@ -110,7 +110,7 @@ def test_caption_uses_banner_features_without_rewriting_the_sms_instruction():
     assert "چراغ قوه چند کاره انزو" in caption
     assert "طراحی ضد آب" in caption
     assert "۴ حالت نوردهی" not in caption  # The banner's own wording is preserved.
-    assert "ثبت سفارش : ارسال عدد &#x27;۱۱۲۷۹۱۲&#x27; به شماره &#x27;۱۰۰۰۸۱&#x27;" in caption
+    assert "ثبت سفارش : ارسال عدد ۱۱۲۷۹۱۲ به شماره ۱۰۰۰۸۱" in caption
     assert "ضمانت تعویض و برگشت" not in caption
     assert "برای بررسی موجودی و قیمت لحظه‌ای، لینک خرید را باز کنید." in caption
 
@@ -149,7 +149,7 @@ def test_sms_cta_is_rasterized_as_compact_turquoise_panel_with_short_persian_tex
         overlay_path,
         "ایرپاد بلوتوثی Anker R50i",
         "49741",
-        "ثبت سفارش : ارسال عدد '۱۱۸۹۶۰۱' به شماره '۱۰۰۰۸۱'",
+        "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱",
     )
     image = Image.open(overlay_path).convert("RGBA")
     assert image.size == (1000, 250)
@@ -167,7 +167,7 @@ def test_sms_cta_copy_is_a_clear_imperative_with_persian_verified_numbers():
     from scripts.dayan_short_pipeline import _sms_display_parts
 
     label, instruction = _sms_display_parts(
-        "ثبت سفارش : ارسال عدد '۱۱۸۹۶۰۷' به شماره '۱۰۰۰۸۱'"
+        "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱"
     )
     assert label == "ثبت سفارش :"
     assert instruction == "ارسال عدد '۱۱۸۹۶۰۷' به شماره '۱۰۰۰۸۱'"
@@ -182,17 +182,25 @@ def test_sms_cta_is_in_second_quarter_counted_from_bottom():
     assert pipeline.CTA_PANEL_Y >= 960
 
 
-def test_sms_cta_uses_smooth_fade_in_and_fade_out_with_preview_visible_first_frame():
-    from scripts.dayan_short_pipeline import _sms_cta_fade_alpha
+def test_sms_cta_uses_a_slow_breathing_fade_and_never_completely_disappears():
+    import pytest
+    from scripts.dayan_short_pipeline import (
+        CTA_FADE_CYCLE_FRAMES, CTA_FADE_MIN_ALPHA, _sms_cta_fade_alpha,
+    )
 
-    # The opening frame is fully visible for Telegram's initial preview.
     assert _sms_cta_fade_alpha(0) == 1.0
-    # Smooth fade-out, a short clear interval, and fade-in before the next cycle.
-    assert _sms_cta_fade_alpha(20) == 1.0
-    assert 0.0 < _sms_cta_fade_alpha(28) < 1.0
-    assert _sms_cta_fade_alpha(33) == 0.0
-    assert _sms_cta_fade_alpha(40) == 0.0
-    assert 0.0 < _sms_cta_fade_alpha(47) < 1.0
+    assert _sms_cta_fade_alpha(CTA_FADE_CYCLE_FRAMES // 4) == pytest.approx(
+        (1.0 + CTA_FADE_MIN_ALPHA) / 2
+    )
+    assert _sms_cta_fade_alpha(CTA_FADE_CYCLE_FRAMES // 2) == pytest.approx(
+        CTA_FADE_MIN_ALPHA
+    )
+    assert _sms_cta_fade_alpha(CTA_FADE_CYCLE_FRAMES * 3 // 4) == pytest.approx(
+        (1.0 + CTA_FADE_MIN_ALPHA) / 2
+    )
+    assert _sms_cta_fade_alpha(CTA_FADE_CYCLE_FRAMES) == 1.0
+    assert min(_sms_cta_fade_alpha(i) for i in range(CTA_FADE_CYCLE_FRAMES)) >= CTA_FADE_MIN_ALPHA
+    assert max(_sms_cta_fade_alpha(i) for i in range(CTA_FADE_CYCLE_FRAMES)) == 1.0
 
 
 def test_sms_cta_fade_frames_have_real_alpha_variation(tmp_path):
@@ -203,7 +211,7 @@ def test_sms_cta_fade_frames_have_real_alpha_variation(tmp_path):
     frames = tmp_path / "frames"
     pattern = pipeline._write_sms_cta_fade_frames(
         base, frames, "کفش", "49932",
-        "ثبت سفارش : ارسال عدد '۱۱۸۹۶۰۷' به شماره '۱۰۰۰۸۱'",
+        "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱",
     )
     assert pattern.name == "sms-cta-%03d.png"
     alpha_values = []
@@ -211,9 +219,9 @@ def test_sms_cta_fade_frames_have_real_alpha_variation(tmp_path):
         frame = Image.open(frames / f"sms-cta-{index:03d}.png").convert("RGBA")
         alpha_values.append(frame.getpixel((500, 20))[3])
     assert alpha_values[0] == 255
-    assert 0 < alpha_values[1] < 255
-    assert alpha_values[2] == 0 and alpha_values[3] == 0
-    assert 0 < alpha_values[4] < 255
+    assert all(value > 0 for value in alpha_values)
+    assert min(alpha_values) >= round(255 * pipeline.CTA_FADE_MIN_ALPHA)
+    assert max(alpha_values) == 255
 
 
 def test_sms_overlay_falls_back_without_losing_an_unrecognized_instruction():
@@ -260,7 +268,7 @@ def test_sms_cta_render_uses_second_lower_quarter_and_looped_fade_frames(tmp_pat
     )
     pipeline.render_vertical_sms_short(
         source, output, "عنوان آزمایشی", "49932",
-        "ثبت سفارش : ارسال عدد '۱۱۸۹۶۰۷' به شماره '۱۰۰۰۸۱'",
+        "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱",
         12.0, work_dir,
     )
     args = captured["args"]
@@ -285,13 +293,36 @@ def test_branding_text_png_has_plain_website_and_phone_without_panels(tmp_path):
     top_alpha = sum(image.getpixel((x, y))[3] > 0 for x in range(1080) for y in range(55, 155))
     bottom_alpha = sum(image.getpixel((x, y))[3] > 0 for x in range(1080) for y in range(1770, 1880))
     assert top_alpha > 100 and bottom_alpha > 100
+    assert pipeline._ascii_digits("٠٩٩۶٢٤٣٩١٥٩") == "09962439159"
+    assert "DejaVuSans" in pipeline._find_latin_font()
+    assert "NotoSansArabic" in pipeline._find_font()[2]
 
 
 def test_sms_copy_uses_requested_quoted_code_and_number_format():
     from scripts.dayan_short_pipeline import _sms_display_parts
 
     label, instruction = _sms_display_parts(
-        "ثبت سفارش : ارسال عدد '۱۱۸۹۶۰۷' به شماره '۱۰۰۰۸۱'"
+        "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱"
     )
     assert label == "ثبت سفارش :"
     assert instruction == "ارسال عدد '۱۱۸۹۶۰۷' به شماره '۱۰۰۰۸۱'"
+
+
+
+def test_sms_display_removes_quotes_and_uses_plain_ascii_digits():
+    from scripts.dayan_short_pipeline import _sms_display_parts
+
+    label, instruction = _sms_display_parts(
+        "ثبت سفارش : ارسال عدد '۱۱۸۹۶۰۷' به شماره '۱۰۰۰۸۱'"
+    )
+    assert label == "ثبت سفارش :"
+    assert instruction == "ارسال عدد 1189607 به شماره 100081"
+    assert all(character not in instruction for character in ("'", '"', "’", "‘"))
+
+
+def test_persian_and_arabic_indic_digits_are_normalized_without_changing_values():
+    from scripts.dayan_short_pipeline import _ascii_digits
+
+    assert _ascii_digits("۱۱۸۹۶۰۷") == "1189607"
+    assert _ascii_digits("١١٨٩٦٠٧") == "1189607"
+    assert _ascii_digits("٠٩٩۶٢٤٣٩١٥٩") == "09962439159"
