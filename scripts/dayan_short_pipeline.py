@@ -25,7 +25,7 @@ MAX_SOURCE_BYTES = 49 * 1024 * 1024
 MAX_OUTPUT_BYTES = 48 * 1024 * 1024
 MAX_SHORT_SECONDS = 58
 SMS_ORDER_CACHE_FILE = ROOT / "scripts" / "dayan_test_publisher" / "sms_order_cache.json"
-SMS_OVERLAY_TEMPLATE_REVISION = 11  # Full-width CTA card and a deliberate readable pause between fades.
+SMS_OVERLAY_TEMPLATE_REVISION = 12  # Edge-to-edge CTA card with no disappearance pause.
 # Owner-requested one-shot QA run with unchanged shared cooldown.
 # One owner-requested visual sample for the SMS-only blinking CTA.
 # One owner-requested visual QA sample uses the standard product/SMS checks and Telegram-only review path.
@@ -520,14 +520,12 @@ CTA_PANEL_Y = CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM - CTA_PANEL_HEIGHT - 10
 
 CTA_FADE_FPS = 30
 CTA_FADE_HOLD_FRAMES = 45  # Keep the complete instruction steady for 1.5 seconds.
-CTA_FADE_OUT_FRAMES = 18  # Smooth 0.6-second fade toward near-transparency.
-CTA_FADE_LOW_HOLD_FRAMES = 6  # Brief 0.2-second low point.
-CTA_FADE_IN_FRAMES = 18  # Smooth 0.6-second return.
+CTA_FADE_OUT_FRAMES = 9  # Quick, smooth 0.3-second fade-out.
+CTA_FADE_IN_FRAMES = 9  # Immediately return over 0.3 seconds; no hidden interval.
 CTA_FADE_CYCLE_FRAMES = (
-    CTA_FADE_HOLD_FRAMES + CTA_FADE_OUT_FRAMES
-    + CTA_FADE_LOW_HOLD_FRAMES + CTA_FADE_IN_FRAMES
-)  # 2.9 seconds per complete attention cycle.
-CTA_FADE_MIN_ALPHA = 0.06  # Fade close to invisible, but never fully disappear.
+    CTA_FADE_HOLD_FRAMES + CTA_FADE_OUT_FRAMES + CTA_FADE_IN_FRAMES
+)  # 2.1 seconds per complete attention cycle.
+CTA_FADE_MIN_ALPHA = 0.35  # Remain visibly present even at the lowest point.
 
 
 def _sms_cta_vertical_position() -> int:
@@ -542,9 +540,8 @@ def _sms_cta_fade_alpha(frame_index: int, fps: int = CTA_FADE_FPS) -> float:
     scale = max(1, int(round(fps / CTA_FADE_FPS)))
     hold_frames = CTA_FADE_HOLD_FRAMES * scale
     fade_out_frames = CTA_FADE_OUT_FRAMES * scale
-    low_hold_frames = CTA_FADE_LOW_HOLD_FRAMES * scale
     fade_in_frames = CTA_FADE_IN_FRAMES * scale
-    cycle_frames = hold_frames + fade_out_frames + low_hold_frames + fade_in_frames
+    cycle_frames = hold_frames + fade_out_frames + fade_in_frames
     phase = int(frame_index) % cycle_frames
 
     if phase < hold_frames:
@@ -557,10 +554,7 @@ def _sms_cta_fade_alpha(frame_index: int, fps: int = CTA_FADE_FPS) -> float:
         return CTA_FADE_MIN_ALPHA + (1.0 - CTA_FADE_MIN_ALPHA) * eased
     phase -= fade_out_frames
 
-    if phase < low_hold_frames:
-        return CTA_FADE_MIN_ALPHA
-    phase -= low_hold_frames
-
+    # No low-alpha holding interval: the very next frame starts fading in.
     if phase < fade_in_frames:
         progress = (phase + 1) / fade_in_frames
         eased = 0.5 - 0.5 * math.cos(math.pi * progress)
@@ -583,11 +577,14 @@ def _write_sms_cta_png(
     # The bright label and turquoise number chips provide a clear visual reading order.
     image = Image.new("RGBA", (1000, CTA_PANEL_HEIGHT), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
-    # The CTA canvas is exactly the 1000 px foreground-video width. Extend the
-    # card to both horizontal edges of that canvas, not into the blurred side margins.
-    draw.rounded_rectangle(
-        (0, 10, 999, CTA_PANEL_HEIGHT - 10), radius=30,
-        fill=(15, 35, 55, 255), outline=(65, 198, 180, 255), width=6,
+    # Full-bleed rectangular panel: all 1000 pixels match the foreground video's
+    # 1000 px content width exactly. It is overlaid at x=(1080-1000)/2, so the
+    # blurred side margins remain uncovered and both vertical edges line up.
+    draw.rectangle(
+        (0, 0, 999, CTA_PANEL_HEIGHT - 1),
+        fill=(15, 35, 55, 255),
+        outline=(65, 198, 180, 255),
+        width=4,
     )
 
     label_size = _fit_ass_font_size(
