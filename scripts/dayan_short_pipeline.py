@@ -1125,3 +1125,5 @@ if __name__ == "__main__":
 # [DAYAN_EDIT_SHORT:8:49932:21699] Replace latest QA media with pixel-verified orange SMS CTA.
 
 # [DAYAN_EDIT_SHORT:8:49932:21699] Apply compact preview-visible turquoise CTA revision 2.
+
+# [DAYAN_EDIT_SHORT:8:49932:21699] Move CTA into second lower quarter and apply smooth fade animation.
