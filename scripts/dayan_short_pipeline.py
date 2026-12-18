@@ -21,6 +21,8 @@ sys.path.insert(0, str(SCRIPTS))
 from dayan_test_publisher import relay as engine  # noqa: E402
 
 TARGET_CHANNEL = "@testeentesharedayan"
+# Permanent boundary: @Dayan_video is read-only; only TARGET_CHANNEL is editable.
+ORDER_TERMS_VIDEO_TARGET = (7, "51808", 21729)  # Existing polyurethane-adhesive QA video only.
 MAX_SOURCE_BYTES = 49 * 1024 * 1024
 MAX_OUTPUT_BYTES = 48 * 1024 * 1024
 MAX_SHORT_SECONDS = 58
@@ -458,7 +460,7 @@ def build_short_caption(
     banner_caption: str | None = None,
 ) -> str:
     """Build the fixed Dayan purchase-first caption used by every published content item."""
-    banner_title, banner_features, _delivery = _extract_banner_copy(banner_caption)
+    banner_title, _, _ = _extract_banner_copy(banner_caption)
     title = html.escape(build_video_title(banner_title or product_title, 90))
 
     current_price = (
@@ -469,14 +471,6 @@ def build_short_caption(
     if not full_price:
         raise RuntimeError("A verified full product price is required before building the ad caption.")
 
-    features = _select_key_product_features(
-        (product_details or {}).get("features"),
-        banner_features,
-        source_caption,
-    )
-    if not features:
-        raise RuntimeError("No verifiable product feature was available for the ad caption.")
-
     if not sms_instruction:
         raise RuntimeError("A verified product-specific SMS order instruction is required.")
 
@@ -486,20 +480,16 @@ def build_short_caption(
     order_text = _fa_digits(order_text)
 
     safe_url = html.escape(affiliate_url, quote=True)
-    divider = "_" * 40
-    feature_block = "\n".join(f"✅ {html.escape(item)}" for item in features)
+    divider = "────────────"
     caption = (
         f"🛍 <b>{title}</b>\n\n"
         f"{divider}\n\n"
-        f"{feature_block}\n\n"
-        f"{divider}\n\n"
         f"💰 <b>قیمت: {full_price}</b>\n\n"
+        f"{divider}\n\n"
         f"✅ <b>{html.escape(order_label)}</b>\n"
         f"<b>📩 {html.escape(order_text)}</b>\n"
+        "💳 پرداخت درب منزل  •  🔁 ضمانت مرجوعی\n"
         f'🔗 <a href="{safe_url}">لینک اختصاصی خرید</a>\n\n'
-        f"{divider}\n\n"
-        "💳 پرداخت درب منزل\n"
-        "🔁 ضمانت تعویض و برگشت"
     )
     if len(caption) > 1000:
         raise RuntimeError("The generated ad caption exceeds the safe Telegram caption length.")
@@ -822,9 +812,55 @@ def _sms_cta_fade_alpha(frame_index: int, fps: int = CTA_FADE_FPS) -> float:
     return 0.0
 
 
+def _draw_sms_cta_order_terms(image, font_file: str) -> None:
+    """Draw payment-at-delivery and return-guarantee details inside the CTA panel."""
+    from PIL import ImageDraw, ImageFont
+
+    draw = ImageDraw.Draw(image)
+    font = ImageFont.truetype(font_file, 29)
+    entries = [
+        ("💳", "پرداخت درب منزل"),
+        ("🔁", "ضمانت مرجوعی"),
+    ]
+    groups = []
+    for glyph, label in entries:
+        icon = _render_color_emoji(glyph, 32)
+        try:
+            text_width = float(font.getlength(label, direction="rtl", language="fa"))
+        except (TypeError, ValueError):
+            text_width = float(font.getlength(label))
+        text_width = int(round(text_width))
+        groups.append((icon, label, icon.width + 10 + text_width))
+
+    separator_width = 34
+    total_width = sum(group[2] for group in groups) + separator_width
+    cursor_right = (image.width + total_width) / 2
+    center_y = 222
+
+    # Right-to-left order follows Persian reading direction.
+    for index, (icon, label, group_width) in enumerate(groups):
+        group_left = cursor_right - group_width
+        icon_left = cursor_right - icon.width
+        text_right = icon_left - 10
+        draw.text(
+            (text_right, center_y), label, font=font,
+            fill=(247, 251, 255, 255), anchor="rm",
+            direction="rtl", language="fa", stroke_width=1,
+            stroke_fill=(247, 251, 255, 255),
+        )
+        image.alpha_composite(icon, (int(icon_left), int(center_y - icon.height / 2)))
+        cursor_right = group_left
+        if index == 0:
+            draw.text(
+                (cursor_right - separator_width / 2, center_y), "•",
+                font=font, fill=(128, 248, 232, 255), anchor="mm",
+            )
+            cursor_right -= separator_width
+
+
 def _write_sms_cta_png(
     path: Path, title: str, product_code: str,
-    sms_instruction: str,
+    sms_instruction: str, include_order_terms: bool = False,
 ) -> None:
     """Draw a high-contrast, typography-led CTA with highlighted SMS details."""
     from PIL import Image, ImageDraw, ImageFont
@@ -943,6 +979,9 @@ def _write_sms_cta_png(
             )
         cursor_right -= segment_width + gap
 
+    if include_order_terms:
+        _draw_sms_cta_order_terms(image, font_file)
+
     path.parent.mkdir(parents=True, exist_ok=True)
     image.save(path, format="PNG")
 
@@ -950,11 +989,12 @@ def _write_sms_cta_png(
 def _write_sms_cta_fade_frames(
     base_path: Path, frame_dir: Path, title: str, product_code: str,
     sms_instruction: str, panel_width: int = 1000,
+    include_order_terms: bool = False,
 ) -> Path:
     """Write an alpha-animated CTA sized to the actual foreground-video width."""
     from PIL import Image
 
-    _write_sms_cta_png(base_path, title, product_code, sms_instruction)
+    _write_sms_cta_png(base_path, title, product_code, sms_instruction, include_order_terms=include_order_terms)
     frame_dir.mkdir(parents=True, exist_ok=True)
     with Image.open(base_path) as source:
         base = source.convert("RGBA")
@@ -1094,6 +1134,7 @@ def _write_branding_text_png(path: Path) -> None:
 def render_vertical_sms_short(
     source: Path, output: Path, title: str, product_code: str,
     sms_instruction: str, duration: float, work_dir: Path,
+    include_order_terms: bool = False,
 ) -> None:
     if not sms_instruction.strip():
         raise RuntimeError("Missing product-specific SMS order instruction.")
@@ -1106,6 +1147,7 @@ def render_vertical_sms_short(
     frame_pattern = _write_sms_cta_fade_frames(
         base_cta_path, work_dir / "sms-cta-frames",
         title, product_code, sms_instruction, panel_width=foreground_width,
+        include_order_terms=include_order_terms,
     )
     cta_y = _sms_cta_vertical_position(cta_height)
     video_filter = (
@@ -1426,6 +1468,15 @@ def _is_owner_bulk_caption_refresh(commit_message: str) -> bool:
     return "[DAYAN_REFRESH_REVIEW_CAPTIONS]" in str(commit_message or "")
 
 
+def _is_order_terms_video_target(message_id, product_code, source_id) -> bool:
+    """Permit the one-off payment/returns overlay only on the approved polyurethane QA post."""
+    try:
+        target = (int(message_id), str(product_code), int(source_id))
+    except (TypeError, ValueError):
+        return False
+    return target == ORDER_TERMS_VIDEO_TARGET
+
+
 def refresh_existing_review_captions(
     state: dict,
     bot_token: str,
@@ -1567,7 +1618,7 @@ def refresh_existing_review_captions(
             edited_at = datetime.now(engine.TIMEZONE).isoformat()
             record["sms_code"] = sms_order["sms_code"]
             record["sms_number"] = sms_order["sms_number"]
-            record["caption_revision"] = "compact_full_price_v1"
+            record["caption_revision"] = "compact_no_features_order_terms_v1"
             record["caption_price"] = full_price
             record["caption_edited_at"] = edited_at
             record["caption_price_checked_at"] = edited_at
@@ -1593,6 +1644,8 @@ def refresh_existing_review_captions(
     state["last_caption_refresh_attempt_at"] = datetime.now(engine.TIMEZONE).isoformat()
     if not pending_ids:
         state["last_caption_refresh_completed_at"] = datetime.now(engine.TIMEZONE).isoformat()
+        state["caption_template_version"] = "compact_no_features_order_terms_v1"
+        state["last_caption_template_verification_at"] = state["last_caption_refresh_completed_at"]
         state.pop("last_caption_refresh_error", None)
         state["consecutive_publish_failures"] = 0
         state.pop("last_publish_error", None)
@@ -1636,6 +1689,7 @@ def publish_best_review_short() -> bool:
     # It cannot affect scheduled runs or reruns of the same workflow attempt.
     one_shot_review = False
     bulk_caption_refresh = False
+    include_order_terms_video = False
     required_product_code = None
     required_source_id = None
     edit_message_id = None
@@ -1655,6 +1709,7 @@ def publish_best_review_short() -> bool:
                 )
                 one_shot_review = _is_owner_one_shot_review(commit_message)
                 bulk_caption_refresh = _is_owner_bulk_caption_refresh(commit_message)
+                include_order_terms_video = "[DAYAN_ADD_ORDER_TERMS]" in commit_message
                 edit_target = re.search(
                     r"\[DAYAN_EDIT_SHORT:(\d+):(\d{4,8}):(\d{4,12})\]",
                     commit_message,
@@ -1676,6 +1731,12 @@ def publish_best_review_short() -> bool:
                     if not existing:
                         raise RuntimeError("Requested message/product/source does not match the saved Dayan publication record.")
                     one_shot_review = True
+                    if include_order_terms_video and not _is_order_terms_video_target(
+                        edit_message_id, required_product_code, required_source_id
+                    ):
+                        raise RuntimeError(
+                            "Payment/return video overlay is restricted to the saved polyurethane QA post."
+                        )
                 else:
                     one_shot_target = re.search(
                         r"\[DAYAN_ONE_SHOT_PRODUCT:(\d{4,8}):(\d{4,12})\]",
@@ -1892,6 +1953,7 @@ def publish_best_review_short() -> bool:
         render_vertical_sms_short(
             source, output, title, code, sms_order["instruction"],
             min(source_duration, MAX_SHORT_SECONDS), work_dir,
+            include_order_terms=include_order_terms_video,
         )
         if edit_message_id:
             message_id = _edit_review_short(
@@ -1997,3 +2059,7 @@ if __name__ == "__main__":
 # [DAYAN_REFRESH_REVIEW_CAPTIONS] Refresh concise full-price captions on existing saved QA messages only.
 
 # [DAYAN_REFRESH_REVIEW_CAPTIONS] Apply the exact approved title/features/full-price/two-line-SMS/footer caption format to saved QA posts.
+
+
+# [DAYAN_REFRESH_REVIEW_CAPTIONS] Remove feature lists, compact dividers, add payment/return line.
+# [DAYAN_EDIT_SHORT:7:51808:21729] [DAYAN_ADD_ORDER_TERMS] One-off video-only terms row for the polyurethane adhesive QA post.
