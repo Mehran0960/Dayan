@@ -536,17 +536,57 @@ def _wrap_ass_text(
     return "\n".join(lines[:max_lines]), size
 
 
+CTA_VIDEO_HEIGHT = 1920
+CTA_ZONE_HEIGHT = CTA_VIDEO_HEIGHT // 4
+# Counting from the bottom: zone 1 is y=1440..1920; zone 2 is y=960..1440.
+CTA_SECOND_ZONE_FROM_BOTTOM_TOP = CTA_VIDEO_HEIGHT - (2 * CTA_ZONE_HEIGHT)
+CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM = CTA_VIDEO_HEIGHT - CTA_ZONE_HEIGHT
+CTA_PANEL_HEIGHT = 250
+CTA_PANEL_Y = CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM - CTA_PANEL_HEIGHT - 10
+
+CTA_FADE_FPS = 30
+CTA_FADE_CYCLE_FRAMES = 48  # 1.6 seconds
+CTA_FADE_IN_SECONDS = 0.25
+CTA_FADE_OUT_START_SECONDS = 1.05
+CTA_FADE_OUT_END_SECONDS = 1.35
+
+
+def _sms_cta_vertical_position() -> int:
+    """Place CTA at the bottom of the second quarter counted from video bottom."""
+    return CTA_PANEL_Y
+
+
+def _sms_cta_fade_alpha(frame_index: int, fps: int = CTA_FADE_FPS) -> float:
+    """Smooth fade-in, short hold, smooth fade-out, then a brief clear interval."""
+    import math
+
+    cycle_frames = int(round(CTA_FADE_CYCLE_FRAMES * fps / CTA_FADE_FPS))
+    frame = int(frame_index) % max(1, cycle_frames)
+    t = frame / fps
+    if t < CTA_FADE_IN_SECONDS:
+        progress = t / CTA_FADE_IN_SECONDS
+        return 0.5 - (0.5 * math.cos(math.pi * progress))
+    if t < CTA_FADE_OUT_START_SECONDS:
+        return 1.0
+    if t < CTA_FADE_OUT_END_SECONDS:
+        progress = (t - CTA_FADE_OUT_START_SECONDS) / (
+            CTA_FADE_OUT_END_SECONDS - CTA_FADE_OUT_START_SECONDS
+        )
+        return 0.5 + (0.5 * math.cos(math.pi * progress))
+    return 0.0
+
+
 def _write_sms_cta_png(
     path: Path, title: str, product_code: str,
     sms_instruction: str,
 ) -> None:
-    """Rasterize a compact, high-contrast CTA positioned for Telegram previews."""
+    """Rasterize the complete compact SMS order panel with turquoise/navy contrast."""
     from PIL import Image, ImageDraw, ImageFont
 
     _, _, font_file = _find_font()
     order_label, order_line = _sms_display_parts(sms_instruction)
     order_text, order_size = _wrap_ass_text(
-        order_line, font_file, 48, 920, min_size=38, max_lines=2
+        order_line, font_file, 48, 920, min_size=38, max_lines=1
     )
     label_size = _fit_ass_font_size(
         order_label, font_file, 58, 900, min_size=50
@@ -554,25 +594,46 @@ def _write_sms_cta_png(
     label_font = ImageFont.truetype(font_file, label_size)
     order_font = ImageFont.truetype(font_file, order_size)
 
-    # Calm but vivid turquoise keeps the order panel distinct without the
-    # harshness of orange. Dark navy text preserves strong readability.
-    image = Image.new("RGBA", (1000, 250), (0, 0, 0, 0))
+    image = Image.new("RGBA", (1000, CTA_PANEL_HEIGHT), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
     draw.rounded_rectangle(
-        (12, 10, 988, 240), radius=34, fill=(65, 198, 180, 255),
-        outline=(198, 255, 241, 255), width=5,
+        (12, 10, 988, CTA_PANEL_HEIGHT - 10), radius=34,
+        fill=(65, 198, 180, 255), outline=(198, 255, 241, 255), width=5,
     )
     navy = (16, 35, 52, 255)
     draw.text(
-        (500, 68), order_label, font=label_font, fill=navy, anchor="mm",
+        (500, 70), order_label, font=label_font, fill=navy, anchor="mm",
         direction="rtl", language="fa",
     )
-    draw.multiline_text(
-        (500, 164), order_text, font=order_font, fill=navy, anchor="mm",
-        align="center", spacing=5, direction="rtl", language="fa",
+    draw.text(
+        (500, 168), order_text, font=order_font, fill=navy, anchor="mm",
+        direction="rtl", language="fa",
     )
     path.parent.mkdir(parents=True, exist_ok=True)
     image.save(path, format="PNG")
+
+
+def _write_sms_cta_fade_frames(
+    base_path: Path, frame_dir: Path, title: str, product_code: str,
+    sms_instruction: str,
+) -> Path:
+    """Write an alpha-animated PNG sequence so the whole panel fades smoothly."""
+    from PIL import Image
+
+    _write_sms_cta_png(base_path, title, product_code, sms_instruction)
+    frame_dir.mkdir(parents=True, exist_ok=True)
+    with Image.open(base_path) as source:
+        base = source.convert("RGBA")
+        base_alpha = base.getchannel("A")
+        for index in range(CTA_FADE_CYCLE_FRAMES):
+            opacity = _sms_cta_fade_alpha(index)
+            alpha = base_alpha.point(
+                lambda value, factor=opacity: int(round(value * factor))
+            )
+            frame = base.copy()
+            frame.putalpha(alpha)
+            frame.save(frame_dir / f"sms-cta-{index:03d}.png", format="PNG")
+    return frame_dir / "sms-cta-%03d.png"
 
 
 
@@ -582,8 +643,12 @@ def render_vertical_sms_short(
 ) -> None:
     if not sms_instruction.strip():
         raise RuntimeError("Missing product-specific SMS order instruction.")
-    cta_path = work_dir / "sms-order-cta.png"
-    _write_sms_cta_png(cta_path, title, product_code, sms_instruction)
+    base_cta_path = work_dir / "sms-order-cta.png"
+    frame_pattern = _write_sms_cta_fade_frames(
+        base_cta_path, work_dir / "sms-cta-frames",
+        title, product_code, sms_instruction,
+    )
+    cta_y = _sms_cta_vertical_position()
     video_filter = (
         "[0:v]split=2[bgsrc][fgsrc];"
         "[bgsrc]scale=1080:1920:force_original_aspect_ratio=increase,"
@@ -592,13 +657,13 @@ def render_vertical_sms_short(
         "flags=lanczos,pad=1000:1320:(ow-iw)/2:(oh-ih)/2:color=black@0[fg];"
         "[bg][fg]overlay=(W-w)/2:300:shortest=1[base];"
         "[1:v]format=rgba[cta];"
-        "[base][cta]overlay=(W-w)/2:850:"
-        f"enable='{_sms_cta_enable_expression()}'[v]"
+        f"[base][cta]overlay=(W-w)/2:{cta_y}:shortest=1[v]"
     )
     _run([
         "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
         "-i", str(source),
-        "-loop", "1", "-framerate", "30", "-i", str(cta_path),
+        "-stream_loop", "-1", "-framerate", str(CTA_FADE_FPS),
+        "-i", str(frame_pattern),
         "-filter_complex", video_filter,
         "-map", "[v]", "-map", "0:a?",
         "-t", f"{min(duration, MAX_SHORT_SECONDS):.2f}",
@@ -611,6 +676,8 @@ def render_vertical_sms_short(
         raise RuntimeError("Short render did not produce a valid video file.")
     if output.stat().st_size > MAX_OUTPUT_BYTES:
         raise RuntimeError("Rendered Short exceeds the safe Telegram upload limit.")
+
+
 
 
 def _verify_telegram_destination(bot_token: str) -> None:
