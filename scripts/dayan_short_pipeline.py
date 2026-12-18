@@ -2075,3 +2075,4 @@ if __name__ == "__main__":
 # [DAYAN_EDIT_SHORT:7:51808:21729] [DAYAN_ADD_ORDER_TERMS] One-off video-only terms row for the polyurethane adhesive QA post.
 
 # [DAYAN_EDIT_SHORT:7:51808:21729] [DAYAN_ADD_ORDER_TERMS] Execute only the approved polyurethane adhesive video edit.
+# [DAYAN_REFRESH_REVIEW_CAPTIONS] [DAYAN_EDIT_SHORT:7:51808:21729] [DAYAN_ADD_ORDER_TERMS] Apply approved caption template and preview-safe CTA to saved Dayan review content.
