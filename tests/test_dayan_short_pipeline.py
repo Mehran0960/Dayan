@@ -73,9 +73,9 @@ def test_caption_contains_sms_instruction_and_encoded_affiliate_url_in_fixed_lay
         '🔗 <a href="https://shop.affdn.ir/fastcart/12345?a=1&amp;b=2">لینک اختصاصی خرید</a>', "",
         "────────────", "",
         "💳 پرداخت درب منزل",
-        "🔁 ضمانت مرجوعی", "",
+        "🔁 ضمانت مرجوعی", "", "\u200b",
     ]
-    assert caption.endswith("\n\n")
+    assert caption.endswith("\n\n\u200b")
 
 
 def test_remaining_video_candidates_excludes_only_the_chosen_source_and_keeps_rank_order():
@@ -141,7 +141,7 @@ def test_caption_uses_banner_features_without_rewriting_the_sms_instruction():
     assert "📩 ارسال عدد ۱۱۲۷۹۱۲ به شماره ۱۰۰۰۸۱" in caption
     assert "💳 پرداخت درب منزل\n🔁 ضمانت مرجوعی" in caption
     assert "قیمت: ۹۶۹،۰۰۰ تومان" in caption
-    assert caption.endswith("\n\n")
+    assert caption.endswith("\n\n\u200b")
     assert "موجودی نهایی را در صفحهٔ خرید بررسی کنید." not in caption
     assert "برای بررسی موجودی و قیمت لحظه‌ای، لینک خرید را باز کنید." not in caption
 
@@ -185,11 +185,11 @@ def test_sms_cta_panel_is_resized_to_the_actual_foreground_width(tmp_path):
         panel_width=742,
     )
     image = Image.open(frames_dir / "sms-cta-005.png").convert("RGBA")
-    assert image.size == (742, 215)
+    assert image.size == (742, 186)
     assert image.getpixel((0, 0))[3] == 255
     assert image.getpixel((741, 0))[3] == 255
-    assert image.getpixel((0, 107))[3] == 255
-    assert image.getpixel((741, 107))[3] == 255
+    assert image.getpixel((0, 93))[3] == 255
+    assert image.getpixel((741, 93))[3] == 255
     assert image.getpixel((0, 185))[3] == 255
     assert image.getpixel((741, 185))[3] == 255
     assert image.getpixel((371, 93))[:3] == (15, 35, 55)
@@ -227,9 +227,9 @@ def test_payment_and_return_terms_match_sms_body_font_and_fit_preview_safe_panel
     # The final three font loads are the SMS body, number chips and footer phrases.
     assert loaded_sizes[-3] == loaded_sizes[-2] == loaded_sizes[-1]
     with Image.open(output) as image:
-        assert image.size == (1000, 290)
-    assert pipeline.CTA_PANEL_BOTTOM_INSET == 100
-    assert pipeline._sms_cta_vertical_position() == 1050
+        assert image.size == (1000, 250)
+    assert pipeline.CTA_PANEL_Y == 1180
+    assert pipeline._sms_cta_vertical_position() == 1180
 
 
 def test_foreground_fit_geometry_tracks_the_real_video_aspect_ratio():
@@ -243,8 +243,8 @@ def test_foreground_fit_geometry_tracks_the_real_video_aspect_ratio():
 def test_sms_cta_vertical_position_tracks_its_resized_height():
     from scripts.dayan_short_pipeline import _sms_cta_vertical_position
 
-    assert _sms_cta_vertical_position(215) == 1125
-    assert _sms_cta_vertical_position(290) == 1050
+    assert _sms_cta_vertical_position(186) == 1244
+    assert _sms_cta_vertical_position(250) == 1180
 
 def test_sms_cta_copy_is_a_clear_imperative_with_persian_verified_numbers():
     from scripts.dayan_short_pipeline import _sms_display_parts
@@ -260,7 +260,7 @@ def test_sms_cta_is_in_second_quarter_counted_from_bottom():
 
     assert pipeline.CTA_SECOND_ZONE_FROM_BOTTOM_TOP == 960
     assert pipeline.CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM == 1440
-    assert pipeline._sms_cta_vertical_position() == 1050
+    assert pipeline._sms_cta_vertical_position() == 1180
     assert pipeline.CTA_PANEL_Y + pipeline.CTA_PANEL_HEIGHT <= 1440
     assert pipeline.CTA_PANEL_Y >= 960
 
@@ -382,7 +382,7 @@ def test_sms_cta_render_uses_second_lower_quarter_and_looped_fade_frames(tmp_pat
     assert "-stream_loop" in args and args[args.index("-stream_loop") + 1] == "-1"
     assert str(work_dir / "sms-cta-%03d.png") in args
     graph = args[args.index("-filter_complex") + 1]
-    assert "overlay=(W-w)/2:1125" in graph
+    assert "overlay=(W-w)/2:1244" in graph
     assert "[2:v]format=rgba[branding]" in graph
     assert "overlay=0:0:shortest=1[v]" in graph
 
@@ -596,7 +596,7 @@ def test_caption_uses_key_features_full_price_and_requested_sms_layout():
     assert "💳 پرداخت درب منزل\n🔁 ضمانت مرجوعی" in caption
     assert "ضمانت تعویض و برگشت" not in caption
     assert 'href="https://irangajet.affdn.ir/fastcart/49932"' in caption
-    assert caption.endswith("\n\n")
+    assert caption.endswith("\n\n\u200b")
     assert "کد محصول:" not in caption
 
 
@@ -697,13 +697,29 @@ def test_caption_does_not_require_product_features_and_keeps_a_blank_final_line(
     assert "قیمت: ۱،۴۹۹،۰۰۰ تومان" in caption
     assert "ویژگی" not in caption
     assert "💳 پرداخت درب منزل\n🔁 ضمانت مرجوعی" in caption
-    assert caption.endswith("\n\n")
+    assert caption.endswith("\n\n\u200b")
 
 
-def test_order_terms_video_edit_is_limited_to_the_polyurethane_qa_post():
+
+def test_caption_preserves_one_visually_blank_final_line_for_telegram():
+    caption = build_short_caption(
+        "کفش رسمی مردانه چرم مصنوعی مشکی",
+        "",
+        "https://irangajet.affdn.ir/fastcart/49932",
+        product_details={"discounted_price": 1739000},
+        product_code="49932",
+        sms_instruction="ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱",
+    )
+    lines = caption.splitlines()
+    assert lines[-3:] == ["🔁 ضمانت مرجوعی", "", "\u200b"]
+    assert caption.endswith("\n\n\u200b")
+
+
+def test_order_terms_video_edit_is_limited_to_explicitly_approved_qa_posts():
     from scripts.dayan_short_pipeline import _is_order_terms_video_target
 
     assert _is_order_terms_video_target(7, "51808", 21729)
+    assert _is_order_terms_video_target(8, "49932", 21699)
     assert not _is_order_terms_video_target(6, "51808", 21729)
     assert not _is_order_terms_video_target(7, "49932", 21729)
-    assert not _is_order_terms_video_target(7, "51808", 21699)
+    assert not _is_order_terms_video_target(8, "51808", 21699)
