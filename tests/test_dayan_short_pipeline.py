@@ -35,20 +35,21 @@ def test_video_overlays_are_only_product_title_code_and_sms_instruction():
     assert "\n" not in order
 
 
-def test_caption_contains_sms_instruction_affiliate_url_and_disclosure():
+def test_caption_contains_sms_instruction_and_encoded_affiliate_url():
     url = "https://shop.affdn.ir/fastcart/12345?a=1&b=2"
     caption = build_short_caption(
         "گجت <مدل ویژه>",
         "ویژگی کاربردی محصول",
         url,
+        product_details={"discounted_price": 1234000, "availability_status": "available"},
         product_code="12345",
         sms_instruction="ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱",
     )
     assert "گجت &lt;مدل ویژه&gt;" in caption
-    assert "کد محصول: <b>۱۲۳۴۵</b>" in caption
+    assert "قیمت: ۱،۲۳۴،۰۰۰ تومان" in caption
     assert "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱" in caption
     assert 'href="https://shop.affdn.ir/fastcart/12345?a=1&amp;b=2"' in caption
-    assert "همکاری در فروش" in caption
+    assert "این لینک، لینک همکاری در فروش" not in caption
 
 
 def test_remaining_video_candidates_excludes_only_the_chosen_source_and_keeps_rank_order():
@@ -112,7 +113,9 @@ def test_caption_uses_banner_features_without_rewriting_the_sms_instruction():
     assert "۴ حالت نوردهی" not in caption  # The banner's own wording is preserved.
     assert "ثبت سفارش : ارسال عدد ۱۱۲۷۹۱۲ به شماره ۱۰۰۰۸۱" in caption
     assert "ضمانت تعویض و برگشت" not in caption
-    assert "برای بررسی موجودی و قیمت لحظه‌ای، لینک خرید را باز کنید." in caption
+    assert "قیمت: ۹۶۹،۰۰۰ تومان" in caption
+    assert "موجودی نهایی را در صفحهٔ خرید بررسی کنید." in caption
+    assert "برای بررسی موجودی و قیمت لحظه‌ای، لینک خرید را باز کنید." not in caption
 
 
 def test_recent_video_window_can_be_extended_only_for_an_explicit_archive_sample():
@@ -494,3 +497,60 @@ def test_only_transient_dayan_authentication_failures_allow_cache_fallback():
         DayanAuthenticationError("Dayan sign-in response did not contain the expected token field.")
     )
     assert _is_temporary_auth_failure(ConfigurationError("missing runtime secret"))
+
+
+
+def test_caption_uses_full_toman_price_and_only_verified_delivery_and_guarantee():
+    from scripts.dayan_short_pipeline import build_short_caption
+
+    caption = build_short_caption(
+        "کفش رسمی مردانه چرم مصنوعی مشکی",
+        "ویژگی‌های ویدئو",
+        "https://irangajet.affdn.ir/fastcart/49932",
+        product_details={
+            "discounted_price": "1,739,000 تومان",
+            "availability_status": "available",
+        },
+        product_code="49932",
+        sms_instruction="ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱",
+        banner_caption=(
+            "🔺کفش رسمی مردانه چرم مصنوعی مشکی<br>"
+            "♦️جنس رویه: چرم مصنوعی<br>"
+            "♦️جنس زیره: Pu<br>"
+            "🔴 پرداخت درب منزل<br>"
+            "🔁 ضمانت تعویض و برگشت<br>"
+            "🛍 روش های خرید:<br>عدد 1189607 را به شماره 100081 پیامک کنید."
+        ),
+    )
+    assert "💰 <b>قیمت: ۱،۷۳۹،۰۰۰ تومان</b>" in caption
+    assert "✅ جنس رویه: چرم مصنوعی" in caption
+    assert "✅ جنس زیره: Pu" in caption
+    assert "📩 <b>ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱</b>" in caption
+    assert "🚚 پرداخت درب منزل" in caption
+    assert "🔁 ضمانت تعویض و برگشت" in caption
+    assert 'href="https://irangajet.affdn.ir/fastcart/49932"' in caption
+    assert "کد محصول:" not in caption
+
+
+def test_full_price_formatter_preserves_zeros_and_persian_separators():
+    from scripts.dayan_short_pipeline import _format_full_price_toman
+
+    assert _format_full_price_toman(1739000) == "۱،۷۳۹،۰۰۰ تومان"
+    assert _format_full_price_toman("2,280,000 تومان") == "۲،۲۸۰،۰۰۰ تومان"
+    assert _format_full_price_toman(None) is None
+    assert _format_full_price_toman("969") is None
+
+
+def test_caption_requires_a_verified_full_price():
+    import pytest
+    from scripts.dayan_short_pipeline import build_short_caption
+
+    with pytest.raises(RuntimeError, match="verified full product price"):
+        build_short_caption(
+            "محصول",
+            "",
+            "https://irangajet.affdn.ir/fastcart/49932",
+            product_details={"availability_status": "available"},
+            product_code="49932",
+            sms_instruction="ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱",
+        )
