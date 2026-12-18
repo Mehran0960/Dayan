@@ -50,18 +50,31 @@ def test_caption_contains_sms_instruction_and_encoded_affiliate_url_in_fixed_lay
         sms_instruction="ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱",
     )
     divider = "────────────"
-    assert caption.startswith("🛍 <b>گجت &lt;مدل ویژه&gt;</b>")
-    assert caption.count(divider) == 2
+    assert caption.startswith("🛍 گجت &lt;مدل ویژه&gt;")
+    assert caption.count(divider) == 3
     assert len(divider) <= 12
-    assert caption.index(divider) < caption.index("💰 <b>قیمت: ۱،۲۳۴،۰۰۰ تومان</b>")
-    assert caption.index("💰 <b>قیمت: ۱،۲۳۴،۰۰۰ تومان</b>") < caption.index("ثبت سفارش")
-    assert "✅ <b>ثبت سفارش :</b>" in caption
-    assert "<b>📩 ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱</b>" in caption
-    assert "💳 پرداخت درب منزل  •  🔁 ضمانت مرجوعی" in caption
+    assert caption.index(divider) < caption.index("💰 قیمت: ۱،۲۳۴،۰۰۰ تومان")
+    assert caption.index("💰 قیمت: ۱،۲۳۴،۰۰۰ تومان") < caption.index("ثبت سفارش")
+    assert "✅ ثبت سفارش :" in caption
+    assert "📩 ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱" in caption
+    assert "💳 پرداخت درب منزل\n🔁 ضمانت مرجوعی" in caption
     assert 'href="https://shop.affdn.ir/fastcart/12345?a=1&amp;b=2"' in caption
     assert "ویژگی کاربردی محصول" not in caption
     assert "ضمانت تعویض و برگشت" not in caption
     assert "کد محصول:" not in caption
+    assert "•" not in caption
+    assert caption.splitlines() == [
+        "🛍 گجت &lt;مدل ویژه&gt;", "",
+        "────────────", "",
+        "💰 قیمت: ۱،۲۳۴،۰۰۰ تومان", "",
+        "────────────", "",
+        "✅ ثبت سفارش :",
+        "📩 ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱",
+        '🔗 <a href="https://shop.affdn.ir/fastcart/12345?a=1&amp;b=2">لینک اختصاصی خرید</a>', "",
+        "────────────", "",
+        "💳 پرداخت درب منزل",
+        "🔁 ضمانت مرجوعی", "",
+    ]
     assert caption.endswith("\n\n")
 
 
@@ -124,9 +137,9 @@ def test_caption_uses_banner_features_without_rewriting_the_sms_instruction():
     assert "چراغ قوه چند کاره انزو" in caption
     assert "طراحی ضد آب" not in caption
     assert "۴ حالت نوردهی" not in caption
-    assert "✅ <b>ثبت سفارش :</b>" in caption
+    assert "✅ ثبت سفارش :" in caption
     assert "<b>📩 ارسال عدد ۱۱۲۷۹۱۲ به شماره ۱۰۰۰۸۱</b>" in caption
-    assert "💳 پرداخت درب منزل  •  🔁 ضمانت مرجوعی" in caption
+    assert "💳 پرداخت درب منزل\n🔁 ضمانت مرجوعی" in caption
     assert "قیمت: ۹۶۹،۰۰۰ تومان" in caption
     assert caption.endswith("\n\n")
     assert "موجودی نهایی را در صفحهٔ خرید بررسی کنید." not in caption
@@ -172,14 +185,51 @@ def test_sms_cta_panel_is_resized_to_the_actual_foreground_width(tmp_path):
         panel_width=742,
     )
     image = Image.open(frames_dir / "sms-cta-005.png").convert("RGBA")
-    assert image.size == (742, 186)
+    assert image.size == (742, 215)
     assert image.getpixel((0, 0))[3] == 255
     assert image.getpixel((741, 0))[3] == 255
-    assert image.getpixel((0, 93))[3] == 255
-    assert image.getpixel((741, 93))[3] == 255
+    assert image.getpixel((0, 107))[3] == 255
+    assert image.getpixel((741, 107))[3] == 255
     assert image.getpixel((0, 185))[3] == 255
     assert image.getpixel((741, 185))[3] == 255
-    assert image.getpixel((371, 93))[:3] == (15, 35, 55)
+    assert image.getpixel((371, 107))[:3] == (15, 35, 55)
+
+
+
+
+
+def test_payment_and_return_terms_match_sms_body_font_and_fit_preview_safe_panel(tmp_path, monkeypatch):
+    from PIL import Image, ImageFont
+    from scripts import dayan_short_pipeline as pipeline
+
+    loaded_sizes = []
+    original_truetype = ImageFont.truetype
+
+    def track_font_size(font_file, size, *args, **kwargs):
+        loaded_sizes.append(int(size))
+        return original_truetype(font_file, size, *args, **kwargs)
+
+    monkeypatch.setattr(ImageFont, "truetype", track_font_size)
+    monkeypatch.setattr(
+        pipeline, "_render_color_emoji",
+        lambda glyph, size: Image.new("RGBA", (size, size), (0, 0, 0, 0)),
+    )
+
+    output = tmp_path / "cta-with-order-terms.png"
+    pipeline._write_sms_cta_png(
+        output,
+        "چسب پلی اورتان",
+        "51808",
+        "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۴ به شماره ۱۰۰۰۸۱",
+        include_order_terms=True,
+    )
+
+    # The final three font loads are the SMS body, number chips and footer phrases.
+    assert loaded_sizes[-3] == loaded_sizes[-2] == loaded_sizes[-1]
+    with Image.open(output) as image:
+        assert image.size == (1000, 290)
+    assert pipeline.CTA_PANEL_BOTTOM_INSET == 100
+    assert pipeline._sms_cta_vertical_position() == 1050
 
 
 def test_foreground_fit_geometry_tracks_the_real_video_aspect_ratio():
@@ -193,8 +243,8 @@ def test_foreground_fit_geometry_tracks_the_real_video_aspect_ratio():
 def test_sms_cta_vertical_position_tracks_its_resized_height():
     from scripts.dayan_short_pipeline import _sms_cta_vertical_position
 
-    assert _sms_cta_vertical_position(186) == 1244
-    assert _sms_cta_vertical_position(250) == 1180
+    assert _sms_cta_vertical_position(215) == 1125
+    assert _sms_cta_vertical_position(290) == 1050
 
 def test_sms_cta_copy_is_a_clear_imperative_with_persian_verified_numbers():
     from scripts.dayan_short_pipeline import _sms_display_parts
@@ -210,7 +260,7 @@ def test_sms_cta_is_in_second_quarter_counted_from_bottom():
 
     assert pipeline.CTA_SECOND_ZONE_FROM_BOTTOM_TOP == 960
     assert pipeline.CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM == 1440
-    assert pipeline._sms_cta_vertical_position() == 1180
+    assert pipeline._sms_cta_vertical_position() == 1050
     assert pipeline.CTA_PANEL_Y + pipeline.CTA_PANEL_HEIGHT <= 1440
     assert pipeline.CTA_PANEL_Y >= 960
 
@@ -541,9 +591,9 @@ def test_caption_uses_key_features_full_price_and_requested_sms_layout():
     assert "💰 <b>قیمت: ۱،۷۳۹،۰۰۰ تومان</b>" in caption
     assert "جنس رویه: چرم مصنوعی" not in caption
     assert "جنس زیره: Pu" not in caption
-    assert "✅ <b>ثبت سفارش :</b>" in caption
+    assert "✅ ثبت سفارش :" in caption
     assert "<b>📩 ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱</b>" in caption
-    assert "💳 پرداخت درب منزل  •  🔁 ضمانت مرجوعی" in caption
+    assert "💳 پرداخت درب منزل\n🔁 ضمانت مرجوعی" in caption
     assert "ضمانت تعویض و برگشت" not in caption
     assert 'href="https://irangajet.affdn.ir/fastcart/49932"' in caption
     assert caption.endswith("\n\n")
@@ -646,7 +696,7 @@ def test_caption_does_not_require_product_features_and_keeps_a_blank_final_line(
     assert "چسب پلی اورتان" in caption
     assert "قیمت: ۱،۴۹۹،۰۰۰ تومان" in caption
     assert "ویژگی" not in caption
-    assert "💳 پرداخت درب منزل  •  🔁 ضمانت مرجوعی" in caption
+    assert "💳 پرداخت درب منزل\n🔁 ضمانت مرجوعی" in caption
     assert caption.endswith("\n\n")
 
 
