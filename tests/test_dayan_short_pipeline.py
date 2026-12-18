@@ -153,6 +153,11 @@ def test_sms_overlay_has_clear_hierarchy_and_only_the_panel_pulses(tmp_path, mon
         "_fit_ass_font_size",
         lambda text, font_file, base_size, max_width, min_size=28: max(base_size, min_size),
     )
+    monkeypatch.setattr(
+        pipeline,
+        "_wrap_ass_text",
+        lambda text, font_file, base_size, max_width, min_size=44, max_lines=2: (text, base_size),
+    )
 
     overlay_path = tmp_path / "sms-overlay.ass"
     pipeline._write_ass_overlay(
@@ -166,6 +171,11 @@ def test_sms_overlay_has_clear_hierarchy_and_only_the_panel_pulses(tmp_path, mon
 
     assert "Style: HeaderTitle" in ass
     assert "Style: HeaderCode" in ass
+    assert "Style: HeaderTitle,Noto Naskh Arabic,62" in ass
+    assert ",8,48,48,330,1" in ass  # Header sits inside the sharp foreground image.
+    assert ",8,48,48,492,1" in ass  # Product code stays with the in-picture title.
+    assert ",2,48,48,425,1" in ass  # CTA label is inside the lower image area.
+    assert ",2,40,40,300,1" in ass  # SMS instruction remains above the image bottom.
     assert "کد محصول ۴۹۷۴۱" in ass
     assert "ثبت سفارش پیامکی" in ass
     assert "ارسال عدد ۱۱۸۹۶۰۱ به سرشماره ۱۰۰۰۸۱" in ass
