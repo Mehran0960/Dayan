@@ -432,20 +432,24 @@ def build_overlay_texts(title: str, product_code: str, sms_instruction: str) -> 
 
 
 def _sms_display_parts(sms_instruction: str) -> tuple[str, str]:
-    """Turn the product-specific SMS details into an unmistakable order instruction."""
+    """Create the shortest explicit two-line SMS order instruction."""
     normalized = re.sub(r"\s+", " ", str(sms_instruction or "")).strip()
     match = re.search(
-        r"ارسال\s+عدد\s+([\d۰-۹٠-٩]{4,12})\s+به\s+سرشماره\s+([\d۰-۹٠-٩]{4,12})",
+        r"(?:ثبت\s*سفارش\s*[:：]?\s*)?ارسال\s+عدد\s+([\d۰-۹٠-٩]{4,12})"
+        r"\s+به\s+سرشماره\s+([\d۰-۹٠-٩]{4,12})",
         normalized,
     )
     if match:
-        instruction = (
-            f"عدد {match.group(1)} را به سرشماره "
-            f"{match.group(2)} پیامک کنید"
-        )
+        instruction = f"ارسال عدد {match.group(1)} به سرشماره {match.group(2)}"
     else:
         instruction = normalized
-    return "ثبت سفارش پیامکی", instruction
+    return "ثبت سفارش:", instruction
+
+
+def _sms_cta_enable_expression() -> str:
+    """Blink the complete SMS CTA about once per second, without harsh strobing."""
+    return "lt(mod(t,1.0),0.72)"
+
 
 
 def _ass_blink_dialogues(
@@ -536,38 +540,40 @@ def _write_sms_cta_png(
     path: Path, title: str, product_code: str,
     sms_instruction: str,
 ) -> None:
-    """Rasterize the complete CTA so color/background rendering is deterministic."""
+    """Rasterize a compact, high-contrast CTA positioned for Telegram previews."""
     from PIL import Image, ImageDraw, ImageFont
 
     _, _, font_file = _find_font()
     order_label, order_line = _sms_display_parts(sms_instruction)
     order_text, order_size = _wrap_ass_text(
-        order_line, font_file, 54, 900, min_size=42, max_lines=2
+        order_line, font_file, 48, 920, min_size=38, max_lines=2
     )
     label_size = _fit_ass_font_size(
-        order_label, font_file, 64, 900, min_size=54
+        order_label, font_file, 58, 900, min_size=50
     )
     label_font = ImageFont.truetype(font_file, label_size)
     order_font = ImageFont.truetype(font_file, order_size)
 
-    # A real RGBA graphic avoids relying on libass opaque-box color semantics.
-    image = Image.new("RGBA", (1000, 280), (0, 0, 0, 0))
+    # Calm but vivid turquoise keeps the order panel distinct without the
+    # harshness of orange. Dark navy text preserves strong readability.
+    image = Image.new("RGBA", (1000, 250), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
     draw.rounded_rectangle(
-        (12, 10, 988, 270), radius=34, fill=(255, 106, 0, 255),
-        outline=(255, 214, 120, 255), width=5,
+        (12, 10, 988, 240), radius=34, fill=(65, 198, 180, 255),
+        outline=(198, 255, 241, 255), width=5,
     )
-    navy = (16, 27, 48, 255)
+    navy = (16, 35, 52, 255)
     draw.text(
-        (500, 82), order_label, font=label_font, fill=navy, anchor="mm",
+        (500, 68), order_label, font=label_font, fill=navy, anchor="mm",
         direction="rtl", language="fa",
     )
     draw.multiline_text(
-        (500, 178), order_text, font=order_font, fill=navy, anchor="mm",
-        align="center", spacing=8, direction="rtl", language="fa",
+        (500, 164), order_text, font=order_font, fill=navy, anchor="mm",
+        align="center", spacing=5, direction="rtl", language="fa",
     )
     path.parent.mkdir(parents=True, exist_ok=True)
     image.save(path, format="PNG")
+
 
 
 def render_vertical_sms_short(
@@ -586,8 +592,8 @@ def render_vertical_sms_short(
         "flags=lanczos,pad=1000:1320:(ow-iw)/2:(oh-ih)/2:color=black@0[fg];"
         "[bg][fg]overlay=(W-w)/2:300:shortest=1[base];"
         "[1:v]format=rgba[cta];"
-        "[base][cta]overlay=(W-w)/2:1300:"
-        "enable='lt(mod(t,1.92),1.48)'[v]"
+        "[base][cta]overlay=(W-w)/2:850:"
+        f"enable='{_sms_cta_enable_expression()}'[v]"
     )
     _run([
         "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",

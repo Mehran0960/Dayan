@@ -140,7 +140,7 @@ def test_one_shot_fallback_stays_on_the_selected_product_code():
     assert [item["source_message_id"] for item in selected] == [21691, 21557]
 
 
-def test_sms_cta_is_rasterized_with_visible_orange_panel_and_dark_persian_text(tmp_path):
+def test_sms_cta_is_rasterized_as_compact_turquoise_panel_with_short_persian_text(tmp_path):
     from PIL import Image
     from scripts import dayan_short_pipeline as pipeline
 
@@ -152,39 +152,34 @@ def test_sms_cta_is_rasterized_with_visible_orange_panel_and_dark_persian_text(t
         "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به سرشماره ۱۰۰۰۸۱",
     )
     image = Image.open(overlay_path).convert("RGBA")
-    assert image.size == (1000, 280)
+    assert image.size == (1000, 250)
     assert image.getpixel((0, 0))[3] == 0  # transparent outside the panel
-    assert image.getpixel((500, 20))[:3] == (255, 106, 0)  # vivid orange
+    assert image.getpixel((500, 20))[:3] == (65, 198, 180)  # calm, vivid turquoise
     navy_pixels = sum(
         1 for red, green, blue, alpha in image.getdata()
         if alpha > 200 and red < 45 and green < 55 and blue < 80
     )
     assert navy_pixels > 1000  # actual dark text pixels are present
-    assert "ثبت سفارش" in pipeline._sms_display_parts(
+
+    label, instruction = pipeline._sms_display_parts(
         "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به سرشماره ۱۰۰۰۸۱"
-    )[0]
-    assert "عدد ۱۱۸۹۶۰۱ را به سرشماره ۱۰۰۰۸۱ پیامک کنید" in (
-        pipeline._sms_display_parts(
-            "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به سرشماره ۱۰۰۰۸۱"
-        )[1]
     )
+    assert label == "ثبت سفارش:"
+    assert instruction == "ارسال عدد ۱۱۸۹۶۰۱ به سرشماره ۱۰۰۰۸۱"
 
 
-def test_sms_blink_timing_uses_readable_on_and_off_intervals():
-    from scripts.dayan_short_pipeline import _ass_blink_dialogues
+def test_sms_cta_blink_is_faster_and_repeats_once_per_second():
+    from scripts.dayan_short_pipeline import _sms_cta_enable_expression
 
-    dialogues = _ass_blink_dialogues("ثبت سفارش", 4.0).splitlines()
-    assert len(dialogues) == 2
-    assert dialogues[0].startswith("Dialogue: 0,0:00:00.00,0:00:01.48,OrderCTA")
-    assert dialogues[1].startswith("Dialogue: 0,0:00:01.92,0:00:03.40,OrderCTA")
-    assert all(r"\fad(130,130)" in line for line in dialogues)
+    assert _sms_cta_enable_expression() == "lt(mod(t,1.0),0.72)"
+
 
 def test_sms_overlay_falls_back_without_losing_an_unrecognized_instruction():
     from scripts.dayan_short_pipeline import _sms_display_parts
 
     original = "برای ثبت سفارش، متن کامل اعلام‌شده را ارسال کنید"
     label, instruction = _sms_display_parts(original)
-    assert label == "ثبت سفارش پیامکی"
+    assert label == "ثبت سفارش:"
     assert instruction == original
 
 
