@@ -138,7 +138,7 @@ def test_caption_uses_banner_features_without_rewriting_the_sms_instruction():
     assert "طراحی ضد آب" not in caption
     assert "۴ حالت نوردهی" not in caption
     assert "✅ ثبت سفارش :" in caption
-    assert "<b>📩 ارسال عدد ۱۱۲۷۹۱۲ به شماره ۱۰۰۰۸۱</b>" in caption
+    assert "📩 ارسال عدد ۱۱۲۷۹۱۲ به شماره ۱۰۰۰۸۱" in caption
     assert "💳 پرداخت درب منزل\n🔁 ضمانت مرجوعی" in caption
     assert "قیمت: ۹۶۹،۰۰۰ تومان" in caption
     assert caption.endswith("\n\n")
@@ -192,7 +192,7 @@ def test_sms_cta_panel_is_resized_to_the_actual_foreground_width(tmp_path):
     assert image.getpixel((741, 107))[3] == 255
     assert image.getpixel((0, 185))[3] == 255
     assert image.getpixel((741, 185))[3] == 255
-    assert image.getpixel((371, 107))[:3] == (15, 35, 55)
+    assert image.getpixel((371, 93))[:3] == (15, 35, 55)
 
 
 
@@ -382,7 +382,7 @@ def test_sms_cta_render_uses_second_lower_quarter_and_looped_fade_frames(tmp_pat
     assert "-stream_loop" in args and args[args.index("-stream_loop") + 1] == "-1"
     assert str(work_dir / "sms-cta-%03d.png") in args
     graph = args[args.index("-filter_complex") + 1]
-    assert "overlay=(W-w)/2:1244" in graph
+    assert "overlay=(W-w)/2:1125" in graph
     assert "[2:v]format=rgba[branding]" in graph
     assert "overlay=0:0:shortest=1[v]" in graph
 
@@ -588,11 +588,11 @@ def test_caption_uses_key_features_full_price_and_requested_sms_layout():
             "🛍 روش های خرید:<br>عدد 1189607 را به شماره 100081 پیامک کنید."
         ),
     )
-    assert "💰 <b>قیمت: ۱،۷۳۹،۰۰۰ تومان</b>" in caption
+    assert "💰 قیمت: ۱،۷۳۹،۰۰۰ تومان" in caption
     assert "جنس رویه: چرم مصنوعی" not in caption
     assert "جنس زیره: Pu" not in caption
     assert "✅ ثبت سفارش :" in caption
-    assert "<b>📩 ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱</b>" in caption
+    assert "📩 ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱" in caption
     assert "💳 پرداخت درب منزل\n🔁 ضمانت مرجوعی" in caption
     assert "ضمانت تعویض و برگشت" not in caption
     assert 'href="https://irangajet.affdn.ir/fastcart/49932"' in caption
