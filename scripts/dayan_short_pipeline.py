@@ -1567,6 +1567,7 @@ def publish_best_review_short() -> bool:
     # A narrowly scoped, owner-requested one-shot override for this exact push.
     # It cannot affect scheduled runs or reruns of the same workflow attempt.
     one_shot_review = False
+    bulk_caption_refresh = False
     required_product_code = None
     required_source_id = None
     edit_message_id = None
