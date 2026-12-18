@@ -25,7 +25,7 @@ MAX_SOURCE_BYTES = 49 * 1024 * 1024
 MAX_OUTPUT_BYTES = 48 * 1024 * 1024
 MAX_SHORT_SECONDS = 58
 SMS_ORDER_CACHE_FILE = ROOT / "scripts" / "dayan_test_publisher" / "sms_order_cache.json"
-SMS_OVERLAY_TEMPLATE_REVISION = 2  # Single-line, high-contrast sales overlays; no generated voice or subtitles.
+SMS_OVERLAY_TEMPLATE_REVISION = 3  # Hierarchical product header and gently pulsing SMS CTA; no generated voice or subtitles.
 
 def build_video_title(product_title: str, max_chars: int = 72) -> str:
     title = re.sub(r"\s+", " ", str(product_title or "")).strip(" -|،؛:")
@@ -420,11 +420,48 @@ def _fit_ass_font_size(
 
 def build_overlay_texts(title: str, product_code: str, sms_instruction: str) -> tuple[str, str]:
     suffix = f"  •  کد {_fa_digits(product_code)}"
-    title_limit = max(12, 50 - len(suffix))
+    title_limit = max(12, 64 - len(suffix))
     compact_title = build_video_title(title, title_limit)
     header = re.sub(r"\s+", " ", f"{compact_title}{suffix}").strip()
     order = re.sub(r"\s+", " ", str(sms_instruction or "")).strip()
     return header, order
+
+
+def _sms_display_parts(sms_instruction: str) -> tuple[str, str]:
+    """Give the SMS call-to-action a clear label and a compact instruction line."""
+    normalized = re.sub(r"\s+", " ", str(sms_instruction or "")).strip()
+    match = re.search(
+        r"ارسال\s+عدد\s+([\d۰-۹٠-٩]{4,12})\s+به\s+سرشماره\s+([\d۰-۹٠-٩]{4,12})",
+        normalized,
+    )
+    if match:
+        instruction = (
+            f"ارسال عدد {match.group(1)} به سرشماره {match.group(2)}"
+        )
+    else:
+        instruction = normalized
+    return "ثبت سفارش پیامکی", instruction
+
+
+def _ass_pulse_tags(duration: float, period_seconds: float = 2.8) -> str:
+    """Pulse only the CTA panel and outline; keep its text continuously readable."""
+    total_ms = max(1, int(min(duration, MAX_SHORT_SECONDS) * 1000))
+    period_ms = max(1000, int(period_seconds * 1000))
+    fade_in_ms = 520
+    fade_out_ms = 680
+    transforms: list[str] = []
+    for start_ms in range(0, total_ms, period_ms):
+        peak_ms = min(start_ms + fade_in_ms, total_ms)
+        return_ms = min(peak_ms + fade_out_ms, total_ms)
+        if peak_ms > start_ms:
+            transforms.append(
+                f"\t({start_ms},{peak_ms},\4a&H10&\3a&H24&)"
+            )
+        if return_ms > peak_ms:
+            transforms.append(
+                f"\t({peak_ms},{return_ms},\4a&H28&\3a&H58&)"
+            )
+    return "{" + "".join(transforms) + "}"
 
 
 def _write_ass_overlay(
@@ -433,9 +470,23 @@ def _write_ass_overlay(
 ) -> tuple[str, str]:
     font_name, fonts_dir, font_file = _find_font()
     header, order = build_overlay_texts(title, product_code, sms_instruction)
-    header_size = _fit_ass_font_size(header, font_file, 46, 992)
-    order_size = _fit_ass_font_size(order, font_file, 42, 992)
+    header_suffix = f"  •  کد {_fa_digits(product_code)}"
+    header_title = (
+        header[:-len(header_suffix)].strip()
+        if header.endswith(header_suffix)
+        else build_video_title(title, 64)
+    )
+    header_code = f"کد محصول {_fa_digits(product_code)}"
+    order_label, order_line = _sms_display_parts(order)
+
+    title_size = _fit_ass_font_size(header_title, font_file, 48, 952, min_size=30)
+    code_size = _fit_ass_font_size(header_code, font_file, 30, 520, min_size=26)
+    order_size = _fit_ass_font_size(order_line, font_file, 43, 956, min_size=30)
     end_time = _ass_time(min(duration, MAX_SHORT_SECONDS))
+    pulse_tags = _ass_pulse_tags(duration)
+
+    # A restrained navy / turquoise / warm-amber palette creates contrast
+    # without the heavy neon outline used in the earlier template.
     ass = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: 1080
@@ -445,13 +496,17 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Header,{font_name},{header_size},&H00FFFFFF,&H000000FF,&H0000C8FF,&H302D1216,1,0,0,0,100,100,0,0,3,5,2,8,42,42,135,1
-Style: Order,{font_name},{order_size},&H00FFFFFF,&H000000FF,&H0000D7FF,&H302E3F06,1,0,0,0,100,100,0,0,3,6,3,2,42,42,80,1
+Style: HeaderTitle,{font_name},{title_size},&H00FFFFFF,&H000000FF,&H00C9D52A,&H1C18130B,1,0,0,0,100,100,0,0,3,2,1,8,58,58,82,1
+Style: HeaderCode,{font_name},{code_size},&H00C9D52A,&H000000FF,&H00C9D52A,&H241C2926,1,0,0,0,100,100,0,0,3,2,1,8,58,58,151,1
+Style: OrderLabel,{font_name},31,&H00C9D52A,&H000000FF,&H00C9D52A,&H241C2926,1,0,0,0,100,100,0,0,3,2,1,2,48,48,151,1
+Style: Order,{font_name},{order_size},&H00FFFFFF,&H000000FF,&H003CC9FF,&H1C18130B,1,0,0,0,100,100,0,0,3,3,2,2,48,48,70,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 0,0:00:00.00,{end_time},Header,,0,0,0,,{_ass_escape(header)}
-Dialogue: 1,0:00:00.00,{end_time},Order,,0,0,0,,{_ass_escape(order)}
+Dialogue: 0,0:00:00.00,{end_time},HeaderTitle,,0,0,0,,{_ass_escape(header_title)}
+Dialogue: 1,0:00:00.00,{end_time},HeaderCode,,0,0,0,,{_ass_escape(header_code)}
+Dialogue: 2,0:00:00.00,{end_time},OrderLabel,,0,0,0,,{_ass_escape(order_label)}
+Dialogue: 3,0:00:00.00,{end_time},Order,,0,0,0,,{pulse_tags}{_ass_escape(order_line)}
 """
     path.write_text(ass, encoding="utf-8-sig")
     return font_name, fonts_dir
