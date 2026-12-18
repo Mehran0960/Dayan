@@ -25,7 +25,7 @@ MAX_SOURCE_BYTES = 49 * 1024 * 1024
 MAX_OUTPUT_BYTES = 48 * 1024 * 1024
 MAX_SHORT_SECONDS = 58
 SMS_ORDER_CACHE_FILE = ROOT / "scripts" / "dayan_test_publisher" / "sms_order_cache.json"
-SMS_OVERLAY_TEMPLATE_REVISION = 16  # Restore product-fit CTA with the 2:1 turn-signal blink.
+SMS_OVERLAY_TEMPLATE_REVISION = 17  # Product-fit CTA with a 3:1 turn-signal blink.
 # Owner-requested one-shot QA run with unchanged shared cooldown.
 # One owner-requested visual sample for the SMS-only blinking CTA.
 # One owner-requested visual QA sample uses the standard product/SMS checks and Telegram-only review path.
@@ -519,14 +519,14 @@ CTA_PANEL_HEIGHT = 250
 CTA_PANEL_Y = CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM - CTA_PANEL_HEIGHT - 10
 
 CTA_FADE_FPS = 30
-CTA_FADE_IN_FRAMES = 4  # A crisp but softened 0.13-second switch-on.
-CTA_FADE_HOLD_FRAMES = 12  # Fully readable for 0.4 seconds.
-CTA_FADE_OUT_FRAMES = 4  # A softened 0.13-second switch-off.
+CTA_FADE_IN_FRAMES = 6  # A smooth 0.2-second switch-on.
+CTA_FADE_HOLD_FRAMES = 18  # Fully readable for 0.6 seconds.
+CTA_FADE_OUT_FRAMES = 6  # A smooth 0.2-second switch-off.
 CTA_FADE_OFF_FRAMES = 10  # Fully off for 0.33 seconds.
 CTA_FADE_ON_FRAMES = (
     CTA_FADE_IN_FRAMES + CTA_FADE_HOLD_FRAMES + CTA_FADE_OUT_FRAMES
-)  # 0.67 seconds of presence.
-CTA_FADE_CYCLE_FRAMES = CTA_FADE_ON_FRAMES + CTA_FADE_OFF_FRAMES  # 1-second cycle.
+)  # 1 second of presence.
+CTA_FADE_CYCLE_FRAMES = CTA_FADE_ON_FRAMES + CTA_FADE_OFF_FRAMES  # 1.33-second cycle; 3:1 on/off.
 CTA_FADE_MIN_ALPHA = 0.0  # The CTA fully switches off between flashes.
 
 
@@ -558,7 +558,7 @@ def _probe_video_dimensions(path: Path) -> tuple[int, int]:
 
 
 def _sms_cta_fade_alpha(frame_index: int, fps: int = CTA_FADE_FPS) -> float:
-    """Blink like a turn signal: 2/3 on, 1/3 off, with soft edges."""
+    """Blink like a turn signal: 3/4 on, 1/4 off, with soft edges."""
     import math
 
     scale = max(1, int(round(fps / CTA_FADE_FPS)))
