@@ -532,49 +532,42 @@ def _wrap_ass_text(
     return "\n".join(lines[:max_lines]), size
 
 
-def _write_ass_overlay(
+def _write_sms_cta_png(
     path: Path, title: str, product_code: str,
-    sms_instruction: str, duration: float,
-) -> tuple[str, str]:
-    font_name, fonts_dir, font_file = _find_font()
-    order_label, order_line = _sms_display_parts(sms_instruction)
+    sms_instruction: str,
+) -> None:
+    """Rasterize the complete CTA so color/background rendering is deterministic."""
+    from PIL import Image, ImageDraw, ImageFont
 
-    # Product title/code are intentionally omitted from the video. The source
-    # creative remains unobstructed; only the actionable SMS instruction is shown.
+    _, _, font_file = _find_font()
+    order_label, order_line = _sms_display_parts(sms_instruction)
     order_text, order_size = _wrap_ass_text(
-        order_line, font_file, 58, 960, min_size=46, max_lines=2
+        order_line, font_file, 54, 900, min_size=42, max_lines=2
     )
     label_size = _fit_ass_font_size(
-        order_label, font_file, 62, 900, min_size=52
+        order_label, font_file, 64, 900, min_size=54
     )
-    cta_text = (
-        f"{{\\fs{label_size}}}{_ass_escape(order_label)}"
-        f"\\N{{\\fs{order_size}}}{_ass_escape(order_text)}"
+    label_font = ImageFont.truetype(font_file, label_size)
+    order_font = ImageFont.truetype(font_file, order_size)
+
+    # A real RGBA graphic avoids relying on libass opaque-box color semantics.
+    image = Image.new("RGBA", (1000, 280), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    draw.rounded_rectangle(
+        (12, 10, 988, 270), radius=34, fill=(255, 106, 0, 255),
+        outline=(255, 214, 120, 255), width=5,
     )
-
-    # The CTA sits in the lower portion of the sharp foreground image,
-    # close to the old "ثبت سفارش" position—not in the blurred letterbox.
-    # A vivid orange panel with deep-navy lettering is deliberately high-contrast.
-    blink_dialogues = _ass_blink_dialogues(cta_text, duration)
-
-    ass = f"""[Script Info]
-ScriptType: v4.00+
-PlayResX: 1080
-PlayResY: 1920
-WrapStyle: 2
-ScaledBorderAndShadow: yes
-
-[V4+ Styles]
-Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: OrderCTA,{font_name},{label_size},&H002C1710,&H000000FF,&H002C1710,&H00006AFF,1,0,0,0,100,100,0,0,3,14,3,2,42,42,440,1
-
-[Events]
-Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-{blink_dialogues}
-"""
-    path.write_text(ass, encoding="utf-8-sig")
-    return font_name, fonts_dir
-
+    navy = (16, 27, 48, 255)
+    draw.text(
+        (500, 82), order_label, font=label_font, fill=navy, anchor="mm",
+        direction="rtl", language="fa",
+    )
+    draw.multiline_text(
+        (500, 178), order_text, font=order_font, fill=navy, anchor="mm",
+        align="center", spacing=8, direction="rtl", language="fa",
+    )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    image.save(path, format="PNG")
 
 
 def render_vertical_sms_short(
@@ -583,22 +576,23 @@ def render_vertical_sms_short(
 ) -> None:
     if not sms_instruction.strip():
         raise RuntimeError("Missing product-specific SMS order instruction.")
-    ass_path = work_dir / "sms-order-overlay.ass"
-    _, fonts_dir = _write_ass_overlay(
-        ass_path, title, product_code, sms_instruction, duration
-    )
-    overlay_filter = f"subtitles='{ass_path.as_posix()}':fontsdir='{fonts_dir}'"
+    cta_path = work_dir / "sms-order-cta.png"
+    _write_sms_cta_png(cta_path, title, product_code, sms_instruction)
     video_filter = (
         "[0:v]split=2[bgsrc][fgsrc];"
         "[bgsrc]scale=1080:1920:force_original_aspect_ratio=increase,"
         "crop=1080:1920,boxblur=24:10[bg];"
         "[fgsrc]scale=1000:1320:force_original_aspect_ratio=decrease:"
         "flags=lanczos,pad=1000:1320:(ow-iw)/2:(oh-ih)/2:color=black@0[fg];"
-        f"[bg][fg]overlay=(W-w)/2:300:shortest=1,{overlay_filter}[v]"
+        "[bg][fg]overlay=(W-w)/2:300:shortest=1[base];"
+        "[1:v]format=rgba[cta];"
+        "[base][cta]overlay=(W-w)/2:1300:"
+        "enable='lt(mod(t,1.92),1.48)'[v]"
     )
     _run([
         "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
         "-i", str(source),
+        "-loop", "1", "-framerate", "30", "-i", str(cta_path),
         "-filter_complex", video_filter,
         "-map", "[v]", "-map", "0:a?",
         "-t", f"{min(duration, MAX_SHORT_SECONDS):.2f}",
