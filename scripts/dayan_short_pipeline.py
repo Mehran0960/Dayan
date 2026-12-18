@@ -25,7 +25,7 @@ MAX_SOURCE_BYTES = 49 * 1024 * 1024
 MAX_OUTPUT_BYTES = 48 * 1024 * 1024
 MAX_SHORT_SECONDS = 58
 SMS_ORDER_CACHE_FILE = ROOT / "scripts" / "dayan_test_publisher" / "sms_order_cache.json"
-SMS_OVERLAY_TEMPLATE_REVISION = 8  # Typography-first SMS CTA with highlighted instruction and number chips.
+SMS_OVERLAY_TEMPLATE_REVISION = 9  # Explicit Latin digit fonts and persistent gentle fade.
 # Owner-requested one-shot QA run with unchanged shared cooldown.
 # One owner-requested visual sample for the SMS-only blinking CTA.
 # One owner-requested visual QA sample uses the standard product/SMS checks and Telegram-only review path.
@@ -64,8 +64,8 @@ def _compact_price_toman(raw_value: object) -> str | None:
 def _format_sms_order_instruction(sms_code: str, sms_number: str) -> str:
     """Format the exact customer-facing SMS instruction from the live Dayan banner."""
     return (
-        f"ثبت سفارش : ارسال عدد '{_fa_digits(sms_code)}' "
-        f"به شماره '{_fa_digits(sms_number)}'"
+        f"ثبت سفارش : ارسال عدد {_fa_digits(sms_code)} "
+        f"به شماره {_fa_digits(sms_number)}"
     )
 
 
@@ -373,11 +373,31 @@ def _ass_escape(value: str) -> str:
 
 
 def _find_font() -> tuple[str, str, str]:
+    """Resolve a Persian-capable Noto Sans font for right-to-left copy."""
     family = _run(["fc-match", "-f", "%{family}", "Noto Naskh Arabic"], timeout=15)
     font_file = _run(["fc-match", "-f", "%{file}", "Noto Naskh Arabic"], timeout=15)
     if not font_file or not Path(font_file).exists():
-        raise RuntimeError("Persian overlay font is not available on the runner.")
+        raise RuntimeError("Noto Naskh Arabic font is not available on the runner.")
     return family.split(",")[0].strip(), str(Path(font_file).parent), font_file
+
+
+def _find_latin_font() -> str:
+    """Resolve a Latin font with an explicit ASCII glyph set for URLs and numbers."""
+    font_file = _run(["fc-match", "-f", "%{file}", "DejaVu Sans:style=Bold"], timeout=15)
+    if not font_file or not Path(font_file).exists():
+        raise RuntimeError("DejaVu Sans font is not available on the runner.")
+    return font_file
+
+
+_DIGIT_TO_ASCII = str.maketrans(
+    "۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩",
+    "01234567890123456789",
+)
+
+
+def _ascii_digits(value: object) -> str:
+    """Normalize Persian and Arabic-Indic numerals to unambiguous ASCII digits."""
+    return str(value).translate(_DIGIT_TO_ASCII)
 
 
 def _fit_ass_font_size(
@@ -421,8 +441,8 @@ def _sms_display_parts(sms_instruction: str) -> tuple[str, str]:
         normalized,
     )
     if match:
-        code, number = (_fa_digits(match.group(1)), _fa_digits(match.group(2)))
-        instruction = f"ارسال عدد '{code}' به شماره '{number}'"
+        code, number = (_ascii_digits(match.group(1)), _ascii_digits(match.group(2)))
+        instruction = f"ارسال عدد {code} به شماره {number}"
         label = "ثبت سفارش :"
     else:
         instruction = normalized
@@ -499,10 +519,8 @@ CTA_PANEL_HEIGHT = 250
 CTA_PANEL_Y = CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM - CTA_PANEL_HEIGHT - 10
 
 CTA_FADE_FPS = 30
-CTA_FADE_CYCLE_FRAMES = 48  # 1.6 seconds
-CTA_FADE_IN_SECONDS = 0.25
-CTA_FADE_OUT_START_SECONDS = 1.05
-CTA_FADE_OUT_END_SECONDS = 1.35
+CTA_FADE_CYCLE_FRAMES = 90  # A slow 3-second breathing fade.
+CTA_FADE_MIN_ALPHA = 0.72  # Keep the SMS instruction visible at every moment.
 
 
 def _sms_cta_vertical_position() -> int:
@@ -511,25 +529,13 @@ def _sms_cta_vertical_position() -> int:
 
 
 def _sms_cta_fade_alpha(frame_index: int, fps: int = CTA_FADE_FPS) -> float:
-    """Smooth fade-in, short hold, smooth fade-out, then a brief clear interval."""
+    """Gently breathe between full visibility and a visible low point; never disappear."""
     import math
 
-    cycle_frames = int(round(CTA_FADE_CYCLE_FRAMES * fps / CTA_FADE_FPS))
-    # Start at full opacity so the very first Telegram thumbnail shows the complete CTA.
-    preview_offset = int(round(CTA_FADE_IN_SECONDS * fps))
-    frame = (int(frame_index) + preview_offset) % max(1, cycle_frames)
-    t = frame / fps
-    if t < CTA_FADE_IN_SECONDS:
-        progress = t / CTA_FADE_IN_SECONDS
-        return 0.5 - (0.5 * math.cos(math.pi * progress))
-    if t < CTA_FADE_OUT_START_SECONDS:
-        return 1.0
-    if t < CTA_FADE_OUT_END_SECONDS:
-        progress = (t - CTA_FADE_OUT_START_SECONDS) / (
-            CTA_FADE_OUT_END_SECONDS - CTA_FADE_OUT_START_SECONDS
-        )
-        return 0.5 + (0.5 * math.cos(math.pi * progress))
-    return 0.0
+    cycle_frames = max(1, int(round(CTA_FADE_CYCLE_FRAMES * fps / CTA_FADE_FPS)))
+    phase = (int(frame_index) % cycle_frames) / cycle_frames
+    wave = 0.5 + 0.5 * math.cos(2.0 * math.pi * phase)
+    return CTA_FADE_MIN_ALPHA + (1.0 - CTA_FADE_MIN_ALPHA) * wave
 
 
 def _write_sms_cta_png(
@@ -569,17 +575,17 @@ def _write_sms_cta_png(
     )
 
     match = re.fullmatch(
-        r"ارسال عدد ['’]?([\d۰-۹٠-٩]{4,12})['’]? به شماره ['’]?([\d۰-۹٠-٩]{4,12})['’]?",
+        r"ارسال عدد ([\d۰-۹٠-٩]{4,12}) به شماره ([\d۰-۹٠-٩]{4,12})",
         order_line,
     )
     if match:
-        code, number = match.groups()
-        # Segment order is intentionally right-to-left to preserve natural Persian reading.
+        code, number = (_ascii_digits(value) for value in match.groups())
+        # Segment order is intentionally right-to-left; bare numeric chips use Latin digits.
         segments = [
             ("text", "ارسال عدد"),
-            ("chip", f"'{code}'"),
+            ("chip", code),
             ("text", "به شماره"),
-            ("chip", f"'{number}'"),
+            ("chip", number),
         ]
     else:
         segments = [("text", order_line)]
@@ -590,14 +596,16 @@ def _write_sms_cta_png(
         except (TypeError, ValueError):
             return float(font.getlength(value))
 
+    latin_font_file = _find_latin_font()
     selected_size = 44
     selected_widths: list[float] = []
     for size in range(46, 31, -1):
         candidate_font = ImageFont.truetype(font_file, size)
+        candidate_latin_font = ImageFont.truetype(latin_font_file, size)
         widths = []
         for kind, value in segments:
             if kind == "chip":
-                widths.append(measure(candidate_font, value, "ltr") + 30)
+                widths.append(measure(candidate_latin_font, value, "ltr") + 30)
             else:
                 widths.append(measure(candidate_font, value, "rtl"))
         total_width = sum(widths) + 13 * max(0, len(widths) - 1)
@@ -607,13 +615,16 @@ def _write_sms_cta_png(
             break
     else:
         candidate_font = ImageFont.truetype(font_file, selected_size)
+        candidate_latin_font = ImageFont.truetype(latin_font_file, selected_size)
         selected_widths = [
-            measure(candidate_font, value, "ltr" if kind == "chip" else "rtl")
+            measure(candidate_latin_font if kind == "chip" else candidate_font, value,
+                    "ltr" if kind == "chip" else "rtl")
             + (30 if kind == "chip" else 0)
             for kind, value in segments
         ]
 
     body_font = ImageFont.truetype(font_file, selected_size)
+    number_font = ImageFont.truetype(latin_font_file, selected_size)
     gap = 13
     total_width = sum(selected_widths) + gap * max(0, len(segments) - 1)
     cursor_right = 500 + total_width / 2
@@ -631,9 +642,8 @@ def _write_sms_cta_png(
             )
             draw.text(
                 (left + chip_width / 2, center_y), value,
-                font=body_font, fill=(15, 35, 55, 255), anchor="mm",
-                direction="ltr", language="fa", stroke_width=1,
-                stroke_fill=(15, 35, 55, 255),
+                font=number_font, fill=(15, 35, 55, 255), anchor="mm",
+                direction="ltr", stroke_width=0,
             )
         else:
             draw.text(
@@ -676,20 +686,22 @@ def _write_branding_text_png(path: Path) -> None:
     """Draw the website and contact directly over the footage, with no background panels."""
     from PIL import Image, ImageDraw, ImageFont
 
-    _, _, font_file = _find_font()
+    latin_font_file = _find_latin_font()
     image = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
-    website_font = ImageFont.truetype(font_file, 48)
-    phone_font = ImageFont.truetype(font_file, 54)
+    website_font = ImageFont.truetype(latin_font_file, 48)
+    phone_font = ImageFont.truetype(latin_font_file, 54)
     draw.text(
         (540, 105), "IranGajet.affdn.ir", font=website_font,
         fill=(255, 255, 255, 255), anchor="mm", direction="ltr",
-        stroke_width=3, stroke_fill=(8, 24, 38, 220),
+        stroke_width=0,
     )
+    # Use one numeral alphabet, a known Latin font and fixed LTR layout so no
+    # BiDi shaping or mixed Arabic/Persian code points can reorder the phone digits.
     draw.text(
-        (540, 1825), "۰۹۹۶۲۴۳۹۱۵۹", font=phone_font,
+        (540, 1825), _ascii_digits("٠٩٩۶٢٤٣٩١٥٩"), font=phone_font,
         fill=(255, 255, 255, 255), anchor="mm", direction="ltr",
-        stroke_width=3, stroke_fill=(8, 24, 38, 220),
+        stroke_width=2, stroke_fill=(8, 24, 38, 220),
     )
     path.parent.mkdir(parents=True, exist_ok=True)
     image.save(path, format="PNG")
