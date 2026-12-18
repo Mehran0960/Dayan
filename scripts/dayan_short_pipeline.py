@@ -2063,3 +2063,5 @@ if __name__ == "__main__":
 
 # [DAYAN_REFRESH_REVIEW_CAPTIONS] Remove feature lists, compact dividers, add payment/return line.
 # [DAYAN_EDIT_SHORT:7:51808:21729] [DAYAN_ADD_ORDER_TERMS] One-off video-only terms row for the polyurethane adhesive QA post.
+
+# [DAYAN_EDIT_SHORT:7:51808:21729] [DAYAN_ADD_ORDER_TERMS] Execute only the approved polyurethane adhesive video edit.
