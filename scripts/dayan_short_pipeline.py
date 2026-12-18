@@ -27,7 +27,7 @@ MAX_SOURCE_BYTES = 49 * 1024 * 1024
 MAX_OUTPUT_BYTES = 48 * 1024 * 1024
 MAX_SHORT_SECONDS = 58
 SMS_ORDER_CACHE_FILE = ROOT / "scripts" / "dayan_test_publisher" / "sms_order_cache.json"
-SMS_OVERLAY_TEMPLATE_REVISION = 22  # Move the payment/returns row down one more line and keep its bottom padding.
+SMS_OVERLAY_TEMPLATE_REVISION = 23  # Make the accepted deeper payment/returns row the default for new Shorts.
 SMS_ORDER_CACHE_MAX_AGE = timedelta(hours=24)
 CAPTION_TEMPLATE_VERSION = "fixed_title_price_sms_purchase_terms_v4_blank_after_order_label_deeper_cta"
 # Owner-requested one-shot QA run with unchanged shared cooldown.
@@ -1492,6 +1492,10 @@ def _is_order_terms_video_target(message_id, product_code, source_id) -> bool:
         return False
     return target in ORDER_TERMS_VIDEO_TARGETS
 
+def _should_include_order_terms_video(existing_media_edit: bool, explicitly_requested: bool = False) -> bool:
+    """Use the accepted payment/returns row on every new Short; gate edits to existing media."""
+    return bool(explicitly_requested) if existing_media_edit else True
+
 
 def refresh_existing_review_captions(
     state: dict,
@@ -1706,6 +1710,7 @@ def publish_best_review_short() -> bool:
     one_shot_review = False
     bulk_caption_refresh = False
     include_order_terms_video = False
+    edit_media_target_requested = False
     required_product_code = None
     required_source_id = None
     edit_message_id = None
@@ -1731,6 +1736,7 @@ def publish_best_review_short() -> bool:
                     commit_message,
                 )
                 if edit_target:
+                    edit_media_target_requested = True
                     edit_message_id = int(edit_target.group(1))
                     required_product_code = edit_target.group(2)
                     required_source_id = int(edit_target.group(3))
@@ -1767,6 +1773,10 @@ def publish_best_review_short() -> bool:
                 required_product_code = None
                 required_source_id = None
                 edit_message_id = None
+    include_order_terms_video = _should_include_order_terms_video(
+        edit_media_target_requested,
+        explicitly_requested=include_order_terms_video,
+    )
     pending_caption_ids = state.get("pending_review_caption_refresh_ids", [])
     if bulk_caption_refresh:
         state["pending_review_caption_refresh_ids"] = sorted({
