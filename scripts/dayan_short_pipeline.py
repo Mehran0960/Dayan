@@ -62,9 +62,10 @@ def _compact_price_toman(raw_value: object) -> str | None:
 
 
 def _format_sms_order_instruction(sms_code: str, sms_number: str) -> str:
+    """Format the exact customer-facing SMS instruction from the live Dayan banner."""
     return (
-        f"ثبت سفارش : ارسال عدد {_fa_digits(sms_code)} "
-        f"به سرشماره {_fa_digits(sms_number)}"
+        f"ثبت سفارش : ارسال عدد '{_fa_digits(sms_code)}' "
+        f"به شماره '{_fa_digits(sms_number)}'"
     )
 
 
@@ -168,15 +169,10 @@ def fetch_sms_order_details(product_code: str, store_base: str) -> dict[str, str
                 time.sleep(2 ** (attempt + 1))
 
     if response is None:
-        cached = _cached_sms_order(str(product_code), host)
-        if cached:
-            print(
-                f"DAYAN_SMS_ORDER_CACHE_FALLBACK product_code={product_code} "
-                f"sms_code={cached['sms_code']} sms_number={cached['sms_number']}"
-            )
-            return cached
+        # SMS order details are transactional: never publish from a stale cache.
         raise RuntimeError(
-            f"Dayan SMS Post lookup unavailable for product {product_code}; no video was sent ({type(last_error).__name__})."
+            f"Live Dayan SMS Post lookup unavailable for product {product_code}; "
+            f"no cached SMS code was used and no video was sent ({type(last_error).__name__})."
         ) from None
 
     try:
@@ -189,17 +185,29 @@ def fetch_sms_order_details(product_code: str, store_base: str) -> dict[str, str
     items = data if isinstance(data, list) else (
         data.get("items", []) if isinstance(data, dict) else []
     )
-    selected = next(
-        (item for item in items if str(item.get("productId") or "") == str(product_code)),
-        None,
-    )
-    if not selected:
-        raise RuntimeError(f"No Instagram SMS Post banner for product {product_code}; no video was sent.")
-    banner_caption = str(selected.get("caption") or "")
-    order = extract_sms_order_details(banner_caption)
-    if not order:
-        raise RuntimeError(f"No readable SMS instruction for product {product_code}; no video was sent.")
-    # Retain the exact live Dayan banner copy for a feature-accurate caption.
+    matching = [
+        item for item in items
+        if isinstance(item, dict)
+        and str(item.get("productId") or "") == str(product_code)
+    ]
+    parsed = []
+    for item in matching:
+        banner_caption = str(item.get("caption") or "")
+        order = extract_sms_order_details(banner_caption)
+        if order:
+            parsed.append((order, banner_caption))
+    unique_orders = {
+        (item[0]["sms_code"], item[0]["sms_number"]) for item in parsed
+    }
+    if not parsed:
+        raise RuntimeError(
+            f"No readable live Instagram SMS Post banner for product {product_code}; no video was sent."
+        )
+    if len(unique_orders) != 1:
+        raise RuntimeError(
+            f"Conflicting SMS order codes found for product {product_code}; no video was sent."
+        )
+    order, banner_caption = parsed[0]
     order["banner_caption"] = banner_caption
 
     cache = engine.read_json(SMS_ORDER_CACHE_FILE, {})
@@ -441,10 +449,10 @@ def _sms_display_parts(sms_instruction: str) -> tuple[str, str]:
     )
     if match:
         code, number = (_fa_digits(match.group(1)), _fa_digits(match.group(2)))
-        instruction = f"ارسال عدد {code} به سرشماره {number} پیامک کنید"
+        instruction = f"ارسال عدد '{code}' به شماره '{number}'"
     else:
         instruction = normalized
-    return "ثبت سفارش با پیامک", instruction
+    return "ثبت سفارش :", instruction
 
 
 def _wrap_ass_text(
@@ -586,7 +594,7 @@ def _write_sms_cta_png(
     )
 
     match = re.fullmatch(
-        r"ارسال عدد ([\d۰-۹٠-٩]{4,12}) به سرشماره ([\d۰-۹٠-٩]{4,12}) پیامک کنید",
+        r"ارسال عدد ['’]?([\d۰-۹٠-٩]{4,12})['’]? به شماره ['’]?([\d۰-۹٠-٩]{4,12})['’]?",
         order_line,
     )
     if match:
@@ -594,10 +602,9 @@ def _write_sms_cta_png(
         # Segment order is intentionally right-to-left to preserve natural Persian reading.
         segments = [
             ("text", "ارسال عدد"),
-            ("chip", code),
-            ("text", "به سرشماره"),
-            ("chip", number),
-            ("text", "پیامک کنید"),
+            ("chip", f"'{code}'"),
+            ("text", "به شماره"),
+            ("chip", f"'{number}'"),
         ]
     else:
         segments = [("text", order_line)]
@@ -690,6 +697,29 @@ def _write_sms_cta_fade_frames(
 
 
 
+def _write_branding_text_png(path: Path) -> None:
+    """Draw the website and contact directly over the footage, with no background panels."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    _, _, font_file = _find_font()
+    image = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    website_font = ImageFont.truetype(font_file, 48)
+    phone_font = ImageFont.truetype(font_file, 54)
+    draw.text(
+        (540, 105), "IranGajet.affdn.ir", font=website_font,
+        fill=(255, 255, 255, 255), anchor="mm", direction="ltr",
+        stroke_width=3, stroke_fill=(8, 24, 38, 220),
+    )
+    draw.text(
+        (540, 1825), "۰۹۹۶۲۴۳۹۱۵۹", font=phone_font,
+        fill=(255, 255, 255, 255), anchor="mm", direction="ltr",
+        stroke_width=3, stroke_fill=(8, 24, 38, 220),
+    )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    image.save(path, format="PNG")
+
+
 def render_vertical_sms_short(
     source: Path, output: Path, title: str, product_code: str,
     sms_instruction: str, duration: float, work_dir: Path,
@@ -697,6 +727,8 @@ def render_vertical_sms_short(
     if not sms_instruction.strip():
         raise RuntimeError("Missing product-specific SMS order instruction.")
     base_cta_path = work_dir / "sms-order-cta.png"
+    branding_path = work_dir / "branding-text.png"
+    _write_branding_text_png(branding_path)
     frame_pattern = _write_sms_cta_fade_frames(
         base_cta_path, work_dir / "sms-cta-frames",
         title, product_code, sms_instruction,
@@ -710,13 +742,16 @@ def render_vertical_sms_short(
         "flags=lanczos,pad=1000:1320:(ow-iw)/2:(oh-ih)/2:color=black@0[fg];"
         "[bg][fg]overlay=(W-w)/2:300:shortest=1[base];"
         "[1:v]format=rgba[cta];"
-        f"[base][cta]overlay=(W-w)/2:{cta_y}:shortest=1[v]"
+        f"[base][cta]overlay=(W-w)/2:{cta_y}:shortest=1[withcta];"
+        "[2:v]format=rgba[branding];"
+        "[withcta][branding]overlay=0:0:shortest=1[v]"
     )
     _run([
         "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
         "-i", str(source),
         "-stream_loop", "-1", "-framerate", str(CTA_FADE_FPS),
         "-i", str(frame_pattern),
+        "-loop", "1", "-framerate", "30", "-i", str(branding_path),
         "-filter_complex", video_filter,
         "-map", "[v]", "-map", "0:a?",
         "-t", f"{min(duration, MAX_SHORT_SECONDS):.2f}",
