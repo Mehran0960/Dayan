@@ -182,12 +182,14 @@ def test_sms_cta_is_in_second_quarter_counted_from_bottom():
     assert pipeline.CTA_PANEL_Y >= 960
 
 
-def test_sms_cta_uses_a_slow_breathing_fade_and_never_completely_disappears():
+def test_sms_cta_has_a_quick_smooth_pulse_that_fades_near_invisible():
     import pytest
     from scripts.dayan_short_pipeline import (
         CTA_FADE_CYCLE_FRAMES, CTA_FADE_MIN_ALPHA, _sms_cta_fade_alpha,
     )
 
+    assert CTA_FADE_CYCLE_FRAMES == 42  # 1.4 seconds at 30 fps.
+    assert CTA_FADE_MIN_ALPHA == pytest.approx(0.06)
     assert _sms_cta_fade_alpha(0) == 1.0
     quarter = _sms_cta_fade_alpha(CTA_FADE_CYCLE_FRAMES // 4)
     three_quarters = _sms_cta_fade_alpha(CTA_FADE_CYCLE_FRAMES * 3 // 4)
@@ -196,8 +198,10 @@ def test_sms_cta_uses_a_slow_breathing_fade_and_never_completely_disappears():
     assert low_point == pytest.approx(CTA_FADE_MIN_ALPHA)
     assert CTA_FADE_MIN_ALPHA < three_quarters < 1.0
     assert _sms_cta_fade_alpha(CTA_FADE_CYCLE_FRAMES) == 1.0
-    assert min(_sms_cta_fade_alpha(i) for i in range(CTA_FADE_CYCLE_FRAMES)) >= CTA_FADE_MIN_ALPHA
-    assert max(_sms_cta_fade_alpha(i) for i in range(CTA_FADE_CYCLE_FRAMES)) == 1.0
+    values = [_sms_cta_fade_alpha(i) for i in range(CTA_FADE_CYCLE_FRAMES)]
+    assert min(values) == pytest.approx(CTA_FADE_MIN_ALPHA)
+    assert min(values) > 0.0  # The CTA almost disappears but is never fully absent.
+    assert max(values) == 1.0
 
 
 def test_sms_cta_fade_frames_have_real_alpha_variation(tmp_path):
@@ -212,12 +216,13 @@ def test_sms_cta_fade_frames_have_real_alpha_variation(tmp_path):
     )
     assert pattern.name == "sms-cta-%03d.png"
     alpha_values = []
-    for index in (0, 28, 33, 40, 47):
+    for index in (0, 10, 21, 32, 41):
         frame = Image.open(frames / f"sms-cta-{index:03d}.png").convert("RGBA")
         alpha_values.append(frame.getpixel((500, 20))[3])
     assert alpha_values[0] == 255
     assert all(value > 0 for value in alpha_values)
     assert min(alpha_values) >= round(255 * pipeline.CTA_FADE_MIN_ALPHA)
+    assert min(alpha_values) <= 16  # Near-transparent low point.
     assert max(alpha_values) == 255
 
 
@@ -290,6 +295,23 @@ def test_branding_text_png_has_plain_website_and_phone_without_panels(tmp_path):
     top_alpha = sum(image.getpixel((x, y))[3] > 0 for x in range(1080) for y in range(55, 155))
     bottom_alpha = sum(image.getpixel((x, y))[3] > 0 for x in range(1080) for y in range(1770, 1880))
     assert top_alpha > 100 and bottom_alpha > 100
+    top_color_pixels = sum(
+        1 for x in range(1080) for y in range(55, 155)
+        if image.getpixel((x, y))[3] > 40
+        and max(image.getpixel((x, y))[:3]) - min(image.getpixel((x, y))[:3]) > 25
+    )
+    bottom_color_pixels = sum(
+        1 for x in range(1080) for y in range(1770, 1880)
+        if image.getpixel((x, y))[3] > 40
+        and max(image.getpixel((x, y))[:3]) - min(image.getpixel((x, y))[:3]) > 25
+    )
+    assert top_color_pixels > 100
+    assert bottom_color_pixels > 100
+    for glyph in ("🔗", "📞"):
+        icon = pipeline._render_color_emoji(glyph, 58)
+        assert icon.mode == "RGBA"
+        assert icon.getchannel("A").getbbox()
+        assert max(icon.size) <= 58
     assert pipeline._ascii_digits("٠٩٩۶٢٤٣٩١٥٩") == "09962439159"
     assert "DejaVuSans-Bold" in pipeline._find_latin_font()
     assert "NotoNaskhArabic" in pipeline._find_font()[2]
