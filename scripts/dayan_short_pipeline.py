@@ -593,7 +593,7 @@ def render_vertical_sms_short(
         "[bg][fg]overlay=(W-w)/2:300:shortest=1[base];"
         "[1:v]format=rgba[cta];"
         "[base][cta]overlay=(W-w)/2:850:"
-        "enable='${_sms_cta_enable_expression()}'[v]"
+        f"enable='{_sms_cta_enable_expression()}'[v]"
     )
     _run([
         "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
