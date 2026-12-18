@@ -1391,15 +1391,10 @@ def refresh_existing_review_captions(
     engine.write_state(state)
 
     overrides = engine.read_json(engine.OVERRIDES_FILE, {})
-    posts = engine.fetch_recent_archive(
-        max_pages=engine.MAX_POLL_PAGES,
-        max_posts=engine.MAX_ARCHIVE_POSTS,
+    print(
+        f"Bulk caption refresh: targeted source lookup for {len(pending_ids)} saved QA message(s); "
+        "the full channel archive will not be scanned."
     )
-    by_source = {
-        int(item.get("source_message_id", 0) or 0): item
-        for item in posts
-        if isinstance(item, dict) and item.get("source_message_id")
-    }
 
     access_token = None
     try:
@@ -1427,10 +1422,17 @@ def refresh_existing_review_captions(
                 raise RuntimeError("Saved review-message record is missing.")
             source_id = int(record["source_message_id"])
             product_code = str(record["product_code"])
-            source_post = by_source.get(source_id)
+            source_page = engine.fetch_preview(before_id=source_id + 1)
+            source_post = next(
+                (
+                    item for item in source_page
+                    if int(item.get("source_message_id", 0) or 0) == source_id
+                ),
+                None,
+            )
             if not source_post or not source_post.get("video_url"):
                 raise RuntimeError(
-                    f"Exact source video {source_id} was not available in the source archive."
+                    f"Exact source video {source_id} was not available in its targeted Telegram preview."
                 )
 
             product_ref = engine.resolve_product_ref(source_post, overrides)
