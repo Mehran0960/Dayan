@@ -3,6 +3,7 @@
     android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:notificationTimeout="500"
+    android:accessibilityFlags="flagReportViewIds"
     android:packageNames="com.aparat"
     android:canRetrieveWindowContent="true"
     android:description="@string/accessibility_service_description" />
