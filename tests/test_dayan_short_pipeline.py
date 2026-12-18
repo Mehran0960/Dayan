@@ -140,7 +140,7 @@ def test_one_shot_fallback_stays_on_the_selected_product_code():
     assert [item["source_message_id"] for item in selected] == [21691, 21557]
 
 
-def test_sms_overlay_has_clear_hierarchy_and_only_the_panel_pulses(tmp_path, monkeypatch):
+def test_sms_overlay_removes_product_header_and_blinks_the_complete_sms_cta(tmp_path, monkeypatch):
     from scripts import dayan_short_pipeline as pipeline
 
     monkeypatch.setattr(
@@ -169,18 +169,30 @@ def test_sms_overlay_has_clear_hierarchy_and_only_the_panel_pulses(tmp_path, mon
     )
     ass = overlay_path.read_text(encoding="utf-8-sig")
 
-    assert "Style: HeaderTitle" in ass
-    assert "Style: HeaderCode" in ass
-    assert "Style: HeaderTitle,Noto Naskh Arabic,62" in ass
-    assert ",8,48,48,330,1" in ass  # Header sits inside the sharp foreground image.
-    assert ",8,48,48,492,1" in ass  # Product code stays with the in-picture title.
-    assert ",2,48,48,425,1" in ass  # CTA label is inside the lower image area.
-    assert ",2,40,40,300,1" in ass  # SMS instruction remains above the image bottom.
-    assert "کد محصول ۴۹۷۴۱" in ass
+    assert "Style: OrderCTA" in ass
+    assert "Style: HeaderTitle" not in ass
+    assert "Style: HeaderCode" not in ass
+    assert "کد محصول ۴۹۷۴۱" not in ass
+    assert "Anker R50i" not in ass
     assert "ثبت سفارش پیامکی" in ass
-    assert "ارسال عدد ۱۱۸۹۶۰۱ به سرشماره ۱۰۰۰۸۱" in ass
-    assert r"\t(2800,3320,\4a&H10&\3a&H24&)" in ass
+    assert "عدد ۱۱۸۹۶۰۱ را به سرشماره ۱۰۰۰۸۱ پیامک کنید" in ass
+    assert r"\N{\fs58}" in ass
+    assert ",2,42,42,440,1" in ass  # CTA sits near the former lower "ثبت سفارش" position.
+    assert "&H00006AFF" in ass  # vivid orange opaque panel
+    assert "&H002C1710" in ass  # dark high-contrast lettering
+    dialogue_lines = [line for line in ass.splitlines() if line.startswith("Dialogue:")]
+    assert len(dialogue_lines) == 3
+    assert all(r"\fad(" in line for line in dialogue_lines)
 
+
+def test_sms_blink_timing_uses_readable_on_and_off_intervals():
+    from scripts.dayan_short_pipeline import _ass_blink_dialogues
+
+    dialogues = _ass_blink_dialogues("ثبت سفارش", 4.0).splitlines()
+    assert len(dialogues) == 2
+    assert dialogues[0].startswith("Dialogue: 0,0:00:00.00,0:00:01.48,OrderCTA")
+    assert dialogues[1].startswith("Dialogue: 0,0:00:01.92,0:00:03.40,OrderCTA")
+    assert all(r"\fad(130,130)" in line for line in dialogues)
 
 def test_sms_overlay_falls_back_without_losing_an_unrecognized_instruction():
     from scripts.dayan_short_pipeline import _sms_display_parts

@@ -25,7 +25,7 @@ MAX_SOURCE_BYTES = 49 * 1024 * 1024
 MAX_OUTPUT_BYTES = 48 * 1024 * 1024
 MAX_SHORT_SECONDS = 58
 SMS_ORDER_CACHE_FILE = ROOT / "scripts" / "dayan_test_publisher" / "sms_order_cache.json"
-SMS_OVERLAY_TEMPLATE_REVISION = 4  # Large in-picture product header and SMS CTA; no generated voice or subtitles.
+SMS_OVERLAY_TEMPLATE_REVISION = 5  # SMS-only vivid CTA; title/code removed; full CTA blinks together.
 # One owner-requested visual QA sample uses the standard product/SMS checks and Telegram-only review path.
 # Owner-requested QA sample is triggered by the dedicated one-shot push marker; normal cadence is unchanged.
 
@@ -430,7 +430,7 @@ def build_overlay_texts(title: str, product_code: str, sms_instruction: str) -> 
 
 
 def _sms_display_parts(sms_instruction: str) -> tuple[str, str]:
-    """Give the SMS call-to-action a clear label and a compact instruction line."""
+    """Turn the product-specific SMS details into an unmistakable order instruction."""
     normalized = re.sub(r"\s+", " ", str(sms_instruction or "")).strip()
     match = re.search(
         r"ارسال\s+عدد\s+([\d۰-۹٠-٩]{4,12})\s+به\s+سرشماره\s+([\d۰-۹٠-٩]{4,12})",
@@ -438,32 +438,36 @@ def _sms_display_parts(sms_instruction: str) -> tuple[str, str]:
     )
     if match:
         instruction = (
-            f"ارسال عدد {match.group(1)} به سرشماره {match.group(2)}"
+            f"عدد {match.group(1)} را به سرشماره "
+            f"{match.group(2)} پیامک کنید"
         )
     else:
         instruction = normalized
     return "ثبت سفارش پیامکی", instruction
 
 
-def _ass_pulse_tags(duration: float, period_seconds: float = 2.8) -> str:
-    """Pulse only the CTA panel and outline; keep its text continuously readable."""
-    total_ms = max(1, int(min(duration, MAX_SHORT_SECONDS) * 1000))
-    period_ms = max(1000, int(period_seconds * 1000))
-    fade_in_ms = 520
-    fade_out_ms = 680
-    transforms: list[str] = []
-    for start_ms in range(0, total_ms, period_ms):
-        peak_ms = min(start_ms + fade_in_ms, total_ms)
-        return_ms = min(peak_ms + fade_out_ms, total_ms)
-        if peak_ms > start_ms:
-            transforms.append(
-                f"\\t({start_ms},{peak_ms},\\4a&H10&\\3a&H24&)"
+def _ass_blink_dialogues(
+    text: str, duration: float, *,
+    visible_seconds: float = 1.48,
+    hidden_seconds: float = 0.44,
+    fade_ms: int = 130,
+) -> str:
+    """Blink the complete CTA (letters and opaque background) as one readable unit."""
+    total = max(0.0, min(float(duration), float(MAX_SHORT_SECONDS)))
+    cycle = visible_seconds + hidden_seconds
+    events: list[str] = []
+    start = 0.0
+    while start < total:
+        end = min(start + visible_seconds, total)
+        segment_ms = int((end - start) * 1000)
+        if segment_ms >= 260:
+            fade = max(60, min(fade_ms, segment_ms // 4))
+            events.append(
+                f"Dialogue: 0,{_ass_time(start)},{_ass_time(end)},OrderCTA,,0,0,0,,"
+                f"{{\\fad({fade},{fade})}}{text}"
             )
-        if return_ms > peak_ms:
-            transforms.append(
-                f"\\t({peak_ms},{return_ms},\\4a&H28&\\3a&H58&)"
-            )
-    return "{" + "".join(transforms) + "}"
+        start += cycle
+    return "\n".join(events)
 
 
 def _wrap_ass_text(
@@ -531,23 +535,26 @@ def _write_ass_overlay(
     sms_instruction: str, duration: float,
 ) -> tuple[str, str]:
     font_name, fonts_dir, font_file = _find_font()
-    header_title = build_video_title(title, 56)
-    header_code = f"کد محصول {_fa_digits(product_code)}"
     order_label, order_line = _sms_display_parts(sms_instruction)
 
-    # Keep every call-to-action inside the sharp foreground image (y=300..1620),
-    # not in the blurred letterbox area around it.
-    title_text, title_size = _wrap_ass_text(
-        header_title, font_file, 62, 960, min_size=48, max_lines=2
+    # Product title/code are intentionally omitted from the video. The source
+    # creative remains unobstructed; only the actionable SMS instruction is shown.
+    order_text, order_size = _wrap_ass_text(
+        order_line, font_file, 58, 960, min_size=46, max_lines=2
     )
-    code_size = _fit_ass_font_size(header_code, font_file, 38, 600, min_size=34)
-    label_size = _fit_ass_font_size(order_label, font_file, 40, 760, min_size=36)
-    order_size = _fit_ass_font_size(order_line, font_file, 58, 960, min_size=46)
-    end_time = _ass_time(min(duration, MAX_SHORT_SECONDS))
-    pulse_tags = _ass_pulse_tags(duration)
+    label_size = _fit_ass_font_size(
+        order_label, font_file, 62, 900, min_size=52
+    )
+    cta_text = (
+        f"{{\\fs{label_size}}}{_ass_escape(order_label)}"
+        f"\\N{{\\fs{order_size}}}{_ass_escape(order_text)}"
+    )
 
-    # Strong navy / warm-yellow / turquoise contrast remains legible over
-    # both light and dark product footage. The text itself never pulses.
+    # The CTA sits in the lower portion of the sharp foreground image,
+    # close to the old "ثبت سفارش" position—not in the blurred letterbox.
+    # A vivid orange panel with deep-navy lettering is deliberately high-contrast.
+    blink_dialogues = _ass_blink_dialogues(cta_text, duration)
+
     ass = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: 1080
@@ -557,17 +564,11 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: HeaderTitle,{font_name},{title_size},&H00FFFFFF,&H000000FF,&H0037D7FF,&H18152438,1,0,0,0,100,100,0,0,3,8,2,8,48,48,330,1
-Style: HeaderCode,{font_name},{code_size},&H002E1C10,&H000000FF,&H0000DFFF,&H0000DFFF,1,0,0,0,100,100,0,0,3,7,1,8,48,48,492,1
-Style: OrderLabel,{font_name},{label_size},&H002E1C10,&H000000FF,&H0000DFFF,&H0000DFFF,1,0,0,0,100,100,0,0,3,7,1,2,48,48,425,1
-Style: Order,{font_name},{order_size},&H00FFFFFF,&H000000FF,&H003CC9FF,&H181B3942,1,0,0,0,100,100,0,0,3,7,2,2,40,40,300,1
+Style: OrderCTA,{font_name},{label_size},&H002C1710,&H000000FF,&H002C1710,&H00006AFF,1,0,0,0,100,100,0,0,3,14,3,2,42,42,440,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 0,0:00:00.00,{end_time},HeaderTitle,,0,0,0,,{_ass_escape(title_text)}
-Dialogue: 1,0:00:00.00,{end_time},HeaderCode,,0,0,0,,{_ass_escape(header_code)}
-Dialogue: 2,0:00:00.00,{end_time},OrderLabel,,0,0,0,,{_ass_escape(order_label)}
-Dialogue: 3,0:00:00.00,{end_time},Order,,0,0,0,,{pulse_tags}{_ass_escape(order_line)}
+{blink_dialogues}
 """
     path.write_text(ass, encoding="utf-8-sig")
     return font_name, fonts_dir
