@@ -93,33 +93,6 @@ def extract_sms_order_details(banner_caption: str) -> dict[str, str] | None:
     }
 
 
-def _cached_sms_order(product_code: str, shop_domain: str) -> dict[str, str] | None:
-    cache = engine.read_json(SMS_ORDER_CACHE_FILE, {})
-    item = cache.get(str(product_code)) if isinstance(cache, dict) else None
-    if not isinstance(item, dict) or item.get("shop_domain") != shop_domain:
-        return None
-    try:
-        checked_at = datetime.fromisoformat(
-            str(item.get("verified_at", "")).replace("Z", "+00:00")
-        )
-        if checked_at.tzinfo is None:
-            checked_at = checked_at.replace(tzinfo=timezone.utc)
-        age_days = (datetime.now(timezone.utc) - checked_at.astimezone(timezone.utc)).total_seconds() / 86400
-    except (TypeError, ValueError):
-        return None
-    if age_days < 0 or age_days > 7:
-        return None
-    sms_code = str(item.get("sms_code", ""))
-    sms_number = str(item.get("sms_number", ""))
-    if not (re.fullmatch(r"\d{4,12}", sms_code) and re.fullmatch(r"\d{4,12}", sms_number)):
-        return None
-    return {
-        "sms_code": sms_code,
-        "sms_number": sms_number,
-        "instruction": _format_sms_order_instruction(sms_code, sms_number),
-    }
-
-
 def fetch_sms_order_details(product_code: str, store_base: str) -> dict[str, str]:
     from dayan_engine.auth import authenticate
     from dayan_engine.config import DayanCredentials
