@@ -25,7 +25,7 @@ MAX_SOURCE_BYTES = 49 * 1024 * 1024
 MAX_OUTPUT_BYTES = 48 * 1024 * 1024
 MAX_SHORT_SECONDS = 58
 SMS_ORDER_CACHE_FILE = ROOT / "scripts" / "dayan_test_publisher" / "sms_order_cache.json"
-SMS_OVERLAY_TEMPLATE_REVISION = 7  # CTA placed in second lower quarter with smooth alpha fade.
+SMS_OVERLAY_TEMPLATE_REVISION = 8  # Typography-first SMS CTA with highlighted instruction and number chips.
 # Owner-requested one-shot QA run with unchanged shared cooldown.
 # One owner-requested visual sample for the SMS-only blinking CTA.
 # One owner-requested visual QA sample uses the standard product/SMS checks and Telegram-only review path.
@@ -432,7 +432,7 @@ def build_overlay_texts(title: str, product_code: str, sms_instruction: str) -> 
 
 
 def _sms_display_parts(sms_instruction: str) -> tuple[str, str]:
-    """Create the shortest explicit two-line SMS order instruction."""
+    """Turn the verified SMS code and short number into a clear action sentence."""
     normalized = re.sub(r"\s+", " ", str(sms_instruction or "")).strip()
     match = re.search(
         r"(?:ثبت\s*سفارش\s*[:：]?\s*)?ارسال\s+عدد\s+([\d۰-۹٠-٩]{4,12})"
@@ -440,10 +440,11 @@ def _sms_display_parts(sms_instruction: str) -> tuple[str, str]:
         normalized,
     )
     if match:
-        instruction = f"ارسال عدد {match.group(1)} به سرشماره {match.group(2)}"
+        code, number = (_fa_digits(match.group(1)), _fa_digits(match.group(2)))
+        instruction = f"ارسال عدد {code} به سرشماره {number} پیامک کنید"
     else:
         instruction = normalized
-    return "ثبت سفارش:", instruction
+    return "ثبت سفارش با پیامک", instruction
 
 
 def _wrap_ass_text(
@@ -552,35 +553,115 @@ def _write_sms_cta_png(
     path: Path, title: str, product_code: str,
     sms_instruction: str,
 ) -> None:
-    """Rasterize the complete compact SMS order panel with turquoise/navy contrast."""
+    """Draw a high-contrast, typography-led CTA with highlighted SMS details."""
     from PIL import Image, ImageDraw, ImageFont
 
     _, _, font_file = _find_font()
     order_label, order_line = _sms_display_parts(sms_instruction)
-    order_text, order_size = _wrap_ass_text(
-        order_line, font_file, 48, 920, min_size=38, max_lines=1
-    )
-    label_size = _fit_ass_font_size(
-        order_label, font_file, 58, 900, min_size=50
-    )
-    label_font = ImageFont.truetype(font_file, label_size)
-    order_font = ImageFont.truetype(font_file, order_size)
 
+    # A deep navy card gives the copy a stable dark canvas over varied source footage.
+    # The bright label and turquoise number chips provide a clear visual reading order.
     image = Image.new("RGBA", (1000, CTA_PANEL_HEIGHT), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
     draw.rounded_rectangle(
         (12, 10, 988, CTA_PANEL_HEIGHT - 10), radius=34,
-        fill=(65, 198, 180, 255), outline=(198, 255, 241, 255), width=5,
+        fill=(15, 35, 55, 255), outline=(65, 198, 180, 255), width=6,
     )
-    navy = (16, 35, 52, 255)
+
+    label_size = _fit_ass_font_size(
+        order_label, font_file, 56, 850, min_size=46
+    )
+    label_font = ImageFont.truetype(font_file, label_size)
+    label_width = int(label_font.getlength(order_label, direction="rtl", language="fa"))
+    label_box_width = min(900, label_width + 72)
+    label_box_left = (1000 - label_box_width) // 2
+    draw.rounded_rectangle(
+        (label_box_left, 26, label_box_left + label_box_width, 104),
+        radius=28, fill=(255, 204, 82, 255),
+    )
     draw.text(
-        (500, 70), order_label, font=label_font, fill=navy, anchor="mm",
-        direction="rtl", language="fa",
+        (500, 65), order_label, font=label_font, fill=(15, 35, 55, 255),
+        anchor="mm", direction="rtl", language="fa", stroke_width=1,
+        stroke_fill=(15, 35, 55, 255),
     )
-    draw.text(
-        (500, 168), order_text, font=order_font, fill=navy, anchor="mm",
-        direction="rtl", language="fa",
+
+    match = re.fullmatch(
+        r"ارسال عدد ([\d۰-۹٠-٩]{4,12}) به سرشماره ([\d۰-۹٠-٩]{4,12}) پیامک کنید",
+        order_line,
     )
+    if match:
+        code, number = match.groups()
+        # Segment order is intentionally right-to-left to preserve natural Persian reading.
+        segments = [
+            ("text", "ارسال عدد"),
+            ("chip", code),
+            ("text", "به سرشماره"),
+            ("chip", number),
+            ("text", "پیامک کنید"),
+        ]
+    else:
+        segments = [("text", order_line)]
+
+    def measure(font, value: str, direction: str = "rtl") -> float:
+        try:
+            return float(font.getlength(value, direction=direction, language="fa"))
+        except (TypeError, ValueError):
+            return float(font.getlength(value))
+
+    selected_size = 44
+    selected_widths: list[float] = []
+    for size in range(46, 31, -1):
+        candidate_font = ImageFont.truetype(font_file, size)
+        widths = []
+        for kind, value in segments:
+            if kind == "chip":
+                widths.append(measure(candidate_font, value, "ltr") + 30)
+            else:
+                widths.append(measure(candidate_font, value, "rtl"))
+        total_width = sum(widths) + 13 * max(0, len(widths) - 1)
+        if total_width <= 930:
+            selected_size = size
+            selected_widths = widths
+            break
+    else:
+        candidate_font = ImageFont.truetype(font_file, selected_size)
+        selected_widths = [
+            measure(candidate_font, value, "ltr" if kind == "chip" else "rtl")
+            + (30 if kind == "chip" else 0)
+            for kind, value in segments
+        ]
+
+    body_font = ImageFont.truetype(font_file, selected_size)
+    gap = 13
+    total_width = sum(selected_widths) + gap * max(0, len(segments) - 1)
+    cursor_right = 500 + total_width / 2
+    center_y = 174
+    for (kind, value), segment_width in zip(segments, selected_widths):
+        if kind == "chip":
+            chip_width = segment_width
+            chip_height = 58
+            left = cursor_right - chip_width
+            top = center_y - chip_height / 2
+            draw.rounded_rectangle(
+                (int(left), int(top), int(cursor_right), int(top + chip_height)),
+                radius=17, fill=(65, 198, 180, 255),
+                outline=(221, 255, 249, 255), width=2,
+            )
+            draw.text(
+                (left + chip_width / 2, center_y), value,
+                font=body_font, fill=(15, 35, 55, 255), anchor="mm",
+                direction="ltr", language="fa", stroke_width=1,
+                stroke_fill=(15, 35, 55, 255),
+            )
+        else:
+            draw.text(
+                (cursor_right, center_y), value, font=body_font,
+                fill=(247, 251, 255, 255), anchor="rm",
+                direction="rtl", language="fa", stroke_width=1,
+                stroke_fill=(247, 251, 255, 255),
+            )
+        cursor_right -= segment_width + gap
+
     path.parent.mkdir(parents=True, exist_ok=True)
     image.save(path, format="PNG")
 
@@ -1127,3 +1208,5 @@ if __name__ == "__main__":
 # [DAYAN_EDIT_SHORT:8:49932:21699] Apply compact preview-visible turquoise CTA revision 2.
 
 # [DAYAN_EDIT_SHORT:8:49932:21699] Move CTA into second lower quarter and apply smooth fade animation.
+
+# [DAYAN_EDIT_SHORT:8:49932:21699] Improve SMS CTA hierarchy, weight and number emphasis.
