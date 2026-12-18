@@ -25,7 +25,7 @@ MAX_SOURCE_BYTES = 49 * 1024 * 1024
 MAX_OUTPUT_BYTES = 48 * 1024 * 1024
 MAX_SHORT_SECONDS = 58
 SMS_ORDER_CACHE_FILE = ROOT / "scripts" / "dayan_test_publisher" / "sms_order_cache.json"
-SMS_OVERLAY_TEMPLATE_REVISION = 14  # Product-fit CTA with 2:1 on/off indicator blink.
+SMS_OVERLAY_TEMPLATE_REVISION = 15  # Product-fit CTA with a 2s fade-in and 1s fade-out.
 # Owner-requested one-shot QA run with unchanged shared cooldown.
 # One owner-requested visual sample for the SMS-only blinking CTA.
 # One owner-requested visual QA sample uses the standard product/SMS checks and Telegram-only review path.
@@ -519,14 +519,14 @@ CTA_PANEL_HEIGHT = 250
 CTA_PANEL_Y = CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM - CTA_PANEL_HEIGHT - 10
 
 CTA_FADE_FPS = 30
-CTA_FADE_IN_FRAMES = 4  # A crisp but softened 0.13-second switch-on.
-CTA_FADE_HOLD_FRAMES = 12  # Fully readable for 0.4 seconds.
-CTA_FADE_OUT_FRAMES = 4  # A softened 0.13-second switch-off.
-CTA_FADE_OFF_FRAMES = 10  # Fully off for 0.33 seconds.
+CTA_FADE_IN_FRAMES = 60  # A smooth 2-second fade-in for easier reading.
+CTA_FADE_HOLD_FRAMES = 30  # A full 1-second reading pause at maximum visibility.
+CTA_FADE_OUT_FRAMES = 30  # A gentle 1-second fade-out.
+CTA_FADE_OFF_FRAMES = 10  # Fully off for 0.33 seconds before the next blink.
 CTA_FADE_ON_FRAMES = (
     CTA_FADE_IN_FRAMES + CTA_FADE_HOLD_FRAMES + CTA_FADE_OUT_FRAMES
-)  # 0.67 seconds of presence.
-CTA_FADE_CYCLE_FRAMES = CTA_FADE_ON_FRAMES + CTA_FADE_OFF_FRAMES  # 1-second cycle.
+)  # 4 seconds of gradual/full visibility.
+CTA_FADE_CYCLE_FRAMES = CTA_FADE_ON_FRAMES + CTA_FADE_OFF_FRAMES  # 4.33-second blink cycle.
 CTA_FADE_MIN_ALPHA = 0.0  # The CTA fully switches off between flashes.
 
 
@@ -558,7 +558,7 @@ def _probe_video_dimensions(path: Path) -> tuple[int, int]:
 
 
 def _sms_cta_fade_alpha(frame_index: int, fps: int = CTA_FADE_FPS) -> float:
-    """Blink like a turn signal: 2/3 on, 1/3 off, with soft edges."""
+    """Blink gently: 2-second fade-in, 1-second reading hold, 1-second fade-out."""
     import math
 
     scale = max(1, int(round(fps / CTA_FADE_FPS)))
