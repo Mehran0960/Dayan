@@ -291,7 +291,7 @@ def test_branding_text_png_has_plain_website_and_phone_without_panels(tmp_path):
     bottom_alpha = sum(image.getpixel((x, y))[3] > 0 for x in range(1080) for y in range(1770, 1880))
     assert top_alpha > 100 and bottom_alpha > 100
     assert pipeline._ascii_digits("٠٩٩۶٢٤٣٩١٥٩") == "09962439159"
-    assert "DejaVuSans" in pipeline._find_latin_font()
+    assert "DejaVuSans-Bold" in pipeline._find_latin_font()
     assert "NotoSansArabic" in pipeline._find_font()[2]
 
 
