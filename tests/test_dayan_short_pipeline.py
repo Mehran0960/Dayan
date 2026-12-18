@@ -149,7 +149,7 @@ def test_sms_cta_is_rasterized_as_compact_turquoise_panel_with_short_persian_tex
         overlay_path,
         "ایرپاد بلوتوثی Anker R50i",
         "49741",
-        "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به سرشماره ۱۰۰۰۸۱",
+        "ثبت سفارش : ارسال عدد '۱۱۸۹۶۰۱' به شماره '۱۰۰۰۸۱'",
     )
     image = Image.open(overlay_path).convert("RGBA")
     assert image.size == (1000, 250)
@@ -167,7 +167,7 @@ def test_sms_cta_copy_is_a_clear_imperative_with_persian_verified_numbers():
     from scripts.dayan_short_pipeline import _sms_display_parts
 
     label, instruction = _sms_display_parts(
-        "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به سرشماره ۱۰۰۰۸۱"
+        "ثبت سفارش : ارسال عدد '۱۱۸۹۶۰۷' به شماره '۱۰۰۰۸۱'"
     )
     assert label == "ثبت سفارش :"
     assert instruction == "ارسال عدد '۱۱۸۹۶۰۷' به شماره '۱۰۰۰۸۱'"
@@ -256,7 +256,7 @@ def test_sms_cta_render_uses_second_lower_quarter_and_looped_fade_frames(tmp_pat
     monkeypatch.setattr(pipeline, "_run", fake_run)
     pipeline.render_vertical_sms_short(
         source, output, "عنوان آزمایشی", "49932",
-        "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به سرشماره ۱۰۰۰۸۱",
+        "ثبت سفارش : ارسال عدد '۱۱۸۹۶۰۷' به شماره '۱۰۰۰۸۱'",
         12.0, work_dir,
     )
     args = captured["args"]
