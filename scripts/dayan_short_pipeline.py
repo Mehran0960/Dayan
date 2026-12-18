@@ -27,7 +27,7 @@ MAX_SOURCE_BYTES = 49 * 1024 * 1024
 MAX_OUTPUT_BYTES = 48 * 1024 * 1024
 MAX_SHORT_SECONDS = 58
 SMS_ORDER_CACHE_FILE = ROOT / "scripts" / "dayan_test_publisher" / "sms_order_cache.json"
-SMS_OVERLAY_TEMPLATE_REVISION = 18  # Product-fit CTA with one extra second at full readability.
+SMS_OVERLAY_TEMPLATE_REVISION = 19  # Larger matched payment/returns typography and preview-safe raised CTA.
 SMS_ORDER_CACHE_MAX_AGE = timedelta(hours=24)
 # Owner-requested one-shot QA run with unchanged shared cooldown.
 # One owner-requested visual sample for the SMS-only blinking CTA.
@@ -459,7 +459,7 @@ def build_short_caption(
     sms_instruction: str | None = None,
     banner_caption: str | None = None,
 ) -> str:
-    """Build the fixed Dayan purchase-first caption used by every published content item."""
+    """Build the exact Dayan title/price/SMS/purchase-terms caption layout."""
     banner_title, _, _ = _extract_banner_copy(banner_caption)
     title = html.escape(build_video_title(banner_title or product_title, 90))
 
@@ -482,18 +482,21 @@ def build_short_caption(
     safe_url = html.escape(affiliate_url, quote=True)
     divider = "────────────"
     caption = (
-        f"🛍 <b>{title}</b>\n\n"
+        f"🛍 {title}\n\n"
         f"{divider}\n\n"
-        f"💰 <b>قیمت: {full_price}</b>\n\n"
+        f"💰 قیمت: {full_price}\n\n"
         f"{divider}\n\n"
-        f"✅ <b>{html.escape(order_label)}</b>\n"
-        f"<b>📩 {html.escape(order_text)}</b>\n"
-        "💳 پرداخت درب منزل  •  🔁 ضمانت مرجوعی\n"
+        f"✅ {html.escape(order_label)}\n"
+        f"📩 {html.escape(order_text)}\n"
         f'🔗 <a href="{safe_url}">لینک اختصاصی خرید</a>\n\n'
+        f"{divider}\n\n"
+        "💳 پرداخت درب منزل\n"
+        "🔁 ضمانت مرجوعی\n\n"
     )
     if len(caption) > 1000:
         raise RuntimeError("The generated ad caption exceeds the safe Telegram caption length.")
     return caption
+
 
 def _run(command: list[str], timeout: int = 180) -> str:
     try:
@@ -737,8 +740,9 @@ CTA_ZONE_HEIGHT = CTA_VIDEO_HEIGHT // 4
 # Counting from the bottom: zone 1 is y=1440..1920; zone 2 is y=960..1440.
 CTA_SECOND_ZONE_FROM_BOTTOM_TOP = CTA_VIDEO_HEIGHT - (2 * CTA_ZONE_HEIGHT)
 CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM = CTA_VIDEO_HEIGHT - CTA_ZONE_HEIGHT
-CTA_PANEL_HEIGHT = 250
-CTA_PANEL_Y = CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM - CTA_PANEL_HEIGHT - 10
+CTA_PANEL_HEIGHT = 290
+CTA_PANEL_BOTTOM_INSET = 100  # Keep the whole panel clear of the lower Telegram preview crop.
+CTA_PANEL_Y = CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM - CTA_PANEL_HEIGHT - CTA_PANEL_BOTTOM_INSET
 
 CTA_FADE_FPS = 30
 CTA_FADE_IN_FRAMES = 6  # Keep the smooth 0.2-second switch-on.
@@ -753,8 +757,8 @@ CTA_FADE_MIN_ALPHA = 0.0  # The CTA fully switches off between flashes.
 
 
 def _sms_cta_vertical_position(panel_height: int = CTA_PANEL_HEIGHT) -> int:
-    """Place CTA at the bottom of the second quarter counted from video bottom."""
-    return CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM - int(panel_height) - 10
+    """Raise the complete CTA within the second lower quarter for preview-safe visibility."""
+    return CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM - int(panel_height) - CTA_PANEL_BOTTOM_INSET
 
 
 def _foreground_fit_size(source_width: int, source_height: int) -> tuple[int, int]:
@@ -812,19 +816,20 @@ def _sms_cta_fade_alpha(frame_index: int, fps: int = CTA_FADE_FPS) -> float:
     return 0.0
 
 
-def _draw_sms_cta_order_terms(image, font_file: str) -> None:
-    """Draw payment-at-delivery and return-guarantee details inside the CTA panel."""
+def _draw_sms_cta_order_terms(image, font_file: str, font_size: int) -> None:
+    """Draw payment-at-delivery and return-guarantee details at the SMS body font size."""
     from PIL import ImageDraw, ImageFont
 
+    font_size = max(1, int(font_size))
     draw = ImageDraw.Draw(image)
-    font = ImageFont.truetype(font_file, 29)
+    font = ImageFont.truetype(font_file, font_size)
     entries = [
         ("💳", "پرداخت درب منزل"),
         ("🔁", "ضمانت مرجوعی"),
     ]
     groups = []
     for glyph, label in entries:
-        icon = _render_color_emoji(glyph, 32)
+        icon = _render_color_emoji(glyph, font_size)
         try:
             text_width = float(font.getlength(label, direction="rtl", language="fa"))
         except (TypeError, ValueError):
@@ -832,10 +837,12 @@ def _draw_sms_cta_order_terms(image, font_file: str) -> None:
         text_width = int(round(text_width))
         groups.append((icon, label, icon.width + 10 + text_width))
 
-    separator_width = 34
-    total_width = sum(group[2] for group in groups) + separator_width
+    # Leave only clean visual spacing between the independent phrases.
+    # No punctuation or separator character is inserted between them.
+    inter_group_gap = max(36, int(round(font_size * 0.9)))
+    total_width = sum(group[2] for group in groups) + inter_group_gap
     cursor_right = (image.width + total_width) / 2
-    center_y = 222
+    center_y = CTA_PANEL_HEIGHT - 34
 
     # Right-to-left order follows Persian reading direction.
     for index, (icon, label, group_width) in enumerate(groups):
@@ -850,12 +857,9 @@ def _draw_sms_cta_order_terms(image, font_file: str) -> None:
         )
         image.alpha_composite(icon, (int(icon_left), int(center_y - icon.height / 2)))
         cursor_right = group_left
-        if index == 0:
-            draw.text(
-                (cursor_right - separator_width / 2, center_y), "•",
-                font=font, fill=(128, 248, 232, 255), anchor="mm",
-            )
-            cursor_right -= separator_width
+        if index < len(groups) - 1:
+            cursor_right -= inter_group_gap
+
 
 
 def _write_sms_cta_png(
@@ -980,7 +984,7 @@ def _write_sms_cta_png(
         cursor_right -= segment_width + gap
 
     if include_order_terms:
-        _draw_sms_cta_order_terms(image, font_file)
+        _draw_sms_cta_order_terms(image, font_file, selected_size)
 
     path.parent.mkdir(parents=True, exist_ok=True)
     image.save(path, format="PNG")
@@ -1618,7 +1622,7 @@ def refresh_existing_review_captions(
             edited_at = datetime.now(engine.TIMEZONE).isoformat()
             record["sms_code"] = sms_order["sms_code"]
             record["sms_number"] = sms_order["sms_number"]
-            record["caption_revision"] = "compact_no_features_order_terms_v1"
+            record["caption_revision"] = "fixed_title_price_sms_purchase_terms_v2"
             record["caption_price"] = full_price
             record["caption_edited_at"] = edited_at
             record["caption_price_checked_at"] = edited_at
@@ -1644,7 +1648,7 @@ def refresh_existing_review_captions(
     state["last_caption_refresh_attempt_at"] = datetime.now(engine.TIMEZONE).isoformat()
     if not pending_ids:
         state["last_caption_refresh_completed_at"] = datetime.now(engine.TIMEZONE).isoformat()
-        state["caption_template_version"] = "compact_no_features_order_terms_v1"
+        state["caption_template_version"] = "fixed_title_price_sms_purchase_terms_v2"
         state["last_caption_template_verification_at"] = state["last_caption_refresh_completed_at"]
         state.pop("last_caption_refresh_error", None)
         state["consecutive_publish_failures"] = 0
@@ -1766,7 +1770,13 @@ def publish_best_review_short() -> bool:
             "will be edited; no new Telegram posts will be created."
         )
         refresh_existing_review_captions(state, bot_token, store_base)
-        return True
+        pending_caption_ids = state.get("pending_review_caption_refresh_ids", [])
+        if not edit_message_id:
+            return True
+        print(
+            "Bulk caption refresh completed; continuing with the explicitly selected "
+            "existing QA-video media edit. No new post will be created."
+        )
 
     if isinstance(pending_caption_ids, list) and pending_caption_ids:
         print(
