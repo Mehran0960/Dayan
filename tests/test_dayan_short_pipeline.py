@@ -155,6 +155,9 @@ def test_sms_cta_is_rasterized_as_compact_turquoise_panel_with_short_persian_tex
     assert image.size == (1000, 250)
     assert image.getpixel((0, 0))[3] == 0
     assert image.getpixel((500, 20))[:3] == (15, 35, 55)
+    # Card spans the full 1000 px video content, with no side gutters.
+    assert image.getpixel((0, 125))[3] > 200
+    assert image.getpixel((999, 125))[3] > 200
     assert image.getpixel((500, 30))[:3] == (255, 204, 82)
     turquoise_pixels = sum(
         1 for red, green, blue, alpha in image.getdata()
@@ -182,22 +185,38 @@ def test_sms_cta_is_in_second_quarter_counted_from_bottom():
     assert pipeline.CTA_PANEL_Y >= 960
 
 
-def test_sms_cta_has_a_quick_smooth_pulse_that_fades_near_invisible():
+def test_sms_cta_holds_for_reading_then_fades_near_invisible_and_returns():
     import pytest
     from scripts.dayan_short_pipeline import (
-        CTA_FADE_CYCLE_FRAMES, CTA_FADE_MIN_ALPHA, _sms_cta_fade_alpha,
+        CTA_FADE_CYCLE_FRAMES, CTA_FADE_HOLD_FRAMES,
+        CTA_FADE_OUT_FRAMES, CTA_FADE_LOW_HOLD_FRAMES,
+        CTA_FADE_IN_FRAMES, CTA_FADE_MIN_ALPHA, _sms_cta_fade_alpha,
     )
 
-    assert CTA_FADE_CYCLE_FRAMES == 42  # 1.4 seconds at 30 fps.
+    assert CTA_FADE_HOLD_FRAMES == 45  # 1.5 seconds at 30 fps.
+    assert CTA_FADE_OUT_FRAMES == 18  # 0.6 seconds.
+    assert CTA_FADE_LOW_HOLD_FRAMES == 6  # 0.2 seconds.
+    assert CTA_FADE_IN_FRAMES == 18  # 0.6 seconds.
+    assert CTA_FADE_CYCLE_FRAMES == 87  # 2.9 seconds total.
     assert CTA_FADE_MIN_ALPHA == pytest.approx(0.06)
+
     assert _sms_cta_fade_alpha(0) == 1.0
-    quarter = _sms_cta_fade_alpha(CTA_FADE_CYCLE_FRAMES // 4)
-    three_quarters = _sms_cta_fade_alpha(CTA_FADE_CYCLE_FRAMES * 3 // 4)
-    low_point = _sms_cta_fade_alpha(CTA_FADE_CYCLE_FRAMES // 2)
-    assert CTA_FADE_MIN_ALPHA < quarter < 1.0
-    assert low_point == pytest.approx(CTA_FADE_MIN_ALPHA)
-    assert CTA_FADE_MIN_ALPHA < three_quarters < 1.0
+    assert _sms_cta_fade_alpha(CTA_FADE_HOLD_FRAMES - 1) == 1.0
+    first_fade_frame = _sms_cta_fade_alpha(CTA_FADE_HOLD_FRAMES)
+    assert CTA_FADE_MIN_ALPHA < first_fade_frame < 1.0
+
+    low_start = CTA_FADE_HOLD_FRAMES + CTA_FADE_OUT_FRAMES
+    assert _sms_cta_fade_alpha(low_start) == pytest.approx(CTA_FADE_MIN_ALPHA)
+    assert _sms_cta_fade_alpha(low_start + CTA_FADE_LOW_HOLD_FRAMES - 1) == pytest.approx(
+        CTA_FADE_MIN_ALPHA
+    )
+
+    fade_in_start = low_start + CTA_FADE_LOW_HOLD_FRAMES
+    first_fade_in_frame = _sms_cta_fade_alpha(fade_in_start)
+    assert CTA_FADE_MIN_ALPHA < first_fade_in_frame < 1.0
+    assert _sms_cta_fade_alpha(CTA_FADE_CYCLE_FRAMES - 1) == 1.0
     assert _sms_cta_fade_alpha(CTA_FADE_CYCLE_FRAMES) == 1.0
+
     values = [_sms_cta_fade_alpha(i) for i in range(CTA_FADE_CYCLE_FRAMES)]
     assert min(values) == pytest.approx(CTA_FADE_MIN_ALPHA)
     assert min(values) > 0.0  # The CTA almost disappears but is never fully absent.
@@ -216,10 +235,11 @@ def test_sms_cta_fade_frames_have_real_alpha_variation(tmp_path):
     )
     assert pattern.name == "sms-cta-%03d.png"
     alpha_values = []
-    for index in (0, 10, 21, 32, 41):
+    for index in (0, 44, 63, 68, 86):
         frame = Image.open(frames / f"sms-cta-{index:03d}.png").convert("RGBA")
         alpha_values.append(frame.getpixel((500, 20))[3])
     assert alpha_values[0] == 255
+    assert alpha_values[1] == 255  # Full 1.5-second visibility hold.
     assert all(value > 0 for value in alpha_values)
     assert min(alpha_values) >= round(255 * pipeline.CTA_FADE_MIN_ALPHA)
     assert min(alpha_values) <= 16  # Near-transparent low point.
