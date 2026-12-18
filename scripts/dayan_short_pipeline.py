@@ -1322,3 +1322,4 @@ if __name__ == "__main__":
 # [DAYAN_EDIT_SHORT:8:49932:21699] Render one QA sample with the new typography-first SMS CTA.
 # [DAYAN_EDIT_SHORT:8:49932:21699] Rebuild the existing QA video with live-verified SMS data, website and contact overlays.
 # [DAYAN_EDIT_SHORT:8:49932:21699] Re-render with dedicated Latin/Persian fonts, bare SMS digits and persistent gentle fade.
+# [DAYAN_EDIT_SHORT:8:49932:21699] Apply colorful contact icons and the faster near-invisible CTA pulse.
