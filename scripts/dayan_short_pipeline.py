@@ -25,7 +25,7 @@ MAX_SOURCE_BYTES = 49 * 1024 * 1024
 MAX_OUTPUT_BYTES = 48 * 1024 * 1024
 MAX_SHORT_SECONDS = 58
 SMS_ORDER_CACHE_FILE = ROOT / "scripts" / "dayan_test_publisher" / "sms_order_cache.json"
-SMS_OVERLAY_TEMPLATE_REVISION = 9  # Explicit Latin digit fonts and persistent gentle fade.
+SMS_OVERLAY_TEMPLATE_REVISION = 10  # Color contact icons and a quicker near-invisible SMS CTA pulse.
 # Owner-requested one-shot QA run with unchanged shared cooldown.
 # One owner-requested visual sample for the SMS-only blinking CTA.
 # One owner-requested visual QA sample uses the standard product/SMS checks and Telegram-only review path.
@@ -519,8 +519,8 @@ CTA_PANEL_HEIGHT = 250
 CTA_PANEL_Y = CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM - CTA_PANEL_HEIGHT - 10
 
 CTA_FADE_FPS = 30
-CTA_FADE_CYCLE_FRAMES = 90  # A slow 3-second breathing fade.
-CTA_FADE_MIN_ALPHA = 0.72  # Keep the SMS instruction visible at every moment.
+CTA_FADE_CYCLE_FRAMES = 42  # Smooth 1.4-second attention pulse.
+CTA_FADE_MIN_ALPHA = 0.06  # Fade close to invisible, but never fully disappear.
 
 
 def _sms_cta_vertical_position() -> int:
@@ -682,27 +682,114 @@ def _write_sms_cta_fade_frames(
 
 
 
+def _find_emoji_font() -> str:
+    """Resolve the installed Noto Color Emoji font used for reliable emoji rendering."""
+    font_file = _run(
+        ["fc-match", "-f", "%{file}", "Noto Color Emoji"], timeout=15
+    )
+    if (
+        not font_file
+        or not Path(font_file).exists()
+        or "NotoColorEmoji" not in Path(font_file).name
+    ):
+        raise RuntimeError("Noto Color Emoji font is not available on the runner.")
+    return font_file
+
+
+def _render_color_emoji(emoji: str, size: int):
+    """Render a color emoji to a transparent, consistently sized RGBA image."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    # Noto Color Emoji uses a fixed-size bitmap strike. Resize the cropped glyph
+    # after rendering so the output size is predictable on every CI runner.
+    font = ImageFont.truetype(_find_emoji_font(), 109)
+    canvas = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+    ImageDraw.Draw(canvas).text(
+        (8, 8), emoji, font=font, embedded_color=True
+    )
+    bounds = canvas.getbbox()
+    if not bounds:
+        raise RuntimeError(f"Unable to render the requested emoji: {emoji}")
+    icon = canvas.crop(bounds)
+    resampling = getattr(Image, "Resampling", Image).LANCZOS
+    icon.thumbnail((size, size), resampling)
+    return icon
+
+
+def _draw_glowing_brand_text(
+    image, text: str, font, position: tuple[int, int],
+    fill: tuple[int, int, int, int], glow_color: tuple[int, int, int],
+) -> None:
+    """Draw readable colored LTR copy with a restrained glow and dark shadow."""
+    from PIL import Image, ImageDraw, ImageFilter
+
+    x, y = position
+    mask = Image.new("L", image.size, 0)
+    ImageDraw.Draw(mask).text(
+        (x, y), text, font=font, fill=190, anchor="lm", direction="ltr"
+    )
+    glow_mask = mask.filter(ImageFilter.GaussianBlur(radius=7))
+    glow = Image.new("RGBA", image.size, (*glow_color, 0))
+    glow.putalpha(glow_mask.point(lambda value: int(value * 0.48)))
+    image.alpha_composite(glow)
+
+    draw = ImageDraw.Draw(image)
+    draw.text(
+        (x + 1, y + 2), text, font=font, fill=(3, 17, 28, 190),
+        anchor="lm", direction="ltr", stroke_width=3,
+        stroke_fill=(3, 17, 28, 180),
+    )
+    draw.text(
+        (x, y), text, font=font, fill=fill, anchor="lm", direction="ltr",
+        stroke_width=1, stroke_fill=(245, 255, 255, 160),
+    )
+
+
 def _write_branding_text_png(path: Path) -> None:
-    """Draw the website and contact directly over the footage, with no background panels."""
+    """Draw colorful website/contact rows directly over footage, with no panels."""
     from PIL import Image, ImageDraw, ImageFont
 
     latin_font_file = _find_latin_font()
     image = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(image)
+    website = "IranGajet.affdn.ir"
+    phone = _ascii_digits("٠٩٩۶٢٤٣٩١٥٩")
     website_font = ImageFont.truetype(latin_font_file, 48)
     phone_font = ImageFont.truetype(latin_font_file, 54)
-    draw.text(
-        (540, 105), "IranGajet.affdn.ir", font=website_font,
-        fill=(255, 255, 255, 255), anchor="mm", direction="ltr",
-        stroke_width=0,
+
+    # Compose each icon + text row as one centered group; all areas around it
+    # remain transparent so no valuable video space is covered by a panel.
+    website_icon = _render_color_emoji("🔗", 54)
+    website_gap = 13
+    website_text_width = int(round(website_font.getlength(website)))
+    website_row_width = website_icon.width + website_gap + website_text_width
+    website_left = (image.width - website_row_width) // 2
+    image.alpha_composite(
+        website_icon,
+        (website_left, 105 - website_icon.height // 2),
     )
-    # Use one numeral alphabet, a known Latin font and fixed LTR layout so no
-    # BiDi shaping or mixed Arabic/Persian code points can reorder the phone digits.
-    draw.text(
-        (540, 1825), _ascii_digits("٠٩٩۶٢٤٣٩١٥٩"), font=phone_font,
-        fill=(255, 255, 255, 255), anchor="mm", direction="ltr",
-        stroke_width=2, stroke_fill=(8, 24, 38, 220),
+    _draw_glowing_brand_text(
+        image, website, website_font,
+        (website_left + website_icon.width + website_gap, 105),
+        fill=(128, 248, 232, 255),
+        glow_color=(35, 222, 197),
     )
+
+    phone_icon = _render_color_emoji("📞", 58)
+    phone_gap = 14
+    phone_text_width = int(round(phone_font.getlength(phone)))
+    phone_row_width = phone_icon.width + phone_gap + phone_text_width
+    phone_left = (image.width - phone_row_width) // 2
+    image.alpha_composite(
+        phone_icon,
+        (phone_left, 1825 - phone_icon.height // 2),
+    )
+    _draw_glowing_brand_text(
+        image, phone, phone_font,
+        (phone_left + phone_icon.width + phone_gap, 1825),
+        fill=(255, 218, 132, 255),
+        glow_color=(255, 168, 54),
+    )
+
     path.parent.mkdir(parents=True, exist_ok=True)
     image.save(path, format="PNG")
 

@@ -39,7 +39,7 @@ jobs:
       - name: Install Persian OCR, video processing and font support
         run: |
           sudo apt-get update
-          sudo apt-get install -y tesseract-ocr tesseract-ocr-fas tesseract-ocr-eng ffmpeg fontconfig fonts-noto-core fonts-dejavu-core
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-fas tesseract-ocr-eng ffmpeg fontconfig fonts-noto-core fonts-noto-color-emoji fonts-dejavu-core
           fc-cache -f
 
       - name: Install publisher dependencies
