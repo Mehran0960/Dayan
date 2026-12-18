@@ -18,7 +18,7 @@ def test_sms_order_details_are_read_from_instagram_sms_post_caption():
     assert details == {
         "sms_code": "1189601",
         "sms_number": "100081",
-        "instruction": "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به سرشماره ۱۰۰۰۸۱",
+        "instruction": "ثبت سفارش : ارسال عدد '۱۱۸۹۶۰۱' به شماره '۱۰۰۰۸۱'",
     }
 
 
@@ -26,12 +26,12 @@ def test_video_overlays_are_only_product_title_code_and_sms_instruction():
     header, order = build_overlay_texts(
         "ایرپاد بلوتوثی Anker R50i",
         "49741",
-        "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به سرشماره ۱۰۰۰۸۱",
+        "ثبت سفارش : ارسال عدد '۱۱۸۹۶۰۱' به شماره '۱۰۰۰۸۱'",
     )
     assert "ایرپاد بلوتوثی Anker R50i" in header
     assert "کد ۴۹۷۴۱" in header
     assert "\n" not in header
-    assert order == "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به سرشماره ۱۰۰۰۸۱"
+    assert order == "ثبت سفارش : ارسال عدد '۱۱۸۹۶۰۱' به شماره '۱۰۰۰۸۱'"
     assert "\n" not in order
 
 
@@ -42,11 +42,11 @@ def test_caption_contains_sms_instruction_affiliate_url_and_disclosure():
         "ویژگی کاربردی محصول",
         url,
         product_code="12345",
-        sms_instruction="ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به سرشماره ۱۰۰۰۸۱",
+        sms_instruction="ثبت سفارش : ارسال عدد '۱۱۸۹۶۰۱' به شماره '۱۰۰۰۸۱'",
     )
     assert "گجت &lt;مدل ویژه&gt;" in caption
     assert "کد محصول: <b>۱۲۳۴۵</b>" in caption
-    assert "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به سرشماره ۱۰۰۰۸۱" in caption
+    assert "ثبت سفارش : ارسال عدد &#x27;۱۱۸۹۶۰۱&#x27; به شماره &#x27;۱۰۰۰۸۱&#x27;" in caption
     assert 'href="https://shop.affdn.ir/fastcart/12345?a=1&amp;b=2"' in caption
     assert "همکاری در فروش" in caption
 
@@ -92,7 +92,7 @@ def test_banner_copy_uses_dayans_exact_product_heading_and_verified_features():
 def test_caption_uses_banner_features_without_rewriting_the_sms_instruction():
     from scripts.dayan_short_pipeline import build_short_caption
 
-    sms = "ثبت سفارش : ارسال عدد ۱۱۲۷۹۱۲ به سرشماره ۱۰۰۰۸۱"
+    sms = "ثبت سفارش : ارسال عدد '۱۱۲۷۹۱۲' به شماره '۱۰۰۰۸۱'"
     caption = build_short_caption(
         "چراغ قوه چند کاره مدل 41669",
         "لینک کد 41669 را در اینجا وارد کنید",
@@ -110,7 +110,7 @@ def test_caption_uses_banner_features_without_rewriting_the_sms_instruction():
     assert "چراغ قوه چند کاره انزو" in caption
     assert "طراحی ضد آب" in caption
     assert "۴ حالت نوردهی" not in caption  # The banner's own wording is preserved.
-    assert sms in caption
+    assert "ثبت سفارش : ارسال عدد &#x27;۱۱۲۷۹۱۲&#x27; به شماره &#x27;۱۰۰۰۸۱&#x27;" in caption
     assert "ضمانت تعویض و برگشت" not in caption
     assert "برای بررسی موجودی و قیمت لحظه‌ای، لینک خرید را باز کنید." in caption
 
@@ -149,7 +149,7 @@ def test_sms_cta_is_rasterized_as_compact_turquoise_panel_with_short_persian_tex
         overlay_path,
         "ایرپاد بلوتوثی Anker R50i",
         "49741",
-        "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به سرشماره ۱۰۰۰۸۱",
+        "ثبت سفارش : ارسال عدد '۱۱۸۹۶۰۱' به شماره '۱۰۰۰۸۱'",
     )
     image = Image.open(overlay_path).convert("RGBA")
     assert image.size == (1000, 250)
@@ -167,10 +167,10 @@ def test_sms_cta_copy_is_a_clear_imperative_with_persian_verified_numbers():
     from scripts.dayan_short_pipeline import _sms_display_parts
 
     label, instruction = _sms_display_parts(
-        "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به سرشماره ۱۰۰۰۸۱"
+        "ثبت سفارش : ارسال عدد '۱۱۸۹۶۰۷' به شماره '۱۰۰۰۸۱'"
     )
-    assert label == "ثبت سفارش با پیامک"
-    assert instruction == "ارسال عدد ۱۱۸۹۶۰۷ به سرشماره ۱۰۰۰۸۱ پیامک کنید"
+    assert label == "ثبت سفارش :"
+    assert instruction == "ارسال عدد '۱۱۸۹۶۰۷' به شماره '۱۰۰۰۸۱'"
 
 def test_sms_cta_is_in_second_quarter_counted_from_bottom():
     from scripts import dayan_short_pipeline as pipeline
@@ -203,7 +203,7 @@ def test_sms_cta_fade_frames_have_real_alpha_variation(tmp_path):
     frames = tmp_path / "frames"
     pattern = pipeline._write_sms_cta_fade_frames(
         base, frames, "کفش", "49932",
-        "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به سرشماره ۱۰۰۰۸۱",
+        "ثبت سفارش : ارسال عدد '۱۱۸۹۶۰۷' به شماره '۱۰۰۰۸۱'",
     )
     assert pattern.name == "sms-cta-%03d.png"
     alpha_values = []
@@ -254,9 +254,13 @@ def test_sms_cta_render_uses_second_lower_quarter_and_looped_fade_frames(tmp_pat
         output.write_bytes(b"x" * 20_000)
 
     monkeypatch.setattr(pipeline, "_run", fake_run)
+    monkeypatch.setattr(
+        pipeline, "_write_branding_text_png",
+        lambda path: (path.parent.mkdir(parents=True, exist_ok=True), path.write_bytes(b"test-png")),
+    )
     pipeline.render_vertical_sms_short(
         source, output, "عنوان آزمایشی", "49932",
-        "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به سرشماره ۱۰۰۰۸۱",
+        "ثبت سفارش : ارسال عدد '۱۱۸۹۶۰۷' به شماره '۱۰۰۰۸۱'",
         12.0, work_dir,
     )
     args = captured["args"]
@@ -264,4 +268,30 @@ def test_sms_cta_render_uses_second_lower_quarter_and_looped_fade_frames(tmp_pat
     assert str(work_dir / "sms-cta-%03d.png") in args
     graph = args[args.index("-filter_complex") + 1]
     assert "overlay=(W-w)/2:1180" in graph
-    assert "shortest=1[v]" in graph
+    assert "[2:v]format=rgba[branding]" in graph
+    assert "overlay=0:0:shortest=1[v]" in graph
+
+
+def test_branding_text_png_has_plain_website_and_phone_without_panels(tmp_path):
+    from PIL import Image
+    from scripts import dayan_short_pipeline as pipeline
+
+    path = tmp_path / "branding.png"
+    pipeline._write_branding_text_png(path)
+    image = Image.open(path).convert("RGBA")
+    assert image.size == (1080, 1920)
+    transparent = sum(1 for pixel in image.getdata() if pixel[3] == 0)
+    assert transparent > 2_000_000
+    top_alpha = sum(image.getpixel((x, y))[3] > 0 for x in range(1080) for y in range(55, 155))
+    bottom_alpha = sum(image.getpixel((x, y))[3] > 0 for x in range(1080) for y in range(1770, 1880))
+    assert top_alpha > 100 and bottom_alpha > 100
+
+
+def test_sms_copy_uses_requested_quoted_code_and_number_format():
+    from scripts.dayan_short_pipeline import _sms_display_parts
+
+    label, instruction = _sms_display_parts(
+        "ثبت سفارش : ارسال عدد '۱۱۸۹۶۰۷' به شماره '۱۰۰۰۸۱'"
+    )
+    assert label == "ثبت سفارش :"
+    assert instruction == "ارسال عدد '۱۱۸۹۶۰۷' به شماره '۱۰۰۰۸۱'"
