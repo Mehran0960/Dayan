@@ -57,6 +57,7 @@ def test_caption_contains_sms_instruction_and_encoded_affiliate_url_in_fixed_lay
     assert caption.index("💰 قیمت: ۱،۲۳۴،۰۰۰ تومان") < caption.index("ثبت سفارش")
     assert "✅ ثبت سفارش :" in caption
     assert "📩 ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱" in caption
+    assert "✅ ثبت سفارش :\n\n📩 ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱" in caption
     assert "💳 پرداخت درب منزل\n🔁 ضمانت مرجوعی" in caption
     assert 'href="https://shop.affdn.ir/fastcart/12345?a=1&amp;b=2"' in caption
     assert "ویژگی کاربردی محصول" not in caption
@@ -69,6 +70,7 @@ def test_caption_contains_sms_instruction_and_encoded_affiliate_url_in_fixed_lay
         "💰 قیمت: ۱،۲۳۴،۰۰۰ تومان", "",
         "────────────", "",
         "✅ ثبت سفارش :",
+        "",
         "📩 ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱",
         '🔗 <a href="https://shop.affdn.ir/fastcart/12345?a=1&amp;b=2">لینک اختصاصی خرید</a>', "",
         "────────────", "",
@@ -185,14 +187,14 @@ def test_sms_cta_panel_is_resized_to_the_actual_foreground_width(tmp_path):
         panel_width=742,
     )
     image = Image.open(frames_dir / "sms-cta-005.png").convert("RGBA")
-    assert image.size == (742, 186)
+    assert image.size == (742, 223)
     assert image.getpixel((0, 0))[3] == 255
     assert image.getpixel((741, 0))[3] == 255
     assert image.getpixel((0, 93))[3] == 255
     assert image.getpixel((741, 93))[3] == 255
-    assert image.getpixel((0, 185))[3] == 255
-    assert image.getpixel((741, 185))[3] == 255
-    assert image.getpixel((371, 93))[:3] == (15, 35, 55)
+    assert image.getpixel((0, 222))[3] == 255
+    assert image.getpixel((741, 222))[3] == 255
+    assert image.getpixel((371, 111))[:3] == (15, 35, 55)
 
 
 
@@ -227,13 +229,14 @@ def test_payment_and_return_terms_match_sms_body_font_and_fit_preview_safe_panel
     # The final three font loads are the SMS body, number chips and footer phrases.
     assert loaded_sizes[-3] == loaded_sizes[-2] == loaded_sizes[-1]
     with Image.open(output) as image:
-        assert image.size == (1000, 250)
+        assert image.size == (1000, 300)
+    assert pipeline.CTA_PANEL_REFERENCE_HEIGHT == 250
     assert pipeline.CTA_PANEL_Y == 1180
     assert pipeline._sms_cta_vertical_position() == 1180
     assert pipeline.CTA_SMS_BODY_CENTER_Y_STANDARD == 174
     assert pipeline.CTA_SMS_BODY_CENTER_Y_WITH_ORDER_TERMS == 150
-    assert pipeline.CTA_ORDER_TERMS_CENTER_Y == 222
-    assert pipeline.CTA_ORDER_TERMS_CENTER_Y - pipeline.CTA_SMS_BODY_CENTER_Y_WITH_ORDER_TERMS == 72
+    assert pipeline.CTA_ORDER_TERMS_CENTER_Y == 264
+    assert pipeline.CTA_ORDER_TERMS_CENTER_Y - pipeline.CTA_SMS_BODY_CENTER_Y_WITH_ORDER_TERMS == 114
 
 
 def test_foreground_fit_geometry_tracks_the_real_video_aspect_ratio():
@@ -247,8 +250,8 @@ def test_foreground_fit_geometry_tracks_the_real_video_aspect_ratio():
 def test_sms_cta_vertical_position_tracks_its_resized_height():
     from scripts.dayan_short_pipeline import _sms_cta_vertical_position
 
-    assert _sms_cta_vertical_position(186) == 1244
-    assert _sms_cta_vertical_position(250) == 1180
+    assert _sms_cta_vertical_position(223) == 1244
+    assert _sms_cta_vertical_position(300) == 1180
 
 def test_sms_cta_copy_is_a_clear_imperative_with_persian_verified_numbers():
     from scripts.dayan_short_pipeline import _sms_display_parts
@@ -259,14 +262,15 @@ def test_sms_cta_copy_is_a_clear_imperative_with_persian_verified_numbers():
     assert label == "ثبت سفارش :"
     assert instruction == "ارسال عدد 1189607 به شماره 100081"
 
-def test_sms_cta_is_in_second_quarter_counted_from_bottom():
+def test_sms_cta_keeps_reference_top_anchor_and_extends_down_one_more_row():
     from scripts import dayan_short_pipeline as pipeline
 
     assert pipeline.CTA_SECOND_ZONE_FROM_BOTTOM_TOP == 960
     assert pipeline.CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM == 1440
     assert pipeline._sms_cta_vertical_position() == 1180
-    assert pipeline.CTA_PANEL_Y + pipeline.CTA_PANEL_HEIGHT <= 1440
+    assert pipeline.CTA_PANEL_Y == 1180
     assert pipeline.CTA_PANEL_Y >= 960
+    assert pipeline.CTA_PANEL_Y + pipeline.CTA_PANEL_HEIGHT == 1480
 
 
 def test_sms_cta_keeps_fades_and_adds_one_second_of_full_readability():
@@ -722,6 +726,7 @@ def test_caption_preserves_one_visually_blank_final_line_for_telegram():
 def test_order_terms_video_edit_is_limited_to_explicitly_approved_qa_posts():
     from scripts.dayan_short_pipeline import _is_order_terms_video_target
 
+    assert _is_order_terms_video_target(6, "50713", 21727)
     assert _is_order_terms_video_target(7, "51808", 21729)
     assert _is_order_terms_video_target(8, "49932", 21699)
     assert not _is_order_terms_video_target(6, "51808", 21729)
