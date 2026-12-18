@@ -1210,3 +1210,4 @@ if __name__ == "__main__":
 # [DAYAN_EDIT_SHORT:8:49932:21699] Move CTA into second lower quarter and apply smooth fade animation.
 
 # [DAYAN_EDIT_SHORT:8:49932:21699] Improve SMS CTA hierarchy, weight and number emphasis.
+# [DAYAN_EDIT_SHORT:8:49932:21699] Render one QA sample with the new typography-first SMS CTA.
