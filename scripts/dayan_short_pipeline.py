@@ -2076,3 +2076,4 @@ if __name__ == "__main__":
 
 # [DAYAN_EDIT_SHORT:7:51808:21729] [DAYAN_ADD_ORDER_TERMS] Execute only the approved polyurethane adhesive video edit.
 # [DAYAN_REFRESH_REVIEW_CAPTIONS] [DAYAN_EDIT_SHORT:7:51808:21729] [DAYAN_ADD_ORDER_TERMS] Apply approved caption template and preview-safe CTA to saved Dayan review content.
+# [DAYAN_REFRESH_REVIEW_CAPTIONS] [DAYAN_EDIT_SHORT:8:49932:21699] [DAYAN_ADD_ORDER_TERMS] Match latest Dayan QA video to the Enzo reference CTA position and preserve caption blank line.
