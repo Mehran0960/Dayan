@@ -1548,3 +1548,5 @@ if __name__ == "__main__":
 # [DAYAN_EDIT_SHORT:3:48671:21724] Rebuild the existing heater video with a 2-second fade-in, 1-second reading hold and 1-second fade-out.
 
 # [DAYAN_EDIT_SHORT:8:49932:21699] Extend the existing men's black faux-leather shoe SMS CTA's full-visibility time by one second.
+
+# [DAYAN_EDIT_SHORT:8:49932:21699] Retry the pending sample using the newly guarded verified-cache fallback.
