@@ -18,7 +18,7 @@ def test_sms_order_details_are_read_from_instagram_sms_post_caption():
     assert details == {
         "sms_code": "1189601",
         "sms_number": "100081",
-        "instruction": "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به سرشماره ۱۰۰۰۸۱",
+        "instruction": "ثبت سفارش : ارسال عدد '۱۱۸۹۶۰۱' به شماره '۱۰۰۰۸۱'",
     }
 
 
@@ -26,12 +26,12 @@ def test_video_overlays_are_only_product_title_code_and_sms_instruction():
     header, order = build_overlay_texts(
         "ایرپاد بلوتوثی Anker R50i",
         "49741",
-        "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به سرشماره ۱۰۰۰۸۱",
+        "ثبت سفارش : ارسال عدد '۱۱۸۹۶۰۱' به شماره '۱۰۰۰۸۱'",
     )
     assert "ایرپاد بلوتوثی Anker R50i" in header
     assert "کد ۴۹۷۴۱" in header
     assert "\n" not in header
-    assert order == "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به سرشماره ۱۰۰۰۸۱"
+    assert order == "ثبت سفارش : ارسال عدد '۱۱۸۹۶۰۱' به شماره '۱۰۰۰۸۱'"
     assert "\n" not in order
 
 
@@ -42,11 +42,11 @@ def test_caption_contains_sms_instruction_affiliate_url_and_disclosure():
         "ویژگی کاربردی محصول",
         url,
         product_code="12345",
-        sms_instruction="ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به سرشماره ۱۰۰۰۸۱",
+        sms_instruction="ثبت سفارش : ارسال عدد '۱۱۸۹۶۰۱' به شماره '۱۰۰۰۸۱'",
     )
     assert "گجت &lt;مدل ویژه&gt;" in caption
     assert "کد محصول: <b>۱۲۳۴۵</b>" in caption
-    assert "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به سرشماره ۱۰۰۰۸۱" in caption
+    assert "ثبت سفارش : ارسال عدد '۱۱۸۹۶۰۱' به شماره '۱۰۰۰۸۱'" in caption
     assert 'href="https://shop.affdn.ir/fastcart/12345?a=1&amp;b=2"' in caption
     assert "همکاری در فروش" in caption
 
@@ -169,8 +169,8 @@ def test_sms_cta_copy_is_a_clear_imperative_with_persian_verified_numbers():
     label, instruction = _sms_display_parts(
         "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به سرشماره ۱۰۰۰۸۱"
     )
-    assert label == "ثبت سفارش با پیامک"
-    assert instruction == "ارسال عدد ۱۱۸۹۶۰۷ به سرشماره ۱۰۰۰۸۱ پیامک کنید"
+    assert label == "ثبت سفارش :"
+    assert instruction == "ارسال عدد '۱۱۸۹۶۰۷' به شماره '۱۰۰۰۸۱'"
 
 def test_sms_cta_is_in_second_quarter_counted_from_bottom():
     from scripts import dayan_short_pipeline as pipeline
@@ -203,7 +203,7 @@ def test_sms_cta_fade_frames_have_real_alpha_variation(tmp_path):
     frames = tmp_path / "frames"
     pattern = pipeline._write_sms_cta_fade_frames(
         base, frames, "کفش", "49932",
-        "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به سرشماره ۱۰۰۰۸۱",
+        "ثبت سفارش : ارسال عدد '۱۱۸۹۶۰۷' به شماره '۱۰۰۰۸۱'",
     )
     assert pattern.name == "sms-cta-%03d.png"
     alpha_values = []
@@ -264,4 +264,30 @@ def test_sms_cta_render_uses_second_lower_quarter_and_looped_fade_frames(tmp_pat
     assert str(work_dir / "sms-cta-%03d.png") in args
     graph = args[args.index("-filter_complex") + 1]
     assert "overlay=(W-w)/2:1180" in graph
-    assert "shortest=1[v]" in graph
+    assert "[2:v]format=rgba[branding]" in graph
+    assert "overlay=0:0:shortest=1[v]" in graph
+
+
+def test_branding_text_png_has_plain_website_and_phone_without_panels(tmp_path):
+    from PIL import Image
+    from scripts import dayan_short_pipeline as pipeline
+
+    path = tmp_path / "branding.png"
+    pipeline._write_branding_text_png(path)
+    image = Image.open(path).convert("RGBA")
+    assert image.size == (1080, 1920)
+    transparent = sum(1 for pixel in image.getdata() if pixel[3] == 0)
+    assert transparent > 2_000_000
+    top_alpha = sum(image.getpixel((x, y))[3] > 0 for x in range(1080) for y in range(55, 155))
+    bottom_alpha = sum(image.getpixel((x, y))[3] > 0 for x in range(1080) for y in range(1770, 1880))
+    assert top_alpha > 100 and bottom_alpha > 100
+
+
+def test_sms_copy_uses_requested_quoted_code_and_number_format():
+    from scripts.dayan_short_pipeline import _sms_display_parts
+
+    label, instruction = _sms_display_parts(
+        "ثبت سفارش : ارسال عدد '۱۱۸۹۶۰۷' به شماره '۱۰۰۰۸۱'"
+    )
+    assert label == "ثبت سفارش :"
+    assert instruction == "ارسال عدد '۱۱۸۹۶۰۷' به شماره '۱۰۰۰۸۱'"
