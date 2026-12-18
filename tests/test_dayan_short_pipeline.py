@@ -154,13 +154,23 @@ def test_sms_cta_is_rasterized_as_compact_turquoise_panel_with_short_persian_tex
     image = Image.open(overlay_path).convert("RGBA")
     assert image.size == (1000, 250)
     assert image.getpixel((0, 0))[3] == 0
-    assert image.getpixel((500, 20))[:3] == (65, 198, 180)
-    navy_pixels = sum(
+    assert image.getpixel((500, 20))[:3] == (15, 35, 55)
+    assert image.getpixel((500, 30))[:3] == (255, 204, 82)
+    turquoise_pixels = sum(
         1 for red, green, blue, alpha in image.getdata()
-        if alpha > 200 and red < 45 and green < 55 and blue < 80
+        if alpha > 200 and 45 <= red <= 85 and green > 170 and blue > 150
     )
-    assert navy_pixels > 1000
+    assert turquoise_pixels > 4000
 
+
+def test_sms_cta_copy_is_a_clear_imperative_with_persian_verified_numbers():
+    from scripts.dayan_short_pipeline import _sms_display_parts
+
+    label, instruction = _sms_display_parts(
+        "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به سرشماره ۱۰۰۰۸۱"
+    )
+    assert label == "ثبت سفارش با پیامک"
+    assert instruction == "ارسال عدد ۱۱۸۹۶۰۷ به سرشماره ۱۰۰۰۸۱ پیامک کنید"
 
 def test_sms_cta_is_in_second_quarter_counted_from_bottom():
     from scripts import dayan_short_pipeline as pipeline
@@ -211,7 +221,7 @@ def test_sms_overlay_falls_back_without_losing_an_unrecognized_instruction():
 
     original = "برای ثبت سفارش، متن کامل اعلام‌شده را ارسال کنید"
     label, instruction = _sms_display_parts(original)
-    assert label == "ثبت سفارش:"
+    assert label == "ثبت سفارش با پیامک"
     assert instruction == original
 
 
