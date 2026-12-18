@@ -125,7 +125,7 @@ def test_caption_uses_banner_features_without_rewriting_the_sms_instruction():
     assert "<b>📩 ارسال عدد ۱۱۲۷۹۱۲ به شماره ۱۰۰۰۸۱</b>" in caption
     assert "🔁 ضمانت تعویض و برگشت" in caption
     assert "قیمت: ۹۶۹،۰۰۰ تومان" in caption
-    assert "موجودی نهایی را در صفحهٔ خرید بررسی کنید." in caption
+    assert "موجودی نهایی را در صفحهٔ خرید بررسی کنید." not in caption
     assert "برای بررسی موجودی و قیمت لحظه‌ای، لینک خرید را باز کنید." not in caption
 
 
