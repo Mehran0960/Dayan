@@ -24,6 +24,7 @@ STATE_FILE = ROOT / "state.json"
 OVERRIDES_FILE = CONFIG / "post_overrides.json"
 
 SOURCE_CHANNEL = "Dayan_video"
+# Permanent boundary: source is read-only; only the review channel may be edited or published to.
 # The owner-confirmed destination for Dayan affiliate publishing.
 TARGET_CHANNEL = "@testeentesharedayan"
 CHANNEL_FOLLOW_HTML = '<a href="https://t.me/testeentesharedayan">📣 کانال ما | @testeentesharedayan</a>'
