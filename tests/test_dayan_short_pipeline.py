@@ -194,7 +194,7 @@ def test_sms_cta_panel_is_resized_to_the_actual_foreground_width(tmp_path):
     assert image.getpixel((741, 93))[3] == 255
     assert image.getpixel((0, 222))[3] == 255
     assert image.getpixel((741, 222))[3] == 255
-    assert image.getpixel((371, 111))[:3] == (15, 35, 55)
+    assert image.getpixel((10, 111))[:3] == (15, 35, 55)
 
 
 
