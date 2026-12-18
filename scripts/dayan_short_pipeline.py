@@ -383,7 +383,7 @@ def _find_font() -> tuple[str, str, str]:
 
 def _find_latin_font() -> str:
     """Resolve a Latin font with an explicit ASCII glyph set for URLs and numbers."""
-    font_file = _run(["fc-match", "-f", "%{file}", "DejaVu Sans"], timeout=15)
+    font_file = _run(["fc-match", "-f", "%{file}", "DejaVu Sans:style=Bold"], timeout=15)
     if not font_file or not Path(font_file).exists():
         raise RuntimeError("DejaVu Sans font is not available on the runner.")
     return font_file
@@ -694,7 +694,7 @@ def _write_branding_text_png(path: Path) -> None:
     draw.text(
         (540, 105), "IranGajet.affdn.ir", font=website_font,
         fill=(255, 255, 255, 255), anchor="mm", direction="ltr",
-        stroke_width=2, stroke_fill=(8, 24, 38, 220),
+        stroke_width=0,
     )
     # Use one numeral alphabet, a known Latin font and fixed LTR layout so no
     # BiDi shaping or mixed Arabic/Persian code points can reorder the phone digits.
