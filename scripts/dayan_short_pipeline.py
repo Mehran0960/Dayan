@@ -26,6 +26,7 @@ MAX_OUTPUT_BYTES = 48 * 1024 * 1024
 MAX_SHORT_SECONDS = 58
 SMS_ORDER_CACHE_FILE = ROOT / "scripts" / "dayan_test_publisher" / "sms_order_cache.json"
 SMS_OVERLAY_TEMPLATE_REVISION = 3  # Hierarchical product header and gently pulsing SMS CTA; no generated voice or subtitles.
+# Owner-requested QA sample is triggered by the dedicated one-shot push marker; normal cadence is unchanged.
 
 def build_video_title(product_title: str, max_chars: int = 72) -> str:
     title = re.sub(r"\s+", " ", str(product_title or "")).strip(" -|،؛:")
