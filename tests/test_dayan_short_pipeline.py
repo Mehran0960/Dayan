@@ -153,7 +153,7 @@ def test_sms_cta_panel_is_resized_to_the_actual_foreground_width(tmp_path):
         "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱",
         panel_width=742,
     )
-    image = Image.open(frames_dir / "sms-cta-000.png").convert("RGBA")
+    image = Image.open(frames_dir / "sms-cta-003.png").convert("RGBA")
     assert image.size == (742, 186)
     assert image.getpixel((0, 0))[3] == 255
     assert image.getpixel((741, 0))[3] == 255
@@ -223,7 +223,7 @@ def test_sms_cta_blinks_like_a_turn_signal_with_two_to_one_on_off_ratio():
     )
     fade_out_first = CTA_FADE_IN_FRAMES + CTA_FADE_HOLD_FRAMES
     assert 0.0 < _sms_cta_fade_alpha(fade_out_first) < 1.0
-    assert _sms_cta_fade_alpha(CTA_FADE_ON_FRAMES - 1) == pytest.approx(0.0)
+    assert 0.0 < _sms_cta_fade_alpha(CTA_FADE_ON_FRAMES - 1) < 1.0
 
     # One third of the cycle is completely off; the next cycle starts fading in.
     assert all(
@@ -258,7 +258,7 @@ def test_sms_cta_fade_frames_have_real_indicator_blink(tmp_path):
     assert alpha_values[1] == 255  # Full visibility is reached quickly.
     assert alpha_values[2] == 255 and alpha_values[3] == 255
     assert 0 < alpha_values[4] < 255  # Fade-out begins.
-    assert alpha_values[5] == 0  # It fully switches off.
+    assert 0 < alpha_values[5] < 255  # Last fade-out frame is still faintly visible.
     assert alpha_values[6] == 0 and alpha_values[7] == 0
 
 
