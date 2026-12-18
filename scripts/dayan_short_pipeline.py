@@ -25,7 +25,7 @@ MAX_SOURCE_BYTES = 49 * 1024 * 1024
 MAX_OUTPUT_BYTES = 48 * 1024 * 1024
 MAX_SHORT_SECONDS = 58
 SMS_ORDER_CACHE_FILE = ROOT / "scripts" / "dayan_test_publisher" / "sms_order_cache.json"
-SMS_OVERLAY_TEMPLATE_REVISION = 13  # Match CTA width to fitted product footage; move phone beneath site header.
+SMS_OVERLAY_TEMPLATE_REVISION = 14  # Product-fit CTA with 2:1 on/off indicator blink.
 # Owner-requested one-shot QA run with unchanged shared cooldown.
 # One owner-requested visual sample for the SMS-only blinking CTA.
 # One owner-requested visual QA sample uses the standard product/SMS checks and Telegram-only review path.
@@ -519,13 +519,15 @@ CTA_PANEL_HEIGHT = 250
 CTA_PANEL_Y = CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM - CTA_PANEL_HEIGHT - 10
 
 CTA_FADE_FPS = 30
-CTA_FADE_HOLD_FRAMES = 45  # Keep the complete instruction steady for 1.5 seconds.
-CTA_FADE_OUT_FRAMES = 9  # Quick, smooth 0.3-second fade-out.
-CTA_FADE_IN_FRAMES = 9  # Immediately return over 0.3 seconds; no hidden interval.
-CTA_FADE_CYCLE_FRAMES = (
-    CTA_FADE_HOLD_FRAMES + CTA_FADE_OUT_FRAMES + CTA_FADE_IN_FRAMES
-)  # 2.1 seconds per complete attention cycle.
-CTA_FADE_MIN_ALPHA = 0.35  # Remain visibly present even at the lowest point.
+CTA_FADE_IN_FRAMES = 4  # A crisp but softened 0.13-second switch-on.
+CTA_FADE_HOLD_FRAMES = 12  # Fully readable for 0.4 seconds.
+CTA_FADE_OUT_FRAMES = 4  # A softened 0.13-second switch-off.
+CTA_FADE_OFF_FRAMES = 10  # Fully off for 0.33 seconds.
+CTA_FADE_ON_FRAMES = (
+    CTA_FADE_IN_FRAMES + CTA_FADE_HOLD_FRAMES + CTA_FADE_OUT_FRAMES
+)  # 0.67 seconds of presence.
+CTA_FADE_CYCLE_FRAMES = CTA_FADE_ON_FRAMES + CTA_FADE_OFF_FRAMES  # 1-second cycle.
+CTA_FADE_MIN_ALPHA = 0.0  # The CTA fully switches off between flashes.
 
 
 def _sms_cta_vertical_position(panel_height: int = CTA_PANEL_HEIGHT) -> int:
@@ -556,33 +558,34 @@ def _probe_video_dimensions(path: Path) -> tuple[int, int]:
 
 
 def _sms_cta_fade_alpha(frame_index: int, fps: int = CTA_FADE_FPS) -> float:
-    """Hold the CTA for clear reading, then fade down and return smoothly."""
+    """Blink like a turn signal: 2/3 on, 1/3 off, with soft edges."""
     import math
 
     scale = max(1, int(round(fps / CTA_FADE_FPS)))
+    fade_in_frames = CTA_FADE_IN_FRAMES * scale
     hold_frames = CTA_FADE_HOLD_FRAMES * scale
     fade_out_frames = CTA_FADE_OUT_FRAMES * scale
-    fade_in_frames = CTA_FADE_IN_FRAMES * scale
-    cycle_frames = hold_frames + fade_out_frames + fade_in_frames
+    off_frames = CTA_FADE_OFF_FRAMES * scale
+    on_frames = fade_in_frames + hold_frames + fade_out_frames
+    cycle_frames = on_frames + off_frames
     phase = int(frame_index) % cycle_frames
 
-    if phase < hold_frames:
-        return 1.0
-    phase -= hold_frames
-
-    if phase < fade_out_frames:
-        progress = (phase + 1) / fade_out_frames
-        eased = 0.5 + 0.5 * math.cos(math.pi * progress)
-        return CTA_FADE_MIN_ALPHA + (1.0 - CTA_FADE_MIN_ALPHA) * eased
-    phase -= fade_out_frames
-
-    # No low-alpha holding interval: the very next frame starts fading in.
+    # Smoothly switch on; after this short ramp the instruction stays at full opacity.
     if phase < fade_in_frames:
         progress = (phase + 1) / fade_in_frames
-        eased = 0.5 - 0.5 * math.cos(math.pi * progress)
-        return CTA_FADE_MIN_ALPHA + (1.0 - CTA_FADE_MIN_ALPHA) * eased
+        return 0.5 - 0.5 * math.cos(math.pi * progress)
 
-    return 1.0
+    phase -= fade_in_frames
+    if phase < hold_frames:
+        return 1.0
+
+    phase -= hold_frames
+    if phase < fade_out_frames:
+        progress = (phase + 1) / fade_out_frames
+        return 0.5 + 0.5 * math.cos(math.pi * progress)
+
+    # The indicator remains completely dark for the final third of the cycle.
+    return 0.0
 
 
 def _write_sms_cta_png(
