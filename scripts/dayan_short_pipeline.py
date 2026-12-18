@@ -1388,3 +1388,5 @@ if __name__ == "__main__":
 # [DAYAN_EDIT_SHORT:8:49932:21699] Apply colorful contact icons and the faster near-invisible CTA pulse.
 # [DAYAN_EDIT_SHORT:8:49932:21699] Align SMS CTA to foreground video width and add a deliberate reading pause.
 # [DAYAN_EDIT_SHORT:8:49932:21699] Keep SMS CTA clearly visible and extend the full-width panel edge-to-edge.
+
+# [DAYAN_EDIT_SHORT:7:51808:21729] Rebuild the polyurethane QA sample with frame-matched CTA width and phone beneath website.
