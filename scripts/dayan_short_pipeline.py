@@ -377,7 +377,7 @@ def _extract_caption_guarantee(banner_caption: str | None) -> str | None:
     raw = re.sub(r"</(?:div|p|li)\s*>", "\n", raw, flags=re.IGNORECASE)
     raw = re.sub(r"<[^>]+>", "", raw)
     for line in raw.splitlines():
-        normalized = re.sub(r"\s+", " ", line).strip(" 🔺🔸♦️▪️•")
+        normalized = re.sub(r"\s+", " ", line).strip(" 🔺🔸♦️▪️•🔁🔴✅")
         if normalized and re.search(r"ضمانت|تعویض|بازگشت|برگشت", normalized):
             return normalized[:100]
     return None
@@ -1439,8 +1439,13 @@ def refresh_existing_review_captions(
 
             candidate = dict(source_post)
             candidate["media_type"] = "video"
+            # QA-only price checks must not poison the global future-publication
+            # rejection lists. Availability cache updates remain shared.
+            verification_state = dict(state)
+            verification_state["price_rejected_source_ids"] = []
+            verification_state["price_rejected_product_codes"] = []
             chosen, verified_ref, product_details, _ = engine.select_next_price_verified_candidate(
-                [candidate], overrides, set(), store_base, state
+                [candidate], overrides, set(), store_base, verification_state
             )
             if (
                 not chosen or not verified_ref or not product_details
