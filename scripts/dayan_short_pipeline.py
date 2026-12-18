@@ -22,13 +22,14 @@ from dayan_test_publisher import relay as engine  # noqa: E402
 
 TARGET_CHANNEL = "@testeentesharedayan"
 # Permanent boundary: @Dayan_video is read-only; only TARGET_CHANNEL is editable.
-ORDER_TERMS_VIDEO_TARGETS = {(7, "51808", 21729), (8, "49932", 21699)}  # Explicitly approved existing QA videos.
+ORDER_TERMS_VIDEO_TARGETS = {(6, "50713", 21727), (7, "51808", 21729), (8, "49932", 21699)}  # Explicitly approved existing QA videos.
 MAX_SOURCE_BYTES = 49 * 1024 * 1024
 MAX_OUTPUT_BYTES = 48 * 1024 * 1024
 MAX_SHORT_SECONDS = 58
 SMS_ORDER_CACHE_FILE = ROOT / "scripts" / "dayan_test_publisher" / "sms_order_cache.json"
-SMS_OVERLAY_TEMPLATE_REVISION = 21  # Give the SMS instruction and the order-terms row distinct vertical lines.
+SMS_OVERLAY_TEMPLATE_REVISION = 22  # Move the payment/returns row down one more line and keep its bottom padding.
 SMS_ORDER_CACHE_MAX_AGE = timedelta(hours=24)
+CAPTION_TEMPLATE_VERSION = "fixed_title_price_sms_purchase_terms_v4_blank_after_order_label_deeper_cta"
 # Owner-requested one-shot QA run with unchanged shared cooldown.
 # One owner-requested visual sample for the SMS-only blinking CTA.
 # One owner-requested visual QA sample uses the standard product/SMS checks and Telegram-only review path.
@@ -486,7 +487,7 @@ def build_short_caption(
         f"{divider}\n\n"
         f"💰 قیمت: {full_price}\n\n"
         f"{divider}\n\n"
-        f"✅ {html.escape(order_label)}\n"
+        f"✅ {html.escape(order_label)}\n\n"
         f"📩 {html.escape(order_text)}\n"
         f'🔗 <a href="{safe_url}">لینک اختصاصی خرید</a>\n\n'
         f"{divider}\n\n"
@@ -741,11 +742,13 @@ CTA_ZONE_HEIGHT = CTA_VIDEO_HEIGHT // 4
 # Counting from the bottom: zone 1 is y=1440..1920; zone 2 is y=960..1440.
 CTA_SECOND_ZONE_FROM_BOTTOM_TOP = CTA_VIDEO_HEIGHT - (2 * CTA_ZONE_HEIGHT)
 CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM = CTA_VIDEO_HEIGHT - CTA_ZONE_HEIGHT
-CTA_PANEL_HEIGHT = 250
-CTA_PANEL_Y = CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM - CTA_PANEL_HEIGHT - 10  # Exact position used by the Enzo flashlight reference.
+CTA_PANEL_REFERENCE_HEIGHT = 250
+CTA_PANEL_HEIGHT = 300
+# Keep the panel top aligned to the Enzo reference while extending its lower edge.
+CTA_PANEL_Y = CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM - CTA_PANEL_REFERENCE_HEIGHT - 10
 CTA_SMS_BODY_CENTER_Y_STANDARD = 174
 CTA_SMS_BODY_CENTER_Y_WITH_ORDER_TERMS = 150
-CTA_ORDER_TERMS_CENTER_Y = 222
+CTA_ORDER_TERMS_CENTER_Y = 264
 
 CTA_FADE_FPS = 30
 CTA_FADE_IN_FRAMES = 6  # Keep the smooth 0.2-second switch-on.
@@ -760,8 +763,9 @@ CTA_FADE_MIN_ALPHA = 0.0  # The CTA fully switches off between flashes.
 
 
 def _sms_cta_vertical_position(panel_height: int = CTA_PANEL_HEIGHT) -> int:
-    """Match the Enzo reference CTA placement at the bottom of the second lower quarter."""
-    return CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM - int(panel_height) - 10
+    """Keep the original Enzo top anchor while the expanded panel grows downward."""
+    anchor_height = int(round(int(panel_height) * CTA_PANEL_REFERENCE_HEIGHT / CTA_PANEL_HEIGHT))
+    return CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM - anchor_height - 10
 
 
 def _foreground_fit_size(source_width: int, source_height: int) -> tuple[int, int]:
@@ -1630,7 +1634,7 @@ def refresh_existing_review_captions(
             edited_at = datetime.now(engine.TIMEZONE).isoformat()
             record["sms_code"] = sms_order["sms_code"]
             record["sms_number"] = sms_order["sms_number"]
-            record["caption_revision"] = "fixed_title_price_sms_purchase_terms_v3_blank_line_reference_cta"
+            record["caption_revision"] = CAPTION_TEMPLATE_VERSION
             record["caption_price"] = full_price
             record["caption_edited_at"] = edited_at
             record["caption_price_checked_at"] = edited_at
@@ -1656,7 +1660,7 @@ def refresh_existing_review_captions(
     state["last_caption_refresh_attempt_at"] = datetime.now(engine.TIMEZONE).isoformat()
     if not pending_ids:
         state["last_caption_refresh_completed_at"] = datetime.now(engine.TIMEZONE).isoformat()
-        state["caption_template_version"] = "fixed_title_price_sms_purchase_terms_v3_blank_line_reference_cta"
+        state["caption_template_version"] = CAPTION_TEMPLATE_VERSION
         state["last_caption_template_verification_at"] = state["last_caption_refresh_completed_at"]
         state.pop("last_caption_refresh_error", None)
         state["consecutive_publish_failures"] = 0
@@ -2018,6 +2022,14 @@ def publish_best_review_short() -> bool:
                 record["sms_number"] = sms_order["sms_number"]
                 record["edited_at"] = edited_at
                 record["quality_status"] = "corrected_no_voiceover_sms_overlay"
+                record["caption_revision"] = CAPTION_TEMPLATE_VERSION
+                record["caption_edited_at"] = edited_at
+                record["caption_price"] = _format_full_price_toman(
+                    product_details.get("discounted_price") or product_details.get("original_price")
+                )
+                record["caption_price_checked_at"] = edited_at
+                state["caption_template_version"] = CAPTION_TEMPLATE_VERSION
+                state["last_caption_template_verification_at"] = edited_at
                 break
     state["review_shorts"] = state["review_shorts"][-100:]
     slot_key = engine.due_slot(datetime.now(engine.TIMEZONE), state.get("published_slots", []))
@@ -2087,3 +2099,5 @@ if __name__ == "__main__":
 # [DAYAN_REFRESH_REVIEW_CAPTIONS] [DAYAN_EDIT_SHORT:8:49932:21699] [DAYAN_ADD_ORDER_TERMS] Match latest Dayan QA video to the Enzo reference CTA position and preserve caption blank line.
 
 # [DAYAN_EDIT_SHORT:7:51808:21729] Separate the payment/returns row from the SMS instruction.
+
+# [DAYAN_EDIT_SHORT:6:50713:21727] Move payment/returns row down one more line and add permanent caption blank line after order heading [DAYAN_ADD_ORDER_TERMS].
