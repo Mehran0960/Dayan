@@ -121,7 +121,8 @@ def test_caption_uses_banner_features_without_rewriting_the_sms_instruction():
     assert "چراغ قوه چند کاره انزو" in caption
     assert "طراحی ضد آب" in caption
     assert "۴ حالت نوردهی" not in caption  # The banner's own wording is preserved.
-    assert "ثبت سفارش : ارسال عدد ۱۱۲۷۹۱۲ به شماره ۱۰۰۰۸۱" in caption
+    assert "✅ <b>ثبت سفارش :</b>" in caption
+    assert "<b>📩 ارسال عدد ۱۱۲۷۹۱۲ به شماره ۱۰۰۰۸۱</b>" in caption
     assert "ضمانت تعویض و برگشت" not in caption
     assert "قیمت: ۹۶۹،۰۰۰ تومان" in caption
     assert "موجودی نهایی را در صفحهٔ خرید بررسی کنید." in caption
