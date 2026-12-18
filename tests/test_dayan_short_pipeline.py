@@ -140,49 +140,34 @@ def test_one_shot_fallback_stays_on_the_selected_product_code():
     assert [item["source_message_id"] for item in selected] == [21691, 21557]
 
 
-def test_sms_overlay_removes_product_header_and_blinks_the_complete_sms_cta(tmp_path, monkeypatch):
+def test_sms_cta_is_rasterized_with_visible_orange_panel_and_dark_persian_text(tmp_path):
+    from PIL import Image
     from scripts import dayan_short_pipeline as pipeline
 
-    monkeypatch.setattr(
-        pipeline,
-        "_find_font",
-        lambda: ("Noto Naskh Arabic", "/virtual/fonts", "/virtual/fonts/fake.ttf"),
-    )
-    monkeypatch.setattr(
-        pipeline,
-        "_fit_ass_font_size",
-        lambda text, font_file, base_size, max_width, min_size=28: max(base_size, min_size),
-    )
-    monkeypatch.setattr(
-        pipeline,
-        "_wrap_ass_text",
-        lambda text, font_file, base_size, max_width, min_size=44, max_lines=2: (text, base_size),
-    )
-
-    overlay_path = tmp_path / "sms-overlay.ass"
-    pipeline._write_ass_overlay(
+    overlay_path = tmp_path / "sms-overlay.png"
+    pipeline._write_sms_cta_png(
         overlay_path,
         "ایرپاد بلوتوثی Anker R50i",
         "49741",
         "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به سرشماره ۱۰۰۰۸۱",
-        6.0,
     )
-    ass = overlay_path.read_text(encoding="utf-8-sig")
-
-    assert "Style: OrderCTA" in ass
-    assert "Style: HeaderTitle" not in ass
-    assert "Style: HeaderCode" not in ass
-    assert "کد محصول ۴۹۷۴۱" not in ass
-    assert "Anker R50i" not in ass
-    assert "ثبت سفارش پیامکی" in ass
-    assert "عدد ۱۱۸۹۶۰۱ را به سرشماره ۱۰۰۰۸۱ پیامک کنید" in ass
-    assert r"\N{\fs58}" in ass
-    assert ",2,42,42,440,1" in ass  # CTA sits near the former lower "ثبت سفارش" position.
-    assert "&H00006AFF" in ass  # vivid orange opaque panel
-    assert "&H002C1710" in ass  # dark high-contrast lettering
-    dialogue_lines = [line for line in ass.splitlines() if line.startswith("Dialogue:")]
-    assert len(dialogue_lines) == 3
-    assert all(r"\fad(" in line for line in dialogue_lines)
+    image = Image.open(overlay_path).convert("RGBA")
+    assert image.size == (1000, 280)
+    assert image.getpixel((0, 0))[3] == 0  # transparent outside the panel
+    assert image.getpixel((500, 20))[:3] == (255, 106, 0)  # vivid orange
+    navy_pixels = sum(
+        1 for red, green, blue, alpha in image.getdata()
+        if alpha > 200 and red < 45 and green < 55 and blue < 80
+    )
+    assert navy_pixels > 1000  # actual dark text pixels are present
+    assert "ثبت سفارش" in pipeline._sms_display_parts(
+        "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به سرشماره ۱۰۰۰۸۱"
+    )[0]
+    assert "عدد ۱۱۸۹۶۰۱ را به سرشماره ۱۰۰۰۸۱ پیامک کنید" in (
+        pipeline._sms_display_parts(
+            "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به سرشماره ۱۰۰۰۸۱"
+        )[1]
+    )
 
 
 def test_sms_blink_timing_uses_readable_on_and_off_intervals():
