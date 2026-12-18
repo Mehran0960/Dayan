@@ -153,7 +153,7 @@ def test_sms_cta_panel_is_resized_to_the_actual_foreground_width(tmp_path):
         "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱",
         panel_width=742,
     )
-    image = Image.open(frames_dir / "sms-cta-000.png").convert("RGBA")
+    image = Image.open(frames_dir / "sms-cta-003.png").convert("RGBA")
     assert image.size == (742, 186)
     assert image.getpixel((0, 0))[3] == 255
     assert image.getpixel((741, 0))[3] == 255
@@ -197,61 +197,69 @@ def test_sms_cta_is_in_second_quarter_counted_from_bottom():
     assert pipeline.CTA_PANEL_Y >= 960
 
 
-def test_sms_cta_stays_visible_and_reverses_immediately_after_fade_out():
+def test_sms_cta_blinks_like_a_turn_signal_with_two_to_one_on_off_ratio():
     import pytest
     from scripts.dayan_short_pipeline import (
-        CTA_FADE_CYCLE_FRAMES, CTA_FADE_HOLD_FRAMES,
-        CTA_FADE_OUT_FRAMES, CTA_FADE_IN_FRAMES,
+        CTA_FADE_CYCLE_FRAMES, CTA_FADE_ON_FRAMES, CTA_FADE_OFF_FRAMES,
+        CTA_FADE_HOLD_FRAMES, CTA_FADE_OUT_FRAMES, CTA_FADE_IN_FRAMES,
         CTA_FADE_MIN_ALPHA, _sms_cta_fade_alpha,
     )
 
-    assert CTA_FADE_HOLD_FRAMES == 45  # 1.5 seconds at 30 fps.
-    assert CTA_FADE_OUT_FRAMES == 9  # 0.3 seconds.
-    assert CTA_FADE_IN_FRAMES == 9  # Immediate 0.3-second fade-in.
-    assert CTA_FADE_CYCLE_FRAMES == 63  # 2.1 seconds total.
-    assert CTA_FADE_MIN_ALPHA == pytest.approx(0.35)
+    assert CTA_FADE_IN_FRAMES == 4  # 0.13-second switch-on.
+    assert CTA_FADE_HOLD_FRAMES == 12  # 0.4-second full visibility.
+    assert CTA_FADE_OUT_FRAMES == 4  # 0.13-second switch-off.
+    assert CTA_FADE_OFF_FRAMES == 10  # 0.33-second fully dark interval.
+    assert CTA_FADE_ON_FRAMES == 20
+    assert CTA_FADE_CYCLE_FRAMES == 30  # One complete 1-second blink.
+    assert CTA_FADE_ON_FRAMES == 2 * CTA_FADE_OFF_FRAMES
+    assert CTA_FADE_MIN_ALPHA == pytest.approx(0.0)
 
-    assert _sms_cta_fade_alpha(0) == 1.0
-    assert _sms_cta_fade_alpha(CTA_FADE_HOLD_FRAMES - 1) == 1.0
-    first_fade_frame = _sms_cta_fade_alpha(CTA_FADE_HOLD_FRAMES)
-    assert CTA_FADE_MIN_ALPHA < first_fade_frame < 1.0
+    # The panel fades up quickly, remains fully readable, then fades completely out.
+    assert 0.0 < _sms_cta_fade_alpha(0) < 1.0
+    assert _sms_cta_fade_alpha(CTA_FADE_IN_FRAMES - 1) == 1.0
+    assert all(
+        _sms_cta_fade_alpha(i) == 1.0
+        for i in range(CTA_FADE_IN_FRAMES, CTA_FADE_IN_FRAMES + CTA_FADE_HOLD_FRAMES)
+    )
+    fade_out_first = CTA_FADE_IN_FRAMES + CTA_FADE_HOLD_FRAMES
+    assert 0.0 < _sms_cta_fade_alpha(fade_out_first) < 1.0
+    assert 0.0 < _sms_cta_fade_alpha(CTA_FADE_ON_FRAMES - 1) < 1.0
 
-    fade_out_last = CTA_FADE_HOLD_FRAMES + CTA_FADE_OUT_FRAMES - 1
-    assert _sms_cta_fade_alpha(fade_out_last) == pytest.approx(CTA_FADE_MIN_ALPHA)
-    fade_in_first = fade_out_last + 1
-    assert _sms_cta_fade_alpha(fade_in_first) > CTA_FADE_MIN_ALPHA
-    assert _sms_cta_fade_alpha(fade_in_first) > _sms_cta_fade_alpha(fade_out_last)
-    assert _sms_cta_fade_alpha(CTA_FADE_CYCLE_FRAMES - 1) == 1.0
-    assert _sms_cta_fade_alpha(CTA_FADE_CYCLE_FRAMES) == 1.0
+    # One third of the cycle is completely off; the next cycle starts fading in.
+    assert all(
+        _sms_cta_fade_alpha(i) == 0.0
+        for i in range(CTA_FADE_ON_FRAMES, CTA_FADE_CYCLE_FRAMES)
+    )
+    assert 0.0 < _sms_cta_fade_alpha(CTA_FADE_CYCLE_FRAMES) < 1.0
 
     values = [_sms_cta_fade_alpha(i) for i in range(CTA_FADE_CYCLE_FRAMES)]
-    assert min(values) == pytest.approx(CTA_FADE_MIN_ALPHA)
-    assert min(values) >= 0.35  # It remains visibly present throughout.
+    assert sum(value > 0.0 for value in values) == 20
+    assert sum(value == 0.0 for value in values) == 10
+    assert min(values) == pytest.approx(0.0)
     assert max(values) == 1.0
 
 
-def test_sms_cta_fade_frames_have_real_alpha_variation(tmp_path):
+def test_sms_cta_fade_frames_have_real_indicator_blink(tmp_path):
     from PIL import Image
     from scripts import dayan_short_pipeline as pipeline
 
     base = tmp_path / "base.png"
     frames = tmp_path / "frames"
     pattern = pipeline._write_sms_cta_fade_frames(
-        base, frames, "کفش", "49932",
-        "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱",
+        base, frames, "کفش", "49872",
+        "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۵ به شماره ۱۰۰۰۸۱",
     )
     assert pattern.name == "sms-cta-%03d.png"
     alpha_values = []
-    for index in (0, 44, 53, 54, 62):
+    for index in (0, 3, 4, 15, 16, 19, 20, 29):
         frame = Image.open(frames / f"sms-cta-{index:03d}.png").convert("RGBA")
         alpha_values.append(frame.getpixel((500, 20))[3])
-    assert alpha_values[0] == 255
-    assert alpha_values[1] == 255  # Full 1.5-second visibility hold.
-    assert all(value > 0 for value in alpha_values)
-    assert min(alpha_values) >= round(255 * pipeline.CTA_FADE_MIN_ALPHA)
-    assert min(alpha_values) >= 89  # 35% minimum visibility.
-    assert alpha_values[3] > alpha_values[2]  # Fade-in starts on the very next frame.
-    assert max(alpha_values) == 255
+    assert 0 < alpha_values[0] < 255  # Fade-in starts immediately.
+    assert alpha_values[1] == 255  # Full visibility is reached quickly.
+    assert alpha_values[2] == 255 and alpha_values[3] == 255
+    assert 0 < alpha_values[4] < 255  # Fade-out begins.
+    assert 0 < alpha_values[5] < 255  # Last fade-out frame is still faintly visible.
+    assert alpha_values[6] == 0 and alpha_values[7] == 0
 
 
 def test_sms_overlay_falls_back_without_losing_an_unrecognized_instruction():
