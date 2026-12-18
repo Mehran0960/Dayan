@@ -197,7 +197,7 @@ def test_sms_cta_is_in_second_quarter_counted_from_bottom():
     assert pipeline.CTA_PANEL_Y >= 960
 
 
-def test_sms_cta_blinks_like_a_turn_signal_with_three_to_one_on_off_ratio():
+def test_sms_cta_keeps_fades_and_adds_one_second_of_full_readability():
     import pytest
     from scripts.dayan_short_pipeline import (
         CTA_FADE_CYCLE_FRAMES, CTA_FADE_ON_FRAMES, CTA_FADE_OFF_FRAMES,
@@ -205,16 +205,16 @@ def test_sms_cta_blinks_like_a_turn_signal_with_three_to_one_on_off_ratio():
         CTA_FADE_MIN_ALPHA, _sms_cta_fade_alpha,
     )
 
-    assert CTA_FADE_IN_FRAMES == 6  # 0.2-second switch-on.
-    assert CTA_FADE_HOLD_FRAMES == 18  # 0.6-second full visibility.
-    assert CTA_FADE_OUT_FRAMES == 6  # 0.2-second switch-off.
-    assert CTA_FADE_OFF_FRAMES == 10  # 0.33-second fully dark interval.
-    assert CTA_FADE_ON_FRAMES == 30
-    assert CTA_FADE_CYCLE_FRAMES == 40  # A 1.33-second blink cycle.
-    assert CTA_FADE_ON_FRAMES == 3 * CTA_FADE_OFF_FRAMES
+    assert CTA_FADE_IN_FRAMES == 6  # Keep the 0.2-second switch-on.
+    assert CTA_FADE_HOLD_FRAMES == 48  # 1.6 seconds; one second longer.
+    assert CTA_FADE_OUT_FRAMES == 6  # Keep the 0.2-second switch-off.
+    assert CTA_FADE_OFF_FRAMES == 10  # Keep the 0.33-second fully dark interval.
+    assert CTA_FADE_ON_FRAMES == 60  # Two seconds total presence.
+    assert CTA_FADE_CYCLE_FRAMES == 70  # A 2.33-second complete cycle.
+    assert CTA_FADE_ON_FRAMES == 6 * CTA_FADE_OFF_FRAMES
     assert CTA_FADE_MIN_ALPHA == pytest.approx(0.0)
 
-    # The panel fades up, remains fully readable, then fades completely out.
+    # The panel fades up, remains fully readable for the extended hold, then fades out.
     assert 0.0 < _sms_cta_fade_alpha(0) < 1.0
     assert _sms_cta_fade_alpha(CTA_FADE_IN_FRAMES - 1) == 1.0
     assert all(
@@ -225,7 +225,7 @@ def test_sms_cta_blinks_like_a_turn_signal_with_three_to_one_on_off_ratio():
     assert 0.0 < _sms_cta_fade_alpha(fade_out_first) < 1.0
     assert 0.0 < _sms_cta_fade_alpha(CTA_FADE_ON_FRAMES - 1) < 1.0
 
-    # One quarter of the cycle is completely off; the next cycle starts fading in.
+    # The off interval remains unchanged; the next cycle starts fading in.
     assert all(
         _sms_cta_fade_alpha(i) == 0.0
         for i in range(CTA_FADE_ON_FRAMES, CTA_FADE_CYCLE_FRAMES)
@@ -233,7 +233,7 @@ def test_sms_cta_blinks_like_a_turn_signal_with_three_to_one_on_off_ratio():
     assert 0.0 < _sms_cta_fade_alpha(CTA_FADE_CYCLE_FRAMES) < 1.0
 
     values = [_sms_cta_fade_alpha(i) for i in range(CTA_FADE_CYCLE_FRAMES)]
-    assert sum(value > 0.0 for value in values) == 30
+    assert sum(value > 0.0 for value in values) == 60
     assert sum(value == 0.0 for value in values) == 10
     assert min(values) == pytest.approx(0.0)
     assert max(values) == 1.0
@@ -246,18 +246,18 @@ def test_sms_cta_fade_frames_have_real_indicator_blink(tmp_path):
     base = tmp_path / "base.png"
     frames = tmp_path / "frames"
     pattern = pipeline._write_sms_cta_fade_frames(
-        base, frames, "چراغ قوه چند کاره انزو", "41669",
-        "ثبت سفارش : ارسال عدد ۱۱۲۷۹۱۲ به شماره ۱۰۰۰۸۱",
+        base, frames, "کفش رسمی مردانه چرم مصنوعی مشکی", "49932",
+        "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱",
     )
     assert pattern.name == "sms-cta-%03d.png"
     alpha_values = []
-    for index in (0, 5, 6, 23, 24, 29, 30, 39):
+    for index in (0, 5, 6, 53, 54, 59, 60, 69):
         frame = Image.open(frames / f"sms-cta-{index:03d}.png").convert("RGBA")
         alpha_values.append(frame.getpixel((500, 20))[3])
     assert 0 < alpha_values[0] < 255  # Fade-in starts immediately.
-    assert alpha_values[1] == 255  # Full visibility is reached after the 0.2s fade-in.
-    assert alpha_values[2] == 255 and alpha_values[3] == 255  # Readable hold.
-    assert 0 < alpha_values[4] < 255  # Fade-out begins.
+    assert alpha_values[1] == 255  # Full visibility after the unchanged 0.2s fade-in.
+    assert alpha_values[2] == 255 and alpha_values[3] == 255  # Extended fully readable hold.
+    assert 0 < alpha_values[4] < 255  # Fade-out begins after the extra second.
     assert 0 < alpha_values[5] < 255  # Last fade-out frame remains faintly visible.
     assert alpha_values[6] == 0 and alpha_values[7] == 0
 

@@ -25,7 +25,7 @@ MAX_SOURCE_BYTES = 49 * 1024 * 1024
 MAX_OUTPUT_BYTES = 48 * 1024 * 1024
 MAX_SHORT_SECONDS = 58
 SMS_ORDER_CACHE_FILE = ROOT / "scripts" / "dayan_test_publisher" / "sms_order_cache.json"
-SMS_OVERLAY_TEMPLATE_REVISION = 17  # Product-fit CTA with a 3:1 turn-signal blink.
+SMS_OVERLAY_TEMPLATE_REVISION = 18  # Product-fit CTA with one extra second at full readability.
 # Owner-requested one-shot QA run with unchanged shared cooldown.
 # One owner-requested visual sample for the SMS-only blinking CTA.
 # One owner-requested visual QA sample uses the standard product/SMS checks and Telegram-only review path.
@@ -519,14 +519,14 @@ CTA_PANEL_HEIGHT = 250
 CTA_PANEL_Y = CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM - CTA_PANEL_HEIGHT - 10
 
 CTA_FADE_FPS = 30
-CTA_FADE_IN_FRAMES = 6  # A smooth 0.2-second switch-on.
-CTA_FADE_HOLD_FRAMES = 18  # Fully readable for 0.6 seconds.
-CTA_FADE_OUT_FRAMES = 6  # A smooth 0.2-second switch-off.
-CTA_FADE_OFF_FRAMES = 10  # Fully off for 0.33 seconds.
+CTA_FADE_IN_FRAMES = 6  # Keep the smooth 0.2-second switch-on.
+CTA_FADE_HOLD_FRAMES = 48  # Fully readable for 1.6 seconds (+1 second).
+CTA_FADE_OUT_FRAMES = 6  # Keep the smooth 0.2-second switch-off.
+CTA_FADE_OFF_FRAMES = 10  # Keep fully off for 0.33 seconds.
 CTA_FADE_ON_FRAMES = (
     CTA_FADE_IN_FRAMES + CTA_FADE_HOLD_FRAMES + CTA_FADE_OUT_FRAMES
-)  # 1 second of presence.
-CTA_FADE_CYCLE_FRAMES = CTA_FADE_ON_FRAMES + CTA_FADE_OFF_FRAMES  # 1.33-second cycle; 3:1 on/off.
+)  # 2 seconds of visible presence.
+CTA_FADE_CYCLE_FRAMES = CTA_FADE_ON_FRAMES + CTA_FADE_OFF_FRAMES  # 2.33-second cycle.
 CTA_FADE_MIN_ALPHA = 0.0  # The CTA fully switches off between flashes.
 
 
@@ -558,7 +558,7 @@ def _probe_video_dimensions(path: Path) -> tuple[int, int]:
 
 
 def _sms_cta_fade_alpha(frame_index: int, fps: int = CTA_FADE_FPS) -> float:
-    """Blink like a turn signal: 3/4 on, 1/4 off, with soft edges."""
+    """Keep the CTA readable longer, with the same fade edges and off interval."""
     import math
 
     scale = max(1, int(round(fps / CTA_FADE_FPS)))
@@ -1399,3 +1399,5 @@ if __name__ == "__main__":
 # [DAYAN_EDIT_SHORT:6:50713:21727] Re-render the existing Nike shoe QA video with the 2:1 turn-signal SMS CTA blink.
 
 # [DAYAN_EDIT_SHORT:3:48671:21724] Rebuild the existing heater video with a 2-second fade-in, 1-second reading hold and 1-second fade-out.
+
+# [DAYAN_EDIT_SHORT:8:49932:21699] Extend the existing men's black faux-leather shoe SMS CTA's full-visibility time by one second.
