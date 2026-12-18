@@ -1224,6 +1224,107 @@ def availability_cache_is_blocked(state, product_code, now=None):
     return age < STOCK_OUT_TTL_HOURS * 3600
 
 
+def _extract_product_features(soup):
+    """Extract factual product specifications from tables, feature lists and Product JSON-LD."""
+    candidates = []
+    skip_re = re.compile(
+        r"قیمت|تومان|ریال|ثبت سفارش|پیامک|اس ام اس|شماره|کد محصول|"
+        r"پرداخت|پرداخت درب منزل|ارسال سریع|ارسال رایگان|هزینه ارسال|"
+        r"ضمانت|تعویض|بازگشت|برگشت|موجودی|ناموجود|افزودن به سبد|"
+        r"مشخصات محصول|ویژگی های محصول|ویژگی‌های محصول|توضیحات تکمیلی|"
+        r"محصولات مرتبط|پیشنهاد ویژه|خرید اینترنتی",
+        re.IGNORECASE,
+    )
+
+    def add(label, value=None, *, force=False):
+        if value is not None:
+            text = f"{label}: {value}"
+        else:
+            text = str(label or "")
+        text = re.sub(r"\\s+", " ", html_lib.unescape(text)).strip(" •▪️🔹🔸-–—")
+        text = re.sub(r"^(?:سایر توضیحات|ویژگی|مشخصات)\\s*[:：]\\s*", "", text).strip()
+        if not text or len(text) < 5 or len(text) > 180:
+            return
+        if skip_re.search(text):
+            return
+        # Avoid prices and links even when a store uses unexpected labels.
+        if re.search(r"https?://|www\\.|@\\w+|\\d{1,3}(?:[,،٬]\\d{3}){2}", text):
+            return
+        if not force and ":" not in text and not re.search(
+            r"جنس|بدنه|رویه|زیره|توان|ولتاژ|فرکانس|ابعاد|وزن|ظرفیت|باتری|شارژ|"
+            r"سرعت|رزولوشن|حافظه|تعداد|حالت|ضد ?آب|بلوتوث|درگاه|سایز|اندازه|"
+            r"قابلیت|نوع|قدرت|برد|سازگار|خروجی|ورودی|material|power|voltage|"
+            r"capacity|battery|resolution|storage|bluetooth|wireless|waterproof|"
+            r"dimensions|weight|speed|frequency|input|output",
+            text,
+            re.IGNORECASE,
+        ):
+            return
+        key = re.sub(r"[^\\wآ-ی]+", "", text).lower()
+        if any(re.sub(r"[^\\wآ-ی]+", "", item).lower() == key for item in candidates):
+            return
+        candidates.append(text)
+
+    # Product-specific JSON-LD specifications.
+    for script in soup.select('script[type="application/ld+json"]'):
+        try:
+            data = json.loads(script.string or script.get_text())
+        except (json.JSONDecodeError, TypeError):
+            continue
+        for entry in _iter_jsonld(data):
+            properties = entry.get("additionalProperty") or entry.get("properties") or []
+            if isinstance(properties, dict):
+                properties = [properties]
+            if not isinstance(properties, list):
+                continue
+            for prop in properties:
+                if isinstance(prop, dict):
+                    label = prop.get("name") or prop.get("propertyID")
+                    value = prop.get("value") or prop.get("description")
+                    if label and value:
+                        add(label, value, force=True)
+
+    # Label/value tables are the most reliable visual specification source.
+    for row in soup.select("table tr"):
+        cells = row.find_all(["th", "td"], recursive=False)
+        if len(cells) >= 2:
+            label = cells[0].get_text(" ", strip=True)
+            value = " ".join(cell.get_text(" ", strip=True) for cell in cells[1:])
+            if label and value:
+                add(label, value, force=True)
+
+    # Definition lists used by common product-detail themes.
+    for container in soup.select("dl"):
+        terms = container.find_all("dt")
+        for term in terms:
+            value_node = term.find_next_sibling("dd")
+            if value_node:
+                add(term.get_text(" ", strip=True), value_node.get_text(" ", strip=True), force=True)
+
+    # Product-scoped feature/specification containers; avoid global navigation lists.
+    selectors = (
+        "[class*='specification'] li, [id*='specification'] li, "
+        "[class*='specification'] p, [id*='specification'] p, "
+        "[class*='product-spec'] li, [class*='product-spec'] p, "
+        "[class*='attribute'] li, [class*='attribute'] p, "
+        "[class*='feature'] li, [class*='feature'] p, "
+        "[class*='product-detail'] li, [class*='product-detail'] p, "
+        ".woocommerce-product-details__short-description li, "
+        ".woocommerce-product-details__short-description p"
+    )
+    for node in soup.select(selectors):
+        add(node.get_text(" ", strip=True), force=False)
+
+    # Product description rows often have a labelled value without a dedicated class.
+    main = soup.select_one("main") or soup.select_one("article") or soup
+    for node in main.select("p, li"):
+        text = node.get_text(" ", strip=True)
+        if ":" in text or "：" in text:
+            add(text, force=False)
+
+    return candidates[:30]
+
+
 def extract_product_details(page_html, page_url=None):
     """Extract product title/prices and an optional direct video from the affiliate page."""
     soup = BeautifulSoup(page_html or "", "html.parser")
@@ -1236,6 +1337,7 @@ def extract_product_details(page_html, page_url=None):
         "availability_source": availability["source"],
         "video_url": extract_product_video_url(page_html, page_url),
         "video_page_url": page_url,
+        "features": _extract_product_features(soup),
     }
 
     # Product H1 should outrank Open Graph metadata, which is often only the store name.
