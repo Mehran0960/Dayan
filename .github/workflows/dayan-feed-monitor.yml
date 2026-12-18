@@ -17,7 +17,8 @@ permissions:
   contents: write
 
 concurrency:
-  group: dayan-public-feed-monitor
+  # Feed metrics and publisher state both commit to main; serialize repository writes.
+  group: dayan-affiliate-publication
   cancel-in-progress: false
 
 jobs:
@@ -35,11 +36,13 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
+          cache: pip
+          cache-dependency-path: pyproject.toml
 
       - name: Install Dayan engine
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install .
+          python -m pip install --upgrade pip --retries 3 --timeout 60
+          python -m pip install . --retries 3 --timeout 60
 
       - name: Collect public post snapshots
         run: python -m dayan_engine.feed_monitor
@@ -53,7 +56,20 @@ jobs:
           else
             git add data/dayan_video_snapshots.json
             git commit -m "Update public Dayan video view snapshots"
-            git fetch origin main
-            git rebase origin/main
-            git push origin HEAD:main
+            for attempt in 1 2 3 4; do
+              git fetch origin main
+              if ! git rebase origin/main; then
+                git rebase --abort || true
+                echo "Feed-snapshot commit conflicts with main; refusing to discard data."
+                exit 1
+              fi
+              if git push origin HEAD:main; then
+                echo "Public feed snapshots saved."
+                exit 0
+              fi
+              echo "Snapshot push attempt $attempt failed; retrying safely."
+              sleep $((attempt * 5))
+            done
+            echo "Snapshots could not be pushed after four attempts."
+            exit 1
           fi
