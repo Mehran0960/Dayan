@@ -11,7 +11,8 @@ permissions:
   contents: write
 
 concurrency:
-  group: dayan-one-time-test-publish
+  # All workflows mutating the shared publication state must be serialized.
+  group: dayan-affiliate-publication
   cancel-in-progress: false
 
 jobs:

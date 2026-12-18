@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -26,6 +26,7 @@ MAX_OUTPUT_BYTES = 48 * 1024 * 1024
 MAX_SHORT_SECONDS = 58
 SMS_ORDER_CACHE_FILE = ROOT / "scripts" / "dayan_test_publisher" / "sms_order_cache.json"
 SMS_OVERLAY_TEMPLATE_REVISION = 18  # Product-fit CTA with one extra second at full readability.
+SMS_ORDER_CACHE_MAX_AGE = timedelta(hours=24)
 # Owner-requested one-shot QA run with unchanged shared cooldown.
 # One owner-requested visual sample for the SMS-only blinking CTA.
 # One owner-requested visual QA sample uses the standard product/SMS checks and Telegram-only review path.
@@ -93,6 +94,88 @@ def extract_sms_order_details(banner_caption: str) -> dict[str, str] | None:
     }
 
 
+def _load_verified_sms_order_cache(
+    product_code: str,
+    host: str,
+    *,
+    now: datetime | None = None,
+) -> dict[str, str] | None:
+    """Return only fresh product/store-specific SMS data confirmed in saved review state."""
+    if not product_code or not host:
+        return None
+
+    cache = engine.read_json(SMS_ORDER_CACHE_FILE, {})
+    if not isinstance(cache, dict):
+        return None
+    cached = cache.get(str(product_code))
+    if not isinstance(cached, dict):
+        return None
+    if str(cached.get("shop_domain") or "").lower() != host.lower():
+        return None
+
+    sms_code = str(cached.get("sms_code") or "")
+    sms_number = str(cached.get("sms_number") or "")
+    if not re.fullmatch(r"\d{4,12}", sms_code) or not re.fullmatch(r"\d{4,12}", sms_number):
+        return None
+
+    try:
+        verified_at = datetime.fromisoformat(
+            str(cached.get("verified_at") or "").replace("Z", "+00:00")
+        )
+    except (TypeError, ValueError):
+        return None
+    if verified_at.tzinfo is None:
+        verified_at = verified_at.replace(tzinfo=timezone.utc)
+    current = now or datetime.now(timezone.utc)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=timezone.utc)
+    age = current - verified_at
+    if age < timedelta(minutes=-5) or age > SMS_ORDER_CACHE_MAX_AGE:
+        return None
+
+    state = engine.read_json(engine.STATE_FILE, {})
+    if not isinstance(state, dict):
+        return None
+    records = state.get("review_shorts", [])
+    if not isinstance(records, list):
+        return None
+    confirmed = any(
+        isinstance(record, dict)
+        and str(record.get("product_code") or "") == str(product_code)
+        and record.get("destination") == TARGET_CHANNEL
+        and str(record.get("sms_code") or "") == sms_code
+        and str(record.get("sms_number") or "") == sms_number
+        for record in records
+    )
+    if not confirmed:
+        return None
+
+    return {
+        "sms_code": sms_code,
+        "sms_number": sms_number,
+        "instruction": _format_sms_order_instruction(sms_code, sms_number),
+        "banner_caption": None,
+    }
+
+
+def _is_temporary_auth_failure(exc: Exception) -> bool:
+    """Permit cache fallback only for transient service/network failures, never rejected credentials."""
+    from dayan_engine.auth import DayanAuthenticationError
+    from dayan_engine.config import ConfigurationError
+
+    if isinstance(exc, ConfigurationError):
+        return True
+    if not isinstance(exc, DayanAuthenticationError):
+        return False
+
+    message = str(exc).lower()
+    status = re.search(r"\bhttp\s+(\d{3})\b", message)
+    if status:
+        code = int(status.group(1))
+        return code in {404, 408, 429} or 500 <= code < 600
+    return "sign-in request failed" in message or "signin request failed" in message
+
+
 def fetch_sms_order_details(product_code: str, store_base: str) -> dict[str, str]:
     from dayan_engine.auth import authenticate
     from dayan_engine.config import DayanCredentials
@@ -110,8 +193,21 @@ def fetch_sms_order_details(product_code: str, store_base: str) -> dict[str, str
                 os.environ["DAYAN_USERNAME"] = str(username)
                 os.environ["DAYAN_PASSWORD"] = str(password)
 
-    token = authenticate(DayanCredentials.from_env())
     host = urlparse(store_base).hostname
+    try:
+        token = authenticate(DayanCredentials.from_env())
+    except Exception as exc:
+        # Use a previous exact match only for transient service/network failures.
+        # Invalid credentials or contradictory/stale cache data always fail closed.
+        if _is_temporary_auth_failure(exc):
+            cached_order = _load_verified_sms_order_cache(product_code, host or "")
+            if cached_order:
+                print(
+                    f"DAYAN_SMS_ORDER_CACHE_FALLBACK product_code={product_code} "
+                    "scope=exact_product_store_verified_state age_limit_hours=24"
+                )
+                return cached_order
+        raise
     if not host:
         raise RuntimeError("Dayan store host is invalid; SMS order lookup stopped.")
     url = (
@@ -1059,6 +1155,51 @@ def _remaining_video_candidates(candidates, chosen):
     ]
 
 
+def _safe_publish_error_summary(exc: Exception) -> str:
+    summary = str(exc or type(exc).__name__)
+    summary = re.sub(r"https?://\S+", "[URL redacted]", summary)
+    summary = re.sub(r"(?i)bearer\s+\S+", "Bearer [redacted]", summary)
+    summary = re.sub(
+        r"(?i)\b(password|token|authorization|username)\b\s*[:=]\s*[^,;\s]+",
+        r"\1=[redacted]",
+        summary,
+    )
+    summary = re.sub(r"\b\d{7,}\b", "[number redacted]", summary)
+    return re.sub(r"[\r\n\t]+", " ", summary).strip()[:240]
+
+
+def _record_publish_failure(exc: Exception) -> None:
+    """Persist a bounded, credential-safe failure record for automatic next-run recovery."""
+    try:
+        state = engine.read_json(engine.STATE_FILE, {})
+        if not isinstance(state, dict):
+            state = {}
+        failure_count = max(0, int(state.get("consecutive_publish_failures", 0) or 0)) + 1
+        timestamp = datetime.now(engine.TIMEZONE).isoformat()
+        entry = {
+            "at": timestamp,
+            "error_type": type(exc).__name__,
+            "summary": _safe_publish_error_summary(exc),
+        }
+        history = state.get("publish_error_history", [])
+        if not isinstance(history, list):
+            history = []
+        history.append(entry)
+        state["publish_error_history"] = history[-10:]
+        state["consecutive_publish_failures"] = failure_count
+        state["last_publish_error"] = entry
+        engine.write_state(state)
+        print(
+            f"DAYAN_PUBLISH_FAILURE_RECORDED consecutive={failure_count} "
+            f"error_type={type(exc).__name__}; scheduled workflow remains enabled."
+        )
+    except Exception as state_error:
+        print(
+            "DAYAN_PUBLISH_FAILURE_STATE_SAVE_FAILED "
+            f"error_type={type(state_error).__name__}; original failure remains visible."
+        )
+
+
 def publish_best_review_short() -> bool:
     bot_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
     if not bot_token:
@@ -1363,6 +1504,8 @@ def publish_best_review_short() -> bool:
     state["last_published_at"] = datetime.now(engine.TIMEZONE).isoformat()
     state["last_destination_message_id"] = str(message_id)
     state.pop("last_publish_error", None)
+    state["consecutive_publish_failures"] = 0
+    state["last_publish_success_at"] = edited_at
     engine.write_state(state)
     print(
         f"DAYAN SHORT {'EDITED' if edit_message_id else 'SENT'} "
@@ -1374,7 +1517,11 @@ def publish_best_review_short() -> bool:
 
 
 if __name__ == "__main__":
-    publish_best_review_short()
+    try:
+        publish_best_review_short()
+    except Exception as exc:
+        _record_publish_failure(exc)
+        raise
 
 # [DAYAN_ONE_SHOT_REVIEW_20261218_1215] Re-render CTA after pixel-level visual fix.
 

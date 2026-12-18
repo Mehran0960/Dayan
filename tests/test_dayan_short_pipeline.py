@@ -384,3 +384,113 @@ def test_persian_and_arabic_indic_digits_are_normalized_without_changing_values(
     assert _ascii_digits("۱۱۸۹۶۰۷") == "1189607"
     assert _ascii_digits("١١٨٩٦٠٧") == "1189607"
     assert _ascii_digits("٠٩٩۶٢٤٣٩١٥٩") == "09962439159"
+
+
+
+def test_sms_cache_fallback_accepts_only_fresh_exact_product_and_store_match(tmp_path, monkeypatch):
+    import json
+    from datetime import datetime, timedelta, timezone
+    from scripts import dayan_short_pipeline as pipeline
+
+    now = datetime(2026, 12, 18, 18, 0, tzinfo=timezone.utc)
+    cache_path = tmp_path / "sms-cache.json"
+    state_path = tmp_path / "state.json"
+    cache_path.write_text(json.dumps({
+        "49932": {
+            "sms_code": "1189607",
+            "sms_number": "100081",
+            "shop_domain": "irangajet.affdn.ir",
+            "verified_at": (now - timedelta(hours=5)).isoformat(),
+        }
+    }), encoding="utf-8")
+    state_path.write_text(json.dumps({
+        "review_shorts": [{
+            "product_code": "49932",
+            "destination": pipeline.TARGET_CHANNEL,
+            "sms_code": "1189607",
+            "sms_number": "100081",
+        }]
+    }), encoding="utf-8")
+    monkeypatch.setattr(pipeline, "SMS_ORDER_CACHE_FILE", cache_path)
+    monkeypatch.setattr(pipeline.engine, "STATE_FILE", state_path)
+
+    result = pipeline._load_verified_sms_order_cache(
+        "49932", "irangajet.affdn.ir", now=now
+    )
+    assert result is not None
+    assert result["sms_code"] == "1189607"
+    assert result["sms_number"] == "100081"
+    assert result["banner_caption"] is None
+    assert result["instruction"] == "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱"
+
+
+def test_sms_cache_fallback_rejects_stale_wrong_shop_or_unconfirmed_code(tmp_path, monkeypatch):
+    import json
+    from datetime import datetime, timedelta, timezone
+    from scripts import dayan_short_pipeline as pipeline
+
+    now = datetime(2026, 12, 18, 18, 0, tzinfo=timezone.utc)
+    cache_path = tmp_path / "sms-cache.json"
+    state_path = tmp_path / "state.json"
+    monkeypatch.setattr(pipeline, "SMS_ORDER_CACHE_FILE", cache_path)
+    monkeypatch.setattr(pipeline.engine, "STATE_FILE", state_path)
+
+    def write_cache(verified_at):
+        cache_path.write_text(json.dumps({
+            "49932": {
+                "sms_code": "1189607",
+                "sms_number": "100081",
+                "shop_domain": "irangajet.affdn.ir",
+                "verified_at": verified_at.isoformat(),
+            }
+        }), encoding="utf-8")
+
+    confirmed_state = {"review_shorts": [{
+        "product_code": "49932",
+        "destination": pipeline.TARGET_CHANNEL,
+        "sms_code": "1189607",
+        "sms_number": "100081",
+    }]}
+    state_path.write_text(json.dumps(confirmed_state), encoding="utf-8")
+
+    write_cache(now - timedelta(hours=25))
+    assert pipeline._load_verified_sms_order_cache(
+        "49932", "irangajet.affdn.ir", now=now
+    ) is None
+
+    write_cache(now - timedelta(hours=1))
+    assert pipeline._load_verified_sms_order_cache(
+        "49932", "wrong-shop.example", now=now
+    ) is None
+
+    state_path.write_text(json.dumps({
+        "review_shorts": [{
+            "product_code": "49932",
+            "destination": pipeline.TARGET_CHANNEL,
+            "sms_code": "0000000",
+            "sms_number": "100081",
+        }]
+    }), encoding="utf-8")
+    assert pipeline._load_verified_sms_order_cache(
+        "49932", "irangajet.affdn.ir", now=now
+    ) is None
+
+
+def test_only_transient_dayan_authentication_failures_allow_cache_fallback():
+    from dayan_engine.auth import DayanAuthenticationError
+    from dayan_engine.config import ConfigurationError
+    from scripts.dayan_short_pipeline import _is_temporary_auth_failure
+
+    assert _is_temporary_auth_failure(
+        DayanAuthenticationError("Dayan sign-in request failed.")
+    )
+    assert _is_temporary_auth_failure(
+        DayanAuthenticationError("Dayan sign-in was not successful (HTTP 503).")
+    )
+    assert not _is_temporary_auth_failure(
+        DayanAuthenticationError("Dayan sign-in was not successful (HTTP 401).")
+    )
+    assert not _is_temporary_auth_failure(
+        DayanAuthenticationError("Dayan sign-in response did not contain the expected token field.")
+    )
+    assert _is_temporary_auth_failure(ConfigurationError("missing runtime secret"))
