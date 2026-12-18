@@ -36,10 +36,11 @@ class AparatUiProbeService : AccessibilityService() {
         if (output.size >= 100 || depth > 16) return
 
         val className = node.className?.toString().orEmpty()
-        val isEditable = className.contains("EditText", ignoreCase = true) ||
+        val isSensitiveInput = node.isEditable || node.isPassword ||
+            className.contains("EditText", ignoreCase = true) ||
             className.contains("TextInput", ignoreCase = true)
-        val text = if (isEditable || node.isPassword) "" else redact(node.text?.toString().orEmpty())
-        val description = redact(node.contentDescription?.toString().orEmpty())
+        val text = if (isSensitiveInput) "" else redact(node.text?.toString().orEmpty())
+        val description = if (isSensitiveInput) "" else redact(node.contentDescription?.toString().orEmpty())
         val id = node.viewIdResourceName.orEmpty()
 
         if (className.isNotBlank() || id.isNotBlank() || text.isNotBlank() || description.isNotBlank()) {
@@ -50,7 +51,7 @@ class AparatUiProbeService : AccessibilityService() {
                 append(" | clickable=").append(node.isClickable)
                 if (description.isNotBlank()) append(" | desc=").append(description.take(120))
                 if (text.isNotBlank()) append(" | text=").append(text.take(160))
-                if (isEditable || node.isPassword) append(" | input=[omitted]")
+                if (isSensitiveInput) append(" | input=[omitted]")
             }
         }
 
@@ -65,8 +66,11 @@ class AparatUiProbeService : AccessibilityService() {
     private fun redact(value: String): String {
         val trimmed = value.replace(Regex("\\s+"), " ").trim()
         if (trimmed.isEmpty()) return ""
-        if (trimmed.contains('@') || Regex("\\+?\\d[\\d\\s-]{7,}").containsMatchIn(trimmed)) {
-            return "[possible contact value omitted]"
+        if (trimmed.contains('@') || Regex("\\+?\\d[\\d\\s-]{4,}").containsMatchIn(trimmed)) {
+            return "[possible contact/code value omitted]"
+        }
+        if (Regex("https?://\\S+", RegexOption.IGNORE_CASE).containsMatchIn(trimmed)) {
+            return "[URL omitted]"
         }
         return trimmed
     }
