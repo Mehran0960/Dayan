@@ -1354,3 +1354,4 @@ if __name__ == "__main__":
 # [DAYAN_EDIT_SHORT:8:49932:21699] Re-render with dedicated Latin/Persian fonts, bare SMS digits and persistent gentle fade.
 # [DAYAN_EDIT_SHORT:8:49932:21699] Apply colorful contact icons and the faster near-invisible CTA pulse.
 # [DAYAN_EDIT_SHORT:8:49932:21699] Align SMS CTA to foreground video width and add a deliberate reading pause.
+# [DAYAN_EDIT_SHORT:8:49932:21699] Keep SMS CTA clearly visible and extend the full-width panel edge-to-edge.
