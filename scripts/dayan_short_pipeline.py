@@ -581,7 +581,9 @@ def _sms_cta_fade_alpha(frame_index: int, fps: int = CTA_FADE_FPS) -> float:
 
     phase -= hold_frames
     if phase < fade_out_frames:
-        progress = (phase + 1) / fade_out_frames
+        # Keep the final fade frame faintly visible; the following off phase
+        # performs the actual switch-off and preserves the exact 2:1 frame ratio.
+        progress = (phase + 1) / (fade_out_frames + 1)
         return 0.5 + 0.5 * math.cos(math.pi * progress)
 
     # The indicator remains completely dark for the final third of the cycle.
