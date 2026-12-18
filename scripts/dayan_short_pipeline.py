@@ -25,7 +25,7 @@ MAX_SOURCE_BYTES = 49 * 1024 * 1024
 MAX_OUTPUT_BYTES = 48 * 1024 * 1024
 MAX_SHORT_SECONDS = 58
 SMS_ORDER_CACHE_FILE = ROOT / "scripts" / "dayan_test_publisher" / "sms_order_cache.json"
-SMS_OVERLAY_TEMPLATE_REVISION = 6  # Deterministic raster CTA: vivid orange panel and readable Persian text.
+SMS_OVERLAY_TEMPLATE_REVISION = 7  # CTA placed in second lower quarter with smooth alpha fade.
 # Owner-requested one-shot QA run with unchanged shared cooldown.
 # One owner-requested visual sample for the SMS-only blinking CTA.
 # One owner-requested visual QA sample uses the standard product/SMS checks and Telegram-only review path.
@@ -444,96 +444,6 @@ def _sms_display_parts(sms_instruction: str) -> tuple[str, str]:
     else:
         instruction = normalized
     return "ثبت سفارش:", instruction
-
-
-def _sms_cta_enable_expression() -> str:
-    """Blink the complete SMS CTA about once per second, without harsh strobing."""
-    return "lt(mod(t,1.0),0.72)"
-
-
-
-def _ass_blink_dialogues(
-    text: str, duration: float, *,
-    visible_seconds: float = 1.48,
-    hidden_seconds: float = 0.44,
-    fade_ms: int = 130,
-) -> str:
-    """Blink the complete CTA (letters and opaque background) as one readable unit."""
-    total = max(0.0, min(float(duration), float(MAX_SHORT_SECONDS)))
-    cycle = visible_seconds + hidden_seconds
-    events: list[str] = []
-    start = 0.0
-    while start < total:
-        end = min(start + visible_seconds, total)
-        segment_ms = int((end - start) * 1000)
-        if segment_ms >= 260:
-            fade = max(60, min(fade_ms, segment_ms // 4))
-            events.append(
-                f"Dialogue: 0,{_ass_time(start)},{_ass_time(end)},OrderCTA,,0,0,0,,"
-                f"{{\\fad({fade},{fade})}}{text}"
-            )
-        start += cycle
-    return "\n".join(events)
-
-
-def _wrap_ass_text(
-    text: str, font_file: str, base_size: int, max_width: int,
-    min_size: int = 44, max_lines: int = 2,
-) -> tuple[str, int]:
-    """Wrap Persian overlay copy into readable lines without shrinking it excessively."""
-    from PIL import ImageFont
-
-    words = re.sub(r"\s+", " ", str(text or "")).strip().split()
-    if not words:
-        return "", base_size
-
-    def measured(font, value: str) -> float:
-        try:
-            return float(font.getlength(value, direction="rtl", language="fa"))
-        except (TypeError, ValueError):
-            return float(font.getlength(value))
-
-    for size in range(base_size, min_size - 1, -1):
-        try:
-            font = ImageFont.truetype(font_file, size)
-        except (OSError, ValueError):
-            break
-        lines: list[str] = []
-        current = ""
-        for word in words:
-            candidate = f"{current} {word}".strip()
-            if not current or measured(font, candidate) * 1.06 <= max_width:
-                current = candidate
-            else:
-                lines.append(current)
-                current = word
-        if current:
-            lines.append(current)
-        if len(lines) <= max_lines:
-            return "\n".join(lines), size
-
-    # Last-resort compact copy: keep the largest allowed font and never overflow.
-    size = min_size
-    font = ImageFont.truetype(font_file, size)
-    lines = []
-    current = ""
-    for word in words:
-        candidate = f"{current} {word}".strip()
-        if not current or measured(font, candidate + "…") * 1.06 <= max_width:
-            current = candidate
-        else:
-            if len(lines) == max_lines - 1:
-                break
-            lines.append(current)
-            current = word
-    if current:
-        lines.append(current)
-    if len(lines) == max_lines and " ".join(words) != " ".join(lines):
-        last = lines[-1]
-        while last and measured(font, last + "…") * 1.06 > max_width:
-            last = last.rsplit(" ", 1)[0] if " " in last else last[:-1]
-        lines[-1] = (last or lines[-1]) + "…"
-    return "\n".join(lines[:max_lines]), size
 
 
 CTA_VIDEO_HEIGHT = 1920
