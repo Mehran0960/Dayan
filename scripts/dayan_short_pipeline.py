@@ -1072,3 +1072,5 @@ def publish_best_review_short() -> bool:
 
 if __name__ == "__main__":
     publish_best_review_short()
+
+# [DAYAN_ONE_SHOT_REVIEW_20261218_1215] Re-render CTA after pixel-level visual fix.
