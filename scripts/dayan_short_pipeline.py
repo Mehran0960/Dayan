@@ -1925,3 +1925,5 @@ if __name__ == "__main__":
 # [DAYAN_EDIT_SHORT:8:49932:21699] Extend the existing men's black faux-leather shoe SMS CTA's full-visibility time by one second.
 
 # [DAYAN_EDIT_SHORT:8:49932:21699] Retry the pending sample using the newly guarded verified-cache fallback.
+
+# [DAYAN_REFRESH_REVIEW_CAPTIONS] Refresh concise full-price captions on existing saved QA messages only.
