@@ -46,7 +46,7 @@ def test_caption_contains_sms_instruction_affiliate_url_and_disclosure():
     )
     assert "گجت &lt;مدل ویژه&gt;" in caption
     assert "کد محصول: <b>۱۲۳۴۵</b>" in caption
-    assert "ثبت سفارش : ارسال عدد '۱۱۸۹۶۰۱' به شماره '۱۰۰۰۸۱'" in caption
+    assert "ثبت سفارش : ارسال عدد &#x27;۱۱۸۹۶۰۱&#x27; به شماره &#x27;۱۰۰۰۸۱&#x27;" in caption
     assert 'href="https://shop.affdn.ir/fastcart/12345?a=1&amp;b=2"' in caption
     assert "همکاری در فروش" in caption
 
@@ -110,7 +110,7 @@ def test_caption_uses_banner_features_without_rewriting_the_sms_instruction():
     assert "چراغ قوه چند کاره انزو" in caption
     assert "طراحی ضد آب" in caption
     assert "۴ حالت نوردهی" not in caption  # The banner's own wording is preserved.
-    assert sms in caption
+    assert "ثبت سفارش : ارسال عدد &#x27;۱۱۲۷۹۱۲&#x27; به شماره &#x27;۱۰۰۰۸۱&#x27;" in caption
     assert "ضمانت تعویض و برگشت" not in caption
     assert "برای بررسی موجودی و قیمت لحظه‌ای، لینک خرید را باز کنید." in caption
 
@@ -254,6 +254,10 @@ def test_sms_cta_render_uses_second_lower_quarter_and_looped_fade_frames(tmp_pat
         output.write_bytes(b"x" * 20_000)
 
     monkeypatch.setattr(pipeline, "_run", fake_run)
+    monkeypatch.setattr(
+        pipeline, "_write_branding_text_png",
+        lambda path: path.write_bytes(b"test-png"),
+    )
     pipeline.render_vertical_sms_short(
         source, output, "عنوان آزمایشی", "49932",
         "ثبت سفارش : ارسال عدد '۱۱۸۹۶۰۷' به شماره '۱۰۰۰۸۱'",
