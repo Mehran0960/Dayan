@@ -1083,14 +1083,35 @@ def render_vertical_sms_short(
 
 def _verify_telegram_destination(bot_token: str) -> None:
     def call(method: str, **params):
-        response = requests.post(
-            f"https://api.telegram.org/bot{bot_token}/{method}",
-            data=params, timeout=25,
+        last_error = None
+        for attempt in range(3):
+            try:
+                response = requests.post(
+                    f"https://api.telegram.org/bot{bot_token}/{method}",
+                    data=params, timeout=25,
+                )
+                data = response.json()
+            except (requests.RequestException, ValueError) as exc:
+                last_error = exc
+                if attempt < 2:
+                    time.sleep(2 ** (attempt + 1))
+                    continue
+                raise RuntimeError(
+                    f"Telegram {method} verification failed ({type(exc).__name__})."
+                ) from None
+            if response.status_code == 200 and data.get("ok"):
+                return data["result"]
+            if response.status_code == 429 or response.status_code >= 500:
+                last_error = RuntimeError(f"HTTP {response.status_code}")
+                if attempt < 2:
+                    time.sleep(2 ** (attempt + 1))
+                    continue
+            raise RuntimeError(
+                f"Telegram {method} verification failed (HTTP {response.status_code})."
+            )
+        raise RuntimeError(
+            f"Telegram {method} verification failed after retries ({type(last_error).__name__ if last_error else 'unknown'})."
         )
-        data = response.json()
-        if response.status_code != 200 or not data.get("ok"):
-            raise RuntimeError(f"Telegram {method} verification failed.")
-        return data["result"]
 
     bot = call("getMe")
     channel = call("getChat", chat_id=TARGET_CHANNEL)
@@ -1137,6 +1158,71 @@ def _send_review_short(bot_token: str, video: Path, title: str,
     return int(result["result"]["message_id"])
 
 
+
+
+def _edit_review_caption(
+    bot_token: str,
+    message_id: int,
+    caption: str,
+    affiliate_url: str,
+) -> int:
+    payload = {
+        "chat_id": TARGET_CHANNEL,
+        "message_id": str(message_id),
+        "caption": caption,
+        "parse_mode": "HTML",
+        "reply_markup": json.dumps({
+            "inline_keyboard": [[{
+                "text": "🛍 مشاهده محصول و خرید",
+                "url": affiliate_url,
+            }]]
+        }, ensure_ascii=False),
+    }
+    for attempt in range(3):
+        try:
+            response = requests.post(
+                f"https://api.telegram.org/bot{bot_token}/editMessageCaption",
+                data=payload,
+                timeout=(20, 60),
+            )
+        except requests.RequestException as exc:
+            if attempt < 2:
+                time.sleep(2 ** (attempt + 1))
+                continue
+            raise RuntimeError(
+                f"Telegram caption edit request failed ({type(exc).__name__})."
+            ) from None
+
+        try:
+            result = response.json()
+        except ValueError:
+            result = {}
+
+        description = str(result.get("description") or "").lower()
+        if response.status_code == 200 and result.get("ok"):
+            returned_id = int(result["result"]["message_id"])
+            if returned_id != int(message_id):
+                raise RuntimeError("Telegram caption edit returned a different message id.")
+            return returned_id
+
+        # A retry after a network timeout may reach a caption that was already applied.
+        if response.status_code == 400 and "message is not modified" in description:
+            return int(message_id)
+
+        status = response.status_code
+        if status == 429 or status >= 500:
+            if attempt < 2:
+                parameters = result.get("parameters") if isinstance(result, dict) else {}
+                retry_after = parameters.get("retry_after") if isinstance(parameters, dict) else None
+                try:
+                    delay = min(60, max(1, int(retry_after or (2 ** (attempt + 1)))))
+                except (TypeError, ValueError):
+                    delay = 2 ** (attempt + 1)
+                time.sleep(delay)
+                continue
+        raise RuntimeError(f"Telegram caption edit failed (HTTP {status}).")
+
+    raise RuntimeError("Telegram caption edit failed after bounded retries.")
 
 
 def _edit_review_short(
@@ -1275,6 +1361,193 @@ def _record_publish_failure(exc: Exception) -> None:
         )
 
 
+def _is_owner_bulk_caption_refresh(commit_message: str) -> bool:
+    return "[DAYAN_REFRESH_REVIEW_CAPTIONS]" in str(commit_message or "")
+
+
+def refresh_existing_review_captions(
+    state: dict,
+    bot_token: str,
+    store_base: str,
+) -> int:
+    records = [
+        item for item in state.get("review_shorts", [])
+        if isinstance(item, dict)
+        and item.get("destination") == TARGET_CHANNEL
+        and str(item.get("product_code", "")).isdigit()
+        and int(item.get("destination_message_id", 0) or 0) > 0
+        and int(item.get("source_message_id", 0) or 0) > 0
+    ]
+    if not records:
+        raise RuntimeError("No saved Dayan quality-review messages were found.")
+
+    pending = state.get("pending_review_caption_refresh_ids")
+    if not isinstance(pending, list) or not pending:
+        pending = sorted({
+            int(item["destination_message_id"]) for item in records
+        })
+    pending_ids = {int(value) for value in pending}
+    state["pending_review_caption_refresh_ids"] = sorted(pending_ids)
+    engine.write_state(state)
+
+    overrides = engine.read_json(engine.OVERRIDES_FILE, {})
+    posts = engine.fetch_recent_archive(
+        max_pages=engine.MAX_POLL_PAGES,
+        max_posts=engine.MAX_ARCHIVE_POSTS,
+    )
+    by_source = {
+        int(item.get("source_message_id", 0) or 0): item
+        for item in posts
+        if isinstance(item, dict) and item.get("source_message_id")
+    }
+
+    access_token = None
+    try:
+        access_token = _dayan_access_token()
+    except Exception as exc:
+        if not _is_temporary_auth_failure(exc):
+            raise
+        print(
+            "Dayan dashboard login temporarily unavailable; "
+            "only exact, fresh, previously confirmed SMS cache entries may be used."
+        )
+
+    successes = 0
+    failures = []
+    for message_id in sorted(pending_ids):
+        record = next(
+            (
+                item for item in records
+                if int(item.get("destination_message_id", 0) or 0) == message_id
+            ),
+            None,
+        )
+        try:
+            if not record:
+                raise RuntimeError("Saved review-message record is missing.")
+            source_id = int(record["source_message_id"])
+            product_code = str(record["product_code"])
+            source_post = by_source.get(source_id)
+            if not source_post or not source_post.get("video_url"):
+                raise RuntimeError(
+                    f"Exact source video {source_id} was not available in the source archive."
+                )
+
+            product_ref = engine.resolve_product_ref(source_post, overrides)
+            if not product_ref or str(product_ref.get("code")) != product_code:
+                raise RuntimeError("Source/product mapping did not match the saved QA record.")
+
+            candidate = dict(source_post)
+            candidate["media_type"] = "video"
+            chosen, verified_ref, product_details, _ = engine.select_next_price_verified_candidate(
+                [candidate], overrides, set(), store_base, state
+            )
+            if (
+                not chosen or not verified_ref or not product_details
+                or str(verified_ref.get("code")) != product_code
+            ):
+                raise RuntimeError(
+                    f"Current product page or source-price verification did not pass for product {product_code}."
+                )
+
+            current_price = product_details.get("discounted_price") or product_details.get("original_price")
+            full_price = _format_full_price_toman(current_price)
+            if not full_price:
+                raise RuntimeError(
+                    f"No complete, verified current price was available for product {product_code}."
+                )
+
+            if access_token:
+                sms_order = fetch_sms_order_details(
+                    product_code, store_base, access_token=access_token
+                )
+            else:
+                sms_order = _load_verified_sms_order_cache(
+                    product_code, urlparse(store_base).hostname or ""
+                )
+                if not sms_order:
+                    raise RuntimeError(
+                        f"No fresh, independently verified SMS order cache exists for product {product_code}."
+                    )
+
+            affiliate_url = engine.make_affiliate_url(store_base, verified_ref)
+            banner_caption = sms_order.get("banner_caption")
+            banner_title, _, _ = _extract_banner_copy(banner_caption)
+            product_title = (
+                banner_title
+                or product_details.get("title")
+                or engine.summarize_source_description(
+                    chosen.get("source_caption", ""), max_chars=80
+                )
+                or f"محصول کد {product_code}"
+            )
+            caption = build_short_caption(
+                product_title,
+                chosen.get("source_caption", ""),
+                affiliate_url,
+                product_details=product_details,
+                product_code=product_code,
+                sms_instruction=sms_order["instruction"],
+                banner_caption=banner_caption,
+            )
+            edited_id = _edit_review_caption(
+                bot_token, message_id, caption, affiliate_url
+            )
+            if edited_id != message_id:
+                raise RuntimeError("Caption edit did not preserve the original Telegram message id.")
+
+            edited_at = datetime.now(engine.TIMEZONE).isoformat()
+            record["sms_code"] = sms_order["sms_code"]
+            record["sms_number"] = sms_order["sms_number"]
+            record["caption_revision"] = "compact_full_price_v1"
+            record["caption_price"] = full_price
+            record["caption_edited_at"] = edited_at
+            record["caption_price_checked_at"] = edited_at
+            pending_ids.discard(message_id)
+            state["pending_review_caption_refresh_ids"] = sorted(pending_ids)
+            state["last_caption_refresh_at"] = edited_at
+            engine.write_state(state)
+            successes += 1
+            print(
+                f"DAYAN_REVIEW_CAPTION_UPDATED message_id={message_id} "
+                f"source={source_id} product_code={product_code} "
+                f"price={full_price} sms_order_verified=yes"
+            )
+        except Exception as exc:
+            reason = _safe_publish_error_summary(exc)
+            failures.append((message_id, reason or type(exc).__name__))
+            print(
+                f"DAYAN_REVIEW_CAPTION_PENDING message_id={message_id} "
+                f"error_type={type(exc).__name__}: {reason}"
+            )
+
+    state["pending_review_caption_refresh_ids"] = sorted(pending_ids)
+    state["last_caption_refresh_attempt_at"] = datetime.now(engine.TIMEZONE).isoformat()
+    if not pending_ids:
+        state["last_caption_refresh_completed_at"] = datetime.now(engine.TIMEZONE).isoformat()
+        state.pop("last_caption_refresh_error", None)
+        state["consecutive_publish_failures"] = 0
+        state.pop("last_publish_error", None)
+    else:
+        state["last_caption_refresh_error"] = {
+            "at": datetime.now(engine.TIMEZONE).isoformat(),
+            "pending_message_ids": sorted(pending_ids),
+            "failure_count": len(failures),
+        }
+    engine.write_state(state)
+
+    print(
+        f"DAYAN_REVIEW_CAPTION_REFRESH_SUMMARY updated={successes} "
+        f"pending={len(pending_ids)} target=existing_messages_only"
+    )
+    if pending_ids:
+        raise RuntimeError(
+            f"Dayan caption refresh remains pending for {len(pending_ids)} existing message(s); "
+            "their IDs are saved for the next scheduled recovery run."
+        )
+    return successes
+
+
 def publish_best_review_short() -> bool:
     bot_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
     if not bot_token:
@@ -1312,6 +1585,7 @@ def publish_best_review_short() -> bool:
                     (event_payload.get("head_commit") or {}).get("message") or ""
                 )
                 one_shot_review = _is_owner_one_shot_review(commit_message)
+                bulk_caption_refresh = _is_owner_bulk_caption_refresh(commit_message)
                 edit_target = re.search(
                     r"\[DAYAN_EDIT_SHORT:(\d+):(\d{4,8}):(\d{4,12})\]",
                     commit_message,
@@ -1347,6 +1621,31 @@ def publish_best_review_short() -> bool:
                 required_product_code = None
                 required_source_id = None
                 edit_message_id = None
+    pending_caption_ids = state.get("pending_review_caption_refresh_ids", [])
+    if bulk_caption_refresh:
+        state["pending_review_caption_refresh_ids"] = sorted({
+            int(item.get("destination_message_id", 0) or 0)
+            for item in state.get("review_shorts", [])
+            if isinstance(item, dict)
+            and item.get("destination") == TARGET_CHANNEL
+            and int(item.get("destination_message_id", 0) or 0) > 0
+        })
+        engine.write_state(state)
+        print(
+            "Owner-requested bulk caption refresh accepted: only existing review messages "
+            "will be edited; no new Telegram posts will be created."
+        )
+        refresh_existing_review_captions(state, bot_token, store_base)
+        return True
+
+    if isinstance(pending_caption_ids, list) and pending_caption_ids:
+        print(
+            f"Resuming {len(pending_caption_ids)} pending Dayan review-caption edit(s) "
+            "before any new publication."
+        )
+        refresh_existing_review_captions(state, bot_token, store_base)
+        return True
+
     if remaining and not one_shot_review:
         print(
             f"Short review skipped: shared Telegram publishing cooldown has "
