@@ -573,7 +573,10 @@ def _sms_cta_fade_alpha(frame_index: int, fps: int = CTA_FADE_FPS) -> float:
     # Smoothly switch on; after this short ramp the instruction stays at full opacity.
     if phase < fade_in_frames:
         progress = (phase + 1) / fade_in_frames
-        return 0.5 - 0.5 * math.cos(math.pi * progress)
+        eased = 0.5 - 0.5 * math.cos(math.pi * progress)
+        # Keep the first encoded frame faintly visible instead of rounding its
+        # tiny alpha to zero during the deliberately slow 2-second fade-in.
+        return max(1.0 / 255.0, eased)
 
     phase -= fade_in_frames
     if phase < hold_frames:
