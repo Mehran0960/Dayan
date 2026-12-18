@@ -446,6 +446,66 @@ def _sms_display_parts(sms_instruction: str) -> tuple[str, str]:
     return "ثبت سفارش:", instruction
 
 
+def _wrap_ass_text(
+    text: str, font_file: str, base_size: int, max_width: int,
+    min_size: int = 44, max_lines: int = 2,
+) -> tuple[str, int]:
+    """Wrap Persian overlay copy into readable lines without shrinking it excessively."""
+    from PIL import ImageFont
+
+    words = re.sub(r"\s+", " ", str(text or "")).strip().split()
+    if not words:
+        return "", base_size
+
+    def measured(font, value: str) -> float:
+        try:
+            return float(font.getlength(value, direction="rtl", language="fa"))
+        except (TypeError, ValueError):
+            return float(font.getlength(value))
+
+    for size in range(base_size, min_size - 1, -1):
+        try:
+            font = ImageFont.truetype(font_file, size)
+        except (OSError, ValueError):
+            break
+        lines: list[str] = []
+        current = ""
+        for word in words:
+            candidate = f"{current} {word}".strip()
+            if not current or measured(font, candidate) * 1.06 <= max_width:
+                current = candidate
+            else:
+                lines.append(current)
+                current = word
+        if current:
+            lines.append(current)
+        if len(lines) <= max_lines:
+            return "\n".join(lines), size
+
+    # Last-resort compact copy: keep the largest allowed font and never overflow.
+    size = min_size
+    font = ImageFont.truetype(font_file, size)
+    lines = []
+    current = ""
+    for word in words:
+        candidate = f"{current} {word}".strip()
+        if not current or measured(font, candidate + "…") * 1.06 <= max_width:
+            current = candidate
+        else:
+            if len(lines) == max_lines - 1:
+                break
+            lines.append(current)
+            current = word
+    if current:
+        lines.append(current)
+    if len(lines) == max_lines and " ".join(words) != " ".join(lines):
+        last = lines[-1]
+        while last and measured(font, last + "…") * 1.06 > max_width:
+            last = last.rsplit(" ", 1)[0] if " " in last else last[:-1]
+        lines[-1] = (last or lines[-1]) + "…"
+    return "\n".join(lines[:max_lines]), size
+
+
 CTA_VIDEO_HEIGHT = 1920
 CTA_ZONE_HEIGHT = CTA_VIDEO_HEIGHT // 4
 # Counting from the bottom: zone 1 is y=1440..1920; zone 2 is y=960..1440.
