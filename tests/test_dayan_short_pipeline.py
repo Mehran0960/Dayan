@@ -49,17 +49,20 @@ def test_caption_contains_sms_instruction_and_encoded_affiliate_url_in_fixed_lay
         product_code="12345",
         sms_instruction="ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱",
     )
-    divider = "_" * 40
+    divider = "────────────"
     assert caption.startswith("🛍 <b>گجت &lt;مدل ویژه&gt;</b>")
-    assert caption.count(divider) == 3
-    assert caption.index(divider) < caption.index("✅ ویژگی کاربردی محصول")
+    assert caption.count(divider) == 2
+    assert len(divider) <= 12
+    assert caption.index(divider) < caption.index("💰 <b>قیمت: ۱،۲۳۴،۰۰۰ تومان</b>")
     assert caption.index("💰 <b>قیمت: ۱،۲۳۴،۰۰۰ تومان</b>") < caption.index("ثبت سفارش")
     assert "✅ <b>ثبت سفارش :</b>" in caption
     assert "<b>📩 ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱</b>" in caption
+    assert "💳 پرداخت درب منزل  •  🔁 ضمانت مرجوعی" in caption
     assert 'href="https://shop.affdn.ir/fastcart/12345?a=1&amp;b=2"' in caption
-    assert "💳 پرداخت درب منزل" in caption
-    assert "🔁 ضمانت تعویض و برگشت" in caption
+    assert "ویژگی کاربردی محصول" not in caption
+    assert "ضمانت تعویض و برگشت" not in caption
     assert "کد محصول:" not in caption
+    assert caption.endswith("\n\n")
 
 
 def test_remaining_video_candidates_excludes_only_the_chosen_source_and_keeps_rank_order():
@@ -119,12 +122,13 @@ def test_caption_uses_banner_features_without_rewriting_the_sms_instruction():
         ),
     )
     assert "چراغ قوه چند کاره انزو" in caption
-    assert "طراحی ضد آب" in caption
-    assert "۴ حالت نوردهی" not in caption  # The banner's own wording is preserved.
+    assert "طراحی ضد آب" not in caption
+    assert "۴ حالت نوردهی" not in caption
     assert "✅ <b>ثبت سفارش :</b>" in caption
     assert "<b>📩 ارسال عدد ۱۱۲۷۹۱۲ به شماره ۱۰۰۰۸۱</b>" in caption
-    assert "🔁 ضمانت تعویض و برگشت" in caption
+    assert "💳 پرداخت درب منزل  •  🔁 ضمانت مرجوعی" in caption
     assert "قیمت: ۹۶۹،۰۰۰ تومان" in caption
+    assert caption.endswith("\n\n")
     assert "موجودی نهایی را در صفحهٔ خرید بررسی کنید." not in caption
     assert "برای بررسی موجودی و قیمت لحظه‌ای، لینک خرید را باز کنید." not in caption
 
@@ -535,13 +539,14 @@ def test_caption_uses_key_features_full_price_and_requested_sms_layout():
         ),
     )
     assert "💰 <b>قیمت: ۱،۷۳۹،۰۰۰ تومان</b>" in caption
-    assert "✅ جنس رویه: چرم مصنوعی" in caption
-    assert "✅ جنس زیره: Pu" in caption
+    assert "جنس رویه: چرم مصنوعی" not in caption
+    assert "جنس زیره: Pu" not in caption
     assert "✅ <b>ثبت سفارش :</b>" in caption
     assert "<b>📩 ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱</b>" in caption
-    assert "🚚 پرداخت درب منزل" not in caption
-    assert "🔁 ضمانت تعویض و برگشت" in caption
+    assert "💳 پرداخت درب منزل  •  🔁 ضمانت مرجوعی" in caption
+    assert "ضمانت تعویض و برگشت" not in caption
     assert 'href="https://irangajet.affdn.ir/fastcart/49932"' in caption
+    assert caption.endswith("\n\n")
     assert "کد محصول:" not in caption
 
 
@@ -626,3 +631,29 @@ def test_product_page_specs_are_extracted_from_tables_and_jsonld():
     assert "جنس بدنه: فلز و پلاستیک فوق العاده مقاوم" in details["features"]
     assert "ولتاژ ورودی: 220 الی 240 ولت" in details["features"]
     assert not any("قیمت" in item or "ضمانت" in item for item in details["features"])
+
+
+
+def test_caption_does_not_require_product_features_and_keeps_a_blank_final_line():
+    caption = build_short_caption(
+        "چسب پلی اورتان",
+        "",
+        "https://irangajet.affdn.ir/fastcart/51808",
+        product_details={"discounted_price": 1499000},
+        product_code="51808",
+        sms_instruction="ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۴ به شماره ۱۰۰۰۸۱",
+    )
+    assert "چسب پلی اورتان" in caption
+    assert "قیمت: ۱،۴۹۹،۰۰۰ تومان" in caption
+    assert "ویژگی" not in caption
+    assert "💳 پرداخت درب منزل  •  🔁 ضمانت مرجوعی" in caption
+    assert caption.endswith("\n\n")
+
+
+def test_order_terms_video_edit_is_limited_to_the_polyurethane_qa_post():
+    from scripts.dayan_short_pipeline import _is_order_terms_video_target
+
+    assert _is_order_terms_video_target(7, "51808", 21729)
+    assert not _is_order_terms_video_target(6, "51808", 21729)
+    assert not _is_order_terms_video_target(7, "49932", 21729)
+    assert not _is_order_terms_video_target(7, "51808", 21699)
