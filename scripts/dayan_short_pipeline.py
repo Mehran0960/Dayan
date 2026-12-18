@@ -27,7 +27,7 @@ MAX_SOURCE_BYTES = 49 * 1024 * 1024
 MAX_OUTPUT_BYTES = 48 * 1024 * 1024
 MAX_SHORT_SECONDS = 58
 SMS_ORDER_CACHE_FILE = ROOT / "scripts" / "dayan_test_publisher" / "sms_order_cache.json"
-SMS_OVERLAY_TEMPLATE_REVISION = 20  # Match the Enzo reference CTA position and retain the same-size order-terms row.
+SMS_OVERLAY_TEMPLATE_REVISION = 21  # Give the SMS instruction and the order-terms row distinct vertical lines.
 SMS_ORDER_CACHE_MAX_AGE = timedelta(hours=24)
 # Owner-requested one-shot QA run with unchanged shared cooldown.
 # One owner-requested visual sample for the SMS-only blinking CTA.
@@ -743,6 +743,9 @@ CTA_SECOND_ZONE_FROM_BOTTOM_TOP = CTA_VIDEO_HEIGHT - (2 * CTA_ZONE_HEIGHT)
 CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM = CTA_VIDEO_HEIGHT - CTA_ZONE_HEIGHT
 CTA_PANEL_HEIGHT = 250
 CTA_PANEL_Y = CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM - CTA_PANEL_HEIGHT - 10  # Exact position used by the Enzo flashlight reference.
+CTA_SMS_BODY_CENTER_Y_STANDARD = 174
+CTA_SMS_BODY_CENTER_Y_WITH_ORDER_TERMS = 150
+CTA_ORDER_TERMS_CENTER_Y = 222
 
 CTA_FADE_FPS = 30
 CTA_FADE_IN_FRAMES = 6  # Keep the smooth 0.2-second switch-on.
@@ -842,7 +845,7 @@ def _draw_sms_cta_order_terms(image, font_file: str, font_size: int) -> None:
     inter_group_gap = max(36, int(round(font_size * 0.9)))
     total_width = sum(group[2] for group in groups) + inter_group_gap
     cursor_right = (image.width + total_width) / 2
-    center_y = CTA_PANEL_HEIGHT - 34
+    center_y = CTA_ORDER_TERMS_CENTER_Y
 
     # Right-to-left order follows Persian reading direction.
     for index, (icon, label, group_width) in enumerate(groups):
@@ -957,7 +960,12 @@ def _write_sms_cta_png(
     gap = 13
     total_width = sum(selected_widths) + gap * max(0, len(segments) - 1)
     cursor_right = 500 + total_width / 2
-    center_y = 174
+    # When the footer terms are present, lift the SMS instruction slightly so the
+    # payment/returns row sits clearly on its own lower line without enlarging the panel.
+    center_y = (
+        CTA_SMS_BODY_CENTER_Y_WITH_ORDER_TERMS
+        if include_order_terms else CTA_SMS_BODY_CENTER_Y_STANDARD
+    )
     for (kind, value), segment_width in zip(segments, selected_widths):
         if kind == "chip":
             chip_width = segment_width
@@ -2077,3 +2085,5 @@ if __name__ == "__main__":
 # [DAYAN_EDIT_SHORT:7:51808:21729] [DAYAN_ADD_ORDER_TERMS] Execute only the approved polyurethane adhesive video edit.
 # [DAYAN_REFRESH_REVIEW_CAPTIONS] [DAYAN_EDIT_SHORT:7:51808:21729] [DAYAN_ADD_ORDER_TERMS] Apply approved caption template and preview-safe CTA to saved Dayan review content.
 # [DAYAN_REFRESH_REVIEW_CAPTIONS] [DAYAN_EDIT_SHORT:8:49932:21699] [DAYAN_ADD_ORDER_TERMS] Match latest Dayan QA video to the Enzo reference CTA position and preserve caption blank line.
+
+# [DAYAN_EDIT_SHORT:7:51808:21729] Separate the payment/returns row from the SMS instruction.
