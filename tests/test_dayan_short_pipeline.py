@@ -201,3 +201,12 @@ def test_sms_overlay_falls_back_without_losing_an_unrecognized_instruction():
     label, instruction = _sms_display_parts(original)
     assert label == "ثبت سفارش پیامکی"
     assert instruction == original
+
+
+def test_owner_one_shot_review_marker_accepts_a_timestamped_manual_trigger():
+    from scripts.dayan_short_pipeline import _is_owner_one_shot_review
+
+    assert _is_owner_one_shot_review("[DAYAN_ONE_SHOT_REVIEW_20261218_0744] manual QA sample")
+    assert _is_owner_one_shot_review("[DAYAN_ONE_SHOT_REVIEW_20270101_0001]")
+    assert not _is_owner_one_shot_review("[DAYAN_ONE_SHOT_REVIEW]")
+    assert not _is_owner_one_shot_review("[DAYAN_ONE_SHOT_PRODUCT:51808:21729]")
