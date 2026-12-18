@@ -1395,3 +1395,5 @@ if __name__ == "__main__":
 # [DAYAN_EDIT_SHORT:8:49932:21699] Keep SMS CTA clearly visible and extend the full-width panel edge-to-edge.
 
 # [DAYAN_EDIT_SHORT:7:51808:21729] Rebuild the polyurethane QA sample with frame-matched CTA width and phone beneath website.
+
+# [DAYAN_ONE_SHOT_PRODUCT:49872:0001] Publish only the black synthetic-leather Nike men's sports shoe as a one-shot QA sample.
