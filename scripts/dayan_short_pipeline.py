@@ -25,7 +25,7 @@ MAX_SOURCE_BYTES = 49 * 1024 * 1024
 MAX_OUTPUT_BYTES = 48 * 1024 * 1024
 MAX_SHORT_SECONDS = 58
 SMS_ORDER_CACHE_FILE = ROOT / "scripts" / "dayan_test_publisher" / "sms_order_cache.json"
-SMS_OVERLAY_TEMPLATE_REVISION = 3  # Hierarchical product header and gently pulsing SMS CTA; no generated voice or subtitles.
+SMS_OVERLAY_TEMPLATE_REVISION = 4  # Large in-picture product header and SMS CTA; no generated voice or subtitles.
 # Owner-requested QA sample is triggered by the dedicated one-shot push marker; normal cadence is unchanged.
 
 def build_video_title(product_title: str, max_chars: int = 72) -> str:
@@ -465,29 +465,88 @@ def _ass_pulse_tags(duration: float, period_seconds: float = 2.8) -> str:
     return "{" + "".join(transforms) + "}"
 
 
+def _wrap_ass_text(
+    text: str, font_file: str, base_size: int, max_width: int,
+    min_size: int = 44, max_lines: int = 2,
+) -> tuple[str, int]:
+    """Wrap Persian overlay copy into readable lines without shrinking it excessively."""
+    from PIL import ImageFont
+
+    words = re.sub(r"\s+", " ", str(text or "")).strip().split()
+    if not words:
+        return "", base_size
+
+    def measured(font, value: str) -> float:
+        try:
+            return float(font.getlength(value, direction="rtl", language="fa"))
+        except (TypeError, ValueError):
+            return float(font.getlength(value))
+
+    for size in range(base_size, min_size - 1, -1):
+        try:
+            font = ImageFont.truetype(font_file, size)
+        except (OSError, ValueError):
+            break
+        lines: list[str] = []
+        current = ""
+        for word in words:
+            candidate = f"{current} {word}".strip()
+            if not current or measured(font, candidate) * 1.06 <= max_width:
+                current = candidate
+            else:
+                lines.append(current)
+                current = word
+        if current:
+            lines.append(current)
+        if len(lines) <= max_lines:
+            return "\n".join(lines), size
+
+    # Last-resort compact copy: keep the largest allowed font and never overflow.
+    size = min_size
+    font = ImageFont.truetype(font_file, size)
+    lines = []
+    current = ""
+    for word in words:
+        candidate = f"{current} {word}".strip()
+        if not current or measured(font, candidate + "…") * 1.06 <= max_width:
+            current = candidate
+        else:
+            if len(lines) == max_lines - 1:
+                break
+            lines.append(current)
+            current = word
+    if current:
+        lines.append(current)
+    if len(lines) == max_lines and " ".join(words) != " ".join(lines):
+        last = lines[-1]
+        while last and measured(font, last + "…") * 1.06 > max_width:
+            last = last.rsplit(" ", 1)[0] if " " in last else last[:-1]
+        lines[-1] = (last or lines[-1]) + "…"
+    return "\n".join(lines[:max_lines]), size
+
+
 def _write_ass_overlay(
     path: Path, title: str, product_code: str,
     sms_instruction: str, duration: float,
 ) -> tuple[str, str]:
     font_name, fonts_dir, font_file = _find_font()
-    header, order = build_overlay_texts(title, product_code, sms_instruction)
-    header_suffix = f"  •  کد {_fa_digits(product_code)}"
-    header_title = (
-        header[:-len(header_suffix)].strip()
-        if header.endswith(header_suffix)
-        else build_video_title(title, 64)
-    )
+    header_title = build_video_title(title, 56)
     header_code = f"کد محصول {_fa_digits(product_code)}"
-    order_label, order_line = _sms_display_parts(order)
+    order_label, order_line = _sms_display_parts(sms_instruction)
 
-    title_size = _fit_ass_font_size(header_title, font_file, 48, 952, min_size=30)
-    code_size = _fit_ass_font_size(header_code, font_file, 30, 520, min_size=26)
-    order_size = _fit_ass_font_size(order_line, font_file, 43, 956, min_size=30)
+    # Keep every call-to-action inside the sharp foreground image (y=300..1620),
+    # not in the blurred letterbox area around it.
+    title_text, title_size = _wrap_ass_text(
+        header_title, font_file, 62, 960, min_size=48, max_lines=2
+    )
+    code_size = _fit_ass_font_size(header_code, font_file, 38, 600, min_size=34)
+    label_size = _fit_ass_font_size(order_label, font_file, 40, 760, min_size=36)
+    order_size = _fit_ass_font_size(order_line, font_file, 58, 960, min_size=46)
     end_time = _ass_time(min(duration, MAX_SHORT_SECONDS))
     pulse_tags = _ass_pulse_tags(duration)
 
-    # A restrained navy / turquoise / warm-amber palette creates contrast
-    # without the heavy neon outline used in the earlier template.
+    # Strong navy / warm-yellow / turquoise contrast remains legible over
+    # both light and dark product footage. The text itself never pulses.
     ass = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: 1080
@@ -497,20 +556,21 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: HeaderTitle,{font_name},{title_size},&H00FFFFFF,&H000000FF,&H00C9D52A,&H1C18130B,1,0,0,0,100,100,0,0,3,2,1,8,58,58,82,1
-Style: HeaderCode,{font_name},{code_size},&H00C9D52A,&H000000FF,&H00C9D52A,&H241C2926,1,0,0,0,100,100,0,0,3,2,1,8,58,58,151,1
-Style: OrderLabel,{font_name},31,&H00C9D52A,&H000000FF,&H00C9D52A,&H241C2926,1,0,0,0,100,100,0,0,3,2,1,2,48,48,151,1
-Style: Order,{font_name},{order_size},&H00FFFFFF,&H000000FF,&H003CC9FF,&H1C18130B,1,0,0,0,100,100,0,0,3,3,2,2,48,48,70,1
+Style: HeaderTitle,{font_name},{title_size},&H00FFFFFF,&H000000FF,&H0037D7FF,&H18152438,1,0,0,0,100,100,0,0,3,8,2,8,48,48,330,1
+Style: HeaderCode,{font_name},{code_size},&H002E1C10,&H000000FF,&H0000DFFF,&H0000DFFF,1,0,0,0,100,100,0,0,3,7,1,8,48,48,492,1
+Style: OrderLabel,{font_name},{label_size},&H002E1C10,&H000000FF,&H0000DFFF,&H0000DFFF,1,0,0,0,100,100,0,0,3,7,1,2,48,48,425,1
+Style: Order,{font_name},{order_size},&H00FFFFFF,&H000000FF,&H003CC9FF,&H181B3942,1,0,0,0,100,100,0,0,3,7,2,2,40,40,300,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 0,0:00:00.00,{end_time},HeaderTitle,,0,0,0,,{_ass_escape(header_title)}
+Dialogue: 0,0:00:00.00,{end_time},HeaderTitle,,0,0,0,,{_ass_escape(title_text)}
 Dialogue: 1,0:00:00.00,{end_time},HeaderCode,,0,0,0,,{_ass_escape(header_code)}
 Dialogue: 2,0:00:00.00,{end_time},OrderLabel,,0,0,0,,{_ass_escape(order_label)}
 Dialogue: 3,0:00:00.00,{end_time},Order,,0,0,0,,{pulse_tags}{_ass_escape(order_line)}
 """
     path.write_text(ass, encoding="utf-8-sig")
     return font_name, fonts_dir
+
 
 
 def render_vertical_sms_short(
