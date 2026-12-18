@@ -383,6 +383,71 @@ def _extract_caption_guarantee(banner_caption: str | None) -> str | None:
     return None
 
 
+def _feature_priority(feature: str) -> int:
+    text = str(feature or "").lower()
+    score = 0
+    # Concrete measurable specifications generally help a buyer compare quickly.
+    if re.search(r"\d", text):
+        score += 2
+    if re.search(
+        r"توان|وات|ولتاژ|ولت|آمپر|فرکانس|گیگاهرتز|رزولوشن|4k|1080p|"
+        r"ظرفیت|mah|میلی.?آمپر|حافظه|gb|tb|سرعت|نسخه|بلوتوث|برد|"
+        r"تعداد|حالت|ضد ?آب|ضدآب|استاندارد|درگاه|خروجی|ورودی|ابعاد|وزن",
+        text,
+        re.IGNORECASE,
+    ):
+        score += 5
+    if re.search(r"جنس|جنس بدنه|رویه|زیره|متریال|ساخته شده از|material", text):
+        score += 4
+    if re.search(r"سازگار|اتصال|بی.?سیم|قابلیت|پشتیبانی|مناسب", text):
+        score += 2
+    if re.search(r"فوق.?العاده|بی.?نظیر|عالی|بهترین|بسیار باکیفیت|کاربردی|خاص و", text):
+        score -= 2
+    if len(text) > 120:
+        score -= 1
+    return score
+
+
+def _select_key_product_features(
+    product_page_features: list[str] | None,
+    banner_features: list[str] | None,
+    source_caption: str = "",
+) -> list[str]:
+    """Rank verified product-page/banner specifications and keep the best one to five."""
+    candidates = []
+    seen = set()
+    for source in (product_page_features or [], banner_features or []):
+        for raw in source:
+            item = re.sub(r"\s+", " ", str(raw or "")).strip(" 🔺🔸♦️▪️•✅")
+            item = re.sub(r"^سایر توضیحات\s*[:：]\s*", "", item).strip()
+            if not item or len(item) > 145:
+                continue
+            if re.search(
+                r"قیمت|تومان|ریال|ثبت سفارش|پیامک|اس ام اس|شماره|کد محصول|"
+                r"پرداخت|ارسال سریع|ارسال رایگان|هزینه ارسال|ضمانت|تعویض|"
+                r"بازگشت|برگشت|موجودی|ناموجود|لینک خرید|تخفیف",
+                item,
+            ):
+                continue
+            key = re.sub(r"[\W_]+", "", engine.normalize_digits(item)).lower()
+            if key and key not in seen:
+                seen.add(key)
+                candidates.append(item)
+
+    # Use source video copy only as a last resort, and only if a concise factual line exists.
+    if not candidates:
+        fallback = engine.summarize_source_description(source_caption, max_chars=110)
+        if fallback:
+            candidates.append(fallback)
+
+    ranked = sorted(
+        enumerate(candidates),
+        key=lambda pair: (-_feature_priority(pair[1]), pair[0]),
+    )
+    selected = [item for _, item in ranked[:5]]
+    return selected
+
+
 def build_short_caption(
     product_title: str,
     source_caption: str,
@@ -392,54 +457,50 @@ def build_short_caption(
     sms_instruction: str | None = None,
     banner_caption: str | None = None,
 ) -> str:
-    banner_title, banner_features, delivery = _extract_banner_copy(banner_caption)
+    """Build the fixed Dayan purchase-first caption used by every published content item."""
+    banner_title, banner_features, _delivery = _extract_banner_copy(banner_caption)
     title = html.escape(build_video_title(banner_title or product_title, 90))
 
-    current_price = (product_details or {}).get("discounted_price") or (product_details or {}).get("original_price")
+    current_price = (
+        (product_details or {}).get("discounted_price")
+        or (product_details or {}).get("original_price")
+    )
     full_price = _format_full_price_toman(current_price)
     if not full_price:
         raise RuntimeError("A verified full product price is required before building the ad caption.")
 
-    guarantee = _extract_caption_guarantee(banner_caption)
-    features = []
-    for item in banner_features:
-        normalized = re.sub(r"\s+", " ", str(item or "")).strip()
-        if not normalized or re.search(r"ضمانت|تعویض|بازگشت|برگشت", normalized):
-            continue
-        if normalized not in features:
-            features.append(normalized)
-        if len(features) >= 3:
-            break
-
+    features = _select_key_product_features(
+        (product_details or {}).get("features"),
+        banner_features,
+        source_caption,
+    )
     if not features:
-        fallback_feature = engine.summarize_source_description(source_caption, max_chars=110)
-        if fallback_feature:
-            features.append(fallback_feature)
+        raise RuntimeError("No verifiable product feature was available for the ad caption.")
 
-    parts = [f"🛍 <b>{title}</b>"]
-    parts.extend(f"✅ {html.escape(item)}" for item in features)
-    parts.append(f"💰 <b>قیمت: {full_price}</b>")
+    if not sms_instruction:
+        raise RuntimeError("A verified product-specific SMS order instruction is required.")
 
-    if sms_instruction:
-        parts.append(f"📩 <b>{html.escape(sms_instruction)}</b>")
-
-    delivery_text = re.sub(r"\s+", " ", str(delivery or "")).strip()
-    if delivery_text:
-        if "پرداخت درب منزل" in delivery_text:
-            delivery_text = "پرداخت درب منزل"
-        elif "ارسال سریع" in delivery_text:
-            delivery_text = "ارسال سریع"
-        parts.append(f"🚚 {html.escape(delivery_text)}")
-
-    if guarantee:
-        parts.append(f"🔁 {html.escape(guarantee)}")
-
-    if (product_details or {}).get("availability_status", "unknown") == "unknown":
-        parts.append("ℹ️ موجودی نهایی را در صفحهٔ خرید بررسی کنید.")
+    order_label, order_text = _sms_display_parts(sms_instruction)
+    if not order_text:
+        raise RuntimeError("The product-specific SMS order instruction could not be parsed.")
+    order_text = _fa_digits(order_text)
 
     safe_url = html.escape(affiliate_url, quote=True)
-    parts.append(f'🔗 <a href="{safe_url}">لینک اختصاصی خرید</a>')
-    caption = "\n\n".join(parts)
+    divider = "_" * 40
+    feature_block = "\n".join(f"✅ {html.escape(item)}" for item in features)
+    caption = (
+        f"🛍 <b>{title}</b>\n\n"
+        f"{divider}\n\n"
+        f"{feature_block}\n\n"
+        f"{divider}\n\n"
+        f"💰 <b>قیمت: {full_price}</b>\n\n"
+        f"✅ <b>{html.escape(order_label)}</b>\n"
+        f"<b>📩 {html.escape(order_text)}</b>\n"
+        f'🔗 <a href="{safe_url}">لینک اختصاصی خرید</a>\n\n'
+        f"{divider}\n\n"
+        "💳 پرداخت درب منزل\n"
+        "🔁 ضمانت تعویض و برگشت"
+    )
     if len(caption) > 1000:
         raise RuntimeError("The generated ad caption exceeds the safe Telegram caption length.")
     return caption
