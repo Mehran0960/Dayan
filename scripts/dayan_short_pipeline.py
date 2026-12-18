@@ -549,7 +549,7 @@ def _probe_video_dimensions(path: Path) -> tuple[int, int]:
         "-show_entries", "stream=width,height", "-of", "csv=s=x:p=0",
         str(path),
     ], timeout=30)
-    match = re.fullmatch(r"(\\d+)x(\\d+)", raw.strip())
+    match = re.fullmatch(r"(\d+)x(\d+)", raw.strip())
     if not match:
         raise RuntimeError("Source video has no valid frame dimensions.")
     return int(match.group(1)), int(match.group(2))
