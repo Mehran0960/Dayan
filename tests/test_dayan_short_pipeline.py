@@ -138,3 +138,44 @@ def test_one_shot_fallback_stays_on_the_selected_product_code():
     ]
     selected = _one_shot_product_candidates(candidates, 21691, "41669", {})
     assert [item["source_message_id"] for item in selected] == [21691, 21557]
+
+
+def test_sms_overlay_has_clear_hierarchy_and_only_the_panel_pulses(tmp_path, monkeypatch):
+    from scripts import dayan_short_pipeline as pipeline
+
+    monkeypatch.setattr(
+        pipeline,
+        "_find_font",
+        lambda: ("Noto Naskh Arabic", "/virtual/fonts", "/virtual/fonts/fake.ttf"),
+    )
+    monkeypatch.setattr(
+        pipeline,
+        "_fit_ass_font_size",
+        lambda text, font_file, base_size, max_width, min_size=28: max(base_size, min_size),
+    )
+
+    overlay_path = tmp_path / "sms-overlay.ass"
+    pipeline._write_ass_overlay(
+        overlay_path,
+        "ایرپاد بلوتوثی Anker R50i",
+        "49741",
+        "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به سرشماره ۱۰۰۰۸۱",
+        6.0,
+    )
+    ass = overlay_path.read_text(encoding="utf-8-sig")
+
+    assert "Style: HeaderTitle" in ass
+    assert "Style: HeaderCode" in ass
+    assert "کد محصول ۴۹۷۴۱" in ass
+    assert "ثبت سفارش پیامکی" in ass
+    assert "ارسال عدد ۱۱۸۹۶۰۱ به سرشماره ۱۰۰۰۸۱" in ass
+    assert r"\t(2800,3320,\4a&H10&\3a&H24&)" in ass
+
+
+def test_sms_overlay_falls_back_without_losing_an_unrecognized_instruction():
+    from scripts.dayan_short_pipeline import _sms_display_parts
+
+    original = "برای ثبت سفارش، متن کامل اعلام‌شده را ارسال کنید"
+    label, instruction = _sms_display_parts(original)
+    assert label == "ثبت سفارش پیامکی"
+    assert instruction == original
