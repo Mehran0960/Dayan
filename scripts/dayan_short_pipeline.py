@@ -1995,3 +1995,5 @@ if __name__ == "__main__":
 # [DAYAN_EDIT_SHORT:8:49932:21699] Retry the pending sample using the newly guarded verified-cache fallback.
 
 # [DAYAN_REFRESH_REVIEW_CAPTIONS] Refresh concise full-price captions on existing saved QA messages only.
+
+# [DAYAN_REFRESH_REVIEW_CAPTIONS] Apply the exact approved title/features/full-price/two-line-SMS/footer caption format to saved QA posts.
