@@ -727,6 +727,14 @@ def _recent_video_posts(posts, now, max_age_days: int = 30):
     return recent
 
 
+def _is_owner_one_shot_review(commit_message: str) -> bool:
+    """Recognize owner-requested, timestamped one-shot review runs."""
+    return bool(re.search(
+        r"\[DAYAN_ONE_SHOT_REVIEW_\d{8}_\d{4}\]",
+        str(commit_message or ""),
+    ))
+
+
 def _one_shot_product_candidates(candidates, required_source_id, required_product_code, overrides):
     """Prefer the selected source, then other videos for the same product only."""
     preferred = []
@@ -789,9 +797,7 @@ def publish_best_review_short() -> bool:
                 commit_message = str(
                     (event_payload.get("head_commit") or {}).get("message") or ""
                 )
-                one_shot_review = (
-                    "[DAYAN_ONE_SHOT_REVIEW_20261217_1912]" in commit_message
-                )
+                one_shot_review = _is_owner_one_shot_review(commit_message)
                 edit_target = re.search(
                     r"\[DAYAN_EDIT_SHORT:(\d+):(\d{4,8}):(\d{4,12})\]",
                     commit_message,
