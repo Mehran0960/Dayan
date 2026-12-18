@@ -423,9 +423,11 @@ def _sms_display_parts(sms_instruction: str) -> tuple[str, str]:
     if match:
         code, number = (_fa_digits(match.group(1)), _fa_digits(match.group(2)))
         instruction = f"ارسال عدد '{code}' به شماره '{number}'"
+        label = "ثبت سفارش :"
     else:
         instruction = normalized
-    return "ثبت سفارش :", instruction
+        label = "ثبت سفارش با پیامک"
+    return label, instruction
 
 
 def _wrap_ass_text(
