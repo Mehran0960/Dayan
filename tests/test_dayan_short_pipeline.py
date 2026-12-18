@@ -230,6 +230,10 @@ def test_payment_and_return_terms_match_sms_body_font_and_fit_preview_safe_panel
         assert image.size == (1000, 250)
     assert pipeline.CTA_PANEL_Y == 1180
     assert pipeline._sms_cta_vertical_position() == 1180
+    assert pipeline.CTA_SMS_BODY_CENTER_Y_STANDARD == 174
+    assert pipeline.CTA_SMS_BODY_CENTER_Y_WITH_ORDER_TERMS == 150
+    assert pipeline.CTA_ORDER_TERMS_CENTER_Y == 222
+    assert pipeline.CTA_ORDER_TERMS_CENTER_Y - pipeline.CTA_SMS_BODY_CENTER_Y_WITH_ORDER_TERMS == 72
 
 
 def test_foreground_fit_geometry_tracks_the_real_video_aspect_ratio():
