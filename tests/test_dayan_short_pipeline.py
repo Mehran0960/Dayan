@@ -331,13 +331,13 @@ def test_branding_text_png_has_plain_website_and_phone_without_panels(tmp_path):
         if image.getpixel((x, y))[3] > 40
         and max(image.getpixel((x, y))[:3]) - min(image.getpixel((x, y))[:3]) > 25
     )
-    bottom_color_pixels = sum(
-        1 for x in range(1080) for y in range(1770, 1880)
+    phone_color_pixels = sum(
+        1 for x in range(1080) for y in range(145, 235)
         if image.getpixel((x, y))[3] > 40
         and max(image.getpixel((x, y))[:3]) - min(image.getpixel((x, y))[:3]) > 25
     )
     assert top_color_pixels > 100
-    assert bottom_color_pixels > 100
+    assert phone_color_pixels > 100
     for glyph in ("🔗", "📞"):
         icon = pipeline._render_color_emoji(glyph, 58)
         assert icon.mode == "RGBA"
