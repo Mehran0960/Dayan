@@ -443,8 +443,8 @@ def _sms_display_parts(sms_instruction: str) -> tuple[str, str]:
     """Turn the verified SMS code and short number into a clear action sentence."""
     normalized = re.sub(r"\s+", " ", str(sms_instruction or "")).strip()
     match = re.search(
-        r"(?:ثبت\s*سفارش\s*[:：]?\s*)?ارسال\s+عدد\s+([\d۰-۹٠-٩]{4,12})"
-        r"\s+به\s+سرشماره\s+([\d۰-۹٠-٩]{4,12})",
+        r"(?:ثبت\s*سفارش\s*[:：]?\s*)?ارسال\s+عدد\s+['’]?([\d۰-۹٠-٩]{4,12})['’]?"
+        r"\s+به\s+(?:سر)?شماره\s+['’]?([\d۰-۹٠-٩]{4,12})['’]?",
         normalized,
     )
     if match:
