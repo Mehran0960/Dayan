@@ -1084,3 +1084,5 @@ if __name__ == "__main__":
 # [DAYAN_EDIT_SHORT:5:41669:21311] Replace prior QA media with pixel-verified orange SMS CTA.
 
 # [DAYAN_EDIT_SHORT:8:49932:21699] Replace latest QA media with pixel-verified orange SMS CTA.
+
+# [DAYAN_EDIT_SHORT:8:49932:21699] Apply compact preview-visible turquoise CTA revision 2.
