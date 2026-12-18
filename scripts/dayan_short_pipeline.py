@@ -1074,3 +1074,5 @@ if __name__ == "__main__":
     publish_best_review_short()
 
 # [DAYAN_ONE_SHOT_REVIEW_20261218_1215] Re-render CTA after pixel-level visual fix.
+
+# [DAYAN_EDIT_SHORT:5:41669:21311] Replace prior QA media with pixel-verified orange SMS CTA.
