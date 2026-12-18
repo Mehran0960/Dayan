@@ -374,10 +374,10 @@ def _ass_escape(value: str) -> str:
 
 def _find_font() -> tuple[str, str, str]:
     """Resolve a Persian-capable Noto Sans font for right-to-left copy."""
-    family = _run(["fc-match", "-f", "%{family}", "Noto Sans Arabic"], timeout=15)
-    font_file = _run(["fc-match", "-f", "%{file}", "Noto Sans Arabic"], timeout=15)
+    family = _run(["fc-match", "-f", "%{family}", "Noto Naskh Arabic"], timeout=15)
+    font_file = _run(["fc-match", "-f", "%{file}", "Noto Naskh Arabic"], timeout=15)
     if not font_file or not Path(font_file).exists():
-        raise RuntimeError("Noto Sans Arabic font is not available on the runner.")
+        raise RuntimeError("Noto Naskh Arabic font is not available on the runner.")
     return family.split(",")[0].strip(), str(Path(font_file).parent), font_file
 
 
