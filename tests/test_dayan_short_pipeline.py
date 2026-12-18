@@ -292,7 +292,7 @@ def test_branding_text_png_has_plain_website_and_phone_without_panels(tmp_path):
     assert top_alpha > 100 and bottom_alpha > 100
     assert pipeline._ascii_digits("٠٩٩۶٢٤٣٩١٥٩") == "09962439159"
     assert "DejaVuSans-Bold" in pipeline._find_latin_font()
-    assert "NotoSansArabic" in pipeline._find_font()[2]
+    assert "NotoNaskhArabic" in pipeline._find_font()[2]
 
 
 def test_sms_copy_uses_requested_quoted_code_and_number_format():
