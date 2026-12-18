@@ -561,7 +561,9 @@ def _sms_cta_fade_alpha(frame_index: int, fps: int = CTA_FADE_FPS) -> float:
     import math
 
     cycle_frames = int(round(CTA_FADE_CYCLE_FRAMES * fps / CTA_FADE_FPS))
-    frame = int(frame_index) % max(1, cycle_frames)
+    # Start at full opacity so the very first Telegram thumbnail shows the complete CTA.
+    preview_offset = int(round(CTA_FADE_IN_SECONDS * fps))
+    frame = (int(frame_index) + preview_offset) % max(1, cycle_frames)
     t = frame / fps
     if t < CTA_FADE_IN_SECONDS:
         progress = t / CTA_FADE_IN_SECONDS
