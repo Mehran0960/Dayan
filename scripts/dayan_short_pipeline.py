@@ -25,7 +25,7 @@ MAX_SOURCE_BYTES = 49 * 1024 * 1024
 MAX_OUTPUT_BYTES = 48 * 1024 * 1024
 MAX_SHORT_SECONDS = 58
 SMS_ORDER_CACHE_FILE = ROOT / "scripts" / "dayan_test_publisher" / "sms_order_cache.json"
-SMS_OVERLAY_TEMPLATE_REVISION = 12  # Edge-to-edge CTA card with no disappearance pause.
+SMS_OVERLAY_TEMPLATE_REVISION = 13  # Match CTA width to fitted product footage; move phone beneath site header.
 # Owner-requested one-shot QA run with unchanged shared cooldown.
 # One owner-requested visual sample for the SMS-only blinking CTA.
 # One owner-requested visual QA sample uses the standard product/SMS checks and Telegram-only review path.
@@ -528,9 +528,31 @@ CTA_FADE_CYCLE_FRAMES = (
 CTA_FADE_MIN_ALPHA = 0.35  # Remain visibly present even at the lowest point.
 
 
-def _sms_cta_vertical_position() -> int:
+def _sms_cta_vertical_position(panel_height: int = CTA_PANEL_HEIGHT) -> int:
     """Place CTA at the bottom of the second quarter counted from video bottom."""
-    return CTA_PANEL_Y
+    return CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM - int(panel_height) - 10
+
+
+def _foreground_fit_size(source_width: int, source_height: int) -> tuple[int, int]:
+    """Mirror FFmpeg's contain-fit geometry inside the 1000x1320 foreground slot."""
+    if source_width <= 0 or source_height <= 0:
+        raise ValueError("Source video dimensions must be positive.")
+    scale = min(1000 / source_width, 1320 / source_height)
+    width = max(2, int(round(source_width * scale / 2)) * 2)
+    height = max(2, int(round(source_height * scale / 2)) * 2)
+    return min(1000, width), min(1320, height)
+
+
+def _probe_video_dimensions(path: Path) -> tuple[int, int]:
+    raw = _run([
+        "ffprobe", "-v", "error", "-select_streams", "v:0",
+        "-show_entries", "stream=width,height", "-of", "csv=s=x:p=0",
+        str(path),
+    ], timeout=30)
+    match = re.fullmatch(r"(\d+)x(\d+)", raw.strip())
+    if not match:
+        raise RuntimeError("Source video has no valid frame dimensions.")
+    return int(match.group(1)), int(match.group(2))
 
 
 def _sms_cta_fade_alpha(frame_index: int, fps: int = CTA_FADE_FPS) -> float:
@@ -690,15 +712,22 @@ def _write_sms_cta_png(
 
 def _write_sms_cta_fade_frames(
     base_path: Path, frame_dir: Path, title: str, product_code: str,
-    sms_instruction: str,
+    sms_instruction: str, panel_width: int = 1000,
 ) -> Path:
-    """Write an alpha-animated PNG sequence so the whole panel fades smoothly."""
+    """Write an alpha-animated CTA sized to the actual foreground-video width."""
     from PIL import Image
 
     _write_sms_cta_png(base_path, title, product_code, sms_instruction)
     frame_dir.mkdir(parents=True, exist_ok=True)
     with Image.open(base_path) as source:
         base = source.convert("RGBA")
+        panel_width = max(2, min(1000, int(panel_width)))
+        panel_height = max(2, int(round(CTA_PANEL_HEIGHT * panel_width / 1000)))
+        if base.size != (panel_width, panel_height):
+            base = base.resize(
+                (panel_width, panel_height),
+                getattr(Image, "Resampling", Image).LANCZOS,
+            )
         base_alpha = base.getchannel("A")
         for index in range(CTA_FADE_CYCLE_FRAMES):
             opacity = _sms_cta_fade_alpha(index)
@@ -809,13 +838,14 @@ def _write_branding_text_png(path: Path) -> None:
     phone_text_width = int(round(phone_font.getlength(phone)))
     phone_row_width = phone_icon.width + phone_gap + phone_text_width
     phone_left = (image.width - phone_row_width) // 2
+    phone_y = 190
     image.alpha_composite(
         phone_icon,
-        (phone_left, 1825 - phone_icon.height // 2),
+        (phone_left, phone_y - phone_icon.height // 2),
     )
     _draw_glowing_brand_text(
         image, phone, phone_font,
-        (phone_left + phone_icon.width + phone_gap, 1825),
+        (phone_left + phone_icon.width + phone_gap, phone_y),
         fill=(255, 218, 132, 255),
         glow_color=(255, 168, 54),
     )
@@ -833,11 +863,14 @@ def render_vertical_sms_short(
     base_cta_path = work_dir / "sms-order-cta.png"
     branding_path = work_dir / "branding-text.png"
     _write_branding_text_png(branding_path)
+    source_width, source_height = _probe_video_dimensions(source)
+    foreground_width, _ = _foreground_fit_size(source_width, source_height)
+    cta_height = max(2, int(round(CTA_PANEL_HEIGHT * foreground_width / 1000)))
     frame_pattern = _write_sms_cta_fade_frames(
         base_cta_path, work_dir / "sms-cta-frames",
-        title, product_code, sms_instruction,
+        title, product_code, sms_instruction, panel_width=foreground_width,
     )
-    cta_y = _sms_cta_vertical_position()
+    cta_y = _sms_cta_vertical_position(cta_height)
     video_filter = (
         "[0:v]split=2[bgsrc][fgsrc];"
         "[bgsrc]scale=1080:1920:force_original_aspect_ratio=increase,"

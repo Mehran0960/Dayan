@@ -140,34 +140,43 @@ def test_one_shot_fallback_stays_on_the_selected_product_code():
     assert [item["source_message_id"] for item in selected] == [21691, 21557]
 
 
-def test_sms_cta_panel_matches_the_full_foreground_video_width(tmp_path):
+def test_sms_cta_panel_is_resized_to_the_actual_foreground_width(tmp_path):
     from PIL import Image
     from scripts import dayan_short_pipeline as pipeline
 
     overlay_path = tmp_path / "sms-overlay.png"
-    pipeline._write_sms_cta_png(
-        overlay_path,
+    frames_dir = tmp_path / "frames"
+    pipeline._write_sms_cta_fade_frames(
+        overlay_path, frames_dir,
         "ایرپاد بلوتوثی Anker R50i",
         "49741",
         "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱",
+        panel_width=742,
     )
-    image = Image.open(overlay_path).convert("RGBA")
-    assert image.size == (1000, 250)
-    # Every boundary pixel is part of the full-bleed card: no rounded or inset edges.
+    image = Image.open(frames_dir / "sms-cta-000.png").convert("RGBA")
+    assert image.size == (742, 186)
     assert image.getpixel((0, 0))[3] == 255
-    assert image.getpixel((999, 0))[3] == 255
-    assert image.getpixel((0, 125))[3] == 255
-    assert image.getpixel((999, 125))[3] == 255
-    assert image.getpixel((0, 249))[3] == 255
-    assert image.getpixel((999, 249))[3] == 255
-    assert image.getpixel((500, 125))[:3] == (15, 35, 55)
-    assert image.getpixel((500, 30))[:3] == (255, 204, 82)
-    turquoise_pixels = sum(
-        1 for red, green, blue, alpha in image.getdata()
-        if alpha > 200 and 45 <= red <= 85 and green > 170 and blue > 150
-    )
-    assert turquoise_pixels > 4000
+    assert image.getpixel((741, 0))[3] == 255
+    assert image.getpixel((0, 93))[3] == 255
+    assert image.getpixel((741, 93))[3] == 255
+    assert image.getpixel((0, 185))[3] == 255
+    assert image.getpixel((741, 185))[3] == 255
+    assert image.getpixel((371, 93))[:3] == (15, 35, 55)
 
+
+def test_foreground_fit_geometry_tracks_the_real_video_aspect_ratio():
+    from scripts.dayan_short_pipeline import _foreground_fit_size
+
+    assert _foreground_fit_size(720, 1280) == (742, 1320)
+    assert _foreground_fit_size(1920, 1080) == (1000, 562)
+    assert _foreground_fit_size(1080, 1080) == (1000, 1000)
+
+
+def test_sms_cta_vertical_position_tracks_its_resized_height():
+    from scripts.dayan_short_pipeline import _sms_cta_vertical_position
+
+    assert _sms_cta_vertical_position(186) == 1244
+    assert _sms_cta_vertical_position(250) == 1180
 
 def test_sms_cta_copy_is_a_clear_imperative_with_persian_verified_numbers():
     from scripts.dayan_short_pipeline import _sms_display_parts
@@ -277,6 +286,7 @@ def test_sms_cta_render_uses_second_lower_quarter_and_looped_fade_frames(tmp_pat
         "_write_sms_cta_fade_frames",
         lambda *args, **kwargs: work_dir / "sms-cta-%03d.png",
     )
+    monkeypatch.setattr(pipeline, "_probe_video_dimensions", lambda path: (720, 1280))
 
     def fake_run(args, timeout=None):
         captured["args"] = args
@@ -296,7 +306,7 @@ def test_sms_cta_render_uses_second_lower_quarter_and_looped_fade_frames(tmp_pat
     assert "-stream_loop" in args and args[args.index("-stream_loop") + 1] == "-1"
     assert str(work_dir / "sms-cta-%03d.png") in args
     graph = args[args.index("-filter_complex") + 1]
-    assert "overlay=(W-w)/2:1180" in graph
+    assert "overlay=(W-w)/2:1244" in graph
     assert "[2:v]format=rgba[branding]" in graph
     assert "overlay=0:0:shortest=1[v]" in graph
 
@@ -312,20 +322,22 @@ def test_branding_text_png_has_plain_website_and_phone_without_panels(tmp_path):
     transparent = sum(1 for pixel in image.getdata() if pixel[3] == 0)
     assert transparent > 2_000_000
     top_alpha = sum(image.getpixel((x, y))[3] > 0 for x in range(1080) for y in range(55, 155))
+    phone_alpha = sum(image.getpixel((x, y))[3] > 0 for x in range(1080) for y in range(145, 235))
+    assert top_alpha > 100 and phone_alpha > 100
     bottom_alpha = sum(image.getpixel((x, y))[3] > 0 for x in range(1080) for y in range(1770, 1880))
-    assert top_alpha > 100 and bottom_alpha > 100
+    assert bottom_alpha == 0
     top_color_pixels = sum(
         1 for x in range(1080) for y in range(55, 155)
         if image.getpixel((x, y))[3] > 40
         and max(image.getpixel((x, y))[:3]) - min(image.getpixel((x, y))[:3]) > 25
     )
-    bottom_color_pixels = sum(
-        1 for x in range(1080) for y in range(1770, 1880)
+    phone_color_pixels = sum(
+        1 for x in range(1080) for y in range(145, 235)
         if image.getpixel((x, y))[3] > 40
         and max(image.getpixel((x, y))[:3]) - min(image.getpixel((x, y))[:3]) > 25
     )
     assert top_color_pixels > 100
-    assert bottom_color_pixels > 100
+    assert phone_color_pixels > 100
     for glyph in ("🔗", "📞"):
         icon = pipeline._render_color_emoji(glyph, 58)
         assert icon.mode == "RGBA"
