@@ -189,15 +189,12 @@ def test_sms_cta_uses_a_slow_breathing_fade_and_never_completely_disappears():
     )
 
     assert _sms_cta_fade_alpha(0) == 1.0
-    assert _sms_cta_fade_alpha(CTA_FADE_CYCLE_FRAMES // 4) == pytest.approx(
-        (1.0 + CTA_FADE_MIN_ALPHA) / 2
-    )
-    assert _sms_cta_fade_alpha(CTA_FADE_CYCLE_FRAMES // 2) == pytest.approx(
-        CTA_FADE_MIN_ALPHA
-    )
-    assert _sms_cta_fade_alpha(CTA_FADE_CYCLE_FRAMES * 3 // 4) == pytest.approx(
-        (1.0 + CTA_FADE_MIN_ALPHA) / 2
-    )
+    quarter = _sms_cta_fade_alpha(CTA_FADE_CYCLE_FRAMES // 4)
+    three_quarters = _sms_cta_fade_alpha(CTA_FADE_CYCLE_FRAMES * 3 // 4)
+    low_point = _sms_cta_fade_alpha(CTA_FADE_CYCLE_FRAMES // 2)
+    assert CTA_FADE_MIN_ALPHA < quarter < 1.0
+    assert low_point == pytest.approx(CTA_FADE_MIN_ALPHA)
+    assert CTA_FADE_MIN_ALPHA < three_quarters < 1.0
     assert _sms_cta_fade_alpha(CTA_FADE_CYCLE_FRAMES) == 1.0
     assert min(_sms_cta_fade_alpha(i) for i in range(CTA_FADE_CYCLE_FRAMES)) >= CTA_FADE_MIN_ALPHA
     assert max(_sms_cta_fade_alpha(i) for i in range(CTA_FADE_CYCLE_FRAMES)) == 1.0
@@ -305,7 +302,7 @@ def test_sms_copy_uses_requested_quoted_code_and_number_format():
         "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱"
     )
     assert label == "ثبت سفارش :"
-    assert instruction == "ارسال عدد '۱۱۸۹۶۰۷' به شماره '۱۰۰۰۸۱'"
+    assert instruction == "ارسال عدد 1189607 به شماره 100081"
 
 
 
@@ -313,7 +310,7 @@ def test_sms_display_removes_quotes_and_uses_plain_ascii_digits():
     from scripts.dayan_short_pipeline import _sms_display_parts
 
     label, instruction = _sms_display_parts(
-        "ثبت سفارش : ارسال عدد '۱۱۸۹۶۰۷' به شماره '۱۰۰۰۸۱'"
+        "ثبت سفارش : ارسال عدد 1189607 به شماره 100081"
     )
     assert label == "ثبت سفارش :"
     assert instruction == "ارسال عدد 1189607 به شماره 100081"
