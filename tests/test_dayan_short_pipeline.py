@@ -153,7 +153,7 @@ def test_sms_cta_panel_is_resized_to_the_actual_foreground_width(tmp_path):
         "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱",
         panel_width=742,
     )
-    image = Image.open(frames_dir / "sms-cta-003.png").convert("RGBA")
+    image = Image.open(frames_dir / "sms-cta-059.png").convert("RGBA")
     assert image.size == (742, 186)
     assert image.getpixel((0, 0))[3] == 255
     assert image.getpixel((741, 0))[3] == 255
