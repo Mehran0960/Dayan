@@ -148,17 +148,25 @@ def test_caption_uses_banner_features_without_rewriting_the_sms_instruction():
     assert "برای بررسی موجودی و قیمت لحظه‌ای، لینک خرید را باز کنید." not in caption
 
 
-def test_recent_video_window_can_be_extended_only_for_an_explicit_archive_sample():
+def test_recent_source_media_window_accepts_current_videos_and_photos():
     from datetime import datetime, timezone
     from scripts.dayan_short_pipeline import _recent_video_posts
 
     now = datetime(2026, 12, 18, tzinfo=timezone.utc)
-    post = {
-        "video_url": "https://telesco.pe/example",
+    video = {
+        "video_url": "https://telesco.pe/example.mp4",
+        "source_date": "2026-12-17T14:05:33+00:00",
+    }
+    photo = {
+        "photo_url": "https://telesco.pe/example.jpg",
+        "source_date": "2026-12-17T14:06:33+00:00",
+    }
+    old_photo = {
+        "photo_url": "https://telesco.pe/old.jpg",
         "source_date": "2026-11-05T14:05:33+00:00",
     }
-    assert _recent_video_posts([post], now) == []
-    assert _recent_video_posts([post], now, max_age_days=180) == [post]
+    assert _recent_video_posts([video, photo, old_photo], now) == [video, photo]
+    assert _recent_video_posts([old_photo], now, max_age_days=180) == [old_photo]
 
 
 def test_one_shot_fallback_stays_on_the_selected_product_code():
@@ -393,6 +401,33 @@ def test_sms_cta_render_uses_second_lower_quarter_and_looped_fade_frames(tmp_pat
     assert "overlay=(W-w)/2:1244" in graph
     assert "[2:v]format=rgba[branding]" in graph
     assert "overlay=0:0:shortest=1[v]" in graph
+
+
+def test_photo_motion_source_creates_a_vertical_mp4_with_gentle_zoom(tmp_path, monkeypatch):
+    from PIL import Image
+    from scripts import dayan_short_pipeline as pipeline
+
+    photo = tmp_path / "verified-photo.jpg"
+    Image.new("RGB", (800, 800), "white").save(photo, format="JPEG")
+    output = tmp_path / "photo-motion.mp4"
+    captured = {}
+
+    def fake_run(args, timeout=None):
+        captured["args"] = args
+        output.write_bytes(b"x" * 20_000)
+
+    monkeypatch.setattr(pipeline, "_run", fake_run)
+    pipeline._render_photo_motion_source(photo, output, 15.0)
+
+    args = captured["args"]
+    assert args[args.index("-loop") + 1] == "1"
+    assert args[args.index("-t") + 1] == "15.00"
+    assert "-filter_complex" in args
+    graph = args[args.index("-filter_complex") + 1]
+    assert "zoompan=" in graph
+    assert "boxblur=24:10" in graph
+    assert "-an" in args
+    assert output.exists()
 
 
 def test_branding_text_png_has_plain_website_and_phone_without_panels(tmp_path):
@@ -745,7 +780,7 @@ def test_new_shorts_include_order_terms_by_default_but_existing_media_edits_are_
     ) is True
 
 
-def test_newest_product_video_is_selected_before_older_high_demand_video():
+def test_newest_product_media_is_selected_before_older_video_even_when_it_is_a_photo():
     from datetime import datetime, timezone
     from dayan_test_publisher import relay as engine
 
@@ -762,18 +797,27 @@ def test_newest_product_video_is_selected_before_older_high_demand_video():
         {
             "source_message_id": 21765,
             "source_date": "2026-12-03T08:42:57+00:00",
-            "video_url": "https://telesco.pe/newest.mp4",
+            "video_url": "https://telesco.pe/newer.mp4",
             "product_refs": [{"route": "fastcart", "code": "51792"}],
             "source_caption": "نیم بوت مردانه با طراحی شیک و قیمت اقتصادی",
             "views": 80,
+        },
+        {
+            "source_message_id": 21786,
+            "source_date": "2026-12-17T14:57:47+00:00",
+            "photo_url": "https://telesco.pe/newest.jpg",
+            "product_refs": [{"route": "fastcart", "code": "45757"}],
+            "source_caption": "ایرپاد اقتصادی با کیس شارژ و نمایشگر دیجیتال",
+            "views": 95,
         },
     ]
 
     ranked = engine.rank_video_cycle_candidates(posts, {}, now=now)
     chosen, _ = engine.select_next_candidate(ranked, {}, set())
 
-    assert ranked[0]["source_message_id"] == 21765
-    assert chosen["source_message_id"] == 21765
+    assert ranked[0]["source_message_id"] == 21786
+    assert ranked[0]["media_type"] == "photo"
+    assert chosen["source_message_id"] == 21786
 
 
 def test_known_short_source_ids_are_recorded_once_for_future_skip():
