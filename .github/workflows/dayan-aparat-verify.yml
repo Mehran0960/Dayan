@@ -1,0 +1,39 @@
+name: Dayan Aparat Read-only Verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/dayan-aparat-verify.yml"
+      - "scripts/dayan_aparat_verify.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-aparat:
+    if: github.actor == 'Mehran0960' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[DAYAN_APARAT_VERIFY]'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out trusted main branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install Dayan package
+        run: |
+          python -m pip install --upgrade pip --retries 3 --timeout 60
+          python -m pip install . --retries 3 --timeout 60
+
+      - name: Verify the expected upload in the authenticated Aparat account
+        env:
+          APARAT_COOKIE_HEADER: ${{ secrets.APARAT_COOKIE_HEADER }}
+          APARAT_VERIFY_TITLE: "هیتر برقی دیواری"
+        run: python scripts/dayan_aparat_verify.py
