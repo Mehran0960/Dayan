@@ -1,0 +1,158 @@
+"""Independent, best-effort publishing to Aparat, Filo and YouTube.
+
+Each destination has its own credential gate and exception boundary. One failed
+provider never prevents attempts against the remaining providers. Ambiguous
+post-submit outcomes are recorded as unknown to prevent duplicate public uploads.
+"""
+from __future__ import annotations
+
+import os
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Callable, Mapping
+
+
+DESTINATIONS = ("aparat", "filo", "youtube")
+
+
+def _configured(name: str, env: Mapping[str, str]) -> bool:
+    if name == "aparat":
+        value = str(env.get("APARAT_COOKIE_HEADER", "")).strip()
+        return bool(value and "\r" not in value and "\n" not in value)
+    if name == "filo":
+        return bool(str(env.get("FILO_USER", "")).strip() and str(env.get("FILO_PASS", "")).strip())
+    if name == "youtube":
+        return all(str(env.get(k, "")).strip() for k in (
+            "YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET", "YOUTUBE_REFRESH_TOKEN"
+        ))
+    return False
+
+
+def _safe_error_code(exc: Exception) -> str:
+    code = getattr(exc, "code", "")
+    if code:
+        return " ".join(str(code).split())[:120]
+    return type(exc).__name__[:80]
+
+
+def publish_to_destinations(
+    video_path: str | Path,
+    title: str,
+    description: str,
+    *,
+    discount_percent: object = None,
+    env: Mapping[str, str] | None = None,
+    adapters: Mapping[str, Mapping[str, Callable]] | None = None,
+    on_result: Callable[[str, dict], None] | None = None,
+) -> dict[str, dict]:
+    """Attempt all three destinations independently and return their own outcomes."""
+    source = env if env is not None else os.environ
+    video = Path(video_path)
+    results: dict[str, dict] = {}
+
+    for destination in DESTINATIONS:
+        attempted_at = datetime.now(timezone.utc).isoformat()
+        outcome: dict = {
+            "status": "pending_credentials",
+            "attempted_at": attempted_at,
+            "url": "",
+            "visibility": "unknown",
+            "error_code": "",
+            "attempt_started": False,
+        }
+        try:
+            if adapters is not None and destination in adapters:
+                adapter = adapters[destination]
+                available = bool(adapter.get("available", True))
+                publish = adapter.get("publish")
+            else:
+                available = _configured(destination, source)
+                publish = None
+
+            if not available:
+                outcome["status"] = "pending_credentials"
+                outcome["error_code"] = "required_credentials_missing"
+            elif not video.is_file() or video.stat().st_size <= 0:
+                outcome["status"] = "retry"
+                outcome["error_code"] = "video_file_missing_or_empty"
+            else:
+                outcome["attempt_started"] = True
+                if publish is None and destination == "aparat":
+                    from dayan_engine.destinations.aparat import upload_aparat_video
+                    if str(source.get("DAYAN_APARAT_UPLOAD_ENABLED", "true")).lower() not in {"1", "true", "yes"}:
+                        outcome["status"] = "disabled"
+                        outcome["error_code"] = "dayan_aparat_upload_disabled"
+                        results[destination] = outcome
+                        if on_result:
+                            try: on_result(destination, dict(outcome))
+                            except Exception: pass
+                        continue
+                    if str(source.get("APARAT_VIDEO_PASS", "0")).strip() != "0":
+                        outcome["status"] = "blocked_non_public_test_mode"
+                        outcome["error_code"] = "aparat_public_mode_not_enabled"
+                        results[destination] = outcome
+                        if on_result:
+                            try: on_result(destination, dict(outcome))
+                            except Exception: pass
+                        continue
+                    result = upload_aparat_video(
+                        video, title, description=description, env=source
+                    )
+                elif publish is None and destination == "filo":
+                    from dayan_engine.destinations.filo import (
+                        FiloUploadError, upload_filo_video, filo_credentials_available
+                    )
+                    if not filo_credentials_available(source):
+                        raise RuntimeError("Filo credentials are not configured")
+                    result = upload_filo_video(video, title, description, env=source)
+                elif publish is None and destination == "youtube":
+                    from dayan_engine.destinations.youtube import (
+                        upload_youtube_video, youtube_credentials_available
+                    )
+                    if not youtube_credentials_available(source):
+                        raise RuntimeError("YouTube OAuth secrets are not configured")
+                    result = upload_youtube_video(
+                        video, title, discount_percent, description=description, env=source
+                    )
+                else:
+                    if not callable(publish):
+                        raise RuntimeError("destination_adapter_missing")
+                    result = publish(video, title, description, discount_percent, source)
+
+                result = result if isinstance(result, dict) else {}
+                if destination == "aparat":
+                    outcome["url"] = str(result.get("url") or "")
+                    outcome["visibility"] = str(result.get("visibility") or "unknown")
+                    outcome["status"] = (
+                        "uploaded" if outcome["visibility"] == "public"
+                        else "uploaded_non_public_test"
+                    )
+                    outcome["error_code"] = str(result.get("lookup_error") or "")[:120]
+                elif destination == "filo":
+                    filo_status = str(result.get("status") or "upload_result_unknown")
+                    outcome["status"] = filo_status
+                    outcome["url"] = str(result.get("public_url") or "")
+                    outcome["visibility"] = str(result.get("visibility") or "unknown")
+                    outcome["error_code"] = str(result.get("error_code") or "")[:120]
+                else:
+                    outcome["status"] = "uploaded"
+                    outcome["url"] = str(result.get("url") or "")
+                    outcome["visibility"] = "public"
+                    outcome["video_id"] = str(result.get("video_id") or "")
+        except Exception as exc:
+            if destination == "filo" and getattr(exc, "submission_started", False):
+                outcome["status"] = "upload_result_unknown"
+            else:
+                outcome["status"] = "retry"
+            outcome["error_code"] = _safe_error_code(exc)
+
+        outcome["completed_at"] = datetime.now(timezone.utc).isoformat()
+        results[destination] = outcome
+        if on_result:
+            try:
+                on_result(destination, dict(outcome))
+            except Exception:
+                # A persistence callback failure is not allowed to starve sibling providers.
+                pass
+
+    return results
