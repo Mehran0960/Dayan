@@ -851,7 +851,6 @@ def test_publication_cadence_uses_a_randomized_persisted_interval(monkeypatch):
     assert engine.MAX_PUBLISH_INTERVAL_MINUTES == 32
     assert engine.DEFAULT_PUBLISH_INTERVAL_MINUTES == 27
 
-    width = engine.MAX_PUBLISH_INTERVAL_MINUTES - engine.MIN_PUBLISH_INTERVAL_MINUTES + 1
     monkeypatch.setattr(engine.secrets, "randbelow", lambda upper: 0)
     assert engine.choose_next_publish_interval_minutes() == 22
     monkeypatch.setattr(engine.secrets, "randbelow", lambda upper: upper - 1)
