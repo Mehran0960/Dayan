@@ -55,6 +55,12 @@ jobs:
           python -m pip install -r scripts/dayan_test_publisher/requirements.txt --retries 3 --timeout 60
           python -m pip install -r scripts/dayan_short_pipeline_requirements.txt --retries 3 --timeout 60
 
+      # Filo needs Chromium; installation failure is deliberately isolated and must
+      # never prevent the independent Aparat or YouTube upload attempts.
+      - name: Install Chromium for Filo uploader
+        continue-on-error: true
+        run: python -m playwright install --with-deps chromium
+
       - name: Verify Telegram bot and destination permissions
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
