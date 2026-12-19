@@ -1,0 +1,42 @@
+name: Dayan Aparat key vault public endpoint test
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/test-aparat-key-vault.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dayan-aparat-key-vault-public-test-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-public-endpoints:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check health endpoint
+        run: |
+          set -euo pipefail
+          BASE_URL="https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev"
+          curl --fail --silent --show-error --retry 4 --retry-delay 2 \
+            "$BASE_URL/health" -o /tmp/dayan-vault-health.json
+          jq -e '.ok == true and .service == "dayan-aparat-key-vault"' /tmp/dayan-vault-health.json
+
+      - name: Initialize and verify public RSA key endpoint
+        run: |
+          set -euo pipefail
+          BASE_URL="https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev"
+          curl --fail --silent --show-error --retry 4 --retry-delay 2 \
+            "$BASE_URL/public-key" -o /tmp/dayan-vault-public-key.json
+          jq -e '
+            .ok == true and
+            .algorithm == "RSA-OAEP-256" and
+            .format == "spki" and
+            (.public_key_spki_b64 | type == "string" and length > 400)
+          ' /tmp/dayan-vault-public-key.json
+          echo "Dayan Aparat key-vault public endpoints: PASS"
