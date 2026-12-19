@@ -2111,12 +2111,16 @@ def publish_best_review_short() -> bool:
     state["consecutive_publish_failures"] = 0
     state["last_publish_success_at"] = edited_at
     engine.write_state(state)
+    external_status_summary = ",".join(
+        f"{name}:{item.get('status', 'unknown')}"
+        for name, item in external_delivery_results.items()
+    )
     print(
         f"DAYAN SHORT {'EDITED' if edit_message_id else 'SENT'} "
         f"source={source_id} target={TARGET_CHANNEL} message_id={message_id} "
         f"product_code={code} sms_code={sms_order['sms_code']} "
         f"sms_number={sms_order['sms_number']} qa_status={qa_status} "
-        f"external_statuses={','.join(f'{name}:{item.get("status", "unknown")}' for name, item in external_delivery_results.items())}"
+        f"external_statuses={external_status_summary}"
     )
     return True
 
