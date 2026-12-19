@@ -143,7 +143,7 @@ jobs:
 
       - name: Discover OfferChin Rubika channel ID (read-only)
         id: rubika_channel
-        if: steps.cadence.outputs.due == 'true'
+        if: steps.cadence.outputs.due == 'true' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[DAYAN_SCHEDULE_REPAIR]'))
         continue-on-error: true
         env:
           RUBIKA_BOT_TOKEN: ${{ secrets.RUBIKA_BOT_TOKEN }}
