@@ -880,3 +880,46 @@ def test_rubika_failure_does_not_block_other_destinations(tmp_path):
         results[name]["status"] == "uploaded"
         for name in ("telegram", "bale", "eitaa")
     )
+
+
+def test_destination_allowlist_attempts_only_selected_destination(tmp_path):
+    attempted = []
+
+    def upload(name):
+        def _send(*args):
+            attempted.append(name)
+            return {
+                "message_id": f"{name}-message",
+                "url": "",
+                "visibility": "public",
+                "status": "uploaded",
+            }
+        return _send
+
+    results = publish_to_destinations(
+        _video(tmp_path),
+        "عنوان",
+        "کپشن",
+        env={"DAYAN_DESTINATION_ALLOWLIST": "rubika"},
+        adapters={
+            name: {"available": True, "publish": upload(name)}
+            for name in ("aparat", "filo", "youtube", "telegram", "bale", "rubika", "eitaa")
+        },
+    )
+
+    assert attempted == ["rubika"]
+    assert list(results) == ["rubika"]
+    assert results["rubika"]["status"] == "uploaded"
+
+
+def test_destination_allowlist_rejects_unknown_destinations(tmp_path):
+    import pytest
+
+    with pytest.raises(ValueError, match="unknown destination"):
+        publish_to_destinations(
+            _video(tmp_path),
+            "عنوان",
+            "کپشن",
+            env={"DAYAN_DESTINATION_ALLOWLIST": "rubika,unknown"},
+            adapters={"rubika": {"available": True, "publish": lambda *args: {}}},
+        )
