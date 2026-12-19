@@ -8,6 +8,8 @@ on:
       - "scripts/dayan_short_pipeline.py"
       - "scripts/dayan_short_pipeline_requirements.txt"
       - "scripts/dayan_test_publisher/relay.py"
+      - "src/dayan_engine/destinations/dispatcher.py"
+      - "src/dayan_engine/destinations/messengers.py"
   # Poll every 5 minutes in Tehran time, away from GitHub's high-load minute 0/30.
   # Heavy publishing starts only when the persisted 40-minute cooldown has expired.
   schedule:
@@ -130,6 +132,66 @@ jobs:
           print(f"Bot verified: @{bot.get('username', 'unknown')}; posting permission confirmed.")
           PY
 
+      - name: Preflight OfferChin Telegram and Bale channels (read-only)
+        if: steps.cadence.outputs.due == 'true'
+        continue-on-error: true
+        env:
+          OFFERCHIN_TELEGRAM_BOT_TOKEN: ${{ secrets.OFFERCHIN_TELEGRAM_BOT_TOKEN }}
+          OFFERCHIN_TELEGRAM_CHAT_ID: "@OfferChin"
+          BALE_BOT_TOKEN: ${{ secrets.BALE_BOT_TOKEN }}
+          BALE_CHANNEL_ID: ${{ secrets.BALE_CHANNEL_ID }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import urllib.parse
+          import urllib.request
+
+          def call(base, token, method, **params):
+              url = f"{base}/bot{token}/{method}"
+              request = urllib.request.Request(
+                  url,
+                  data=urllib.parse.urlencode(params).encode("utf-8"),
+                  headers={"Content-Type": "application/x-www-form-urlencoded"},
+              )
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  payload = json.loads(response.read().decode("utf-8"))
+              if not isinstance(payload, dict) or payload.get("ok") is not True:
+                  raise RuntimeError(f"{method}_rejected")
+              return payload.get("result") or {}
+
+          def verify(name, base, token, chat_id):
+              if not token or not chat_id:
+                  print(f"{name.upper()}_PREFLIGHT pending_credentials; no message sent.")
+                  return
+              try:
+                  bot = call(base, token, "getMe")
+                  chat = call(base, token, "getChat", chat_id=chat_id)
+                  member = call(base, token, "getChatMember", chat_id=chat_id, user_id=bot["id"])
+                  if chat.get("type") != "channel":
+                      raise RuntimeError("destination_is_not_a_channel")
+                  if member.get("status") not in ("administrator", "creator"):
+                      raise RuntimeError("bot_is_not_channel_admin")
+                  if member.get("can_post_messages") is False:
+                      raise RuntimeError("bot_cannot_post_messages")
+                  print(f"{name.upper()}_PREFLIGHT_OK channel_type=channel admin=yes; no message sent.")
+              except Exception as exc:
+                  print(f"{name.upper()}_PREFLIGHT_FAILED error_type={type(exc).__name__}; no message sent.")
+
+          verify(
+              "telegram",
+              "https://api.telegram.org",
+              os.environ.get("OFFERCHIN_TELEGRAM_BOT_TOKEN", "").strip(),
+              os.environ.get("OFFERCHIN_TELEGRAM_CHAT_ID", "@OfferChin").strip(),
+          )
+          verify(
+              "bale",
+              "https://tapi.bale.ai",
+              os.environ.get("BALE_BOT_TOKEN", "").strip(),
+              os.environ.get("BALE_CHANNEL_ID", "").strip(),
+          )
+          PY
+
       - name: Create a vertical Short and publish it to Telegram for quality review
         if: steps.cadence.outputs.due == 'true'
         env:
@@ -150,6 +212,10 @@ jobs:
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           YOUTUBE_PRIVACY_STATUS: "public"
+          OFFERCHIN_TELEGRAM_BOT_TOKEN: ${{ secrets.OFFERCHIN_TELEGRAM_BOT_TOKEN }}
+          OFFERCHIN_TELEGRAM_CHAT_ID: "@OfferChin"
+          BALE_BOT_TOKEN: ${{ secrets.BALE_BOT_TOKEN }}
+          BALE_CHANNEL_ID: ${{ secrets.BALE_CHANNEL_ID }}
           PYTHONUNBUFFERED: "1"
         run: python scripts/dayan_short_pipeline.py
 
