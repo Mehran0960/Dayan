@@ -7,6 +7,8 @@ on:
       - ".github/workflows/dayan-filo-retry.yml"
   workflow_dispatch:
 
+# One-shot retry after the thumbnail selection hardening; only state=retry records are eligible.
+
 permissions:
   contents: write
 
