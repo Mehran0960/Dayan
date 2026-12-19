@@ -1,0 +1,180 @@
+name: Dayan Aparat encrypted session snapshot round-trip
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: dayan-aparat-session-snapshot-smoke
+  cancel-in-progress: false
+
+jobs:
+  encrypted-snapshot-roundtrip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Obtain short-lived GitHub OIDC token for the vault
+        shell: bash
+        run: |
+          set -euo pipefail
+          OIDC_JSON="$(curl --fail --silent --show-error \
+            --header "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=dayan-aparat-key-vault")"
+          OIDC_TOKEN="$(jq -er '.value' <<< "$OIDC_JSON")"
+          echo "::add-mask::$OIDC_TOKEN"
+          echo "DAYAN_VAULT_OIDC_TOKEN=$OIDC_TOKEN" >> "$GITHUB_ENV"
+
+      - name: Mint per-snapshot AES data key
+        shell: bash
+        run: |
+          set -euo pipefail
+          SNAPSHOT_ID="smoke-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          printf '%s' "$SNAPSHOT_ID" > "$RUNNER_TEMP/snapshot-id.txt"
+          jq -n --arg snapshot_id "$SNAPSHOT_ID" '{snapshot_id:$snapshot_id}' > "$RUNNER_TEMP/mint.json"
+          curl --fail --silent --show-error \
+            --header "Authorization: Bearer $DAYAN_VAULT_OIDC_TOKEN" \
+            --header "Content-Type: application/json" \
+            --data-binary @"$RUNNER_TEMP/mint.json" \
+            "https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev/key/mint" \
+            -o "$RUNNER_TEMP/mint-result.json"
+          jq -e '.ok == true and .algorithm == "AES-256-GCM"' "$RUNNER_TEMP/mint-result.json"
+          DATA_KEY="$(jq -er '.data_key_b64' "$RUNNER_TEMP/mint-result.json")"
+          WRAPPED_KEY="$(jq -er '.wrapped_key_b64' "$RUNNER_TEMP/mint-result.json")"
+          WRAP_NONCE="$(jq -er '.wrap_nonce_b64' "$RUNNER_TEMP/mint-result.json")"
+          echo "::add-mask::$DATA_KEY"
+          echo "APARAT_AES_KEY_B64=$DATA_KEY" >> "$GITHUB_ENV"
+          echo "APARAT_WRAPPED_KEY_B64=$WRAPPED_KEY" >> "$GITHUB_ENV"
+          echo "APARAT_WRAP_NONCE_B64=$WRAP_NONCE" >> "$GITHUB_ENV"
+
+      - name: Create non-sensitive test archive and encrypt
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/dayan-aparat-smoke"
+          dd if=/dev/urandom of="$RUNNER_TEMP/dayan-aparat-smoke/payload.bin" bs=1M count=3 status=none
+          tar -czf "$RUNNER_TEMP/dayan-aparat-smoke.tar.gz" -C "$RUNNER_TEMP/dayan-aparat-smoke" payload.bin
+          node scripts/aparat_session_crypto.mjs encrypt \
+            "$RUNNER_TEMP/dayan-aparat-smoke.tar.gz" \
+            "$RUNNER_TEMP/dayan-aparat-smoke.tar.gz.enc" \
+            "$RUNNER_TEMP/snapshot-metadata.json"
+          CIPHER_BYTES="$(stat -c '%s' "$RUNNER_TEMP/dayan-aparat-smoke.tar.gz.enc")"
+          CHUNK_BYTES=524288
+          CHUNK_COUNT=$(( (CIPHER_BYTES + CHUNK_BYTES - 1) / CHUNK_BYTES ))
+          test "$CIPHER_BYTES" -le 125829120
+          echo "CIPHER_BYTES=$CIPHER_BYTES" >> "$GITHUB_ENV"
+          echo "CHUNK_COUNT=$CHUNK_COUNT" >> "$GITHUB_ENV"
+
+      - name: Begin encrypted D1 snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          SNAPSHOT_ID="$(cat "$RUNNER_TEMP/snapshot-id.txt")"
+          META="$RUNNER_TEMP/snapshot-metadata.json"
+          jq -n \
+            --arg snapshot_id "$SNAPSHOT_ID" \
+            --arg run_id "$GITHUB_RUN_ID" \
+            --arg app_version_code "crypto-smoke-test" \
+            --arg iv_b64 "$(jq -r '.iv_b64' "$META")" \
+            --arg auth_tag_b64 "$(jq -r '.auth_tag_b64' "$META")" \
+            --arg ciphertext_sha256 "$(jq -r '.ciphertext_sha256' "$META")" \
+            --arg plaintext_sha256 "$(jq -r '.plaintext_sha256' "$META")" \
+            --arg wrapped_key_b64 "$APARAT_WRAPPED_KEY_B64" \
+            --arg wrap_nonce_b64 "$APARAT_WRAP_NONCE_B64" \
+            --argjson ciphertext_bytes "$CIPHER_BYTES" \
+            --argjson plaintext_bytes "$(jq -r '.plaintext_bytes' "$META")" \
+            --argjson chunk_count "$CHUNK_COUNT" \
+            '{snapshot_id:$snapshot_id,run_id:$run_id,app_version_code:$app_version_code,
+              ciphertext_bytes:$ciphertext_bytes,plaintext_bytes:$plaintext_bytes,
+              chunk_count:$chunk_count,chunk_bytes:524288,iv_b64:$iv_b64,
+              auth_tag_b64:$auth_tag_b64,ciphertext_sha256:$ciphertext_sha256,
+              plaintext_sha256:$plaintext_sha256,wrapped_key_b64:$wrapped_key_b64,
+              wrap_nonce_b64:$wrap_nonce_b64}' > "$RUNNER_TEMP/snapshot-begin.json"
+          curl --fail --silent --show-error \
+            --header "Authorization: Bearer $DAYAN_VAULT_OIDC_TOKEN" \
+            --header "Content-Type: application/json" \
+            --data-binary @"$RUNNER_TEMP/snapshot-begin.json" \
+            "https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev/snapshot/begin" \
+            -o "$RUNNER_TEMP/snapshot-begin-result.json"
+          jq -e '.ok == true' "$RUNNER_TEMP/snapshot-begin-result.json"
+
+      - name: Upload encrypted chunks to isolated D1
+        shell: bash
+        run: |
+          set -euo pipefail
+          split -b 524288 -d --numeric-suffixes=0 \
+            "$RUNNER_TEMP/dayan-aparat-smoke.tar.gz.enc" "$RUNNER_TEMP/chunk-"
+          for chunk in "$RUNNER_TEMP"/chunk-*; do
+            suffix="$(printf '%s' "$chunk" | sed 's/.*-//')"
+            index=$((10#$suffix))
+            DATA_B64="$(base64 -w0 "$chunk")"
+            jq -n --arg snapshot_id "$(cat "$RUNNER_TEMP/snapshot-id.txt")" \
+              --arg data_b64 "$DATA_B64" --argjson chunk_index "$index" \
+              '{snapshot_id:$snapshot_id,chunk_index:$chunk_index,data_b64:$data_b64}' \
+              > "$RUNNER_TEMP/chunk.json"
+            curl --fail --silent --show-error \
+              --header "Authorization: Bearer $DAYAN_VAULT_OIDC_TOKEN" \
+              --header "Content-Type: application/json" \
+              --data-binary @"$RUNNER_TEMP/chunk.json" \
+              "https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev/snapshot/chunk" \
+              -o "$RUNNER_TEMP/chunk-result.json"
+            jq -e '.ok == true' "$RUNNER_TEMP/chunk-result.json"
+          done
+
+      - name: Commit encrypted D1 snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          jq -n --arg snapshot_id "$(cat "$RUNNER_TEMP/snapshot-id.txt")" \
+            '{snapshot_id:$snapshot_id}' > "$RUNNER_TEMP/commit.json"
+          curl --fail --silent --show-error \
+            --header "Authorization: Bearer $DAYAN_VAULT_OIDC_TOKEN" \
+            --header "Content-Type: application/json" \
+            --data-binary @"$RUNNER_TEMP/commit.json" \
+            "https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev/snapshot/commit" \
+            -o "$RUNNER_TEMP/commit-result.json"
+          jq -e '.ok == true and .status == "ready"' "$RUNNER_TEMP/commit-result.json"
+
+      - name: Restore encrypted snapshot from D1 and unwrap its AES key
+        shell: bash
+        run: |
+          set -euo pipefail
+          SNAPSHOT_ID="$(cat "$RUNNER_TEMP/snapshot-id.txt")"
+          curl --fail --silent --show-error \
+            --header "Authorization: Bearer $DAYAN_VAULT_OIDC_TOKEN" \
+            "https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev/snapshot/latest" \
+            -o "$RUNNER_TEMP/latest.json"
+          jq -e --arg id "$SNAPSHOT_ID" '.ok == true and .snapshot.snapshot_id == $id' "$RUNNER_TEMP/latest.json"
+          jq -n --arg snapshot_id "$SNAPSHOT_ID" '{snapshot_id:$snapshot_id}' > "$RUNNER_TEMP/unwrap.json"
+          curl --fail --silent --show-error \
+            --header "Authorization: Bearer $DAYAN_VAULT_OIDC_TOKEN" \
+            --header "Content-Type: application/json" \
+            --data-binary @"$RUNNER_TEMP/unwrap.json" \
+            "https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev/key/unwrap" \
+            -o "$RUNNER_TEMP/unwrap-result.json"
+          jq -e '.ok == true and .algorithm == "AES-256-GCM"' "$RUNNER_TEMP/unwrap-result.json"
+          RESTORED_KEY="$(jq -er '.data_key_b64' "$RUNNER_TEMP/unwrap-result.json")"
+          echo "::add-mask::$RESTORED_KEY"
+          echo "APARAT_AES_KEY_B64=$RESTORED_KEY" >> "$GITHUB_ENV"
+          : > "$RUNNER_TEMP/restored-ciphertext.bin"
+          for ((index=0; index<CHUNK_COUNT; index++)); do
+            curl --fail --silent --show-error \
+              --header "Authorization: Bearer $DAYAN_VAULT_OIDC_TOKEN" \
+              "https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev/snapshot/chunks?snapshot_id=$SNAPSHOT_ID&start=$index" \
+              -o "$RUNNER_TEMP/download-chunk.json"
+            jq -er '.chunks[0].data_b64' "$RUNNER_TEMP/download-chunk.json" | base64 -d >> "$RUNNER_TEMP/restored-ciphertext.bin"
+          done
+          cmp "$RUNNER_TEMP/dayan-aparat-smoke.tar.gz.enc" "$RUNNER_TEMP/restored-ciphertext.bin"
+          node scripts/aparat_session_crypto.mjs decrypt \
+            "$RUNNER_TEMP/restored-ciphertext.bin" \
+            "$RUNNER_TEMP/restored.tar.gz" \
+            "$RUNNER_TEMP/snapshot-metadata.json"
+          cmp "$RUNNER_TEMP/dayan-aparat-smoke.tar.gz" "$RUNNER_TEMP/restored.tar.gz"
+          echo "D1 encrypted snapshot upload, key unwrap, download, and AES-GCM restore: PASS"
