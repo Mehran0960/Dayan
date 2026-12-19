@@ -99,10 +99,24 @@ def publish_to_destinations(
 ) -> dict[str, dict]:
     """Attempt all three destinations independently and return their own outcomes."""
     source = env if env is not None else os.environ
+    raw_allowlist = str(source.get("DAYAN_DESTINATION_ALLOWLIST", "")).strip()
+    if raw_allowlist:
+        allowed = {item.strip().lower() for item in raw_allowlist.split(",") if item.strip()}
+        unknown = allowed.difference(DESTINATIONS)
+        if unknown:
+            raise ValueError("DAYAN_DESTINATION_ALLOWLIST contains an unknown destination.")
+        if not allowed:
+            raise ValueError("DAYAN_DESTINATION_ALLOWLIST cannot be empty.")
+        selected_destinations = tuple(
+            name for name in DESTINATIONS if name in allowed
+        )
+    else:
+        selected_destinations = DESTINATIONS
+
     video = Path(video_path)
     results: dict[str, dict] = {}
 
-    for destination in DESTINATIONS:
+    for destination in selected_destinations:
         outcome: dict = {
             "status": "pending_credentials",
             "attempted_at": datetime.now(timezone.utc).isoformat(),
