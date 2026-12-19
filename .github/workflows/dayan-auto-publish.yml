@@ -19,7 +19,7 @@ permissions:
   contents: write
 
 concurrency:
-  # Editing a QA message and scheduled publishing share the same state/cooldown.
+  # The cadence preflight, scheduled publisher and QA edits share one state lock.
   group: dayan-affiliate-publication
   cancel-in-progress: false
 
@@ -34,7 +34,40 @@ jobs:
         with:
           ref: main
 
+      - name: Check 40-minute publication cadence
+        id: cadence
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from datetime import datetime, timezone
+          from pathlib import Path
+          from zoneinfo import ZoneInfo
+
+          state_path = Path("scripts/dayan_test_publisher/state.json")
+          state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.exists() else {}
+          raw = str(state.get("last_published_at") or "").strip()
+          remaining = 0
+          if raw:
+              previous = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+              if previous.tzinfo is None:
+                  previous = previous.replace(tzinfo=ZoneInfo("Asia/Tehran"))
+              elapsed = (datetime.now(timezone.utc) - previous.astimezone(timezone.utc)).total_seconds()
+              remaining = max(0, int(40 * 60 - elapsed))
+          due = remaining == 0
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"due={'true' if due else 'false'}\\n")
+              output.write(f"remaining_seconds={remaining}\\n")
+          print(
+              "DAYAN_CADENCE "
+              + ("due" if due else f"waiting remaining_seconds={remaining}")
+              + " minimum_interval_minutes=40"
+          )
+          PY
+
       - name: Set up Python
+        if: steps.cadence.outputs.due == 'true'
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
@@ -45,12 +78,14 @@ jobs:
             scripts/dayan_short_pipeline_requirements.txt
 
       - name: Install Persian OCR, video processing and font support
+        if: steps.cadence.outputs.due == 'true'
         run: |
           sudo apt-get -o Acquire::Retries=3 update
           sudo apt-get install -y tesseract-ocr tesseract-ocr-fas tesseract-ocr-eng ffmpeg fontconfig fonts-noto-core fonts-noto-color-emoji fonts-dejavu-core
           fc-cache -f
 
       - name: Install publisher dependencies
+        if: steps.cadence.outputs.due == 'true'
         run: |
           python -m pip install --upgrade pip --retries 3 --timeout 60
           python -m pip install . --retries 3 --timeout 60
@@ -60,10 +95,12 @@ jobs:
       # Filo needs Chromium; installation failure is deliberately isolated and must
       # never prevent the independent Aparat or YouTube upload attempts.
       - name: Install Chromium for Filo uploader
+        if: steps.cadence.outputs.due == 'true'
         continue-on-error: true
         run: python -m playwright install --with-deps chromium
 
       - name: Verify Telegram bot and destination permissions
+        if: steps.cadence.outputs.due == 'true'
         # The internal QA chat must not gate the independent public destinations.
         continue-on-error: true
         env:
@@ -94,6 +131,7 @@ jobs:
           PY
 
       - name: Create a vertical Short and publish it to Telegram for quality review
+        if: steps.cadence.outputs.due == 'true'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           DAYAN_STORE_HOST: ${{ secrets.DAYAN_STORE_HOST }}
@@ -116,7 +154,7 @@ jobs:
         run: python scripts/dayan_short_pipeline.py
 
       - name: Save duplicate-prevention and publication state
-        if: always()
+        if: always() && steps.cadence.outputs.due == 'true'
         run: |
           if [ ! -f scripts/dayan_test_publisher/state.json ]; then
             echo "No publisher state file was created."
