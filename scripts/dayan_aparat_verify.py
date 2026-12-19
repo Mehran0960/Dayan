@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+from urllib.parse import quote
 
 from dayan_engine.destinations.aparat import (
     APARAT_MY_VIDEOS_URL,
@@ -73,6 +74,81 @@ def main() -> int:
         schema["included_count"] = len(included)
         schema["included_item_keys"] = sorted(str(key) for key in included[0].keys()) if included and isinstance(included[0], dict) else []
     print(json.dumps({"account_list_schema": schema}, ensure_ascii=False))
+
+    username = str(me_attrs.get("username") or "").strip()
+    if not username:
+        print(json.dumps({"status": "authenticated_username_missing", "found": False}, ensure_ascii=False))
+        return 2
+
+    # The current authenticated "my videos" endpoint returns UI sections instead
+    # of video records. Use Aparat's read-only public videoByUser feed for this
+    # authenticated account name, then verify the exact title via show/videohash.
+    legacy_url = (
+        "https://www.aparat.com/etc/api/videoByUser/username/"
+        + quote(username, safe="")
+        + "/perpage/100"
+    )
+    try:
+        response = site.get(legacy_url, timeout=(10, 30))
+        response.raise_for_status()
+        legacy_payload = response.json()
+    except Exception as exc:
+        print(f"APARAT_VERIFY_FAILED stage=user_video_feed error={type(exc).__name__}")
+        return 2
+
+    user_videos = legacy_payload.get("videobyuser")
+    if not isinstance(user_videos, list):
+        user_videos = []
+    matches = []
+    for item in user_videos:
+        if not isinstance(item, dict):
+            continue
+        item_title = " ".join(str(item.get("title") or "").split())
+        if item_title.casefold() == title.casefold():
+            matches.append(item)
+
+    print(json.dumps({
+        "user_video_feed": {
+            "http_ok": True,
+            "video_count": len(user_videos),
+            "exact_title_matches": len(matches),
+        }
+    }, ensure_ascii=False))
+
+    if not matches:
+        print(json.dumps({
+            "status": "not_found_in_public_account_feed",
+            "expected_title": title,
+            "found": False,
+        }, ensure_ascii=False))
+        return 1
+
+    item = matches[0]
+    video_hash = str(item.get("uid") or item.get("hash") or "").strip()
+    video_id = str(item.get("id") or "").strip()
+    if not video_hash:
+        print(json.dumps({
+            "status": "matched_title_without_public_uid",
+            "video_id_present": bool(video_id),
+        }, ensure_ascii=False))
+        return 1
+
+    try:
+        verification = verify_uploaded_aparat_video(video_hash, title, env=os.environ)
+    except Exception as exc:
+        print(f"APARAT_VERIFY_FAILED stage=public_record_lookup error={type(exc).__name__}")
+        return 2
+
+    result = {
+        "status": "public_verified" if verification.get("verified") else "not_publicly_verified",
+        "expected_title": title,
+        "video_id": video_id,
+        "video_hash": video_hash,
+        "url": f"https://www.aparat.com/v/{video_hash}",
+        "verification": verification,
+    }
+    print(json.dumps(result, ensure_ascii=False))
+    return 0 if verification.get("verified") else 1
 
     try:
         found = find_uploaded_aparat_video(title, env=os.environ)
