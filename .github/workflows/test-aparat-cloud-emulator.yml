@@ -158,8 +158,8 @@ jobs:
           ARCHIVE_BYTES="$(stat -c '%s' "$ARCHIVE")"
           echo "Compressed complete AVD bytes: $ARCHIVE_BYTES" | tee -a artifacts/aparat-userdata-size.txt
           if [ "$ARCHIVE_BYTES" -gt 314572800 ]; then
-            echo "Compressed complete AVD archive is above the 300 MiB safe budget." | tee -a artifacts/aparat-restore-result.txt
-            exit 0
+            echo "Compressed complete AVD archive is above the 300 MiB safe budget; restore was not tested." | tee -a artifacts/aparat-restore-result.txt
+            exit 1
           fi
           tar -tzf "$ARCHIVE" > /dev/null
           rm -rf "$AVD_DIR" "$AVD_INI"
@@ -177,8 +177,8 @@ jobs:
         run: |
           set -euo pipefail
           if ! grep -q "Complete AVD archive restore checksum: PASS" artifacts/aparat-restore-result.txt; then
-            echo "Skipped Keystore verification because the complete AVD archive exceeded the safe storage budget."
-            exit 0
+            echo "Cannot report restore success because the complete AVD archive checksum did not pass."
+            exit 1
           fi
           "$ANDROID_HOME/emulator/emulator" \
             -avd "$AVD_NAME" \
