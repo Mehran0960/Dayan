@@ -417,7 +417,7 @@ def verify_uploaded_aparat_video_with_retries(
     record explicitly marked hidden is terminal; only incomplete processing or
     missing visibility metadata is retried.
     """
-    attempts = max(1, min(int(max_attempts), 5))
+    attempts = max(1, min(int(max_attempts), 8))
     delay = max(0.0, float(retry_delay_seconds))
     last_result: dict = {}
     wanted_title = " ".join(str(expected_title or "").split()).casefold()
@@ -699,6 +699,7 @@ def upload_aparat_video(
     url = ""
     lookup_error = ""
     visibility = "non_public_test" if video_pass == "1" else "unknown"
+    verification: dict = {}
     try:
         found = find_uploaded_aparat_video(
             name, video_id=response_video_id or None, session=site, env=source
@@ -711,8 +712,8 @@ def upload_aparat_video(
                 name,
                 session=site,
                 env=source,
-                max_attempts=4,
-                retry_delay_seconds=5,
+                max_attempts=8,
+                retry_delay_seconds=8,
             )
             if verification.get("verified"):
                 url = found.get("url", "")
@@ -732,6 +733,11 @@ def upload_aparat_video(
         "lookup_error": lookup_error,
         "visibility": visibility,
         "title": name,
+        "verification": {
+            key: verification.get(key)
+            for key in ("verified", "reason", "process", "is_hidden", "video_id")
+            if key in verification
+        },
         "response": result,
     }
 
