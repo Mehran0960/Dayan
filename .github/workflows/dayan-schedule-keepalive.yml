@@ -1,0 +1,74 @@
+name: Dayan Schedule Keepalive
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/dayan-schedule-keepalive.yml"
+      - ".github/dayan-schedule-heartbeat.json"
+  schedule:
+    - cron: "13 4 1,15 * *"
+      timezone: "Asia/Tehran"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dayan-schedule-keepalive
+  cancel-in-progress: false
+
+jobs:
+  keepalive:
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'push' || github.actor == 'Mehran0960')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      - name: Refresh repository heartbeat
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          path = Path(".github/dayan-schedule-heartbeat.json")
+          data = json.loads(path.read_text(encoding="utf-8"))
+          data["last_heartbeat_at"] = datetime.now(timezone.utc).isoformat()
+          data["cadence"] = "twice_monthly"
+          path.write_text(
+              json.dumps(data, ensure_ascii=False, indent=2) + "\\n",
+              encoding="utf-8",
+          )
+          print("DAYAN_HEARTBEAT_UPDATED")
+          PY
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/dayan-schedule-heartbeat.json
+          if git diff --cached --quiet; then
+            echo "Heartbeat file already current."
+            exit 0
+          fi
+          git commit -m "chore(dayan): refresh scheduled workflow heartbeat"
+          for attempt in 1 2 3 4; do
+            git fetch origin main
+            if ! git rebase origin/main; then
+              git rebase --abort || true
+              echo "Heartbeat update conflicts with main; refusing to overwrite state."
+              exit 1
+            fi
+            if git push origin HEAD:main; then
+              echo "Dayan schedule heartbeat saved."
+              exit 0
+            fi
+            echo "Heartbeat push attempt $attempt failed; retrying safely."
+            sleep $((attempt * 5))
+          done
+          echo "Heartbeat could not be saved after four attempts."
+          exit 1
