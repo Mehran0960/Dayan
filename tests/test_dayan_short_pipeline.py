@@ -858,6 +858,19 @@ def test_video_candidates_are_deduplicated_by_source_message_not_product_code():
     assert [item["source_message_id"] for item in ranked] == [
         21762, 21759, 21757, 21724
     ]
+
+    # Once a source file is confirmed to be a micro-clip, it is not retried.
+    ranked_after_short_clip_rejection = engine.rank_video_cycle_candidates(
+        posts,
+        {},
+        cycle_seen_source_ids=[21765],
+        cycle_seen_product_codes=["48671", "51635", "51240", "51792"],
+        rejected_source_ids=[21759],
+        now=now,
+    )
+    assert [item["source_message_id"] for item in ranked_after_short_clip_rejection] == [
+        21762, 21757, 21724
+    ]
     assert [engine.resolve_product_ref(item, {})["code"] for item in ranked] == [
         "51240", "51635", "51635", "48671"
     ]
@@ -929,7 +942,7 @@ def test_source_duration_guard_rejects_five_second_clips_but_preserves_full_long
     from scripts import dayan_short_pipeline as pipeline
 
     assert pipeline.MIN_SOURCE_DURATION_SECONDS == 10.0
-    with pytest.raises(RuntimeError, match="10-second minimum"):
+    with pytest.raises(pipeline.ShortSourceVideoError, match="10-second minimum"):
         pipeline._validate_source_duration(5.0)
 
     assert pipeline._validate_source_duration(10.0) == 10.0
