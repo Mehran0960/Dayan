@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/test-aparat-key-vault.yml"
+      - "scripts/aparat_session_crypto.mjs"
   workflow_dispatch:
 
 permissions:
@@ -40,3 +41,52 @@ jobs:
             (.public_key_spki_b64 | type == "string" and length > 400)
           ' /tmp/dayan-vault-public-key.json
           echo "Dayan Aparat key-vault public endpoints: PASS"
+
+      - name: Test AES-256-GCM and RSA-OAEP archive encryption round-trip
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/aparat-crypto-test
+          dd if=/dev/urandom of=/tmp/aparat-crypto-test/source.tar.gz bs=1M count=2 status=none
+          node --input-type=module <<'NODE'
+          import { generateKeyPairSync } from "node:crypto";
+          import { writeFile } from "node:fs/promises";
+          const pair = generateKeyPairSync("rsa", {
+            modulusLength: 3072,
+            publicKeyEncoding: { type: "spki", format: "der" },
+            privateKeyEncoding: { type: "pkcs8", format: "der" }
+          });
+          await writeFile("/tmp/aparat-crypto-test/public-key.json", JSON.stringify({
+            ok: true,
+            algorithm: "RSA-OAEP-256",
+            public_key_spki_b64: pair.publicKey.toString("base64")
+          }));
+          await writeFile("/tmp/aparat-crypto-test/private-key.pk8", pair.privateKey, { mode: 0o600 });
+          NODE
+          node scripts/aparat_session_crypto.mjs encrypt \
+            /tmp/aparat-crypto-test/source.tar.gz \
+            /tmp/aparat-crypto-test/source.tar.gz.enc \
+            /tmp/aparat-crypto-test/metadata.json \
+            /tmp/aparat-crypto-test/public-key.json
+          AES_KEY="$(node --input-type=module <<'NODE'
+          import { readFile } from "node:fs/promises";
+          import { privateDecrypt, constants } from "node:crypto";
+          const metadata = JSON.parse(await readFile("/tmp/aparat-crypto-test/metadata.json", "utf8"));
+          const privateKey = await readFile("/tmp/aparat-crypto-test/private-key.pk8");
+          const key = privateDecrypt({
+            key: privateKey,
+            format: "der",
+            type: "pkcs8",
+            padding: constants.RSA_PKCS1_OAEP_PADDING,
+            oaepHash: "sha256"
+          }, Buffer.from(metadata.wrapped_key_b64, "base64"));
+          process.stdout.write(key.toString("base64"));
+          NODE
+          )"
+          echo "::add-mask::$AES_KEY"
+          APARAT_AES_KEY_B64="$AES_KEY" node scripts/aparat_session_crypto.mjs decrypt \
+            /tmp/aparat-crypto-test/source.tar.gz.enc \
+            /tmp/aparat-crypto-test/restored.tar.gz \
+            /tmp/aparat-crypto-test/metadata.json
+          cmp /tmp/aparat-crypto-test/source.tar.gz /tmp/aparat-crypto-test/restored.tar.gz
+          echo "AES-256-GCM/RSA-OAEP encrypted archive round-trip: PASS"
