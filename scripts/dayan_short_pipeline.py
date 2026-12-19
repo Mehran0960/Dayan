@@ -2076,6 +2076,7 @@ def publish_best_review_short() -> bool:
                 external_description,
                 env=os.environ,
                 on_result=_persist_external_delivery,
+                messenger_caption=caption,
             )
     source_id = int(chosen["source_message_id"])
     code = str(product_ref["code"])
