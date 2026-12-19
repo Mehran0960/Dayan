@@ -216,3 +216,146 @@ def upload_bale_video(
         "visibility": "public",
         "status": "uploaded",
     }
+
+
+def upload_rubika_video(
+    video_path: str | Path,
+    title: str,
+    caption: str,
+    *,
+    session=None,
+    env: Mapping[str, str] | None = None,
+) -> dict:
+    """Upload a Dayan MP4 to the existing public Rubika channel via Bot API v3."""
+    source = _environment(env)
+    token = str(source.get("RUBIKA_BOT_TOKEN", "")).strip()
+    chat_id = str(source.get("RUBIKA_CHANNEL_ID", "")).strip()
+    if not token or not chat_id:
+        raise MessengerDeliveryError("rubika_credentials_missing")
+
+    path = _validate_video(video_path, caption, 3800)
+    http = session or requests.Session()
+    try:
+        upload_info = _decode_rubika_response(
+            http.post(
+                f"https://botapi.rubika.ir/v3/{token}/requestSendFile",
+                json={"type": "Video"},
+                timeout=REQUEST_TIMEOUT,
+            ),
+            "rubika_request_send_file",
+        )
+        upload_url = str(upload_info.get("upload_url") or "").strip()
+        if not upload_url.startswith("https://"):
+            raise MessengerDeliveryError("rubika_upload_url_invalid")
+        with path.open("rb") as handle:
+            upload_response = requests.post(
+                upload_url,
+                files={"file": (path.name, handle, "video/mp4")},
+                timeout=REQUEST_TIMEOUT,
+            )
+        upload_payload = _decode_rubika_response(upload_response, "rubika_video_upload")
+        file_data = upload_payload.get("data") if isinstance(upload_payload.get("data"), dict) else upload_payload
+        file_id = str(file_data.get("file_id") or "").strip()
+        if not file_id:
+            raise MessengerDeliveryError("rubika_video_file_id_missing", submission_started=True)
+
+        sent = _decode_rubika_response(
+            http.post(
+                f"https://botapi.rubika.ir/v3/{token}/sendFile",
+                json={"chat_id": chat_id, "file_id": file_id, "text": str(caption or "")},
+                timeout=REQUEST_TIMEOUT,
+            ),
+            "rubika_send_video",
+        )
+    except MessengerDeliveryError:
+        raise
+    except requests.RequestException:
+        raise MessengerDeliveryError(
+            "rubika_network_failure_after_submission_started",
+            submission_started=True,
+        ) from None
+    message_id = str(sent.get("message_id") or "").strip()
+    if not message_id:
+        raise MessengerDeliveryError("rubika_success_without_message_id", submission_started=True)
+    return {
+        "message_id": message_id,
+        "url": str(source.get("RUBIKA_CHANNEL_URL") or "").strip(),
+        "visibility": "public",
+        "status": "uploaded",
+    }
+
+
+def _decode_rubika_response(response, provider: str) -> dict:
+    try:
+        response.raise_for_status()
+    except requests.HTTPError:
+        status = getattr(response, "status_code", None)
+        raise MessengerDeliveryError(
+            f"{provider}_http_{status or 'error'}",
+            submission_started=bool(status is None or status >= 500),
+        ) from None
+    try:
+        payload = response.json()
+    except (ValueError, TypeError):
+        raise MessengerDeliveryError(
+            f"{provider}_invalid_json", submission_started=True
+        ) from None
+    if not isinstance(payload, dict):
+        raise MessengerDeliveryError(f"{provider}_unexpected_response", submission_started=True)
+    status = str(payload.get("status") or "").upper()
+    if status not in {"OK", "SUCCESS"}:
+        code = payload.get("error_code") or payload.get("code") or "request_rejected"
+        raise MessengerDeliveryError(f"{provider}_{code}")
+    result = payload.get("data")
+    if not isinstance(result, dict):
+        result = payload.get("result")
+    if not isinstance(result, dict):
+        raise MessengerDeliveryError(f"{provider}_missing_result", submission_started=True)
+    return result
+
+
+def upload_eitaa_video(
+    video_path: str | Path,
+    title: str,
+    caption: str,
+    *,
+    session=None,
+    env: Mapping[str, str] | None = None,
+) -> dict:
+    """Upload a Dayan MP4 through the EitaAyar sendVideo endpoint."""
+    source = _environment(env)
+    enabled = str(source.get("EITAA_ENABLE_PUBLISHING", "false")).strip().lower()
+    token = str(source.get("EITAA_BOT_TOKEN", "")).strip()
+    chat_id = str(source.get("EITAA_CHANNEL_ID", "")).strip()
+    if enabled not in {"1", "true", "yes", "on"}:
+        raise MessengerDeliveryError("eitaa_video_publishing_not_enabled")
+    if not token or not chat_id:
+        raise MessengerDeliveryError("eitaa_credentials_missing")
+
+    plain_caption = _bale_plain_caption(caption)
+    path = _validate_video(video_path, plain_caption, 3800)
+    http = session or requests.Session()
+    try:
+        with path.open("rb") as handle:
+            response = http.post(
+                f"https://eitaayar.ir/api/{token}/sendVideo",
+                data={"chat_id": chat_id.lstrip("@"), "caption": plain_caption},
+                files={"video": (path.name, handle, "video/mp4")},
+                timeout=REQUEST_TIMEOUT,
+            )
+    except requests.RequestException:
+        raise MessengerDeliveryError(
+            "eitaa_network_failure_after_submission_started",
+            submission_started=True,
+        ) from None
+
+    result = _decode_api_response(response, "eitaa")
+    message_id = str(result.get("message_id") or result.get("id") or "").strip()
+    if not message_id:
+        raise MessengerDeliveryError("eitaa_success_without_message_id", submission_started=True)
+    return {
+        "message_id": message_id,
+        "url": str(source.get("EITAA_CHANNEL_URL") or "").strip(),
+        "visibility": "public",
+        "status": "uploaded",
+    }
