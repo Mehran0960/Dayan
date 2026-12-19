@@ -609,22 +609,22 @@ def _render_photo_motion_source(photo_path: Path, output: Path, duration: float 
     # of the same image fills the portrait canvas without cropping the product.
     filter_graph = (
         "[0:v]split=2[bgsrc][fgsrc];"
-        "[bgsrc]scale=1080:1920:force_original_aspect_ratio=increase,"
-        "crop=1080:1920,boxblur=24:10[bg];"
-        "[fgsrc]scale=1000:1320:force_original_aspect_ratio=decrease,"
-        "pad=1000:1320:(ow-iw)/2:(oh-ih)/2:color=black@0,setsar=1,"
+        "[bgsrc]scale=360:640:force_original_aspect_ratio=increase,"
+        "crop=360:640,boxblur=12:3,scale=1080:1920[bg];"
+        "[fgsrc]scale=900:1188:force_original_aspect_ratio=decrease,"
+        "pad=900:1188:(ow-iw)/2:(oh-ih)/2:color=black@0,setsar=1,"
         "zoompan=z='min(zoom+0.000055,1.025)':"
         "x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
-        "d=1:s=1000x1320:fps=30[fg];"
-        "[bg][fg]overlay=(W-w)/2:300,format=yuv420p[v]"
+        "d=1:s=900x1188:fps=30[fg];"
+        "[bg][fg]overlay=(W-w)/2:366,format=yuv420p[v]"
     )
     _run([
         "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
         "-loop", "1", "-framerate", "30", "-i", str(photo_path),
         "-filter_complex", filter_graph,
         "-map", "[v]", "-t", f"{max(5.0, min(float(duration), MAX_SHORT_SECONDS)):.2f}",
-        "-r", "30", "-an", "-c:v", "libx264", "-preset", "veryfast",
-        "-crf", "23", "-maxrate", "1800k", "-bufsize", "3600k",
+        "-r", "30", "-an", "-c:v", "libx264", "-preset", "ultrafast",
+        "-crf", "26", "-maxrate", "1500k", "-bufsize", "3000k",
         "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(output),
     ], timeout=300)
     if not output.exists() or output.stat().st_size < 10_000:
