@@ -1,4 +1,4 @@
-"""Filo video uploader for OfferChin's own short product videos.
+"""Filo video uploader for Dayan's authorized short-form videos.
 
 This adapter uses Filo's authenticated upload page, not its native-republish API.
 It deliberately distinguishes a public publication from an accepted submission
@@ -565,7 +565,7 @@ FILO_REPUBLISH_REVENUE_ENABLED_FLAG_LABELS = (
 
 
 def _ensure_filo_downloads_enabled(page) -> bool:
-    """Enable and verify user video downloads on OfferChin Filo uploads."""
+    """Enable and verify user video downloads on Dayan Filo uploads."""
     return _set_filo_checkbox_state(
         page, "downloads", FILO_DOWNLOADS_ENABLED_FLAG_LABELS, desired_checked=True
     )
@@ -1065,7 +1065,7 @@ def upload_filo_video(
     *,
     env: Mapping[str, str] | None = None,
 ) -> dict:
-    """Upload one OfferChin MP4 to Filo and verify its resulting account status.
+    """Upload one Dayan MP4 to Filo and verify its resulting account status.
 
     A missing publish response after clicking the final button is treated as an
     unknown outcome. The caller must not automatically retry such a submission.
@@ -1086,7 +1086,7 @@ def upload_filo_video(
     # Keep validation-only calls and unit tests independent from the browser runtime.
     from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeoutError
 
-    temporary_dir = tempfile.TemporaryDirectory(prefix="offerchin-filo-")
+    temporary_dir = tempfile.TemporaryDirectory(prefix="dayan-filo-")
     browser = None
     context = None
     submission_started = False
