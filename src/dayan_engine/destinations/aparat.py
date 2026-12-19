@@ -401,16 +401,12 @@ def upload_aparat_video(
     except (TypeError, ValueError):
         category_id = "5"
 
-    name = normalize_brand_display_name(str(title or "پیشنهاد آفِرچین").strip())[:100]
+    name = normalize_brand_display_name(str(title or "پیشنهاد ویژه دایان").strip())[:100]
     desc = str(
         description
         or (
-            "پیشنهادهای کاربردی و تخفیف‌های منتخب دیجی‌کالا در آفِرچین.\n"
-            "قیمت و موجودی ممکن است تغییر کند؛ پیش از خرید، اطلاعات روز محصول را در دیجی‌کالا بررسی کنید.\n\n"
-            "t.me/OfferChin\n"
-            "ble.ir/OfferChin\n"
-            "rubika.ir/offerchin\n"
-            "youtube.com/@offerchin"
+            "ویدئوی معرفی محصول از مجموعه محتوای دایان.\n"
+            "قیمت و موجودی ممکن است تغییر کند؛ پیش از خرید، اطلاعات روز محصول را بررسی کنید."
         )
     ).strip()
     desc = normalize_brand_display_name(desc)[:3000]
