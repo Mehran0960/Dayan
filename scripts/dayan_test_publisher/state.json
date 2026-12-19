@@ -41,10 +41,15 @@
       "source": "no_reliable_stock_signal",
       "checked_at": "2026-12-19T08:34:32.233899+03:30"
     },
-    "51792": {
+    "49741": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-19T08:52:15.984850+03:30"
+      "checked_at": "2026-12-19T08:52:33.579110+03:30"
+    },
+    "50713": {
+      "status": "unknown",
+      "source": "no_reliable_stock_signal",
+      "checked_at": "2026-12-19T13:07:24.959007+03:30"
     },
     "51240": {
       "status": "unknown",
@@ -56,20 +61,15 @@
       "source": "no_reliable_stock_signal",
       "checked_at": "2026-12-19T08:56:47.821648+03:30"
     },
-    "49741": {
+    "51792": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-19T08:52:33.579110+03:30"
+      "checked_at": "2026-12-19T08:52:15.984850+03:30"
     },
     "51808": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
       "checked_at": "2026-12-19T08:56:53.149290+03:30"
-    },
-    "50713": {
-      "status": "unknown",
-      "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-19T13:07:24.959007+03:30"
     }
   },
   "review_shorts": [
@@ -270,12 +270,7 @@
       }
     }
   ],
-  "short_rejected_source_ids": [
-    21765,
-    21762,
-    21759,
-    21757
-  ],
+  "short_rejected_source_ids": [],
   "consecutive_publish_failures": 0,
   "pending_review_caption_refresh_ids": [],
   "last_caption_refresh_at": "2026-12-18T22:58:41.244718+03:30",
