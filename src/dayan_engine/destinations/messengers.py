@@ -1,0 +1,218 @@
+"""Independent video delivery to the existing OfferChin Telegram and Bale channels.
+
+These adapters are deliberately separate from OfferChin's own publisher. They
+send the already-rendered Dayan MP4 and never change or disable OfferChin jobs.
+"""
+from __future__ import annotations
+
+import html
+import os
+import re
+from pathlib import Path
+from typing import Mapping
+
+import requests
+
+TELEGRAM_API = "https://api.telegram.org"
+BALE_API = "https://tapi.bale.ai"
+MAX_VIDEO_BYTES = 49 * 1024 * 1024
+REQUEST_TIMEOUT = (20, 240)
+
+
+class MessengerDeliveryError(RuntimeError):
+    """Provider error with a safe duplicate-prevention signal."""
+
+    def __init__(self, code: str, *, submission_started: bool = False):
+        self.code = re.sub(r"[^a-zA-Z0-9_.-]+", "_", str(code or "unknown"))[:100]
+        self.submission_started = bool(submission_started)
+        super().__init__(self.code)
+
+
+def _environment(env: Mapping[str, str] | None) -> Mapping[str, str]:
+    return env if env is not None else os.environ
+
+
+def telegram_credentials_available(env: Mapping[str, str] | None = None) -> bool:
+    source = _environment(env)
+    return bool(
+        str(source.get("OFFERCHIN_TELEGRAM_BOT_TOKEN", "")).strip()
+        and str(source.get("OFFERCHIN_TELEGRAM_CHAT_ID", "@OfferChin")).strip()
+    )
+
+
+def bale_credentials_available(env: Mapping[str, str] | None = None) -> bool:
+    source = _environment(env)
+    return bool(
+        str(source.get("BALE_BOT_TOKEN", "")).strip()
+        and str(source.get("BALE_CHANNEL_ID", "")).strip()
+    )
+
+
+def _validate_video(video_path: str | Path, caption: str, caption_limit: int) -> Path:
+    path = Path(video_path)
+    if not path.is_file() or path.stat().st_size <= 0:
+        raise MessengerDeliveryError("video_file_missing_or_empty")
+    if path.stat().st_size > MAX_VIDEO_BYTES:
+        raise MessengerDeliveryError("video_exceeds_safe_49_mib_upload_limit")
+    if len(str(caption or "")) > caption_limit:
+        raise MessengerDeliveryError("caption_exceeds_platform_limit")
+    if path.suffix.lower() != ".mp4":
+        raise MessengerDeliveryError("video_must_be_mp4")
+    return path
+
+
+def _bale_plain_caption(caption: str) -> str:
+    """Convert Dayan's HTML purchase link to a visible URL for Bale's video caption."""
+    value = str(caption or "")
+
+    def replace_anchor(match: re.Match) -> str:
+        url = html.unescape(match.group(1).strip())
+        label = html.unescape(re.sub(r"<[^>]+>", "", match.group(2))).strip()
+        return f"{label}\n{url}" if url else label
+
+    value = re.sub(
+        r'<a\s+href=["\']([^"\']+)["\']\s*>(.*?)</a>',
+        replace_anchor,
+        value,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    value = re.sub(r"<[^>]+>", "", value)
+    value = html.unescape(value)
+    return value.strip()
+
+
+def _decode_api_response(response, provider: str) -> dict:
+    try:
+        response.raise_for_status()
+    except requests.HTTPError:
+        status = getattr(response, "status_code", None)
+        code = f"{provider}_http_{status or 'error'}"
+        # An explicit client-side rejection confirms that this request was not
+        # accepted. A server error remains ambiguous and must not be re-sent.
+        raise MessengerDeliveryError(
+            code, submission_started=bool(status is None or status >= 500)
+        ) from None
+    try:
+        payload = response.json()
+    except (ValueError, TypeError):
+        raise MessengerDeliveryError(
+            f"{provider}_invalid_json", submission_started=True
+        ) from None
+    if not isinstance(payload, dict):
+        raise MessengerDeliveryError(
+            f"{provider}_unexpected_response", submission_started=True
+        )
+    if payload.get("ok") is not True:
+        error_code = payload.get("error_code") or "request_rejected"
+        raise MessengerDeliveryError(f"{provider}_{error_code}")
+    result = payload.get("result")
+    if not isinstance(result, dict):
+        raise MessengerDeliveryError(
+            f"{provider}_missing_result", submission_started=True
+        )
+    return result
+
+
+def upload_telegram_video(
+    video_path: str | Path,
+    title: str,
+    caption: str,
+    *,
+    session=None,
+    env: Mapping[str, str] | None = None,
+) -> dict:
+    """Upload a Dayan MP4 to the existing public OfferChin Telegram channel."""
+    source = _environment(env)
+    token = str(source.get("OFFERCHIN_TELEGRAM_BOT_TOKEN", "")).strip()
+    chat_id = str(source.get("OFFERCHIN_TELEGRAM_CHAT_ID", "@OfferChin")).strip()
+    if not token or not chat_id:
+        raise MessengerDeliveryError("telegram_credentials_missing")
+    path = _validate_video(video_path, caption, 1024)
+
+    http = session or requests.Session()
+    url = f"{TELEGRAM_API}/bot{token}/sendVideo"
+    try:
+        with path.open("rb") as handle:
+            response = http.post(
+                url,
+                data={
+                    "chat_id": chat_id,
+                    "caption": str(caption),
+                    "parse_mode": "HTML",
+                    "supports_streaming": "true",
+                },
+                files={"video": (path.name, handle, "video/mp4")},
+                timeout=REQUEST_TIMEOUT,
+            )
+    except requests.RequestException:
+        raise MessengerDeliveryError(
+            "telegram_network_failure_after_submission_started",
+            submission_started=True,
+        ) from None
+
+    result = _decode_api_response(response, "telegram")
+    message_id = result.get("message_id")
+    if message_id is None:
+        raise MessengerDeliveryError(
+            "telegram_success_without_message_id", submission_started=True
+        )
+
+    public_name = chat_id.lstrip("@")
+    public_url = (
+        f"https://t.me/{public_name}/{message_id}"
+        if re.fullmatch(r"[A-Za-z0-9_]{5,}", public_name)
+        else ""
+    )
+    return {
+        "message_id": str(message_id),
+        "url": public_url,
+        "visibility": "public",
+        "status": "uploaded",
+    }
+
+
+def upload_bale_video(
+    video_path: str | Path,
+    title: str,
+    caption: str,
+    *,
+    session=None,
+    env: Mapping[str, str] | None = None,
+) -> dict:
+    """Upload a Dayan MP4 to the existing OfferChin Bale channel."""
+    source = _environment(env)
+    token = str(source.get("BALE_BOT_TOKEN", "")).strip()
+    chat_id = str(source.get("BALE_CHANNEL_ID", "")).strip()
+    if not token or not chat_id:
+        raise MessengerDeliveryError("bale_credentials_missing")
+
+    bale_caption = _bale_plain_caption(caption)
+    path = _validate_video(video_path, bale_caption, 1024)
+    http = session or requests.Session()
+    url = f"{BALE_API}/bot{token}/sendVideo"
+    try:
+        with path.open("rb") as handle:
+            response = http.post(
+                url,
+                data={"chat_id": chat_id, "caption": bale_caption},
+                files={"video": (path.name, handle, "video/mp4")},
+                timeout=REQUEST_TIMEOUT,
+            )
+    except requests.RequestException:
+        raise MessengerDeliveryError(
+            "bale_network_failure_after_submission_started",
+            submission_started=True,
+        ) from None
+
+    result = _decode_api_response(response, "bale")
+    message_id = result.get("message_id")
+    if message_id is None:
+        raise MessengerDeliveryError(
+            "bale_success_without_message_id", submission_started=True
+        )
+    return {
+        "message_id": str(message_id),
+        "url": "",
+        "visibility": "public",
+        "status": "uploaded",
+    }
