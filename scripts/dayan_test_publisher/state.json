@@ -3,17 +3,20 @@
   "last_seen_id": 0,
   "queue": [],
   "published_slots": [
-    "2026-12-19|08:30"
+    "2026-12-19|08:30",
+    "2026-12-19|12:40"
   ],
   "sent_source_ids": [
     21764,
     21731,
-    21729
+    21729,
+    21727
   ],
   "sent_product_codes": [
     "48671",
     "49741",
-    "51808"
+    "51808",
+    "50713"
   ],
   "price_rejected_source_ids": [],
   "price_rejected_product_codes": [],
@@ -21,12 +24,14 @@
   "video_cycle_seen_source_ids": [
     21764,
     21731,
-    21729
+    21729,
+    21727
   ],
   "video_cycle_seen_product_codes": [
     "48671",
     "49741",
-    "51808"
+    "51808",
+    "50713"
   ],
   "video_cycle_number": 1,
   "video_cycle_initialized": true,
@@ -60,6 +65,11 @@
       "status": "unknown",
       "source": "no_reliable_stock_signal",
       "checked_at": "2026-12-19T08:56:53.149290+03:30"
+    },
+    "50713": {
+      "status": "unknown",
+      "source": "no_reliable_stock_signal",
+      "checked_at": "2026-12-19T13:07:24.959007+03:30"
     }
   },
   "review_shorts": [
@@ -214,6 +224,50 @@
           "completed_at": "2026-12-19T05:29:47.033630+00:00"
         }
       }
+    },
+    {
+      "source_message_id": 21727,
+      "product_code": "50713",
+      "destination": "@testeentesharedayan",
+      "destination_message_id": 12,
+      "published_at": "2026-12-19T13:10:25.477909+03:30",
+      "sms_code": "1189606",
+      "sms_number": "100081",
+      "quality_status": "awaiting_owner_review",
+      "qa_delivery_status": "sent",
+      "qa_delivery_error": "",
+      "external_deliveries": {
+        "aparat": {
+          "status": "uploaded_unverified_visibility",
+          "attempted_at": "2026-12-19T09:39:27.214571+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "title_or_public_processing_check_failed",
+          "attempt_started": true,
+          "completed_at": "2026-12-19T09:39:47.808906+00:00"
+        },
+        "filo": {
+          "status": "submitted_pending_approval",
+          "attempted_at": "2026-12-19T09:39:47.809611+00:00",
+          "url": "https://ifilo.net/v/zH7mxDl",
+          "visibility": "pending_review",
+          "error_code": "",
+          "attempt_started": true,
+          "http_status": 200,
+          "submission_started": true,
+          "completed_at": "2026-12-19T09:40:22.308806+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-19T09:40:22.309397+00:00",
+          "url": "https://www.youtube.com/shorts/12gsOLWOdqU",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "12gsOLWOdqU",
+          "completed_at": "2026-12-19T09:40:25.465921+00:00"
+        }
+      }
     }
   ],
   "short_rejected_source_ids": [
@@ -363,9 +417,47 @@
         }
       },
       "updated_at": "2026-12-19T05:41:15.691462+00:00"
+    },
+    "21727:50713": {
+      "source_message_id": 21727,
+      "product_code": "50713",
+      "first_attempted_at": "2026-12-19T09:39:47.808925+00:00",
+      "destinations": {
+        "aparat": {
+          "status": "uploaded_unverified_visibility",
+          "attempted_at": "2026-12-19T09:39:27.214571+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "title_or_public_processing_check_failed",
+          "attempt_started": true,
+          "completed_at": "2026-12-19T09:39:47.808906+00:00"
+        },
+        "filo": {
+          "status": "submitted_pending_approval",
+          "attempted_at": "2026-12-19T09:39:47.809611+00:00",
+          "url": "https://ifilo.net/v/zH7mxDl",
+          "visibility": "pending_review",
+          "error_code": "",
+          "attempt_started": true,
+          "http_status": 200,
+          "submission_started": true,
+          "completed_at": "2026-12-19T09:40:22.308806+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-19T09:40:22.309397+00:00",
+          "url": "https://www.youtube.com/shorts/12gsOLWOdqU",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "12gsOLWOdqU",
+          "completed_at": "2026-12-19T09:40:25.465921+00:00"
+        }
+      },
+      "updated_at": "2026-12-19T09:40:25.465947+00:00"
     }
   },
-  "last_published_at": "2026-12-19T08:59:47.045748+03:30",
-  "last_destination_message_id": "11",
-  "last_publish_success_at": "2026-12-19T08:59:47.045607+03:30"
+  "last_published_at": "2026-12-19T13:10:25.477999+03:30",
+  "last_destination_message_id": "12",
+  "last_publish_success_at": "2026-12-19T13:10:25.477909+03:30"
 }
