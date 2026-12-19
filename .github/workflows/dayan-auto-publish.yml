@@ -11,7 +11,7 @@ on:
       - "src/dayan_engine/destinations/dispatcher.py"
       - "src/dayan_engine/destinations/messengers.py"
   # Poll every 5 minutes in Tehran time, away from GitHub's high-load minute 0/30.
-# Manual recovery marker [DAYAN_SCHEDULE_REPAIR] is reserved for a controlled retry after a verified fix.
+# Manual recovery marker [DAYAN_SCHEDULE_REPAIR] permits a controlled owner-requested retry after a verified fix.
   # Heavy publishing starts when the persisted randomized interval has expired.
   schedule:
     - cron: "2-59/5 * * * *"
