@@ -572,7 +572,7 @@ def score_product_potential(item, now=None):
 
 
 def select_next_candidate(queue, overrides, sent_product_codes=None):
-    """Always prefer eligible videos; market-demand ranking orders candidates within each media type."""
+    """Select the newest eligible video first, while keeping one first turn per product."""
     sent_codes = {str(code) for code in (sent_product_codes or [])}
     candidates = []
     for item in queue:
@@ -585,16 +585,14 @@ def select_next_candidate(queue, overrides, sent_product_codes=None):
         demand_score = int(item.get("market_demand_score", item.get("popularity_score", 0)) or 0)
         total_score = int(item.get("popularity_score", 0) or 0)
         message_id = int(item.get("source_message_id", 0) or 0)
-        # Video is an absolute format priority. Only after video/photo class is
-        # chosen do demand, commercial fit, and recency order the candidates.
+        # Newest source message wins within the first turn for each product.
+        # Demand and overall score are tie-breakers, not reasons to skip newer videos.
         product_repeat = int(item.get("cycle_product_repeat", 0) or 0)
-        candidates.append((0 if media_type == "video" else 1, product_repeat, -demand_score, -total_score, -message_id, item, product_ref))
+        candidates.append((0 if media_type == "video" else 1, product_repeat, -message_id, -demand_score, -total_score, item, product_ref))
     if not candidates:
         return None, None
     candidates.sort(key=lambda candidate: candidate[:5])
     return candidates[0][5], candidates[0][6]
-
-
 def rank_archive_candidates(posts, overrides, sent_product_codes=None, sent_source_ids=None, now=None,
                             rejected_product_codes=None, rejected_source_ids=None):
     """Score recent archive posts, excluding creatives rejected by the price verifier."""
@@ -671,26 +669,26 @@ def rank_video_cycle_candidates(posts, overrides, cycle_seen_source_ids=None,
         candidate["price_toman"] = ranking["price_toman"]
         prepared.append((candidate, code))
 
-    # For products with multiple source videos, prioritize their best creative,
-    # then let other products have their first turn before repeats of that code.
+    # Keep each product's newest source video first. Older creatives for the same
+    # product remain available as fallbacks after every product gets a first turn.
     by_code = {}
     for candidate, code in prepared:
         by_code.setdefault(code, []).append(candidate)
     ranked = []
     for code, candidates in by_code.items():
         candidates.sort(key=lambda item: (
+            -int(item.get("source_message_id", 0) or 0),
             -int(item.get("market_demand_score", 0) or 0),
             -int(item.get("popularity_score", 0) or 0),
-            -int(item.get("source_message_id", 0) or 0),
         ))
         for index, candidate in enumerate(candidates):
             candidate["cycle_product_repeat"] = 1 if code in seen_codes or index > 0 else 0
             ranked.append(candidate)
     ranked.sort(key=lambda item: (
         int(item.get("cycle_product_repeat", 0) or 0),
+        -int(item.get("source_message_id", 0) or 0),
         -int(item.get("market_demand_score", 0) or 0),
         -int(item.get("popularity_score", 0) or 0),
-        -int(item.get("source_message_id", 0) or 0),
     ))
     return ranked
 
