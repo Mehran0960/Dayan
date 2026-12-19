@@ -157,6 +157,7 @@ def _save_result(state: dict, target: dict, result: dict, *, error_code: str = "
             "pending_review" if status == "submitted_pending_approval" else "unknown"
         )),
         "error_code": str(result.get("error_code") or error_code)[:120],
+        "http_status": result.get("http_status"),
         "submission_started": bool(result.get("submission_started", submission_started)),
         "attempt_history": history[-5:],
     }
@@ -226,6 +227,7 @@ def main() -> int:
                         "status": result.get("status"),
                         "visibility": result.get("visibility"),
                         "url": result.get("public_url", ""),
+                        "http_status": result.get("http_status"),
                         "error_code": result.get("error_code", ""),
                     }, ensure_ascii=False))
                 except FiloUploadError as exc:
