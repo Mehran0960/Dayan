@@ -15,7 +15,7 @@ import requests
 
 TELEGRAM_API = "https://api.telegram.org"
 BALE_API = "https://tapi.bale.ai"
-MAX_VIDEO_BYTES = 49 * 1024 * 1024
+MAX_VIDEO_BYTES = 48_000_000
 REQUEST_TIMEOUT = (20, 240)
 
 
