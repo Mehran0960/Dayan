@@ -22,6 +22,21 @@ def test_sms_order_details_are_read_from_instagram_sms_post_caption():
     }
 
 
+def test_dayans_standalone_final_product_code_is_recognized_without_misreading_price_lines():
+    from dayan_test_publisher import relay as engine
+
+    caption = "ایرپاد اقتصادی با کیس شارژ و نمایشگر دیجیتال\nارسال فوری و پرداخت درب منزل\n۴۵۷۵۷"
+    assert engine.extract_product_refs(caption) == [
+        {"route": "fastcart", "code": "45757"}
+    ]
+    assert engine.extract_product_refs(
+        "محصول کاربردی با تخفیف ویژه\n۹۹۹۰۰۰"
+    ) == []
+    assert engine.extract_product_refs(
+        "محصول با لینک اختصاصی\nhttps://shop.example/fastcart/12345"
+    ) == [{"route": "fastcart", "code": "12345"}]
+
+
 def test_video_overlays_are_only_product_title_code_and_sms_instruction():
     header, order = build_overlay_texts(
         "ایرپاد بلوتوثی Anker R50i",
