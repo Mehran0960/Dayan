@@ -1985,9 +1985,6 @@ def publish_best_review_short() -> bool:
             source_duration, work_dir,
             include_order_terms=include_order_terms_video,
         )
-        if sanitized_photo_path and os.path.exists(sanitized_photo_path):
-            os.remove(sanitized_photo_path)
-            sanitized_photo_path = None
         if edit_message_id:
             message_id = _edit_review_short(
                 bot_token, output, edit_message_id, caption, affiliate_url
