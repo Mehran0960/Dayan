@@ -572,7 +572,7 @@ def _ensure_filo_downloads_enabled(page) -> bool:
 
 
 def _ensure_filo_republish_revenue_enabled(page) -> bool:
-    """Enable and verify revenue-sharing republication on OfferChin Filo uploads."""
+    """Enable and verify revenue-sharing republication on Dayan Filo uploads."""
     return _set_filo_checkbox_state(
         page, "can_republish", FILO_REPUBLISH_REVENUE_ENABLED_FLAG_LABELS,
         desired_checked=True,
