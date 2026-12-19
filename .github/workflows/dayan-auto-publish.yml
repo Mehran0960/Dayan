@@ -9,7 +9,7 @@ on:
       - "scripts/dayan_short_pipeline_requirements.txt"
       - "scripts/dayan_test_publisher/relay.py"
   # One quality-review Short per run, with a shared three-hour Telegram cooldown.
-  # One-time launch trigger: enforce the 15-second minimum and try the next newest eligible source.
+  # One-time launch trigger: 15-second minimum plus a narrowly scoped manual cooldown override.
   # One-shot: retry the newest eligible source video after clearing unverified duration exclusions; source remains read-only.
   schedule:
     - cron: "23 */3 * * *"
