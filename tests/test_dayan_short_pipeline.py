@@ -809,6 +809,102 @@ def test_newest_eligible_dayan_video_is_selected_and_photos_are_never_ranked():
     assert chosen["source_message_id"] == 21765
 
 
+def test_video_candidates_are_deduplicated_by_source_message_not_product_code():
+    from datetime import datetime, timezone
+    from dayan_test_publisher import relay as engine
+
+    now = datetime(2026, 12, 19, tzinfo=timezone.utc)
+    posts = [
+        {
+            "source_message_id": 21724,
+            "source_date": "2026-11-25T05:03:00+00:00",
+            "video_url": "https://telesco.pe/older-long-video.mp4",
+            "product_refs": [{"route": "fastcart", "code": "48671"}],
+        },
+        {
+            "source_message_id": 21757,
+            "source_date": "2026-12-03T08:10:00+00:00",
+            "video_url": "https://telesco.pe/newer-clip-a.mp4",
+            "product_refs": [{"route": "fastcart", "code": "51635"}],
+        },
+        {
+            "source_message_id": 21759,
+            "source_date": "2026-12-03T08:20:00+00:00",
+            "video_url": "https://telesco.pe/newer-clip-b.mp4",
+            "product_refs": [{"route": "fastcart", "code": "51635"}],
+        },
+        {
+            "source_message_id": 21762,
+            "source_date": "2026-12-03T08:22:35+00:00",
+            "video_url": "https://telesco.pe/newest-clip.mp4",
+            "product_refs": [{"route": "fastcart", "code": "51240"}],
+        },
+        {
+            "source_message_id": 21765,
+            "source_date": "2026-12-03T08:42:57+00:00",
+            "video_url": "https://telesco.pe/already-published.mp4",
+            "product_refs": [{"route": "fastcart", "code": "51792"}],
+        },
+    ]
+
+    ranked = engine.rank_video_cycle_candidates(
+        posts,
+        {},
+        cycle_seen_source_ids=[21765],
+        cycle_seen_product_codes=["48671", "51635", "51240", "51792"],
+        now=now,
+    )
+
+    assert [item["source_message_id"] for item in ranked] == [
+        21762, 21759, 21757, 21724
+    ]
+    assert [engine.resolve_product_ref(item, {})["code"] for item in ranked] == [
+        "51240", "51635", "51635", "48671"
+    ]
+
+
+def test_price_verified_selector_can_reuse_product_code_for_new_source_video(monkeypatch):
+    from dayan_test_publisher import relay as engine
+
+    candidate = {
+        "source_message_id": 21724,
+        "video_url": "https://telesco.pe/new-source-video.mp4",
+        "media_type": "video",
+        "product_refs": [{"route": "fastcart", "code": "48671"}],
+        "source_caption": "ویدئوی تازه برای محصولی که قبلاً با محتوای دیگری منتشر شده",
+    }
+    product_details = {
+        "page_found": True,
+        "title": "بخاری برقی",
+        "original_price": 2999000,
+        "discounted_price": 1999000,
+        "availability_status": "in_stock",
+        "availability_source": "unit_test",
+    }
+    monkeypatch.setattr(engine, "fetch_product_details", lambda url: dict(product_details))
+    monkeypatch.setattr(
+        engine,
+        "check_source_media_prices",
+        lambda item, details: {
+            "ok": True, "status": "match",
+            "image_prices": [], "page_prices": [1999000, 2999000],
+        },
+    )
+
+    chosen, product_ref, details, _ = engine.select_next_price_verified_candidate(
+        [candidate],
+        {},
+        {"48671"},  # Product was published before, but this source message was not.
+        "https://shop.affdn.ir",
+        {},
+        allow_published_product_repeats=True,
+    )
+
+    assert chosen["source_message_id"] == 21724
+    assert product_ref["code"] == "48671"
+    assert details["title"] == "بخاری برقی"
+
+
 def test_probe_duration_has_no_lower_or_upper_time_threshold(monkeypatch, tmp_path):
     import pytest
     from scripts import dayan_short_pipeline as pipeline
