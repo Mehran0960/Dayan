@@ -34,15 +34,30 @@ def main() -> int:
     try:
         cookies = _cookie_header(os.environ)
         site = _site_session(cookies)
+        me_payload = _read_json(
+            site.get("https://www.aparat.com/api/fa/v1/user/user/information", timeout=(10, 30)),
+            operation="read-only current-user authentication check",
+        )
+        me_data = me_payload.get("data")
+        me_record = me_data if isinstance(me_data, dict) else {}
+        me_attrs = me_record.get("attributes") if isinstance(me_record.get("attributes"), dict) else me_record
+        me_schema = {
+            "top_keys": sorted(str(key) for key in me_payload.keys()),
+            "data_type": type(me_data).__name__,
+            "data_keys": sorted(str(key) for key in me_record.keys()),
+            "username_present": bool(me_attrs.get("username") or me_attrs.get("user_name")),
+            "numeric_user_id_present": bool(me_attrs.get("id") or me_attrs.get("userid") or me_attrs.get("user_id")),
+        }
         raw_payload = _read_json(
             site.get(APARAT_MY_VIDEOS_URL, timeout=(10, 30)),
             operation="read-only account-list diagnostic",
         )
     except Exception as exc:
-        print(f"APARAT_VERIFY_FAILED stage=account_list_schema error={type(exc).__name__}")
+        print(f"APARAT_VERIFY_FAILED stage=account_auth_or_list_schema error={type(exc).__name__}")
         return 2
 
     schema = {
+        "current_user": me_schema,
         "top_keys": sorted(str(key) for key in raw_payload.keys()),
         "data_type": type(raw_payload.get("data")).__name__,
         "included_type": type(raw_payload.get("included")).__name__,
