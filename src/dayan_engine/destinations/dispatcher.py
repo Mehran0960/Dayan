@@ -46,7 +46,10 @@ def _configured(name: str, env: Mapping[str, str]) -> bool:
     if name == "rubika":
         return bool(
             str(env.get("RUBIKA_BOT_TOKEN", "")).strip()
-            and str(env.get("RUBIKA_CHANNEL_ID", "")).strip()
+            and (
+                str(env.get("RUBIKA_CHANNEL_ID", "")).strip()
+                or str(env.get("RUBIKA_CHANNEL_USERNAME", "offerchin")).strip()
+            )
         )
     if name == "eitaa":
         enabled = str(env.get("EITAA_ENABLE_PUBLISHING", "false")).strip().lower()
