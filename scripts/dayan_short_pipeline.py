@@ -32,6 +32,11 @@ SMS_OVERLAY_TEMPLATE_REVISION = 23  # Make the accepted deeper payment/returns r
 SMS_ORDER_CACHE_MAX_AGE = timedelta(hours=24)
 CAPTION_TEMPLATE_VERSION = "fixed_title_price_sms_purchase_terms_v4_blank_after_order_label_deeper_cta"
 MIN_SOURCE_DURATION_SECONDS = 10.0  # Reject micro-clips; accepted source videos retain their full duration.
+
+
+class ShortSourceVideoError(RuntimeError):
+    """The downloaded file is a playable video, but is too short for publication."""
+
 # Owner-requested one-shot QA run with unchanged shared cooldown.
 # One owner-requested visual sample for the SMS-only blinking CTA.
 # One owner-requested visual QA sample uses the standard product/SMS checks and Telegram-only review path.
@@ -540,7 +545,7 @@ def _validate_source_duration(duration: float) -> float:
     if not (0 < value < float("inf")):
         raise RuntimeError("Downloaded source video has no positive finite duration.")
     if value < MIN_SOURCE_DURATION_SECONDS:
-        raise RuntimeError(
+        raise ShortSourceVideoError(
             f"Source video is shorter than the {MIN_SOURCE_DURATION_SECONDS:g}-second minimum."
         )
     return value
@@ -1854,7 +1859,10 @@ def publish_best_review_short() -> bool:
         posts, overrides,
         cycle_seen_source_ids=state.get("video_cycle_seen_source_ids", []),
         cycle_seen_product_codes=state.get("video_cycle_seen_product_codes", []),
-        rejected_source_ids=state.get("price_rejected_source_ids", []),
+        rejected_source_ids=[
+            *state.get("price_rejected_source_ids", []),
+            *state.get("short_rejected_source_ids", []),
+        ],
         rejected_product_codes=state.get("price_rejected_product_codes", []),
         now=now,
     )
@@ -1955,6 +1963,18 @@ def publish_best_review_short() -> bool:
                 source_duration = _validate_source_duration(_probe_duration(source))
                 break
             except (RuntimeError, requests.RequestException) as exc:
+                if isinstance(exc, ShortSourceVideoError):
+                    short_rejected = {
+                        int(value) for value in state.get("short_rejected_source_ids", [])
+                    }
+                    short_rejected.add(source_id_to_check)
+                    state["short_rejected_source_ids"] = sorted(short_rejected)[-engine.MAX_SENT_IDS:]
+                    engine.write_state(state)
+                    print(
+                        f"DAYAN_SHORT_SOURCE_RECORDED source={source_id_to_check} "
+                        f"minimum_seconds={MIN_SOURCE_DURATION_SECONDS:g}; "
+                        "this source post will not be downloaded again."
+                    )
                 safe_reason = re.sub(r"https?://\\S+", "[لینک موقت حذف شد]", str(exc))
                 safe_reason = re.sub(r"(?i)Bearer\\s+\\S+", "Bearer [حذف شد]", safe_reason)
                 safe_reason = re.sub(r"[\\r\\n\\t]+", " ", safe_reason).strip()[:360]
