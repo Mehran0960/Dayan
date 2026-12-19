@@ -41,16 +41,49 @@ jobs:
         working-directory: android/aparat-agent
         run: gradle --no-daemon :app:assembleDebug
 
-      - name: Download APK from Aparat official download page
+      - name: Resolve current Aparat APK from Cafe Bazaar
         run: |
           mkdir -p artifacts
+          cat > /tmp/bazaar-download-request.json <<'JSON'
+          {
+            "properties": {
+              "language": 2,
+              "clientVersionCode": 1100301,
+              "androidClientInfo": {
+                "sdkVersion": 22,
+                "cpu": "x86_64,arm64-v8a,x86,armeabi-v7a,armeabi"
+              },
+              "clientVersion": "11.3.1",
+              "isKidsEnabled": false
+            },
+            "singleRequest": {
+              "appDownloadInfoRequest": {
+                "downloadStatus": 1,
+                "packageName": "com.aparat",
+                "referrers": []
+              }
+            }
+          }
+          JSON
           curl --fail --location --retry 3 --retry-delay 2 \
-            "https://static.cdn.asset.aparat.com/flmt/Aparat-Android-5.2.4-w-2.apk" \
+            -H "Content-Type: application/json" \
+            --data-binary @/tmp/bazaar-download-request.json \
+            "https://api.cafebazaar.ir/rest-v1/process/AppDownloadInfoRequest" \
+            --output /tmp/bazaar-download-info.json
+          APP_TOKEN="$(jq -er '.singleReply.appDownloadInfoReply.token' /tmp/bazaar-download-info.json)"
+          APP_CDN="$(jq -er '.singleReply.appDownloadInfoReply.cdnPrefix[0]' /tmp/bazaar-download-info.json)"
+          APP_VERSION_CODE="$(jq -er '.singleReply.appDownloadInfoReply.versionCode' /tmp/bazaar-download-info.json)"
+          test -n "$APP_TOKEN"
+          test -n "$APP_CDN"
+          curl --fail --location --retry 3 --retry-delay 2 \
+            "${APP_CDN}apks/${APP_TOKEN}.apk" \
             --output /tmp/aparat.apk
           test -s /tmp/aparat.apk
+          echo "Source: https://cafebazaar.ir/app/com.aparat" >> artifacts/aparat-apk-source.txt
+          echo "Package: com.aparat" >> artifacts/aparat-apk-source.txt
+          echo "Cafe Bazaar versionCode: ${APP_VERSION_CODE}" >> artifacts/aparat-apk-source.txt
+          echo "Download method: public Cafe Bazaar AppDownloadInfoRequest endpoint (undocumented)" >> artifacts/aparat-apk-source.txt
           sha256sum /tmp/aparat.apk | tee artifacts/aparat-apk-sha256.txt
-          echo "Source: https://www.aparat.com/app" >> artifacts/aparat-apk-source.txt
-          echo "The official download page currently advertises version 5.2.4." >> artifacts/aparat-apk-source.txt
 
       - name: Enable KVM group permissions
         run: |
