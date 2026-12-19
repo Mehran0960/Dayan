@@ -13,7 +13,7 @@ import os
 def main() -> int:
     from dayan_engine.destinations.aparat import (
         find_uploaded_aparat_video,
-        verify_uploaded_aparat_video,
+        verify_uploaded_aparat_video_with_retries,
     )
 
     title = " ".join(
@@ -41,8 +41,12 @@ def main() -> int:
         return 1
 
     try:
-        verification = verify_uploaded_aparat_video(
-            found["video_hash"], title, env=os.environ
+        verification = verify_uploaded_aparat_video_with_retries(
+            found["video_hash"],
+            title,
+            env=os.environ,
+            max_attempts=4,
+            retry_delay_seconds=5,
         )
     except Exception as exc:
         print(json.dumps({
