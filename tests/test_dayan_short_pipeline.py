@@ -786,19 +786,19 @@ def test_known_short_source_ids_are_recorded_once_for_future_skip():
     assert state["short_rejected_source_ids"] == [21762, 21765]
 
 
-def test_probe_duration_requires_at_least_15_seconds(monkeypatch, tmp_path):
+def test_probe_duration_keeps_the_established_five_second_minimum(monkeypatch, tmp_path):
     import pytest
     from scripts import dayan_short_pipeline as pipeline
 
     media = tmp_path / "source.mp4"
     media.write_bytes(b"fake")
 
-    monkeypatch.setattr(pipeline, "_run", lambda *args, **kwargs: "14.99")
-    with pytest.raises(RuntimeError, match="15-second minimum"):
+    monkeypatch.setattr(pipeline, "_run", lambda *args, **kwargs: "4.99")
+    with pytest.raises(RuntimeError, match="5-second minimum"):
         pipeline._probe_duration(media)
 
-    monkeypatch.setattr(pipeline, "_run", lambda *args, **kwargs: "15.0")
-    assert pipeline._probe_duration(media) == 15.0
+    monkeypatch.setattr(pipeline, "_run", lambda *args, **kwargs: "5.0")
+    assert pipeline._probe_duration(media) == 5.0
 
 
 def test_publication_cadence_is_exactly_40_minutes_and_never_early():
