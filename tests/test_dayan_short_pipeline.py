@@ -799,3 +799,33 @@ def test_probe_duration_requires_at_least_15_seconds(monkeypatch, tmp_path):
 
     monkeypatch.setattr(pipeline, "_run", lambda *args, **kwargs: "15.0")
     assert pipeline._probe_duration(media) == 15.0
+
+
+def test_publication_cadence_is_exactly_40_minutes_and_never_early():
+    from datetime import datetime, timedelta
+    from dayan_test_publisher import relay as engine
+
+    zone = engine.TIMEZONE
+    now = datetime(2026, 12, 19, 10, 0, tzinfo=zone)
+
+    assert engine.PUBLISH_INTERVAL_MINUTES == 40
+    assert engine.MIN_PUBLISH_INTERVAL_MINUTES == 40
+    assert len(engine.PUBLISH_SLOTS) == 36
+
+    minutes = [
+        int(slot[:2]) * 60 + int(slot[3:])
+        for slot in engine.PUBLISH_SLOTS
+    ]
+    assert all(
+        (minutes[(index + 1) % len(minutes)] - minute) % (24 * 60) == 40
+        for index, minute in enumerate(minutes)
+    )
+
+    last_at_30_minutes = (now - timedelta(minutes=30)).isoformat()
+    last_at_40_minutes = (now - timedelta(minutes=40)).isoformat()
+    assert engine.publish_cooldown_remaining_seconds(
+        {"last_published_at": last_at_30_minutes}, now=now
+    ) == 600
+    assert engine.publish_cooldown_remaining_seconds(
+        {"last_published_at": last_at_40_minutes}, now=now
+    ) == 0
