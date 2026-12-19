@@ -343,7 +343,7 @@
     }
   ],
   "short_rejected_source_ids": [],
-  "consecutive_publish_failures": 1,
+  "consecutive_publish_failures": 2,
   "pending_review_caption_refresh_ids": [],
   "last_caption_refresh_at": "2026-12-18T22:58:41.244718+03:30",
   "last_caption_refresh_attempt_at": "2026-12-18T22:58:41.245238+03:30",
@@ -588,11 +588,16 @@
       "at": "2026-12-19T21:59:12.467598+03:30",
       "error_type": "IndexError",
       "summary": "tuple index out of range"
+    },
+    {
+      "at": "2026-12-19T22:02:08.096635+03:30",
+      "error_type": "UnboundLocalError",
+      "summary": "cannot access local variable 'sanitized_photo_path' where it is not associated with a value"
     }
   ],
   "last_publish_error": {
-    "at": "2026-12-19T21:59:12.467598+03:30",
-    "error_type": "IndexError",
-    "summary": "tuple index out of range"
+    "at": "2026-12-19T22:02:08.096635+03:30",
+    "error_type": "UnboundLocalError",
+    "summary": "cannot access local variable 'sanitized_photo_path' where it is not associated with a value"
   }
 }
