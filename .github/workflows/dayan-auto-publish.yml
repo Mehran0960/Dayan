@@ -55,6 +55,12 @@ jobs:
           python -m pip install -r scripts/dayan_test_publisher/requirements.txt --retries 3 --timeout 60
           python -m pip install -r scripts/dayan_short_pipeline_requirements.txt --retries 3 --timeout 60
 
+      # Filo needs Chromium; installation failure is deliberately isolated and must
+      # never prevent the independent Aparat or YouTube upload attempts.
+      - name: Install Chromium for Filo uploader
+        continue-on-error: true
+        run: python -m playwright install --with-deps chromium
+
       - name: Verify Telegram bot and destination permissions
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -90,6 +96,18 @@ jobs:
           DAYAN_DASHBOARD: ${{ secrets.DAYAN_DASHBOARD }}
           USERNAME: ${{ secrets.USERNAME }}
           PASSWORD: ${{ secrets.PASSWORD }}
+          # Separate destination accounts are provisioned in Dayan repo Secrets;
+          # no OfferChin secret is assumed to be cross-repository accessible.
+          APARAT_COOKIE_HEADER: ${{ secrets.APARAT_COOKIE_HEADER }}
+          APARAT_CATEGORY_ID: ${{ vars.APARAT_CATEGORY_ID || '5' }}
+          APARAT_VIDEO_PASS: "0"
+          DAYAN_APARAT_UPLOAD_ENABLED: "true"
+          FILO_USER: ${{ secrets.FILO_USER }}
+          FILO_PASS: ${{ secrets.FILO_PASS }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_PRIVACY_STATUS: "public"
           PYTHONUNBUFFERED: "1"
         run: python scripts/dayan_short_pipeline.py
 
