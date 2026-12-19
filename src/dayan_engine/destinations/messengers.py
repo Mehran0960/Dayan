@@ -218,6 +218,57 @@ def upload_bale_video(
     }
 
 
+def _rubika_chat_details(payload: dict) -> dict:
+    current = payload
+    for _ in range(3):
+        if not isinstance(current, dict):
+            return {}
+        nested = current.get("chat")
+        if isinstance(nested, dict):
+            current = nested
+            continue
+        nested_channel = current.get("channel")
+        if isinstance(nested_channel, dict):
+            current = nested_channel
+            continue
+        return current
+    return current if isinstance(current, dict) else {}
+
+
+def _resolve_rubika_chat_id(
+    token: str,
+    username: str,
+    *,
+    session,
+) -> str:
+    expected = str(username or "").strip().removeprefix("@").strip().lower()
+    if not expected:
+        raise MessengerDeliveryError("rubika_channel_id_missing")
+    for identifier in (f"@{expected}", expected):
+        try:
+            response = session.post(
+                f"https://botapi.rubika.ir/v3/{token}/getChat",
+                json={"chat_id": identifier},
+                timeout=REQUEST_TIMEOUT,
+            )
+            payload = _decode_rubika_response(response, "rubika_get_chat")
+        except (requests.RequestException, MessengerDeliveryError):
+            # Username resolution is read-only. Its failure is not an ambiguous media upload.
+            continue
+        chat = _rubika_chat_details(payload)
+        chat_type = str(chat.get("chat_type") or "").strip().lower()
+        chat_username = str(chat.get("username") or "").strip().removeprefix("@").lower()
+        chat_id = str(chat.get("chat_id") or payload.get("chat_id") or "").strip()
+        if (
+            chat_type == "channel"
+            and chat_username == expected
+            and chat_id
+            and not chat_id.startswith("@")
+        ):
+            return chat_id
+    raise MessengerDeliveryError("rubika_channel_id_unresolved")
+
+
 def upload_rubika_video(
     video_path: str | Path,
     title: str,
@@ -226,15 +277,19 @@ def upload_rubika_video(
     session=None,
     env: Mapping[str, str] | None = None,
 ) -> dict:
-    """Upload a Dayan MP4 to the existing public Rubika channel via Bot API v3."""
+    """Upload a Dayan MP4 to the OfferChin Rubika channel via Bot API v3."""
     source = _environment(env)
     token = str(source.get("RUBIKA_BOT_TOKEN", "")).strip()
     chat_id = str(source.get("RUBIKA_CHANNEL_ID", "")).strip()
-    if not token or not chat_id:
+    username = str(source.get("RUBIKA_CHANNEL_USERNAME", "offerchin")).strip()
+    if not token:
         raise MessengerDeliveryError("rubika_credentials_missing")
 
     path = _validate_video(video_path, caption, 3800)
     http = session or requests.Session()
+    if not chat_id:
+        chat_id = _resolve_rubika_chat_id(token, username, session=http)
+
     try:
         upload_info = _decode_rubika_response(
             http.post(
@@ -248,7 +303,7 @@ def upload_rubika_video(
         if not upload_url.startswith("https://"):
             raise MessengerDeliveryError("rubika_upload_url_invalid")
         with path.open("rb") as handle:
-            upload_response = requests.post(
+            upload_response = http.post(
                 upload_url,
                 files={"file": (path.name, handle, "video/mp4")},
                 timeout=REQUEST_TIMEOUT,
