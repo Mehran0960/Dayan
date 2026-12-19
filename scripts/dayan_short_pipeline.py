@@ -26,6 +26,7 @@ TARGET_CHANNEL = "@testeentesharedayan"
 ORDER_TERMS_VIDEO_TARGETS = {(6, "50713", 21727), (7, "51808", 21729), (8, "49932", 21699)}  # Explicitly approved existing QA videos.
 MAX_SOURCE_BYTES = 49 * 1024 * 1024
 MAX_OUTPUT_BYTES = 48 * 1024 * 1024
+MIN_SOURCE_VIDEO_SECONDS = 5  # Restore the established threshold; 15 seconds starved recent source selection.
 MAX_SHORT_SECONDS = 58
 SMS_ORDER_CACHE_FILE = ROOT / "scripts" / "dayan_test_publisher" / "sms_order_cache.json"
 SMS_OVERLAY_TEMPLATE_REVISION = 23  # Make the accepted deeper payment/returns row the default for new Shorts.
@@ -524,8 +525,10 @@ def _probe_duration(path: Path) -> float:
         duration = float(raw)
     except ValueError:
         raise RuntimeError("Downloaded source video has no valid duration.") from None
-    if duration < 15:
-        raise RuntimeError("Source video is shorter than the 15-second minimum for a useful Dayan Short.")
+    if duration < MIN_SOURCE_VIDEO_SECONDS:
+        raise RuntimeError(
+            f"Source video is shorter than the {MIN_SOURCE_VIDEO_SECONDS}-second minimum for a useful Dayan Short."
+        )
     return duration
 
 
@@ -1961,9 +1964,9 @@ def publish_best_review_short() -> bool:
                         f"Cannot rebuild existing message {edit_message_id}; media stage failed: "
                         f"{safe_reason or type(exc).__name__}"
                     ) from None
-                # A confirmed sub-five-second source is deterministic and should not
-                # be downloaded again every cycle. Network/CDN failures remain retryable.
-                if "Source video is shorter than the 15-second minimum for a useful Dayan Short." in str(exc):
+                # Only a confirmed clip below the established five-second minimum is
+                # permanently excluded. CDN/network failures remain retryable.
+                if f"Source video is shorter than the {MIN_SOURCE_VIDEO_SECONDS}-second minimum for a useful Dayan Short." in str(exc):
                     _record_short_rejected_source(state, source_id_to_check)
                     engine.write_state(state)
                     print(
