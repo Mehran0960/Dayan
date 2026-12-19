@@ -56,7 +56,7 @@ jobs:
           dd if=/dev/urandom of=/tmp/aparat-crypto-test/source.bin bs=1M count=2 status=none
           tar -czf /tmp/aparat-crypto-test/source.tar.gz -C /tmp/aparat-crypto-test source.bin
           AES_KEY="$(openssl rand -base64 32)"
-          WRAPPED_KEY="$(openssl rand -base64 36)"
+          WRAPPED_KEY="$(openssl rand -base64 48)"
           WRAP_NONCE="$(openssl rand -base64 12)"
           echo "::add-mask::$AES_KEY"
           APARAT_AES_KEY_B64="$AES_KEY" APARAT_WRAPPED_KEY_B64="$WRAPPED_KEY" APARAT_WRAP_NONCE_B64="$WRAP_NONCE" \
