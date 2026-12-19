@@ -7,22 +7,26 @@
   ],
   "sent_source_ids": [
     21764,
-    21731
+    21731,
+    21729
   ],
   "sent_product_codes": [
     "48671",
-    "49741"
+    "49741",
+    "51808"
   ],
   "price_rejected_source_ids": [],
   "price_rejected_product_codes": [],
   "price_check_version": 6,
   "video_cycle_seen_source_ids": [
     21764,
-    21731
+    21731,
+    21729
   ],
   "video_cycle_seen_product_codes": [
     "48671",
-    "49741"
+    "49741",
+    "51808"
   ],
   "video_cycle_number": 1,
   "video_cycle_initialized": true,
@@ -45,12 +49,17 @@
     "51635": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-19T08:52:29.042254+03:30"
+      "checked_at": "2026-12-19T08:56:47.821648+03:30"
     },
     "49741": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
       "checked_at": "2026-12-19T08:52:33.579110+03:30"
+    },
+    "51808": {
+      "status": "unknown",
+      "source": "no_reliable_stock_signal",
+      "checked_at": "2026-12-19T08:56:53.149290+03:30"
     }
   },
   "review_shorts": [
@@ -137,12 +146,55 @@
           "completed_at": "2026-12-19T05:25:26.432009+00:00"
         }
       }
+    },
+    {
+      "source_message_id": 21729,
+      "product_code": "51808",
+      "destination": "@testeentesharedayan",
+      "destination_message_id": 11,
+      "published_at": "2026-12-19T08:59:47.045607+03:30",
+      "sms_code": "1189604",
+      "sms_number": "100081",
+      "quality_status": "awaiting_owner_review",
+      "qa_delivery_status": "sent",
+      "qa_delivery_error": "",
+      "external_deliveries": {
+        "aparat": {
+          "status": "uploaded_unverified_visibility",
+          "attempted_at": "2026-12-19T05:28:53.930031+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "aparat_upload_not_found_in_account_listing",
+          "attempt_started": true,
+          "completed_at": "2026-12-19T05:29:11.813653+00:00"
+        },
+        "filo": {
+          "status": "retry",
+          "attempted_at": "2026-12-19T05:29:11.814283+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "filo_upload_unexpected",
+          "attempt_started": true,
+          "completed_at": "2026-12-19T05:29:45.481261+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-19T05:29:45.481810+00:00",
+          "url": "https://www.youtube.com/shorts/-gi2X7SnrYQ",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "-gi2X7SnrYQ",
+          "completed_at": "2026-12-19T05:29:47.033630+00:00"
+        }
+      }
     }
   ],
   "short_rejected_source_ids": [
     21765,
     21762,
-    21759
+    21759,
+    21757
   ],
   "consecutive_publish_failures": 0,
   "pending_review_caption_refresh_ids": [],
@@ -223,9 +275,45 @@
         }
       },
       "updated_at": "2026-12-19T05:25:26.432038+00:00"
+    },
+    "21729:51808": {
+      "source_message_id": 21729,
+      "product_code": "51808",
+      "first_attempted_at": "2026-12-19T05:29:11.813691+00:00",
+      "destinations": {
+        "aparat": {
+          "status": "uploaded_unverified_visibility",
+          "attempted_at": "2026-12-19T05:28:53.930031+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "aparat_upload_not_found_in_account_listing",
+          "attempt_started": true,
+          "completed_at": "2026-12-19T05:29:11.813653+00:00"
+        },
+        "filo": {
+          "status": "retry",
+          "attempted_at": "2026-12-19T05:29:11.814283+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "filo_upload_unexpected",
+          "attempt_started": true,
+          "completed_at": "2026-12-19T05:29:45.481261+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-19T05:29:45.481810+00:00",
+          "url": "https://www.youtube.com/shorts/-gi2X7SnrYQ",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "-gi2X7SnrYQ",
+          "completed_at": "2026-12-19T05:29:47.033630+00:00"
+        }
+      },
+      "updated_at": "2026-12-19T05:29:47.033653+00:00"
     }
   },
-  "last_published_at": "2026-12-19T08:55:26.444717+03:30",
-  "last_destination_message_id": "10",
-  "last_publish_success_at": "2026-12-19T08:55:26.444594+03:30"
+  "last_published_at": "2026-12-19T08:59:47.045748+03:30",
+  "last_destination_message_id": "11",
+  "last_publish_success_at": "2026-12-19T08:59:47.045607+03:30"
 }
