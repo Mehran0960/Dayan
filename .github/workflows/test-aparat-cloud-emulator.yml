@@ -1,11 +1,10 @@
 name: Aparat Android cloud-emulator session-restore probe
 
 on:
-  pull_request:
-    branches: [main]
+  push:
+    branches: [feat/aparat-shorts-pipeline-foundation]
     paths:
       - "android/aparat-agent/**"
-      - ".github/workflows/build-aparat-diagnostic-apk.yml"
       - ".github/workflows/test-aparat-cloud-emulator.yml"
   workflow_dispatch:
 
@@ -82,19 +81,22 @@ jobs:
           echo "Cafe Bazaar versionCode: $APP_VERSION_CODE" >> artifacts/aparat-apk-source.txt
           sha256sum /tmp/aparat.apk | tee artifacts/aparat-apk-sha256.txt
 
-      - name: Verify Dayan vault diagnostics and retired routes
+      - name: Verify vault health and legacy routes
+        shell: bash
         run: |
           set -euo pipefail
           VAULT_BASE="https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev"
           curl --fail --silent --show-error --retry 3 --retry-delay 2 \
             "$VAULT_BASE/health" -o /tmp/dayan-vault-health.json
-          jq -e '.ok == true and .service == "dayan-aparat-key-vault" and .mode == "public-diagnostics-only"' /tmp/dayan-vault-health.json
-          PUBLIC_KEY_STATUS="$(curl --silent --show-error --output /tmp/dayan-retired-public-key.json --write-out '%{http_code}' "$VAULT_BASE/public-key")"
-          UNWRAP_STATUS="$(curl --silent --show-error --output /tmp/dayan-retired-unwrap.json --write-out '%{http_code}' --request POST "$VAULT_BASE/unwrap")"
-          test "$PUBLIC_KEY_STATUS" = "404"
-          test "$UNWRAP_STATUS" = "404"
-          echo "Dayan vault safe diagnostic mode and retired routes: PASS"
-      
+          jq -e '.ok == true and .version == 3 and .mode == "oidc-restricted-encrypted-snapshots"' /tmp/dayan-vault-health.json
+          for endpoint in /public-key /unwrap; do
+            status="$(curl --silent --show-error -o /dev/null -w "%{http_code}" "$VAULT_BASE$endpoint")"
+            test "$status" = "404"
+          done
+          MINT_STATUS="$(curl --silent --show-error -o /dev/null -w "%{http_code}" --header "Content-Type: application/json" --data '{"snapshot_id":"unauth-test-1234"}' "$VAULT_BASE/key/mint")"
+          test "$MINT_STATUS" = "401"
+          echo "Vault health and legacy route checks: PASS"
+
       - name: Enable KVM group permissions
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -157,8 +159,8 @@ jobs:
           tar --sparse --exclude='*.lock' -czf "$ARCHIVE" -C "$ANDROID_AVD_HOME" "$AVD_NAME.avd" "$AVD_NAME.ini"
           ARCHIVE_BYTES="$(stat -c '%s' "$ARCHIVE")"
           echo "Compressed complete AVD bytes: $ARCHIVE_BYTES" | tee -a artifacts/aparat-userdata-size.txt
-          if [ "$ARCHIVE_BYTES" -gt 314572800 ]; then
-            echo "Compressed complete AVD archive is above the 300 MiB safe budget; restore was not tested." | tee -a artifacts/aparat-restore-result.txt
+          if [ "$ARCHIVE_BYTES" -gt 125829120 ]; then
+            echo "Compressed complete AVD archive is above the 120 MiB safe budget; restore was not tested." | tee -a artifacts/aparat-restore-result.txt
             exit 1
           fi
           tar -tzf "$ARCHIVE" > /dev/null
