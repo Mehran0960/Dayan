@@ -9,8 +9,8 @@ on:
       - "scripts/dayan_short_pipeline_requirements.txt"
       - "scripts/dayan_test_publisher/relay.py"
   # One quality-review Short per run, with a shared three-hour Telegram cooldown.
-  # One-time launch trigger: verify newest-source selection and the three public destinations.
-  # Prior Telegram QA publication history was reset; source channel remains read-only.
+  # One-time launch trigger: enforce the 15-second minimum and try the next newest eligible source.
+  # Prior Telegram QA publication history is reset; source channel remains read-only.
   schedule:
     - cron: "23 */3 * * *"
   workflow_dispatch:
