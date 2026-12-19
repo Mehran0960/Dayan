@@ -10,7 +10,7 @@ on:
       - "scripts/dayan_test_publisher/relay.py"
   # One quality-review Short per run, with a shared three-hour Telegram cooldown.
   # One-time launch trigger: enforce the 15-second minimum and try the next newest eligible source.
-  # Prior Telegram QA publication history is reset; source channel remains read-only.
+  # One-shot: retry the newest eligible source video after clearing unverified duration exclusions; source remains read-only.
   schedule:
     - cron: "23 */3 * * *"
   workflow_dispatch:
