@@ -30,7 +30,7 @@ TARGET_CHANNEL = "@testeentesharedayan"
 CHANNEL_FOLLOW_HTML = '<a href="https://t.me/testeentesharedayan">📣 کانال ما | @testeentesharedayan</a>'
 SOURCE_URL = f"https://t.me/s/{SOURCE_CHANNEL}"
 TIMEZONE = ZoneInfo("Asia/Tehran")
-PUBLISH_INTERVAL_MINUTES = 40
+PUBLISH_INTERVAL_MINUTES = 27
 PUBLISH_SLOTS = [
     f"{minute // 60:02d}:{minute % 60:02d}"
     for minute in range(0, 24 * 60, PUBLISH_INTERVAL_MINUTES)
@@ -956,7 +956,7 @@ def due_slot(now, published_slots):
 
 
 def publish_cooldown_remaining_seconds(state, now=None):
-    """Enforce at least 40 minutes between completed publication cycles."""
+    """Enforce at least 27 minutes between completed publication cycles."""
     now = now or datetime.now(TIMEZONE)
     raw = (state or {}).get("last_published_at")
     if not raw:
@@ -2781,7 +2781,7 @@ def publish_best_archive_post():
     if cooldown:
         print(
             f"Publication skipped: the previous post was sent recently; "
-            f"{max(1, cooldown // 60)} minute(s) remain in the shared 40-minute cooldown."
+            f"{max(1, cooldown // 60)} minute(s) remain in the shared 27-minute cooldown."
         )
         return False
 

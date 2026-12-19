@@ -828,6 +828,18 @@ def test_probe_duration_has_no_lower_or_upper_time_threshold(monkeypatch, tmp_pa
 
 
 
+def test_source_duration_guard_rejects_five_second_clips_but_preserves_full_longer_video():
+    import pytest
+    from scripts import dayan_short_pipeline as pipeline
+
+    assert pipeline.MIN_SOURCE_DURATION_SECONDS == 10.0
+    with pytest.raises(RuntimeError, match="10-second minimum"):
+        pipeline._validate_source_duration(5.0)
+
+    assert pipeline._validate_source_duration(10.0) == 10.0
+    assert pipeline._validate_source_duration(137.5) == 137.5
+
+
     import pytest
     from scripts import dayan_short_pipeline as pipeline
 
@@ -838,31 +850,34 @@ def test_probe_duration_has_no_lower_or_upper_time_threshold(monkeypatch, tmp_pa
     assert pipeline._probe_duration(media) == 0.8
 
 
-def test_publication_cadence_is_exactly_40_minutes_and_never_early():
+def test_publication_cadence_has_a_27_minute_minimum_and_never_runs_early():
     from datetime import datetime, timedelta
     from dayan_test_publisher import relay as engine
 
     zone = engine.TIMEZONE
     now = datetime(2026, 12, 19, 10, 0, tzinfo=zone)
 
-    assert engine.PUBLISH_INTERVAL_MINUTES == 40
-    assert engine.MIN_PUBLISH_INTERVAL_MINUTES == 40
-    assert len(engine.PUBLISH_SLOTS) == 36
+    assert engine.PUBLISH_INTERVAL_MINUTES == 27
+    assert engine.MIN_PUBLISH_INTERVAL_MINUTES == 27
+    assert len(engine.PUBLISH_SLOTS) == 54
 
     minutes = [
         int(slot[:2]) * 60 + int(slot[3:])
         for slot in engine.PUBLISH_SLOTS
     ]
+    assert minutes == list(range(0, 24 * 60, 27))
     assert all(
-        (minutes[(index + 1) % len(minutes)] - minute) % (24 * 60) == 40
-        for index, minute in enumerate(minutes)
+        minutes[index + 1] - minute == 27
+        for index, minute in enumerate(minutes[:-1])
     )
+    # The final daily slot is 23:51; the minimum cooldown still protects midnight.
+    assert 24 * 60 - minutes[-1] == 9
 
-    last_at_30_minutes = (now - timedelta(minutes=30)).isoformat()
-    last_at_40_minutes = (now - timedelta(minutes=40)).isoformat()
+    last_at_26_minutes = (now - timedelta(minutes=26)).isoformat()
+    last_at_27_minutes = (now - timedelta(minutes=27)).isoformat()
     assert engine.publish_cooldown_remaining_seconds(
-        {"last_published_at": last_at_30_minutes}, now=now
-    ) == 600
+        {"last_published_at": last_at_26_minutes}, now=now
+    ) == 60
     assert engine.publish_cooldown_remaining_seconds(
-        {"last_published_at": last_at_40_minutes}, now=now
+        {"last_published_at": last_at_27_minutes}, now=now
     ) == 0

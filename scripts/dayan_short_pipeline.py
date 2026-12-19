@@ -31,6 +31,7 @@ SMS_ORDER_CACHE_FILE = ROOT / "scripts" / "dayan_test_publisher" / "sms_order_ca
 SMS_OVERLAY_TEMPLATE_REVISION = 23  # Make the accepted deeper payment/returns row the default for new Shorts.
 SMS_ORDER_CACHE_MAX_AGE = timedelta(hours=24)
 CAPTION_TEMPLATE_VERSION = "fixed_title_price_sms_purchase_terms_v4_blank_after_order_label_deeper_cta"
+MIN_SOURCE_DURATION_SECONDS = 10.0  # Reject micro-clips; accepted source videos retain their full duration.
 # Owner-requested one-shot QA run with unchanged shared cooldown.
 # One owner-requested visual sample for the SMS-only blinking CTA.
 # One owner-requested visual QA sample uses the standard product/SMS checks and Telegram-only review path.
@@ -528,6 +529,21 @@ def _probe_duration(path: Path) -> float:
     if not (duration > 0):
         raise RuntimeError("Downloaded source video has no positive duration.")
     return duration
+
+
+def _validate_source_duration(duration: float) -> float:
+    """Reject clips too short for the Dayan publishing format; never trim accepted sources."""
+    try:
+        value = float(duration)
+    except (TypeError, ValueError, OverflowError):
+        raise RuntimeError("Downloaded source video has no valid duration.") from None
+    if not (0 < value < float("inf")):
+        raise RuntimeError("Downloaded source video has no positive finite duration.")
+    if value < MIN_SOURCE_DURATION_SECONDS:
+        raise RuntimeError(
+            f"Source video is shorter than the {MIN_SOURCE_DURATION_SECONDS:g}-second minimum."
+        )
+    return value
 
 
 def _has_audio(path: Path) -> bool:
@@ -1810,13 +1826,13 @@ def publish_best_review_short() -> bool:
 
     if remaining and not one_shot_review:
         print(
-            f"Dayan publication skipped: the 40-minute minimum gap has "
+            f"Dayan publication skipped: the 27-minute minimum gap has "
             f"{max(1, remaining // 60)} minute(s) remaining."
         )
         return False
     if remaining and one_shot_review:
         print(
-            "Owner-requested one-shot run accepted; the 40-minute minimum gap "
+            "Owner-requested one-shot run accepted; the 27-minute minimum gap "
             "remains in force for subsequent scheduled cycles."
         )
 
@@ -1932,7 +1948,7 @@ def publish_best_review_short() -> bool:
                 if not chosen.get("video_url") and not chosen.get("source_video_available"):
                     raise RuntimeError("Selected source-channel post is not a playable video.")
                 _download_source(source_id_to_check, source)
-                source_duration = _probe_duration(source)
+                source_duration = _validate_source_duration(_probe_duration(source))
                 break
             except (RuntimeError, requests.RequestException) as exc:
                 safe_reason = re.sub(r"https?://\\S+", "[لینک موقت حذف شد]", str(exc))
