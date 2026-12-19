@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Read-only verification of the latest Dayan Aparat upload.
 
+# Re-run marker: [DAYAN_APARAT_VERIFY]
+
 This script never uploads, edits, or deletes videos. It only looks up the
 expected title inside the authenticated account and checks the corresponding
 Aparat metadata record.
