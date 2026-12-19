@@ -5,21 +5,24 @@
   "published_slots": [
     "2026-12-19|08:30",
     "2026-12-19|12:40",
-    "2026-12-19|20:00"
+    "2026-12-19|20:00",
+    "2026-12-19|23:20"
   ],
   "sent_source_ids": [
     21764,
     21731,
     21729,
     21727,
-    21778
+    21778,
+    21765
   ],
   "sent_product_codes": [
     "48671",
     "49741",
     "51808",
     "50713",
-    "48502"
+    "48502",
+    "51792"
   ],
   "price_rejected_source_ids": [],
   "price_rejected_product_codes": [],
@@ -29,14 +32,16 @@
     21731,
     21729,
     21727,
-    21778
+    21778,
+    21765
   ],
   "video_cycle_seen_product_codes": [
     "48671",
     "49741",
     "51808",
     "50713",
-    "48502"
+    "48502",
+    "51792"
   ],
   "video_cycle_number": 1,
   "video_cycle_initialized": true,
@@ -74,7 +79,7 @@
     "51792": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-19T19:57:58.850180+03:30"
+      "checked_at": "2026-12-19T23:44:45.788926+03:30"
     },
     "51808": {
       "status": "unknown",
@@ -340,10 +345,90 @@
           "completed_at": "2026-12-19T16:36:39.086931+00:00"
         }
       }
+    },
+    {
+      "source_message_id": 21765,
+      "product_code": "51792",
+      "destination": "@testeentesharedayan",
+      "destination_message_id": 14,
+      "published_at": "2026-12-19T23:45:52.595888+03:30",
+      "sms_code": "1189602",
+      "sms_number": "100081",
+      "quality_status": "awaiting_owner_review",
+      "qa_delivery_status": "sent",
+      "qa_delivery_error": "",
+      "external_deliveries": {
+        "aparat": {
+          "status": "uploaded_unverified_visibility",
+          "attempted_at": "2026-12-19T20:15:03.436040+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "title_or_public_processing_check_failed",
+          "attempt_started": true,
+          "completed_at": "2026-12-19T20:15:24.472665+00:00"
+        },
+        "filo": {
+          "status": "submitted_pending_approval",
+          "attempted_at": "2026-12-19T20:15:24.473780+00:00",
+          "url": "https://ifilo.net/v/W5P68IO",
+          "visibility": "pending_review",
+          "error_code": "",
+          "attempt_started": true,
+          "http_status": 200,
+          "submission_started": true,
+          "completed_at": "2026-12-19T20:15:51.002251+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-19T20:15:51.003154+00:00",
+          "url": "https://www.youtube.com/shorts/w9TMik0V1Wo",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "w9TMik0V1Wo",
+          "completed_at": "2026-12-19T20:15:52.573401+00:00"
+        },
+        "telegram": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-19T20:15:52.574315+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-19T20:15:52.574330+00:00"
+        },
+        "bale": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-19T20:15:52.574959+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-19T20:15:52.574968+00:00"
+        },
+        "rubika": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-19T20:15:52.575672+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-19T20:15:52.575681+00:00"
+        },
+        "eitaa": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-19T20:15:52.576383+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-19T20:15:52.576394+00:00"
+        }
+      }
     }
   ],
   "short_rejected_source_ids": [],
-  "consecutive_publish_failures": 3,
+  "consecutive_publish_failures": 0,
   "pending_review_caption_refresh_ids": [],
   "last_caption_refresh_at": "2026-12-18T22:58:41.244718+03:30",
   "last_caption_refresh_attempt_at": "2026-12-18T22:58:41.245238+03:30",
@@ -578,11 +663,85 @@
         }
       },
       "updated_at": "2026-12-19T16:36:39.086935+00:00"
+    },
+    "21765:51792": {
+      "source_message_id": 21765,
+      "product_code": "51792",
+      "first_attempted_at": "2026-12-19T20:15:24.472690+00:00",
+      "destinations": {
+        "aparat": {
+          "status": "uploaded_unverified_visibility",
+          "attempted_at": "2026-12-19T20:15:03.436040+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "title_or_public_processing_check_failed",
+          "attempt_started": true,
+          "completed_at": "2026-12-19T20:15:24.472665+00:00"
+        },
+        "filo": {
+          "status": "submitted_pending_approval",
+          "attempted_at": "2026-12-19T20:15:24.473780+00:00",
+          "url": "https://ifilo.net/v/W5P68IO",
+          "visibility": "pending_review",
+          "error_code": "",
+          "attempt_started": true,
+          "http_status": 200,
+          "submission_started": true,
+          "completed_at": "2026-12-19T20:15:51.002251+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-19T20:15:51.003154+00:00",
+          "url": "https://www.youtube.com/shorts/w9TMik0V1Wo",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "w9TMik0V1Wo",
+          "completed_at": "2026-12-19T20:15:52.573401+00:00"
+        },
+        "telegram": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-19T20:15:52.574315+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-19T20:15:52.574330+00:00"
+        },
+        "bale": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-19T20:15:52.574959+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-19T20:15:52.574968+00:00"
+        },
+        "rubika": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-19T20:15:52.575672+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-19T20:15:52.575681+00:00"
+        },
+        "eitaa": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-19T20:15:52.576383+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-19T20:15:52.576394+00:00"
+        }
+      },
+      "updated_at": "2026-12-19T20:15:52.576400+00:00"
     }
   },
-  "last_published_at": "2026-12-19T20:06:39.097172+03:30",
-  "last_destination_message_id": "13",
-  "last_publish_success_at": "2026-12-19T20:06:39.097091+03:30",
+  "last_published_at": "2026-12-19T23:45:52.595971+03:30",
+  "last_destination_message_id": "14",
+  "last_publish_success_at": "2026-12-19T23:45:52.595888+03:30",
   "publish_error_history": [
     {
       "at": "2026-12-19T21:59:12.467598+03:30",
@@ -599,10 +758,5 @@
       "error_type": "UnboundLocalError",
       "summary": "cannot access local variable 'sanitized_photo_path' where it is not associated with a value"
     }
-  ],
-  "last_publish_error": {
-    "at": "2026-12-19T22:37:13.875402+03:30",
-    "error_type": "UnboundLocalError",
-    "summary": "cannot access local variable 'sanitized_photo_path' where it is not associated with a value"
-  }
+  ]
 }
