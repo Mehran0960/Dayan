@@ -4,19 +4,22 @@
   "queue": [],
   "published_slots": [
     "2026-12-19|08:30",
-    "2026-12-19|12:40"
+    "2026-12-19|12:40",
+    "2026-12-19|20:00"
   ],
   "sent_source_ids": [
     21764,
     21731,
     21729,
-    21727
+    21727,
+    21778
   ],
   "sent_product_codes": [
     "48671",
     "49741",
     "51808",
-    "50713"
+    "50713",
+    "48502"
   ],
   "price_rejected_source_ids": [],
   "price_rejected_product_codes": [],
@@ -25,13 +28,15 @@
     21764,
     21731,
     21729,
-    21727
+    21727,
+    21778
   ],
   "video_cycle_seen_product_codes": [
     "48671",
     "49741",
     "51808",
-    "50713"
+    "50713",
+    "48502"
   ],
   "video_cycle_number": 1,
   "video_cycle_initialized": true,
@@ -70,6 +75,11 @@
       "status": "unknown",
       "source": "no_reliable_stock_signal",
       "checked_at": "2026-12-19T08:56:53.149290+03:30"
+    },
+    "48502": {
+      "status": "unknown",
+      "source": "no_reliable_stock_signal",
+      "checked_at": "2026-12-19T20:04:44.492304+03:30"
     }
   },
   "review_shorts": [
@@ -268,6 +278,68 @@
           "completed_at": "2026-12-19T09:40:25.465921+00:00"
         }
       }
+    },
+    {
+      "source_message_id": 21778,
+      "product_code": "48502",
+      "destination": "@testeentesharedayan",
+      "destination_message_id": 13,
+      "published_at": "2026-12-19T20:06:39.097091+03:30",
+      "sms_code": "1144725",
+      "sms_number": "100081",
+      "quality_status": "awaiting_owner_review",
+      "qa_delivery_status": "sent",
+      "qa_delivery_error": "",
+      "external_deliveries": {
+        "aparat": {
+          "status": "uploaded_unverified_visibility",
+          "attempted_at": "2026-12-19T16:35:51.476018+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "title_or_public_processing_check_failed",
+          "attempt_started": true,
+          "completed_at": "2026-12-19T16:36:10.684286+00:00"
+        },
+        "filo": {
+          "status": "submitted_pending_approval",
+          "attempted_at": "2026-12-19T16:36:10.686283+00:00",
+          "url": "https://ifilo.net/v/DrnP7h2",
+          "visibility": "pending_review",
+          "error_code": "",
+          "attempt_started": true,
+          "http_status": 200,
+          "submission_started": true,
+          "completed_at": "2026-12-19T16:36:37.593125+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-19T16:36:37.593800+00:00",
+          "url": "https://www.youtube.com/shorts/d1Bu2lPLSJA",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "d1Bu2lPLSJA",
+          "completed_at": "2026-12-19T16:36:39.085712+00:00"
+        },
+        "telegram": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-19T16:36:39.086452+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-19T16:36:39.086465+00:00"
+        },
+        "bale": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-19T16:36:39.086924+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-19T16:36:39.086931+00:00"
+        }
+      }
     }
   ],
   "short_rejected_source_ids": [
@@ -455,9 +527,65 @@
         }
       },
       "updated_at": "2026-12-19T09:40:25.465947+00:00"
+    },
+    "21778:48502": {
+      "source_message_id": 21778,
+      "product_code": "48502",
+      "first_attempted_at": "2026-12-19T16:36:10.684308+00:00",
+      "destinations": {
+        "aparat": {
+          "status": "uploaded_unverified_visibility",
+          "attempted_at": "2026-12-19T16:35:51.476018+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "title_or_public_processing_check_failed",
+          "attempt_started": true,
+          "completed_at": "2026-12-19T16:36:10.684286+00:00"
+        },
+        "filo": {
+          "status": "submitted_pending_approval",
+          "attempted_at": "2026-12-19T16:36:10.686283+00:00",
+          "url": "https://ifilo.net/v/DrnP7h2",
+          "visibility": "pending_review",
+          "error_code": "",
+          "attempt_started": true,
+          "http_status": 200,
+          "submission_started": true,
+          "completed_at": "2026-12-19T16:36:37.593125+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-19T16:36:37.593800+00:00",
+          "url": "https://www.youtube.com/shorts/d1Bu2lPLSJA",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "d1Bu2lPLSJA",
+          "completed_at": "2026-12-19T16:36:39.085712+00:00"
+        },
+        "telegram": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-19T16:36:39.086452+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-19T16:36:39.086465+00:00"
+        },
+        "bale": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-19T16:36:39.086924+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-19T16:36:39.086931+00:00"
+        }
+      },
+      "updated_at": "2026-12-19T16:36:39.086935+00:00"
     }
   },
-  "last_published_at": "2026-12-19T13:10:25.477999+03:30",
-  "last_destination_message_id": "12",
-  "last_publish_success_at": "2026-12-19T13:10:25.477909+03:30"
+  "last_published_at": "2026-12-19T20:06:39.097172+03:30",
+  "last_destination_message_id": "13",
+  "last_publish_success_at": "2026-12-19T20:06:39.097091+03:30"
 }
