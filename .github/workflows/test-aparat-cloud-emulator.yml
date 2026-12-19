@@ -132,11 +132,15 @@ jobs:
           echo "AVD allocated bytes: $(du -sb "$AVD_DIR" | cut -f1)" | tee -a artifacts/aparat-userdata-size.txt
           TEST_RUNNER="$(cat artifacts/test-runner.txt)"
           ARCHIVE="$RUNNER_TEMP/aparat-avd.tar.gz"
-          (
-            cd "$ANDROID_AVD_HOME"
-            find "$AVD_NAME.avd" -type f -print0
-            printf '%s\0' "$AVD_NAME.ini"
-          ) | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/aparat-avd-before.sha256"
+          write_avd_manifest() {
+            local destination="$1"
+            (
+              cd "$ANDROID_AVD_HOME"
+              find "$AVD_NAME.avd" -type f -print0
+              printf '%s\0' "$AVD_NAME.ini"
+            ) | sort -z | (cd "$ANDROID_AVD_HOME" && xargs -0 sha256sum) > "$destination"
+          }
+          write_avd_manifest "$RUNNER_TEMP/aparat-avd-before.sha256"
           tar --sparse --exclude='*.lock' -czf "$ARCHIVE" -C "$ANDROID_AVD_HOME" "$AVD_NAME.avd" "$AVD_NAME.ini"
           ARCHIVE_BYTES="$(stat -c '%s' "$ARCHIVE")"
           echo "Compressed complete AVD bytes: $ARCHIVE_BYTES" | tee -a artifacts/aparat-userdata-size.txt
@@ -147,11 +151,7 @@ jobs:
           tar -tzf "$ARCHIVE" > /dev/null
           rm -rf "$AVD_DIR" "$AVD_INI"
           tar --sparse -xzf "$ARCHIVE" -C "$ANDROID_AVD_HOME"
-          (
-            cd "$ANDROID_AVD_HOME"
-            find "$AVD_NAME.avd" -type f -print0
-            printf '%s\0' "$AVD_NAME.ini"
-          ) | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/aparat-avd-after.sha256"
+          write_avd_manifest "$RUNNER_TEMP/aparat-avd-after.sha256"
           diff -u "$RUNNER_TEMP/aparat-avd-before.sha256" "$RUNNER_TEMP/aparat-avd-after.sha256"
           echo "Complete AVD archive restore checksum: PASS" | tee artifacts/aparat-restore-result.txt
           echo "AVD directory restored: $AVD_DIR" | tee -a artifacts/aparat-restore-result.txt
