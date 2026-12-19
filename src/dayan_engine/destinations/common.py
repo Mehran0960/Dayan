@@ -5,7 +5,9 @@ import re
 
 
 def normalize_brand_display_name(value: object) -> str:
-    """Collapse whitespace and control characters without relabelling source ownership."""
+    """Remove unsafe control characters while preserving deliberate caption newlines."""
     text = str(value or "")
-    text = re.sub(r"[\x00-\x1f\x7f]+", " ", text)
-    return re.sub(r"\s+", " ", text).strip()
+    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", text)
+    text = re.sub(r"[ \t]+", " ", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return text.strip()
