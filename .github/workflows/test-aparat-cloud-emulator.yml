@@ -1,0 +1,98 @@
+name: Aparat Android cloud-emulator smoke test
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "android/aparat-agent/**"
+      - ".github/workflows/build-aparat-diagnostic-apk.yml"
+      - ".github/workflows/test-aparat-cloud-emulator.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dayan-aparat-cloud-emulator-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  aparat-cloud-emulator-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 17
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+        with:
+          gradle-version: "8.9"
+
+      - name: Build Dayan diagnostic APK
+        working-directory: android/aparat-agent
+        run: gradle --no-daemon :app:assembleDebug
+
+      - name: Download APK from Aparat official download page
+        run: |
+          mkdir -p artifacts
+          curl --fail --location --retry 3 --retry-delay 2 \
+            "https://static.cdn.asset.aparat.com/flmt/Aparat-Android-5.2.4-w-2.apk" \
+            --output /tmp/aparat.apk
+          test -s /tmp/aparat.apk
+          sha256sum /tmp/aparat.apk | tee artifacts/aparat-apk-sha256.txt
+          echo "Source: https://www.aparat.com/app" >> artifacts/aparat-apk-source.txt
+          echo "The official download page currently advertises version 5.2.4." >> artifacts/aparat-apk-source.txt
+
+      - name: Enable KVM group permissions
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Install and launch Aparat in a cloud Android emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7_pro
+          cores: 2
+          ram-size: 3072M
+          heap-size: 512M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: |
+            adb install -r /tmp/aparat.apk
+            adb install -r android/aparat-agent/app/build/outputs/apk/debug/app-debug.apk
+            adb shell pm list packages | grep -Fx "package:com.aparat"
+            adb shell monkey -p com.aparat 1
+            for attempt in $(seq 1 30); do
+              if adb shell pidof com.aparat >/dev/null 2>&1; then
+                break
+              fi
+              sleep 2
+            done
+            adb shell pidof com.aparat
+            adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | tee artifacts/aparat-foreground.txt
+            adb exec-out screencap -p > artifacts/aparat-first-launch.png
+            echo "Aparat installed and process launched in a clean, unauthenticated cloud emulator." > artifacts/aparat-smoke-result.txt
+            adb shell dumpsys package com.aparat | grep -E "versionName=|versionCode=" >> artifacts/aparat-smoke-result.txt
+
+      - name: Upload smoke-test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dayan-aparat-cloud-emulator-smoke
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 7
