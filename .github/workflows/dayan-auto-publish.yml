@@ -9,6 +9,7 @@ on:
       - "scripts/dayan_short_pipeline_requirements.txt"
       - "scripts/dayan_test_publisher/relay.py"
   # One quality-review Short per run, with a shared three-hour Telegram cooldown.
+  # One-time launch trigger: run the first post-merge three-destination cycle.
   schedule:
     - cron: "23 */3 * * *"
   workflow_dispatch:
