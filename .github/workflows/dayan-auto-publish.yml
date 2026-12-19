@@ -29,7 +29,7 @@ concurrency:
 
 jobs:
   publish-review-short:
-    if: github.actor == 'Mehran0960' && github.ref == 'refs/heads/main' && (github.event_name != 'push' || contains(github.event.head_commit.message, '[DAYAN_REFRESH_REVIEW_CAPTIONS]') || contains(github.event.head_commit.message, '[DAYAN_EDIT_SHORT:') || contains(github.event.head_commit.message, '[DAYAN_SCHEDULE_REPAIR]'))
+    if: github.actor == 'Mehran0960' && github.ref == 'refs/heads/main' && (github.event_name != 'push' || contains(github.event.head_commit.message, '[DAYAN_REFRESH_REVIEW_CAPTIONS]') || contains(github.event.head_commit.message, '[DAYAN_EDIT_SHORT:') || contains(github.event.head_commit.message, '[DAYAN_SCHEDULE_REPAIR]') || contains(github.event.head_commit.message, '[DAYAN_RUBIKA_TEST:'))
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -78,7 +78,7 @@ jobs:
           PY
 
       - name: Set up Python
-        if: steps.cadence.outputs.due == 'true'
+        if: steps.cadence.outputs.due == 'true' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[DAYAN_RUBIKA_TEST:'))
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
@@ -89,14 +89,14 @@ jobs:
             scripts/dayan_short_pipeline_requirements.txt
 
       - name: Install Persian OCR, video processing and font support
-        if: steps.cadence.outputs.due == 'true'
+        if: steps.cadence.outputs.due == 'true' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[DAYAN_RUBIKA_TEST:'))
         run: |
           sudo apt-get -o Acquire::Retries=3 update
           sudo apt-get install -y tesseract-ocr tesseract-ocr-fas tesseract-ocr-eng ffmpeg fontconfig fonts-noto-core fonts-noto-color-emoji fonts-dejavu-core
           fc-cache -f
 
       - name: Install publisher dependencies
-        if: steps.cadence.outputs.due == 'true'
+        if: steps.cadence.outputs.due == 'true' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[DAYAN_RUBIKA_TEST:'))
         run: |
           python -m pip install --upgrade pip --retries 3 --timeout 60
           python -m pip install . --retries 3 --timeout 60
@@ -143,7 +143,7 @@ jobs:
 
       - name: Discover OfferChin Rubika channel ID (read-only)
         id: rubika_channel
-        if: steps.cadence.outputs.due == 'true' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[DAYAN_SCHEDULE_REPAIR]'))
+        if: steps.cadence.outputs.due == 'true' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[DAYAN_SCHEDULE_REPAIR]') || contains(github.event.head_commit.message, '[DAYAN_RUBIKA_TEST:')))
         continue-on-error: true
         env:
           RUBIKA_BOT_TOKEN: ${{ secrets.RUBIKA_BOT_TOKEN }}
@@ -212,7 +212,7 @@ jobs:
           PY
 
       - name: Create a vertical Short and publish it to Telegram for quality review
-        if: steps.cadence.outputs.due == 'true'
+        if: steps.cadence.outputs.due == 'true' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[DAYAN_RUBIKA_TEST:'))
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           DAYAN_STORE_HOST: ${{ secrets.DAYAN_STORE_HOST }}
@@ -243,11 +243,12 @@ jobs:
           EITAA_BOT_TOKEN: ${{ secrets.EITAA_BOT_TOKEN }}
           EITAA_CHANNEL_ID: ${{ secrets.EITAA_CHANNEL_ID }}
           EITAA_CHANNEL_URL: ${{ vars.EITAA_CHANNEL_URL || '' }}
+          DAYAN_RUBIKA_ONLY_TEST: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[DAYAN_RUBIKA_TEST:') && 'true' || 'false' }}
           PYTHONUNBUFFERED: "1"
         run: python scripts/dayan_short_pipeline.py
 
       - name: Save duplicate-prevention and publication state
-        if: always() && steps.cadence.outputs.due == 'true'
+        if: always() && (steps.cadence.outputs.due == 'true' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[DAYAN_RUBIKA_TEST:')))
         run: |
           if [ ! -f scripts/dayan_test_publisher/state.json ]; then
             echo "No publisher state file was created."
