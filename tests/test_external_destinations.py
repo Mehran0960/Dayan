@@ -124,3 +124,119 @@ def test_all_provider_adapters_import_without_provider_credentials():
     assert callable(upload_aparat_video)
     assert callable(upload_filo_video)
     assert callable(upload_youtube_video)
+
+
+def test_aparat_lookup_prefers_exact_title_over_a_mismatched_record_id():
+    from dayan_engine.destinations.aparat import (
+        APARAT_MY_VIDEOS_URL,
+        find_uploaded_aparat_video,
+    )
+
+    class FakeResponse:
+        def __init__(self, payload):
+            self.payload = payload
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return self.payload
+
+    class FakeSession:
+        headers = {}
+
+        def get(self, url, **kwargs):
+            assert url == APARAT_MY_VIDEOS_URL
+            return FakeResponse({
+                "included": [
+                    {
+                        "id": "wrong-record",
+                        "attributes": {"title": "ویدئوی نامرتبط", "uid": "wronghash"},
+                    },
+                    {
+                        "id": "correct-record",
+                        "attributes": {"title": "هیتر برقی دیواری", "uid": "correcthash"},
+                    },
+                ]
+            })
+
+    found = find_uploaded_aparat_video(
+        "هیتر برقی دیواری",
+        video_id="wrong-record",
+        session=FakeSession(),
+        env={"APARAT_COOKIE_HEADER": "AuthV1=test"},
+    )
+
+    assert found["found"] is True
+    assert found["video_id"] == "correct-record"
+    assert found["video_hash"] == "correcthash"
+    assert found["url"] == "https://www.aparat.com/v/correcthash"
+
+
+def test_aparat_public_verification_requires_exact_title_and_completed_visible_record():
+    from dayan_engine.destinations.aparat import (
+        APARAT_ORIGIN,
+        verify_uploaded_aparat_video,
+    )
+
+    class FakeResponse:
+        def __init__(self, payload):
+            self.payload = payload
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return self.payload
+
+    class FakeSession:
+        headers = {}
+
+        def __init__(self, title):
+            self.title = title
+
+        def get(self, url, **kwargs):
+            assert url == f"{APARAT_ORIGIN}/api/fa/v1/video/video/show/videohash/goodhash"
+            return FakeResponse({
+                "data": [{
+                    "id": "123",
+                    "attributes": {
+                        "title": self.title,
+                        "process": "done",
+                        "isHidden": False,
+                    },
+                }]
+            })
+
+    env = {"APARAT_COOKIE_HEADER": "AuthV1=test"}
+    assert verify_uploaded_aparat_video(
+        "goodhash", "هیتر برقی دیواری", session=FakeSession("هیتر برقی دیواری"), env=env
+    )["verified"] is True
+    wrong = verify_uploaded_aparat_video(
+        "goodhash", "هیتر برقی دیواری", session=FakeSession("ویدئوی نامرتبط"), env=env
+    )
+    assert wrong["verified"] is False
+    assert wrong["reason"] == "title_or_public_processing_check_failed"
+
+
+def test_aparat_unverified_visibility_is_not_reported_as_public(tmp_path):
+    results = publish_to_destinations(
+        _video(tmp_path),
+        "عنوان محصول",
+        "متن کپشن",
+        adapters={
+            "aparat": {
+                "available": True,
+                "publish": lambda *args: {
+                    "url": "",
+                    "visibility": "unknown",
+                    "lookup_error": "aparat_video_not_verified",
+                },
+            },
+            "filo": {"available": False},
+            "youtube": {"available": False},
+        },
+    )
+
+    assert results["aparat"]["visibility"] == "unknown"
+    assert results["aparat"]["status"] == "uploaded_unverified_visibility"
