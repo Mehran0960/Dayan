@@ -1436,6 +1436,18 @@ def _remaining_video_candidates(candidates, chosen):
     ]
 
 
+def _record_short_rejected_source(state: dict, source_message_id: int) -> None:
+    """Remember source media that is deterministically too short, avoiding repeat downloads."""
+    source_id = int(source_message_id)
+    values = state.get("short_rejected_source_ids", [])
+    if not isinstance(values, list):
+        values = []
+    normalized = [int(value) for value in values if str(value).isdigit()]
+    if source_id not in normalized:
+        normalized.append(source_id)
+    state["short_rejected_source_ids"] = list(dict.fromkeys(normalized))[-engine.MAX_SENT_IDS:]
+
+
 def _safe_publish_error_summary(exc: Exception) -> str:
     summary = str(exc or type(exc).__name__)
     summary = re.sub(r"https?://\S+", "[URL redacted]", summary)
@@ -1838,7 +1850,10 @@ def publish_best_review_short() -> bool:
         posts, overrides,
         cycle_seen_source_ids=state.get("video_cycle_seen_source_ids", []),
         cycle_seen_product_codes=state.get("video_cycle_seen_product_codes", []),
-        rejected_source_ids=state.get("price_rejected_source_ids", []),
+        rejected_source_ids=[
+            *state.get("price_rejected_source_ids", []),
+            *state.get("short_rejected_source_ids", []),
+        ],
         rejected_product_codes=state.get("price_rejected_product_codes", []),
         now=now,
     )
@@ -1946,11 +1961,18 @@ def publish_best_review_short() -> bool:
                         f"Cannot rebuild existing message {edit_message_id}; media stage failed: "
                         f"{safe_reason or type(exc).__name__}"
                     ) from None
-                # Do not permanently blacklist a source for a temporary CDN/network
-                # failure: the Telegram media URL is refreshed on every attempt.
+                # A confirmed sub-five-second source is deterministic and should not
+                # be downloaded again every cycle. Network/CDN failures remain retryable.
+                if "Source video is too short to create a useful Short." in str(exc):
+                    _record_short_rejected_source(state, source_id_to_check)
+                    engine.write_state(state)
+                    print(
+                        f"Recorded source={source_id_to_check} in short_rejected_source_ids; "
+                        "this short clip will be skipped in future cycles."
+                    )
                 print(
                     f"Source media attempt failed source={source_id_to_check}: "
-                    f"{safe_reason or type(exc).__name__}; trying another video for the same product."
+                    f"{safe_reason or type(exc).__name__}; trying the next newest eligible video."
                 )
                 if not fallback_candidates:
                     chosen = product_ref = product_details = None
