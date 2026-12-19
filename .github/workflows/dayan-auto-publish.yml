@@ -8,10 +8,11 @@ on:
       - "scripts/dayan_short_pipeline.py"
       - "scripts/dayan_short_pipeline_requirements.txt"
       - "scripts/dayan_test_publisher/relay.py"
-  # One Dayan Short per due cycle; the saved state enforces a 40-minute minimum gap.
-  # The workflow polls every 10 minutes and starts heavyweight work only when a new cycle is due.
+  # Poll every 5 minutes in Tehran time, away from GitHub's high-load minute 0/30.
+  # Heavy publishing starts only when the persisted 40-minute cooldown has expired.
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "2-59/5 * * * *"
+      timezone: "Asia/Tehran"
   workflow_dispatch:
 
 permissions:
@@ -24,7 +25,7 @@ concurrency:
 
 jobs:
   publish-review-short:
-    if: github.actor == 'Mehran0960' && github.ref == 'refs/heads/main' && (github.event_name != 'push' || contains(github.event.head_commit.message, '[DAYAN_REFRESH_REVIEW_CAPTIONS]') || contains(github.event.head_commit.message, '[DAYAN_EDIT_SHORT:'))
+    if: github.actor == 'Mehran0960' && github.ref == 'refs/heads/main' && (github.event_name != 'push' || contains(github.event.head_commit.message, '[DAYAN_REFRESH_REVIEW_CAPTIONS]') || contains(github.event.head_commit.message, '[DAYAN_EDIT_SHORT:') || contains(github.event.head_commit.message, '[DAYAN_SCHEDULE_REPAIR]'))
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
