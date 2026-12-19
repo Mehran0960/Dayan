@@ -187,6 +187,13 @@ def publish_to_destinations(
                     outcome["error_code"] = str(
                         result.get("error_code") or ""
                     )[:120]
+                    if result.get("http_status") is not None:
+                        try:
+                            outcome["http_status"] = int(result["http_status"])
+                        except (TypeError, ValueError, OverflowError):
+                            pass
+                    if result.get("submission_started") is not None:
+                        outcome["submission_started"] = bool(result["submission_started"])
 
                 else:
                     outcome["status"] = "uploaded"
