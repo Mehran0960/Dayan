@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Callable, Mapping
 
 
-DESTINATIONS = ("aparat", "filo", "youtube", "telegram", "bale")
+DESTINATIONS = ("aparat", "filo", "youtube", "telegram", "bale", "rubika", "eitaa")
 
 
 def _configured(name: str, env: Mapping[str, str]) -> bool:
@@ -42,6 +42,18 @@ def _configured(name: str, env: Mapping[str, str]) -> bool:
         return bool(
             str(env.get("BALE_BOT_TOKEN", "")).strip()
             and str(env.get("BALE_CHANNEL_ID", "")).strip()
+        )
+    if name == "rubika":
+        return bool(
+            str(env.get("RUBIKA_BOT_TOKEN", "")).strip()
+            and str(env.get("RUBIKA_CHANNEL_ID", "")).strip()
+        )
+    if name == "eitaa":
+        enabled = str(env.get("EITAA_ENABLE_PUBLISHING", "false")).strip().lower()
+        return bool(
+            enabled in {"1", "true", "yes", "on"}
+            and str(env.get("EITAA_BOT_TOKEN", "")).strip()
+            and str(env.get("EITAA_CHANNEL_ID", "")).strip()
         )
     return False
 
@@ -180,6 +192,20 @@ def publish_to_destinations(
                     from dayan_engine.destinations.messengers import upload_bale_video
 
                     result = upload_bale_video(
+                        video, title, messenger_caption or description, env=source
+                    )
+
+                elif publish is None and destination == "rubika":
+                    from dayan_engine.destinations.messengers import upload_rubika_video
+
+                    result = upload_rubika_video(
+                        video, title, messenger_caption or description, env=source
+                    )
+
+                elif publish is None and destination == "eitaa":
+                    from dayan_engine.destinations.messengers import upload_eitaa_video
+
+                    result = upload_eitaa_video(
                         video, title, messenger_caption or description, env=source
                     )
                 else:
