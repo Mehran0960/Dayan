@@ -68,7 +68,7 @@ def main() -> int:
     if isinstance(data, dict):
         schema["data_keys"] = sorted(str(key) for key in data.keys())
     def describe_shape(value, path="root", depth=0):
-        if depth > 3:
+        if depth > 6:
             return []
         rows = [{"path": path, "type": type(value).__name__}]
         if isinstance(value, dict):
@@ -80,6 +80,8 @@ def main() -> int:
             rows[-1]["count"] = len(value)
             if value and isinstance(value[0], (dict, list)):
                 rows.extend(describe_shape(value[0], f"{path}[0]", depth + 1))
+                if len(value) > 1 and isinstance(value[-1], (dict, list)):
+                    rows.extend(describe_shape(value[-1], f"{path}[-1]", depth + 1))
         return rows
 
     schema["nested_shape"] = describe_shape(raw_payload)
