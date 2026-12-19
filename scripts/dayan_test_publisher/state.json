@@ -178,13 +178,14 @@
           "completed_at": "2026-12-19T05:29:11.813653+00:00"
         },
         "filo": {
-          "status": "retry",
-          "attempted_at": "2026-12-19T05:34:01.210571+00:00",
-          "completed_at": "2026-12-19T05:34:01.210583+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "filo_upload_unexpected_thumbnail_upload_timeouterror",
-          "submission_started": false,
+          "status": "submitted_pending_approval",
+          "attempted_at": "2026-12-19T05:41:15.691439+00:00",
+          "completed_at": "2026-12-19T05:41:15.691453+00:00",
+          "url": "https://ifilo.net/v/909esja",
+          "visibility": "pending_review",
+          "error_code": "",
+          "http_status": 200,
+          "submission_started": true,
           "attempt_history": [
             {
               "status": "retry",
@@ -192,6 +193,13 @@
               "error_code": "filo_upload_unexpected",
               "submission_started": null,
               "completed_at": "2026-12-19T05:29:45.481261+00:00"
+            },
+            {
+              "status": "retry",
+              "attempted_at": "2026-12-19T05:34:01.210571+00:00",
+              "error_code": "filo_upload_unexpected_thumbnail_upload_timeouterror",
+              "submission_started": false,
+              "completed_at": "2026-12-19T05:34:01.210583+00:00"
             }
           ]
         },
@@ -318,13 +326,14 @@
           "completed_at": "2026-12-19T05:29:11.813653+00:00"
         },
         "filo": {
-          "status": "retry",
-          "attempted_at": "2026-12-19T05:34:01.210571+00:00",
-          "completed_at": "2026-12-19T05:34:01.210583+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "filo_upload_unexpected_thumbnail_upload_timeouterror",
-          "submission_started": false,
+          "status": "submitted_pending_approval",
+          "attempted_at": "2026-12-19T05:41:15.691439+00:00",
+          "completed_at": "2026-12-19T05:41:15.691453+00:00",
+          "url": "https://ifilo.net/v/909esja",
+          "visibility": "pending_review",
+          "error_code": "",
+          "http_status": 200,
+          "submission_started": true,
           "attempt_history": [
             {
               "status": "retry",
@@ -332,6 +341,13 @@
               "error_code": "filo_upload_unexpected",
               "submission_started": null,
               "completed_at": "2026-12-19T05:29:45.481261+00:00"
+            },
+            {
+              "status": "retry",
+              "attempted_at": "2026-12-19T05:34:01.210571+00:00",
+              "error_code": "filo_upload_unexpected_thumbnail_upload_timeouterror",
+              "submission_started": false,
+              "completed_at": "2026-12-19T05:34:01.210583+00:00"
             }
           ]
         },
@@ -346,7 +362,7 @@
           "completed_at": "2026-12-19T05:29:47.033630+00:00"
         }
       },
-      "updated_at": "2026-12-19T05:34:01.210591+00:00"
+      "updated_at": "2026-12-19T05:41:15.691462+00:00"
     }
   },
   "last_published_at": "2026-12-19T08:59:47.045748+03:30",
