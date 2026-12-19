@@ -577,58 +577,6 @@ def _ensure_filo_republish_revenue_enabled(page) -> bool:
         page, "can_republish", FILO_REPUBLISH_REVENUE_ENABLED_FLAG_LABELS,
         desired_checked=True,
     )
-
-
-def _apply_filo_form_flags_strict(page) -> dict[str, bool | None]:
-    """Apply Dayan's truthful metadata preferences before submission.
-
-    Dayan preferences: comments and downloads enabled; child-exclusive and under-18
-    restrictions disabled; revenue-sharing republication enabled. The source footage
-    is authorized but not self-produced by the account owner, so that box stays unchecked. Each
-    failure is isolated and logged; unverified metadata blocks only the Filo destination.
-    """
-    results: dict[str, bool | None] = _ensure_filo_audience_flags_disabled(page)
-    for flag_name, setter, desired in (
-        ("made_by_me", _ensure_filo_original_ownership_flag_disabled, False),
-        ("comments", _ensure_filo_comments_enabled, True),
-        ("downloads", _ensure_filo_downloads_enabled, True),
-        ("can_republish", _ensure_filo_republish_revenue_enabled, True),
-    ):
-        try:
-            setter(page)
-            results[flag_name] = desired
-            print(
-                f"FILO_FORM_FLAG_SET flag={flag_name} "
-                f"checked={str(desired).lower()}"
-            )
-        except FiloUploadError as exc:
-            results[flag_name] = None
-            print(
-                "FILO_FORM_FLAG_WARNING "
-                f"flag={flag_name} error={exc.code} publish_will_continue=true"
-            )
-        except Exception as exc:
-            results[flag_name] = None
-            print(
-                "FILO_FORM_FLAG_WARNING "
-                f"flag={flag_name} error={type(exc).__name__} "
-                "publish_will_continue=true"
-            )
-
-    print(
-        "FILO_FORM_FLAGS_SUMMARY "
-        f"kids={'unchecked' if results.get('kids') is False else 'unverified'} "
-        f"under18={'unchecked' if results.get('under18') is False else 'unverified'} "
-        f"made_by_me={'unchecked' if results.get('made_by_me') is False else 'unverified'} "
-        f"comments={'enabled' if results.get('comments') is True else 'unverified'} "
-        f"downloads={'enabled' if results.get('downloads') is True else 'unverified'} "
-        f"republish_revenue={'enabled' if results.get('can_republish') is True else 'unverified'} "
-        "publish_will_continue=true"
-    )
-    return results
-
-
-
 def _apply_filo_form_flags_strict(page) -> dict[str, bool]:
     """Require requested metadata checkboxes to be verified before submission.
 
