@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 from dayan_test_publisher import relay as engine  # noqa: E402
+from dayan_engine.destinations.dispatcher import publish_to_destinations  # noqa: E402
 
 TARGET_CHANNEL = "@testeentesharedayan"
 # Permanent boundary: @Dayan_video is read-only; only TARGET_CHANNEL is editable.
@@ -1924,6 +1925,9 @@ def publish_best_review_short() -> bool:
         print("No video passed current product-page and creative-price checks; nothing was sent.")
         return False
     with tempfile.TemporaryDirectory(prefix="dayan-short-") as temp:
+        external_delivery_results: dict[str, dict] = {}
+        qa_status = "not_attempted"
+        qa_error = ""
         work_dir = Path(temp)
         output = work_dir / "review-short.mp4"
 
@@ -1991,9 +1995,63 @@ def publish_best_review_short() -> bool:
             message_id = _edit_review_short(
                 bot_token, output, edit_message_id, caption, affiliate_url
             )
+            qa_status = "edited"
         else:
-            message_id = _send_review_short(
-                bot_token, output, title, caption, affiliate_url
+            try:
+                message_id = _send_review_short(
+                    bot_token, output, title, caption, affiliate_url
+                )
+                qa_status = "sent"
+            except Exception as exc:
+                # The internal Telegram QA destination is not one of the three
+                # public delivery targets. Its outage must not starve them.
+                message_id = None
+                qa_status = "failed"
+                qa_error = type(exc).__name__
+                print(
+                    f"DAYAN_QA_DELIVERY_FAILED error={qa_error}; "
+                    "external destination attempts continue independently."
+                )
+
+            external_description = html.unescape(
+                re.sub(r"<[^>]+>", "", caption)
+            ).strip()
+
+            def _persist_external_delivery(destination: str, outcome: dict) -> None:
+                try:
+                    ledger = state.get("external_delivery_ledger")
+                    if not isinstance(ledger, dict):
+                        ledger = {}
+                        state["external_delivery_ledger"] = ledger
+                    key = f"{int(chosen['source_message_id'])}:{code}"
+                    record = ledger.setdefault(key, {
+                        "source_message_id": int(chosen["source_message_id"]),
+                        "product_code": code,
+                        "first_attempted_at": datetime.now(timezone.utc).isoformat(),
+                        "destinations": {},
+                    })
+                    record.setdefault("destinations", {})[destination] = outcome
+                    record["updated_at"] = datetime.now(timezone.utc).isoformat()
+                    # Keep a bounded ledger; the full review_shorts history remains separate.
+                    if len(ledger) > 250:
+                        ordered = sorted(
+                            ledger.items(),
+                            key=lambda item: str(item[1].get("updated_at", "")),
+                        )
+                        state["external_delivery_ledger"] = dict(ordered[-250:])
+                    engine.write_state(state)
+                except Exception as exc:
+                    print(
+                        f"DAYAN_EXTERNAL_STATE_PERSIST_FAILED destination={destination} "
+                        f"error={type(exc).__name__}; sibling attempts continue."
+                    )
+
+            external_delivery_results = publish_to_destinations(
+                output,
+                title,
+                external_description,
+                env=os.environ,
+                on_result=_persist_external_delivery,
             )
     source_id = int(chosen["source_message_id"])
     code = str(product_ref["code"])
@@ -2023,7 +2081,10 @@ def publish_best_review_short() -> bool:
             "published_at": edited_at,
             "sms_code": sms_order["sms_code"],
             "sms_number": sms_order["sms_number"],
-            "quality_status": "awaiting_owner_review",
+            "quality_status": "awaiting_owner_review" if qa_status == "sent" else "qa_delivery_failed_external_attempted",
+            "qa_delivery_status": qa_status,
+            "qa_delivery_error": qa_error,
+            "external_deliveries": external_delivery_results,
         })
     else:
         for record in state.get("review_shorts", []):
@@ -2047,16 +2108,22 @@ def publish_best_review_short() -> bool:
         state.setdefault("published_slots", []).append(slot_key)
         state["published_slots"] = list(dict.fromkeys(state["published_slots"]))[-60:]
     state["last_published_at"] = datetime.now(engine.TIMEZONE).isoformat()
-    state["last_destination_message_id"] = str(message_id)
+    if message_id is not None:
+        state["last_destination_message_id"] = str(message_id)
     state.pop("last_publish_error", None)
     state["consecutive_publish_failures"] = 0
     state["last_publish_success_at"] = edited_at
     engine.write_state(state)
+    external_status_summary = ",".join(
+        f"{name}:{item.get('status', 'unknown')}"
+        for name, item in external_delivery_results.items()
+    )
     print(
-        f"DAYAN SHORT {'EDITED' if edit_message_id else 'SENT'} "
+        f"DAYAN SHORT {'EDITED' if edit_message_id else ('SENT' if qa_status == 'sent' else 'EXTERNAL_ATTEMPTED')} "
         f"source={source_id} target={TARGET_CHANNEL} message_id={message_id} "
         f"product_code={code} sms_code={sms_order['sms_code']} "
-        f"sms_number={sms_order['sms_number']}. No external platform was published."
+        f"sms_number={sms_order['sms_number']} qa_status={qa_status} "
+        f"external_statuses={external_status_summary}"
     )
     return True
 
