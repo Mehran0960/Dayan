@@ -80,6 +80,7 @@ def publish_to_destinations(
     env: Mapping[str, str] | None = None,
     adapters: Mapping[str, Mapping[str, Callable]] | None = None,
     on_result: Callable[[str, dict], None] | None = None,
+    messenger_caption: str | None = None,
 ) -> dict[str, dict]:
     """Attempt all three destinations independently and return their own outcomes."""
     source = env if env is not None else os.environ
@@ -172,14 +173,14 @@ def publish_to_destinations(
                     from dayan_engine.destinations.messengers import upload_telegram_video
 
                     result = upload_telegram_video(
-                        video, title, description, env=source
+                        video, title, messenger_caption or description, env=source
                     )
 
                 elif publish is None and destination == "bale":
                     from dayan_engine.destinations.messengers import upload_bale_video
 
                     result = upload_bale_video(
-                        video, title, description, env=source
+                        video, title, messenger_caption or description, env=source
                     )
                 else:
                     if not callable(publish):
