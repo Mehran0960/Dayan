@@ -54,17 +54,17 @@
     "51240": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-19T08:52:23.431571+03:30"
+      "checked_at": "2026-12-19T19:58:05.007695+03:30"
     },
     "51635": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-19T08:56:47.821648+03:30"
+      "checked_at": "2026-12-19T19:58:17.072057+03:30"
     },
     "51792": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-19T08:52:15.984850+03:30"
+      "checked_at": "2026-12-19T19:57:58.850180+03:30"
     },
     "51808": {
       "status": "unknown",
@@ -270,7 +270,12 @@
       }
     }
   ],
-  "short_rejected_source_ids": [],
+  "short_rejected_source_ids": [
+    21765,
+    21762,
+    21759,
+    21757
+  ],
   "consecutive_publish_failures": 0,
   "pending_review_caption_refresh_ids": [],
   "last_caption_refresh_at": "2026-12-18T22:58:41.244718+03:30",
