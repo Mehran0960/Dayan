@@ -343,7 +343,7 @@
     }
   ],
   "short_rejected_source_ids": [],
-  "consecutive_publish_failures": 0,
+  "consecutive_publish_failures": 1,
   "pending_review_caption_refresh_ids": [],
   "last_caption_refresh_at": "2026-12-18T22:58:41.244718+03:30",
   "last_caption_refresh_attempt_at": "2026-12-18T22:58:41.245238+03:30",
@@ -582,5 +582,17 @@
   },
   "last_published_at": "2026-12-19T20:06:39.097172+03:30",
   "last_destination_message_id": "13",
-  "last_publish_success_at": "2026-12-19T20:06:39.097091+03:30"
+  "last_publish_success_at": "2026-12-19T20:06:39.097091+03:30",
+  "publish_error_history": [
+    {
+      "at": "2026-12-19T21:59:12.467598+03:30",
+      "error_type": "IndexError",
+      "summary": "tuple index out of range"
+    }
+  ],
+  "last_publish_error": {
+    "at": "2026-12-19T21:59:12.467598+03:30",
+    "error_type": "IndexError",
+    "summary": "tuple index out of range"
+  }
 }
