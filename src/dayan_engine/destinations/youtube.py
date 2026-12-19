@@ -117,17 +117,14 @@ def upload_youtube_video(
         pass
     video_title = (title_clean + suffix)[:100]
     description_text = normalize_brand_display_name(str(description or "").strip()) or (
-        "پیشنهادهای کاربردی و تخفیف‌های منتخب دیجی‌کالا را در آفِرچین دنبال کنید.\n\n"
-        "t.me/OfferChin\n"
-        "ble.ir/OfferChin\n"
-        "rubika.ir/offerchin\n"
-        "aparat.com/OfferChin"
+        "ویدئوهای معرفی محصول و پیشنهادهای منتخب دایان.\n\n"
+        "اطلاعات سفارش و لینک اختصاصی خرید در توضیحات ویدئو درج می‌شود."
     )
     video = {
         "snippet": {
             "title": video_title,
             "description": description_text,
-            "tags": ["آفرچین", "تخفیف", "پیشنهاد ویژه", "خرید"],
+            "tags": ["دایان", "پیشنهاد ویژه", "محصول کاربردی", "خرید"],
             "categoryId": "22",
             "defaultLanguage": "fa",
         },
