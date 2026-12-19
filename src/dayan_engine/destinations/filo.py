@@ -1142,7 +1142,7 @@ def upload_filo_video(
                 with page.expect_response(
                     lambda response: response.request.method == "POST"
                     and re.search(r"upload(?:VideoThumb|EditorImageVideo)", urlparse(response.url).path, re.I),
-                    timeout=30_000,
+                    timeout=60_000,
                 ) as thumb_response_info:
                     thumb_input.set_input_files(str(cover_path))
                 thumb_response = thumb_response_info.value
@@ -1198,7 +1198,10 @@ def upload_filo_video(
                 }
 
             payload = _response_payload(publish_response)
-            accepted = _success_flag(payload.get("s"))
+            success_keys = ("s", "success", "status")
+            success_present = any(key in payload for key in success_keys)
+            success_value = payload.get("s", payload.get("success", payload.get("status")))
+            accepted = success_present and _success_flag(success_value)
             if publish_response.status >= 500:
                 return {
                     "status": "upload_result_unknown",
@@ -1216,10 +1219,28 @@ def upload_filo_video(
                     "public_url": "",
                 }
             if publish_response.status >= 400 or not accepted:
+                safe_status = re.sub(
+                    r"[^a-zA-Z0-9_.-]",
+                    "",
+                    str(success_value or ""),
+                )[:32] or None
+                print(
+                    "FILO_PUBLISH_API_DIAGNOSTIC "
+                    + json.dumps({
+                        "http_status": int(publish_response.status),
+                        "response_keys": sorted(str(key) for key in payload.keys())[:20],
+                        "success_flag_present": success_present,
+                        "success_flag_accepted": accepted,
+                        "success_value_type": type(success_value).__name__,
+                        "safe_status_hint": safe_status,
+                    }, ensure_ascii=False, sort_keys=True)
+                )
                 return {
                     "status": "rejected_by_filo",
                     "error_code": "filo_publish_not_accepted",
                     "http_status": publish_response.status,
+                    "success_flag_present": success_present,
+                    "success_flag_accepted": accepted,
                     "submission_started": True,
                     "public_url": "",
                 }
