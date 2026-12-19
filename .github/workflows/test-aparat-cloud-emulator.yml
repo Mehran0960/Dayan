@@ -113,7 +113,6 @@ jobs:
             grep -q "OK (1 test)" artifacts/keystore-create-test.txt
             adb shell pm list packages | grep -Fx "package:com.aparat" | tee artifacts/aparat-package-installed.txt
             adb shell pm list packages | grep -Fx "package:ir.dayan.aparatagent.debug"
-            adb shell dumpsys package com.aparat | grep -E "versionName=|versionCode=" > artifacts/aparat-first-version.txt
             echo "First emulator: Aparat installed but not launched; Android Keystore test key created." > artifacts/aparat-restore-result.txt
 
       - name: Archive the emulator userdata image and measure its compressed size
@@ -180,7 +179,6 @@ jobs:
           grep -Fx "package:com.aparat" < <(adb -s emulator-5556 shell pm list packages)
           adb -s emulator-5556 shell am instrument -w -e mode verify "$TEST_RUNNER" | tee artifacts/keystore-restore-test.txt
           grep -q "OK (1 test)" artifacts/keystore-restore-test.txt
-          adb -s emulator-5556 shell dumpsys package com.aparat | grep -E "versionName=|versionCode=" > artifacts/aparat-restored-version.txt
           adb -s emulator-5556 exec-out screencap -p > artifacts/aparat-restored-launch.png
           test -s artifacts/aparat-restored-launch.png
           echo "Fresh emulator booted from restored userdata; Aparat package and Android Keystore key verified." | tee -a artifacts/aparat-restore-result.txt
