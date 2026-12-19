@@ -78,11 +78,11 @@ def select_next_video(
 ) -> QueueSelection | None:
     """Choose newest available video, interleaving products where possible.
 
-    A source post is used once per cycle. When the current cycle is exhausted,
-    the cycle resets and the newest archive video becomes eligible immediately:
-    there is deliberately no per-video 30-day or other repeat cooldown.
-    Product spacing is a preference, not a blocking rule: if no alternative
-    product is available, the next item is selected rather than starving the queue.
+    Each source post may be selected only once while it remains in the published
+    set. When every archived post has been published, return None and wait for a
+    new unique source post; never recycle the archive automatically. Product
+    spacing is a preference, not a blocking rule: if no alternative product is
+    available, the next new item is selected rather than starving the queue.
     """
     if (
         not isinstance(product_spacing_posts, int)
@@ -97,9 +97,9 @@ def select_next_video(
 
     published_ids = {str(value).strip() for value in published_this_cycle if str(value).strip()}
     candidates = [asset for asset in ordered if str(asset["post_id"]) not in published_ids]
-    cycle_restarted = not candidates
-    if cycle_restarted:
-        candidates = ordered
+    if not candidates:
+        return None
+    cycle_restarted = False
 
     recent = recent_product_codes_by_post[-product_spacing_posts:] if product_spacing_posts else []
     recent_codes = set().union(*(_codes(codes) for codes in recent)) if recent else set()
