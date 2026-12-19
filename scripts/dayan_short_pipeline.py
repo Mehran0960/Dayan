@@ -1987,7 +1987,7 @@ def publish_best_review_short() -> bool:
 
     if not chosen or not product_ref or not product_details:
         engine.write_state(state)
-        print("No video passed current product-page and creative-price checks; nothing was sent.")
+        print("No recent Dayan source media passed current product-page and creative-price checks; nothing was sent.")
         return False
     with tempfile.TemporaryDirectory(prefix="dayan-short-") as temp:
         external_delivery_results: dict[str, dict] = {}
