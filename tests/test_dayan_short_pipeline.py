@@ -163,7 +163,7 @@ def test_caption_uses_banner_features_without_rewriting_the_sms_instruction():
     assert "برای بررسی موجودی و قیمت لحظه‌ای، لینک خرید را باز کنید." not in caption
 
 
-def test_recent_source_media_window_accepts_current_videos_and_photos():
+def test_recent_source_window_accepts_videos_only_and_rejects_photos():
     from datetime import datetime, timezone
     from scripts.dayan_short_pipeline import _recent_video_posts
 
@@ -176,12 +176,12 @@ def test_recent_source_media_window_accepts_current_videos_and_photos():
         "photo_url": "https://telesco.pe/example.jpg",
         "source_date": "2026-12-17T14:06:33+00:00",
     }
-    old_photo = {
-        "photo_url": "https://telesco.pe/old.jpg",
+    old_video = {
+        "video_url": "https://telesco.pe/old.mp4",
         "source_date": "2026-11-05T14:05:33+00:00",
     }
-    assert _recent_video_posts([video, photo, old_photo], now) == [video, photo]
-    assert _recent_video_posts([old_photo], now, max_age_days=180) == [old_photo]
+    assert _recent_video_posts([video, photo, old_video], now) == [video]
+    assert _recent_video_posts([old_video], now, max_age_days=180) == [old_video]
 
 
 def test_one_shot_fallback_stays_on_the_selected_product_code():
@@ -407,43 +407,16 @@ def test_sms_cta_render_uses_second_lower_quarter_and_looped_fade_frames(tmp_pat
     pipeline.render_vertical_sms_short(
         source, output, "عنوان آزمایشی", "49932",
         "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱",
-        12.0, work_dir,
+        80.0, work_dir,
     )
     args = captured["args"]
+    assert args[args.index("-t") + 1] == "80.00"
     assert "-stream_loop" in args and args[args.index("-stream_loop") + 1] == "-1"
     assert str(work_dir / "sms-cta-%03d.png") in args
     graph = args[args.index("-filter_complex") + 1]
     assert "overlay=(W-w)/2:1244" in graph
     assert "[2:v]format=rgba[branding]" in graph
     assert "overlay=0:0:shortest=1[v]" in graph
-
-
-def test_photo_motion_source_creates_a_vertical_mp4_with_gentle_zoom(tmp_path, monkeypatch):
-    from PIL import Image
-    from scripts import dayan_short_pipeline as pipeline
-
-    photo = tmp_path / "verified-photo.jpg"
-    Image.new("RGB", (800, 800), "white").save(photo, format="JPEG")
-    output = tmp_path / "photo-motion.mp4"
-    captured = {}
-
-    def fake_run(args, timeout=None):
-        captured["args"] = args
-        output.write_bytes(b"x" * 20_000)
-
-    monkeypatch.setattr(pipeline, "_run", fake_run)
-    pipeline._render_photo_motion_source(photo, output, 15.0)
-
-    args = captured["args"]
-    assert args[args.index("-loop") + 1] == "1"
-    assert args[args.index("-t") + 1] == "15.00"
-    assert "-filter_complex" in args
-    graph = args[args.index("-filter_complex") + 1]
-    assert "zoompan=" in graph
-    assert "boxblur=12:3" in graph
-    assert "scale=360:640" in graph
-    assert "-an" in args
-    assert output.exists()
 
 
 def test_branding_text_png_has_plain_website_and_phone_without_panels(tmp_path):
@@ -796,7 +769,7 @@ def test_new_shorts_include_order_terms_by_default_but_existing_media_edits_are_
     ) is True
 
 
-def test_newest_product_media_is_selected_before_older_video_even_when_it_is_a_photo():
+def test_newest_eligible_dayan_video_is_selected_and_photos_are_never_ranked():
     from datetime import datetime, timezone
     from dayan_test_publisher import relay as engine
 
@@ -831,22 +804,30 @@ def test_newest_product_media_is_selected_before_older_video_even_when_it_is_a_p
     ranked = engine.rank_video_cycle_candidates(posts, {}, now=now)
     chosen, _ = engine.select_next_candidate(ranked, {}, set())
 
-    assert ranked[0]["source_message_id"] == 21786
-    assert ranked[0]["media_type"] == "photo"
-    assert chosen["source_message_id"] == 21786
+    assert [item["source_message_id"] for item in ranked] == [21765, 21764]
+    assert all(item["media_type"] == "video" for item in ranked)
+    assert chosen["source_message_id"] == 21765
 
 
-def test_known_short_source_ids_are_recorded_once_for_future_skip():
-    from scripts.dayan_short_pipeline import _record_short_rejected_source
+def test_probe_duration_has_no_lower_or_upper_time_threshold(monkeypatch, tmp_path):
+    import pytest
+    from scripts import dayan_short_pipeline as pipeline
 
-    state = {"short_rejected_source_ids": [21762]}
-    _record_short_rejected_source(state, 21765)
-    _record_short_rejected_source(state, 21762)
+    media = tmp_path / "source.mp4"
+    media.write_bytes(b"fake")
 
-    assert state["short_rejected_source_ids"] == [21762, 21765]
+    monkeypatch.setattr(pipeline, "_run", lambda *args, **kwargs: "0.8")
+    assert pipeline._probe_duration(media) == 0.8
+
+    monkeypatch.setattr(pipeline, "_run", lambda *args, **kwargs: "137.5")
+    assert pipeline._probe_duration(media) == 137.5
+
+    monkeypatch.setattr(pipeline, "_run", lambda *args, **kwargs: "0")
+    with pytest.raises(RuntimeError, match="positive duration"):
+        pipeline._probe_duration(media)
 
 
-def test_probe_duration_keeps_the_established_five_second_minimum(monkeypatch, tmp_path):
+
     import pytest
     from scripts import dayan_short_pipeline as pipeline
 
