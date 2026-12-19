@@ -834,12 +834,8 @@ def test_probe_duration_has_no_lower_or_upper_time_threshold(monkeypatch, tmp_pa
     media = tmp_path / "source.mp4"
     media.write_bytes(b"fake")
 
-    monkeypatch.setattr(pipeline, "_run", lambda *args, **kwargs: "4.99")
-    with pytest.raises(RuntimeError, match="5-second minimum"):
-        pipeline._probe_duration(media)
-
-    monkeypatch.setattr(pipeline, "_run", lambda *args, **kwargs: "5.0")
-    assert pipeline._probe_duration(media) == 5.0
+    monkeypatch.setattr(pipeline, "_run", lambda *args, **kwargs: "0.8")
+    assert pipeline._probe_duration(media) == 0.8
 
 
 def test_publication_cadence_is_exactly_40_minutes_and_never_early():
