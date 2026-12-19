@@ -133,6 +133,15 @@ jobs:
           print(f"Bot verified: @{bot.get('username', 'unknown')}; posting permission confirmed.")
           PY
 
+      - name: Discover OfferChin Rubika channel ID (read-only)
+        id: rubika_channel
+        if: steps.cadence.outputs.due == 'true'
+        continue-on-error: true
+        env:
+          RUBIKA_BOT_TOKEN: ${{ secrets.RUBIKA_BOT_TOKEN }}
+          RUBIKA_CHANNEL_USERNAME: "offerchin"
+        run: python scripts/dayan_rubika_channel_discovery.py
+
       - name: Preflight OfferChin Telegram and Bale channels (read-only)
         if: steps.cadence.outputs.due == 'true'
         continue-on-error: true
@@ -218,8 +227,8 @@ jobs:
           BALE_BOT_TOKEN: ${{ secrets.BALE_BOT_TOKEN }}
           BALE_CHANNEL_ID: ${{ secrets.BALE_CHANNEL_ID }}
           RUBIKA_BOT_TOKEN: ${{ secrets.RUBIKA_BOT_TOKEN }}
-          RUBIKA_CHANNEL_ID: ${{ secrets.RUBIKA_CHANNEL_ID }}
-          RUBIKA_CHANNEL_URL: ${{ vars.RUBIKA_CHANNEL_URL || '' }}
+          RUBIKA_CHANNEL_ID: ${{ steps.rubika_channel.outputs.channel_id || secrets.RUBIKA_CHANNEL_ID }}
+          RUBIKA_CHANNEL_URL: ${{ vars.RUBIKA_CHANNEL_URL || 'https://rubika.ir/offerchin' }}
           EITAA_ENABLE_PUBLISHING: "true"
           EITAA_BOT_TOKEN: ${{ secrets.EITAA_BOT_TOKEN }}
           EITAA_CHANNEL_ID: ${{ secrets.EITAA_CHANNEL_ID }}
