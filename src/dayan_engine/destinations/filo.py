@@ -1038,8 +1038,10 @@ def upload_filo_video(
     browser = None
     context = None
     submission_started = False
+    stage = "cover_extraction"
     try:
         cover_path = _extract_cover(path, Path(temporary_dir.name))
+        stage = "browser_launch"
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(headless=True)
             context = browser.new_context(
@@ -1050,6 +1052,7 @@ def upload_filo_video(
             page = context.new_page()
             page.set_default_timeout(15_000)
             observed_upload_responses = []
+            stage = "login"
             page.on("response", lambda response: observed_upload_responses.append({
                 "path": urlparse(response.url).path,
                 "status": response.status,
@@ -1059,12 +1062,14 @@ def upload_filo_video(
 
             _login(page, username, password)
 
+            stage = "existing_video_listing"
             # Snapshot existing posts before the attempt; never mistake an old video
             # with a similar title for the newly submitted item.
             page.goto(FILO_ORIGIN + FILO_MY_VIDEOS_PATH,
                       wait_until="domcontentloaded", timeout=30_000)
             time.sleep(1.0)
             existing_links = {item["href"] for item in _safe_video_links(page)}
+            stage = "upload_form_navigation"
             page.goto(FILO_ORIGIN + FILO_UPLOAD_PATH,
                       wait_until="domcontentloaded", timeout=30_000)
             device_option = page.get_by_text(re.compile(r"از دستگاه.{0,8}ت")).first
@@ -1085,8 +1090,10 @@ def upload_filo_video(
                     video_input = page.locator("input[type='file'][accept*='video']").first
             if not video_input.count():
                 raise FiloUploadError("filo_video_file_input_missing")
+            stage = "video_file_transfer"
             video_input.set_input_files(str(path))
 
+            stage = "title_and_description"
             title_field = None
             deadline = time.monotonic() + 180
             while time.monotonic() < deadline:
@@ -1113,6 +1120,7 @@ def upload_filo_video(
                 description_field.fill(clean_description)
 
             # Filo's uploader requires the thumbnail to be uploaded and selected.
+            stage = "thumbnail_upload"
             tile = page.locator("#uploadVideoThumb").first
             if not tile.count():
                 raise FiloUploadError("filo_thumbnail_tile_missing")
@@ -1157,14 +1165,17 @@ def upload_filo_video(
             # Apply each requested checkbox independently. A missing or ambiguous
             # optional control is logged, but must not hold the independent publishing
             # queue; every identifiable checkbox is set and verified before submit.
+            stage = "form_flag_validation"
             _apply_filo_form_flags_strict(page)
 
+            stage = "publish_button_lookup"
             publish_button = _find_publish_button(page)
             if publish_button is None:
                 raise FiloUploadError("filo_publish_button_not_found")
 
             # From this point onward, a lost response must never trigger an automatic
             # duplicate submission. Mark the boundary before the click, not after it.
+            stage = "publish_submit"
             submission_started = True
             publish_response = None
             try:
@@ -1213,6 +1224,7 @@ def upload_filo_video(
                     "public_url": "",
                 }
 
+            stage = "post_submit_verification"
             time.sleep(4.0)
             current_url = page.url.split("?", 1)[0]
             fresh_link = None
@@ -1261,8 +1273,14 @@ def upload_filo_video(
     except FiloUploadError:
         raise
     except Exception as exc:
-        # The caller uses this flag to suppress a retry after the final submit click.
-        code = "filo_upload_unexpected_after_submit" if submission_started else "filo_upload_unexpected"
+        # Record only a coarse workflow stage and exception class. Never persist the
+        # exception message, which could contain account data or temporary URLs.
+        exception_type = re.sub(r"[^a-z0-9_]+", "_", type(exc).__name__.lower())[:40]
+        if submission_started:
+            code = f"filo_upload_unexpected_after_submit_{exception_type}"
+        else:
+            safe_stage = re.sub(r"[^a-z0-9_]+", "_", stage.lower())[:40]
+            code = f"filo_upload_unexpected_{safe_stage}_{exception_type}"
         raise FiloUploadError(code, submission_started=submission_started) from exc
     finally:
         if context is not None:
