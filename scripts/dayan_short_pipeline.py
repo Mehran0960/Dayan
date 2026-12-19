@@ -1691,11 +1691,10 @@ def refresh_existing_review_captions(
 
 
 def publish_best_review_short() -> bool:
+    # Telegram is an optional internal QA destination. It must not be a
+    # prerequisite for publishing to the three independent public platforms.
     bot_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
-    if not bot_token:
-        raise RuntimeError("Missing TELEGRAM_BOT_TOKEN secret.")
     store_base = engine.normalize_store_host(os.getenv("DAYAN_STORE_HOST", ""))
-    _verify_telegram_destination(bot_token)
 
     state = engine.read_json(engine.STATE_FILE, {
         "initialized": False, "sent_source_ids": [], "sent_product_codes": [],
@@ -1998,6 +1997,9 @@ def publish_best_review_short() -> bool:
             qa_status = "edited"
         else:
             try:
+                if not bot_token:
+                    raise RuntimeError("telegram_qa_token_missing")
+                _verify_telegram_destination(bot_token)
                 message_id = _send_review_short(
                     bot_token, output, title, caption, affiliate_url
                 )
