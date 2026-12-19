@@ -14,6 +14,10 @@ import os
 import sys
 
 from dayan_engine.destinations.aparat import (
+    APARAT_MY_VIDEOS_URL,
+    _cookie_header,
+    _read_json,
+    _site_session,
     find_uploaded_aparat_video,
     verify_uploaded_aparat_video,
 )
@@ -26,6 +30,34 @@ def main() -> int:
     if not title:
         print("APARAT_VERIFY_FAILED reason=missing_expected_title")
         return 2
+
+    try:
+        cookies = _cookie_header(os.environ)
+        site = _site_session(cookies)
+        raw_payload = _read_json(
+            site.get(APARAT_MY_VIDEOS_URL, timeout=(10, 30)),
+            operation="read-only account-list diagnostic",
+        )
+    except Exception as exc:
+        print(f"APARAT_VERIFY_FAILED stage=account_list_schema error={type(exc).__name__}")
+        return 2
+
+    schema = {
+        "top_keys": sorted(str(key) for key in raw_payload.keys()),
+        "data_type": type(raw_payload.get("data")).__name__,
+        "included_type": type(raw_payload.get("included")).__name__,
+    }
+    data = raw_payload.get("data")
+    if isinstance(data, dict):
+        schema["data_keys"] = sorted(str(key) for key in data.keys())
+    if isinstance(data, list):
+        schema["data_count"] = len(data)
+        schema["data_item_keys"] = sorted(str(key) for key in data[0].keys()) if data and isinstance(data[0], dict) else []
+    included = raw_payload.get("included")
+    if isinstance(included, list):
+        schema["included_count"] = len(included)
+        schema["included_item_keys"] = sorted(str(key) for key in included[0].keys()) if included and isinstance(included[0], dict) else []
+    print(json.dumps({"account_list_schema": schema}, ensure_ascii=False))
 
     try:
         found = find_uploaded_aparat_video(title, env=os.environ)
