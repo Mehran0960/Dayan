@@ -223,6 +223,49 @@ def test_bale_video_adapter_converts_html_purchase_link_to_visible_url(tmp_path)
     }
 
 
+def test_dispatcher_passes_original_html_caption_to_both_messengers(tmp_path, monkeypatch):
+    import sys
+    import types
+
+    received = {}
+
+    def telegram(video_path, title, caption, **kwargs):
+        received["telegram"] = caption
+        return {"message_id": "11", "url": "https://t.me/OfferChin/11",
+                "visibility": "public", "status": "uploaded"}
+
+    def bale(video_path, title, caption, **kwargs):
+        received["bale"] = caption
+        return {"message_id": "22", "url": "",
+                "visibility": "public", "status": "uploaded"}
+
+    fake_module = types.ModuleType("dayan_engine.destinations.messengers")
+    fake_module.upload_telegram_video = telegram
+    fake_module.upload_bale_video = bale
+    monkeypatch.setitem(sys.modules, "dayan_engine.destinations.messengers", fake_module)
+
+    original_caption = (
+        '<b>🛍 عنوان محصول</b>\n'
+        '<a href="https://shop.example/item?id=123">لینک اختصاصی خرید</a>'
+    )
+    results = publish_to_destinations(
+        _video(tmp_path),
+        "عنوان محصول",
+        "clean description without the link",
+        env={
+            "OFFERCHIN_TELEGRAM_BOT_TOKEN": "telegram-test",
+            "OFFERCHIN_TELEGRAM_CHAT_ID": "@OfferChin",
+            "BALE_BOT_TOKEN": "bale-test",
+            "BALE_CHANNEL_ID": "-10012345",
+        },
+        messenger_caption=original_caption,
+    )
+
+    assert received == {"telegram": original_caption, "bale": original_caption}
+    assert results["telegram"]["message_id"] == "11"
+    assert results["bale"]["message_id"] == "22"
+
+
 def test_telegram_ambiguous_upload_failure_is_not_safe_to_retry(tmp_path):
     import requests
     import pytest
