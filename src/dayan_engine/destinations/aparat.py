@@ -208,6 +208,60 @@ def _find_video_record_id(value: object) -> str:
     return ""
 
 
+def _aparat_video_records(payload: object) -> list[dict]:
+    """Extract video records from current and legacy Aparat account-list response shapes."""
+    if not isinstance(payload, dict):
+        return []
+
+    records = []
+    top_included = payload.get("included")
+    if isinstance(top_included, list):
+        records.extend(item for item in top_included if isinstance(item, dict))
+
+    data = payload.get("data")
+    sections = data if isinstance(data, list) else ([data] if isinstance(data, dict) else [])
+    for section in sections:
+        if not isinstance(section, dict):
+            continue
+        attributes = section.get("attributes")
+        if isinstance(attributes, dict) and (attributes.get("uid") or attributes.get("title")):
+            records.append(section)
+            continue
+
+        dashboard = section.get("videoDashboard")
+        if isinstance(dashboard, dict):
+            video_items = dashboard.get("data")
+            if isinstance(video_items, list):
+                records.extend(item for item in video_items if isinstance(item, dict))
+
+        nested_included = section.get("included")
+        if isinstance(nested_included, list):
+            records.extend(item for item in nested_included if isinstance(item, dict))
+
+        nested_data = section.get("data")
+        if isinstance(nested_data, list):
+            records.extend(item for item in nested_data if isinstance(item, dict))
+
+    if isinstance(data, list) and not records:
+        records.extend(item for item in data if isinstance(item, dict))
+
+    unique = []
+    seen = set()
+    for item in records:
+        attrs = item.get("attributes")
+        attrs = attrs if isinstance(attrs, dict) else item
+        record_id = str(item.get("id") or attrs.get("id") or "").strip()
+        video_uid = str(attrs.get("uid") or attrs.get("videohash") or "").strip()
+        key = (record_id, video_uid)
+        if key == ("", "") or key in seen:
+            continue
+        if not (attrs.get("title") or item.get("title")):
+            continue
+        seen.add(key)
+        unique.append(item)
+    return unique
+
+
 def find_uploaded_aparat_video(
     title: str,
     *,
@@ -217,8 +271,8 @@ def find_uploaded_aparat_video(
 ) -> dict:
     """Find an uploaded video in the authenticated account by exact title.
 
-    A record-ID match is accepted only when its title also matches. This avoids
-    trusting an unrelated or mis-parsed ID from the metadata response.
+    Current Aparat dashboard responses put actual videos under
+    data[].videoDashboard.data. Older responses used top-level included.
     """
     source = _env(env)
     cookies = _cookie_header(source)
@@ -237,27 +291,14 @@ def find_uploaded_aparat_video(
         site.get(APARAT_MY_VIDEOS_URL, timeout=(10, 30)),
         operation="my videos lookup",
     )
-    included = payload.get("included")
-    if not isinstance(included, list):
-        data = payload.get("data")
-        if isinstance(data, list):
-            included = data
-        elif isinstance(data, dict):
-            included = data.get("included")
-            if not isinstance(included, list) and isinstance(data.get("data"), list):
-                included = data.get("data")
-    if not isinstance(included, list):
-        included = []
-
+    records = _aparat_video_records(payload)
     wanted_id = str(video_id or "").strip()
     wanted_title = " ".join(str(title or "").split()).casefold()
     id_match = None
     title_matches = []
-    for item in included:
-        if not isinstance(item, dict):
-            continue
+    for item in records:
         attrs = item.get("attributes")
-        attrs = attrs if isinstance(attrs, dict) else {}
+        attrs = attrs if isinstance(attrs, dict) else item
         current_id = str(item.get("id") or attrs.get("id") or "").strip()
         current_title = " ".join(
             str(attrs.get("title") or item.get("title") or "").split()
@@ -267,12 +308,10 @@ def find_uploaded_aparat_video(
         if wanted_id and current_id == wanted_id:
             id_match = item
 
-    # An ID hit with a different title is not the uploaded video. Fall back to
-    # an exact title match from this account's own videos list.
     matched = None
     if id_match is not None:
         attrs = id_match.get("attributes")
-        attrs = attrs if isinstance(attrs, dict) else {}
+        attrs = attrs if isinstance(attrs, dict) else id_match
         current_title = " ".join(
             str(attrs.get("title") or id_match.get("title") or "").split()
         ).casefold()
@@ -291,7 +330,7 @@ def find_uploaded_aparat_video(
         }
 
     attrs = matched.get("attributes")
-    attrs = attrs if isinstance(attrs, dict) else {}
+    attrs = attrs if isinstance(attrs, dict) else matched
     found_id = str(matched.get("id") or attrs.get("id") or "").strip()
     found_title = " ".join(str(attrs.get("title") or matched.get("title") or "").split())
     video_hash = _find_video_hash(attrs) or _find_video_hash(matched)
@@ -392,12 +431,7 @@ def delete_aparat_video(
         site.get(APARAT_MY_VIDEOS_URL, timeout=(10, 30)),
         operation="my videos lookup for deletion",
     )
-    included = payload.get("included")
-    if not isinstance(included, list):
-        data = payload.get("data")
-        included = data.get("included") if isinstance(data, dict) else None
-    if not isinstance(included, list):
-        included = []
+    included = _aparat_video_records(payload)
 
     delete_url = ""
     found_exact_video = False
