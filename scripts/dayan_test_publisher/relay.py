@@ -5,11 +5,12 @@ import json
 import math
 import os
 import re
+import secrets
 import subprocess
 import sys
 import tempfile
 import shutil
-from datetime import datetime, time, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
 from zoneinfo import ZoneInfo
@@ -30,13 +31,9 @@ TARGET_CHANNEL = "@testeentesharedayan"
 CHANNEL_FOLLOW_HTML = '<a href="https://t.me/testeentesharedayan">📣 کانال ما | @testeentesharedayan</a>'
 SOURCE_URL = f"https://t.me/s/{SOURCE_CHANNEL}"
 TIMEZONE = ZoneInfo("Asia/Tehran")
-PUBLISH_INTERVAL_MINUTES = 27
-PUBLISH_SLOTS = [
-    f"{minute // 60:02d}:{minute % 60:02d}"
-    for minute in range(0, 24 * 60, PUBLISH_INTERVAL_MINUTES)
-]
-SLOT_GRACE_MINUTES = PUBLISH_INTERVAL_MINUTES - 1
-MIN_PUBLISH_INTERVAL_MINUTES = PUBLISH_INTERVAL_MINUTES
+MIN_PUBLISH_INTERVAL_MINUTES = 22
+MAX_PUBLISH_INTERVAL_MINUTES = 32
+DEFAULT_PUBLISH_INTERVAL_MINUTES = 27
 MAX_QUEUE_ITEMS = 500
 MAX_SENT_IDS = 10000
 MAX_VIDEO_CATALOG_ITEMS = 10000
@@ -940,25 +937,17 @@ def resolve_product_ref(item, overrides):
         return None
     return {"route": route, "code": code}
 
-def due_slot(now, published_slots):
-    today = now.date().isoformat()
-    for slot in PUBLISH_SLOTS:
-        key = f"{today}|{slot}"
-        if key in published_slots:
-            continue
-        hour, minute = map(int, slot.split(":"))
-        slot_time = datetime.combine(now.date(), time(hour, minute), tzinfo=TIMEZONE)
-        elapsed = (now - slot_time).total_seconds()
-        if 0 <= elapsed <= SLOT_GRACE_MINUTES * 60:
-            return key
-    return None
-
+def choose_next_publish_interval_minutes():
+    """Choose and persist a fresh interval so publication times drift across the day."""
+    width = MAX_PUBLISH_INTERVAL_MINUTES - MIN_PUBLISH_INTERVAL_MINUTES + 1
+    return MIN_PUBLISH_INTERVAL_MINUTES + secrets.randbelow(width)
 
 
 def publish_cooldown_remaining_seconds(state, now=None):
-    """Enforce at least 27 minutes between completed publication cycles."""
+    """Return the remaining time for this cycle's persisted, variable interval."""
     now = now or datetime.now(TIMEZONE)
-    raw = (state or {}).get("last_published_at")
+    state = state or {}
+    raw = state.get("last_published_at")
     if not raw:
         return 0
     try:
@@ -968,8 +957,17 @@ def publish_cooldown_remaining_seconds(state, now=None):
         elapsed = (now - previous).total_seconds()
     except (TypeError, ValueError, OverflowError):
         return 0
-    minimum = MIN_PUBLISH_INTERVAL_MINUTES * 60
-    return max(0, int(minimum - elapsed))
+    try:
+        interval_minutes = int(
+            state.get("next_publish_interval_minutes", DEFAULT_PUBLISH_INTERVAL_MINUTES)
+        )
+    except (TypeError, ValueError, OverflowError):
+        interval_minutes = DEFAULT_PUBLISH_INTERVAL_MINUTES
+    interval_minutes = max(
+        MIN_PUBLISH_INTERVAL_MINUTES,
+        min(MAX_PUBLISH_INTERVAL_MINUTES, interval_minutes),
+    )
+    return max(0, int(interval_minutes * 60 - elapsed))
 
 PRODUCT_BENEFITS = [
     "ℹ️ قیمت و موجودی نهایی را هنگام ثبت سفارش در صفحه فروشگاه بررسی کنید.",
@@ -2764,7 +2762,7 @@ def run_test_post(source_message_id):
 
 
 def publish_best_archive_post():
-    """Publish the strongest recent product creative, with the shared 27-minute minimum gap."""
+    """Legacy publisher; shares the randomized cadence with the video pipeline."""
     bot_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
     if not bot_token:
         raise RuntimeError("Missing GitHub Actions secret TELEGRAM_BOT_TOKEN.")
@@ -2781,7 +2779,7 @@ def publish_best_archive_post():
     if cooldown:
         print(
             f"Publication skipped: the previous post was sent recently; "
-            f"{max(1, cooldown // 60)} minute(s) remain in the shared 27-minute cooldown."
+            f"{max(1, cooldown // 60)} minute(s) remain in the current variable interval."
         )
         return False
 
@@ -2842,12 +2840,7 @@ def publish_best_archive_post():
     state["sent_source_ids"] = state["sent_source_ids"][-MAX_SENT_IDS:]
     state.setdefault("sent_product_codes", []).append(str(product_ref["code"]))
     state["sent_product_codes"] = state["sent_product_codes"][-MAX_SENT_IDS:]
-    # Count this immediate post against the current half-hour slot when due.
-    # The routine scheduler will then avoid posting twice in the same slot.
-    slot_key = due_slot(now, state.get("published_slots", []))
-    if slot_key:
-        state.setdefault("published_slots", []).append(slot_key)
-        state["published_slots"] = list(dict.fromkeys(state["published_slots"]))[-60:]
+    state["next_publish_interval_minutes"] = choose_next_publish_interval_minutes()
     state["last_published_at"] = now.isoformat()
     state["last_destination_message_id"] = str(destination_message_id)
     state.pop("last_publish_error", None)
