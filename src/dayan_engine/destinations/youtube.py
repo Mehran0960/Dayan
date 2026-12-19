@@ -107,7 +107,7 @@ def upload_youtube_video(
     if not path.is_file() or path.stat().st_size <= 0:
         raise RuntimeError("YouTube upload file does not exist or is empty")
 
-    title_clean = normalize_brand_display_name(str(title or "پیشنهاد آفِرچین").strip())
+    title_clean = normalize_brand_display_name(str(title or "پیشنهاد ویژه دایان").strip())
     suffix = ""
     try:
         discount = int(discount_percent)
