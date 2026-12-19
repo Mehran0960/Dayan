@@ -8,6 +8,7 @@ from __future__ import annotations
 import html
 import os
 import re
+import time
 from pathlib import Path
 from typing import Mapping
 
@@ -290,45 +291,46 @@ def upload_rubika_video(
     if not chat_id:
         chat_id = _resolve_rubika_chat_id(token, username, session=http)
 
-    try:
-        upload_info = _decode_rubika_response(
-            http.post(
-                f"https://botapi.rubika.ir/v3/{token}/requestSendFile",
-                json={"type": "Video"},
-                timeout=REQUEST_TIMEOUT,
-            ),
-            "rubika_request_send_file",
-        )
-        upload_url = str(upload_info.get("upload_url") or "").strip()
-        if not upload_url.startswith("https://"):
-            raise MessengerDeliveryError("rubika_upload_url_invalid")
-        with path.open("rb") as handle:
-            upload_response = http.post(
-                upload_url,
-                files={"file": (path.name, handle, "video/mp4")},
-                timeout=REQUEST_TIMEOUT,
-            )
-        upload_payload = _decode_rubika_response(upload_response, "rubika_video_upload")
-        file_data = upload_payload.get("data") if isinstance(upload_payload.get("data"), dict) else upload_payload
-        file_id = str(file_data.get("file_id") or "").strip()
-        if not file_id:
-            raise MessengerDeliveryError("rubika_video_file_id_missing", submission_started=True)
+    upload_info = _rubika_pre_send_post(
+        http,
+        f"https://botapi.rubika.ir/v3/{token}/requestSendFile",
+        "rubika_request_send_file",
+        json={"type": "Video"},
+        timeout=REQUEST_TIMEOUT,
+    )
+    upload_url = str(upload_info.get("upload_url") or "").strip()
+    if not upload_url.startswith("https://"):
+        raise MessengerDeliveryError("rubika_upload_url_invalid")
+    upload_payload = _rubika_pre_send_post(
+        http,
+        upload_url,
+        "rubika_video_upload",
+        file_path=path,
+        timeout=REQUEST_TIMEOUT,
+    )
+    file_data = upload_payload.get("data") if isinstance(upload_payload.get("data"), dict) else upload_payload
+    file_id = str(file_data.get("file_id") or "").strip()
+    if not file_id:
+        raise MessengerDeliveryError("rubika_video_file_id_missing", submission_started=False)
 
-        sent = _decode_rubika_response(
-            http.post(
-                f"https://botapi.rubika.ir/v3/{token}/sendFile",
-                json={"chat_id": chat_id, "file_id": file_id, "text": str(caption or "")},
-                timeout=REQUEST_TIMEOUT,
-            ),
-            "rubika_send_video",
+    try:
+        send_response = http.post(
+            f"https://botapi.rubika.ir/v3/{token}/sendFile",
+            json={"chat_id": chat_id, "file_id": file_id, "text": str(caption or "")},
+            timeout=REQUEST_TIMEOUT,
         )
-    except MessengerDeliveryError:
-        raise
     except requests.RequestException:
+        # Never retry this call automatically: the server may have published
+        # the video even when the client did not receive its receipt.
         raise MessengerDeliveryError(
-            "rubika_network_failure_after_submission_started",
+            "rubika_send_video_network_failure_after_submission_started",
             submission_started=True,
         ) from None
+    sent = _decode_rubika_response(
+        send_response,
+        "rubika_send_video",
+        submission_started_on_error=True,
+    )
     message_id = str(sent.get("message_id") or "").strip()
     if not message_id:
         raise MessengerDeliveryError("rubika_success_without_message_id", submission_started=True)
@@ -340,23 +342,34 @@ def upload_rubika_video(
     }
 
 
-def _decode_rubika_response(response, provider: str) -> dict:
+def _decode_rubika_response(
+    response,
+    provider: str,
+    *,
+    submission_started_on_error: bool = False,
+) -> dict:
     try:
         response.raise_for_status()
     except requests.HTTPError:
         status = getattr(response, "status_code", None)
         raise MessengerDeliveryError(
             f"{provider}_http_{status or 'error'}",
-            submission_started=bool(status is None or status >= 500),
+            submission_started=bool(
+                submission_started_on_error and (status is None or status >= 500)
+            ),
         ) from None
     try:
         payload = response.json()
     except (ValueError, TypeError):
         raise MessengerDeliveryError(
-            f"{provider}_invalid_json", submission_started=True
+            f"{provider}_invalid_json",
+            submission_started=submission_started_on_error,
         ) from None
     if not isinstance(payload, dict):
-        raise MessengerDeliveryError(f"{provider}_unexpected_response", submission_started=True)
+        raise MessengerDeliveryError(
+            f"{provider}_unexpected_response",
+            submission_started=submission_started_on_error,
+        )
     status = str(payload.get("status") or "").upper()
     if status not in {"OK", "SUCCESS"}:
         code = payload.get("error_code") or payload.get("code") or "request_rejected"
@@ -365,8 +378,49 @@ def _decode_rubika_response(response, provider: str) -> dict:
     if not isinstance(result, dict):
         result = payload.get("result")
     if not isinstance(result, dict):
-        raise MessengerDeliveryError(f"{provider}_missing_result", submission_started=True)
+        raise MessengerDeliveryError(
+            f"{provider}_missing_result",
+            submission_started=submission_started_on_error,
+        )
     return result
+
+
+def _rubika_pre_send_post(
+    session,
+    url: str,
+    provider: str,
+    *,
+    file_path: Path | None = None,
+    **kwargs,
+) -> dict:
+    """Retry only temporary network failures before a public channel message is sent."""
+    attempts = 2
+    for attempt in range(attempts):
+        try:
+            if file_path is None:
+                response = session.post(url, **kwargs)
+            else:
+                with file_path.open("rb") as handle:
+                    upload_kwargs = dict(kwargs)
+                    upload_kwargs["files"] = {
+                        "file": (file_path.name, handle, "video/mp4")
+                    }
+                    response = session.post(url, **upload_kwargs)
+        except requests.RequestException:
+            if attempt + 1 >= attempts:
+                raise MessengerDeliveryError(
+                    f"{provider}_network_failure_before_publication",
+                    submission_started=False,
+                ) from None
+            time.sleep(1)
+            continue
+        return _decode_rubika_response(
+            response, provider, submission_started_on_error=False
+        )
+    raise MessengerDeliveryError(
+        f"{provider}_network_failure_before_publication",
+        submission_started=False,
+    )
 
 
 def upload_eitaa_video(
