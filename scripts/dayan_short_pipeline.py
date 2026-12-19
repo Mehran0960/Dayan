@@ -1822,14 +1822,14 @@ def publish_best_review_short() -> bool:
 
     if remaining and not one_shot_review:
         print(
-            f"Short review skipped: shared Telegram publishing cooldown has "
+            f"Dayan publication skipped: the 40-minute minimum gap has "
             f"{max(1, remaining // 60)} minute(s) remaining."
         )
         return False
     if remaining and one_shot_review:
         print(
-            "Owner-requested one-shot review override accepted for this run only; "
-            "the normal shared cooldown remains unchanged for subsequent runs."
+            "Owner-requested one-shot run accepted; the 40-minute minimum gap "
+            "remains in force for subsequent scheduled cycles."
         )
 
     overrides = engine.read_json(engine.OVERRIDES_FILE, {})
