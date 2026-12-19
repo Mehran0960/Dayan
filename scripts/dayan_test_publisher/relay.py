@@ -137,6 +137,16 @@ def extract_product_refs(caption):
         if key not in seen:
             refs.append({"route": "fastcart", "code": code})
             seen.add(key)
+
+    # Dayan product creatives commonly place the product code on its own final
+    # caption line without a "کد" label. Accept only that exact terminal-line
+    # pattern; never search arbitrary numeric text that could be a price, model,
+    # size, or phone number.
+    if not refs:
+        caption_lines = [line.strip() for line in text.splitlines() if line.strip()]
+        if caption_lines and re.fullmatch(r"\\d{4,8}", caption_lines[-1]):
+            code = caption_lines[-1]
+            refs.append({"route": "fastcart", "code": code})
     return refs
 
 def clean_caption(text):
