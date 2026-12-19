@@ -703,6 +703,10 @@ def test_all_offerchin_messenger_destinations_are_configured_independently(tmp_p
         "RUBIKA_BOT_TOKEN": "rubika-token",
         "RUBIKA_CHANNEL_ID": "rubika-channel",
     })
+    assert _configured("rubika", {
+        "RUBIKA_BOT_TOKEN": "rubika-token",
+        "RUBIKA_CHANNEL_USERNAME": "offerchin",
+    })
     assert not _configured("rubika", {"RUBIKA_BOT_TOKEN": "rubika-token"})
     assert _configured("eitaa", {
         "EITAA_ENABLE_PUBLISHING": "true",
@@ -713,3 +717,151 @@ def test_all_offerchin_messenger_destinations_are_configured_independently(tmp_p
         "EITAA_BOT_TOKEN": "eitaa-token",
         "EITAA_CHANNEL_ID": "eitaa-channel",
     })
+
+
+def test_rubika_video_resolves_channel_username_before_upload(tmp_path):
+    from dayan_engine.destinations.messengers import upload_rubika_video
+
+    class FakeResponse:
+        status_code = 200
+
+        def __init__(self, payload):
+            self.payload = payload
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return self.payload
+
+    class FakeSession:
+        def __init__(self):
+            self.sent_payload = None
+            self.calls = []
+
+        def post(self, url, **kwargs):
+            self.calls.append((url, kwargs))
+            if url.endswith("/getChat"):
+                assert kwargs["json"] == {"chat_id": "@offerchin"}
+                return FakeResponse({
+                    "status": "OK",
+                    "data": {
+                        "chat": {
+                            "chat_id": "rubika-channel-guid",
+                            "chat_type": "Channel",
+                            "username": "offerchin",
+                        }
+                    },
+                })
+            if url.endswith("/requestSendFile"):
+                return FakeResponse({
+                    "status": "OK",
+                    "data": {"upload_url": "https://upload.rubika.example/video"},
+                })
+            if url == "https://upload.rubika.example/video":
+                return FakeResponse({
+                    "status": "OK",
+                    "data": {"file_id": "rubika-file-id"},
+                })
+            if url.endswith("/sendFile"):
+                self.sent_payload = kwargs["json"]
+                return FakeResponse({
+                    "status": "OK",
+                    "data": {"message_id": "rubika-message-123"},
+                })
+            raise AssertionError(f"Unexpected Rubika endpoint: {url}")
+
+    session = FakeSession()
+    result = upload_rubika_video(
+        _video(tmp_path),
+        "عنوان محصول",
+        "کپشن ویدئو",
+        session=session,
+        env={
+            "RUBIKA_BOT_TOKEN": "rubika-test-token",
+            "RUBIKA_CHANNEL_USERNAME": "offerchin",
+            "RUBIKA_CHANNEL_URL": "https://rubika.ir/offerchin",
+        },
+    )
+
+    assert result["status"] == "uploaded"
+    assert result["message_id"] == "rubika-message-123"
+    assert session.sent_payload == {
+        "chat_id": "rubika-channel-guid",
+        "file_id": "rubika-file-id",
+        "text": "کپشن ویدئو",
+    }
+
+
+def test_rubika_username_lookup_failure_is_retryable_before_upload(tmp_path):
+    import pytest
+    from dayan_engine.destinations.messengers import (
+        MessengerDeliveryError,
+        upload_rubika_video,
+    )
+
+    class FakeResponse:
+        status_code = 200
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"status": "ERROR", "error_code": "CHAT_NOT_FOUND"}
+
+    class FakeSession:
+        def post(self, url, **kwargs):
+            return FakeResponse()
+
+    with pytest.raises(MessengerDeliveryError) as caught:
+        upload_rubika_video(
+            _video(tmp_path),
+            "عنوان",
+            "کپشن",
+            session=FakeSession(),
+            env={
+                "RUBIKA_BOT_TOKEN": "rubika-test-token",
+                "RUBIKA_CHANNEL_USERNAME": "offerchin",
+            },
+        )
+
+    assert caught.value.code == "rubika_channel_id_unresolved"
+    assert caught.value.submission_started is False
+
+
+def test_rubika_failure_does_not_block_other_destinations(tmp_path):
+    attempted = []
+    destination_names = (
+        "aparat", "filo", "youtube", "telegram", "bale", "rubika", "eitaa"
+    )
+
+    def upload(name):
+        def _send(*args):
+            attempted.append(name)
+            if name == "rubika":
+                raise RuntimeError("rubika temporarily unavailable")
+            return {
+                "message_id": f"{name}-message",
+                "url": "",
+                "visibility": "public",
+                "status": "uploaded",
+            }
+        return _send
+
+    results = publish_to_destinations(
+        _video(tmp_path),
+        "عنوان",
+        "کپشن",
+        adapters={
+            name: {"available": True, "publish": upload(name)}
+            for name in destination_names
+        },
+    )
+
+    assert attempted == list(destination_names)
+    assert results["rubika"]["status"] == "retry"
+    assert all(
+        results[name]["status"] == "uploaded"
+        for name in destination_names
+        if name != "rubika"
+    )
