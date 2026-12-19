@@ -89,10 +89,10 @@ def test_default_interval_is_under_one_hour_and_repeat_is_only_cadence_limited()
     now = datetime(2026, 12, 19, 12, 0, tzinfo=timezone.utc)
     last = "2026-12-19T11:10:00Z"
 
-    due = next_aparat_publish_at(last, now=now)
+    due = next_aparat_publish_at("2026-12-19T11:30:00Z", now=now)
 
-    assert DEFAULT_APARAT_INTERVAL_MINUTES == 50
-    assert due == datetime(2026, 12, 19, 12, 0, tzinfo=timezone.utc)
+    assert DEFAULT_APARAT_INTERVAL_MINUTES == 40
+    assert due == datetime(2026, 12, 19, 12, 10, tzinfo=timezone.utc)
 
 
 @pytest.mark.parametrize("interval", [0, 60, 120, -5, True])
