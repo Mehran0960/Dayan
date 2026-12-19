@@ -1,4 +1,4 @@
-"""Independent, best-effort publishing to Aparat, Filo and YouTube.
+"""Independent, best-effort publishing to Aparat, Filo, YouTube, Telegram and Bale.
 
 Each destination has its own credential gate and exception boundary. One failed
 provider never prevents attempts against the remaining providers. Ambiguous
