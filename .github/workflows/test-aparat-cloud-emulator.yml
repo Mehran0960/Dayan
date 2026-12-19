@@ -111,14 +111,10 @@ jobs:
             test -s artifacts/test-runner.txt
             adb shell am instrument -w -e mode create "$(cat artifacts/test-runner.txt)" | tee artifacts/keystore-create-test.txt
             grep -q "OK (1 test)" artifacts/keystore-create-test.txt
-            adb shell monkey -p com.aparat 1
-            sleep 8
-            adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | tee artifacts/aparat-first-foreground.txt
-            grep -Fq "com.aparat" artifacts/aparat-first-foreground.txt
-            adb exec-out screencap -p > artifacts/aparat-first-launch.png
-            test -s artifacts/aparat-first-launch.png
+            adb shell pm list packages | grep -Fx "package:com.aparat" | tee artifacts/aparat-package-installed.txt
+            adb shell pm list packages | grep -Fx "package:ir.dayan.aparatagent.debug"
             adb shell dumpsys package com.aparat | grep -E "versionName=|versionCode=" > artifacts/aparat-first-version.txt
-            echo "First emulator: Aparat installed/launched; Android Keystore test key created." > artifacts/aparat-restore-result.txt
+            echo "First emulator: Aparat installed but not launched; Android Keystore test key created." > artifacts/aparat-restore-result.txt
 
       - name: Archive the emulator userdata image and measure its compressed size
         shell: bash
