@@ -87,12 +87,10 @@ def test_configured_channel_id_is_verified_before_use(monkeypatch):
             return {"username": "dayan_publisher_bot"}
         if method == "getChat" and (body or {}).get("chat_id") == "manual-guid":
             return {
-                "data": {
-                    "chat": {
-                        "chat_id": "manual-guid",
-                        "chat_type": "Channel",
-                        "username": "offerchin",
-                    }
+                "chat": {
+                    "chat_id": "manual-guid",
+                    "chat_type": "Channel",
+                    "username": "offerchin",
                 }
             }
         raise AssertionError("Configured ID should be sufficient")
