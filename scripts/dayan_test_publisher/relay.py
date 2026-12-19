@@ -590,9 +590,10 @@ def select_next_candidate(queue, overrides, sent_product_codes=None):
         total_score = int(item.get("popularity_score", 0) or 0)
         message_id = int(item.get("source_message_id", 0) or 0)
         # Newest source message wins within the first turn for each product.
-        # Demand and overall score are tie-breakers, not reasons to skip newer videos.
+        # Newest source message wins; media type only breaks exact-ID ties.
         product_repeat = int(item.get("cycle_product_repeat", 0) or 0)
-        candidates.append((0 if media_type == "video" else 1, product_repeat, -message_id, -demand_score, -total_score, item, product_ref))
+        media_priority = 0 if media_type == "video" else 1
+        candidates.append((product_repeat, -message_id, media_priority, -demand_score, -total_score, item, product_ref))
     if not candidates:
         return None, None
     candidates.sort(key=lambda candidate: candidate[:5])
@@ -641,11 +642,10 @@ def rank_archive_candidates(posts, overrides, sent_product_codes=None, sent_sour
 def rank_video_cycle_candidates(posts, overrides, cycle_seen_source_ids=None,
                                 cycle_seen_product_codes=None, rejected_source_ids=None,
                                 rejected_product_codes=None, now=None):
-    """Rank all usable Dayan source videos not yet consumed in the current rotation cycle.
+    """Rank usable Dayan source videos and photos not yet consumed in this rotation cycle.
 
-    Lifetime publication history deliberately does not suppress a video here.
-    Repeats are enabled only after all videos in the current archive have been
-    used once during this cycle.
+    Lifetime publication history deliberately does not suppress source posts.
+    Repeats are enabled only after all eligible products receive a first turn.
     """
     seen_ids = {int(value) for value in (cycle_seen_source_ids or [])}
     seen_codes = {str(value) for value in (cycle_seen_product_codes or [])}
@@ -653,7 +653,12 @@ def rank_video_cycle_candidates(posts, overrides, cycle_seen_source_ids=None,
     rejected_codes = {str(value) for value in (rejected_product_codes or [])}
     prepared = []
     for item in posts:
-        if not (item.get("video_url") or item.get("source_video_available")):
+        media_type = (
+            "video" if (item.get("video_url") or item.get("source_video_available"))
+            else "photo" if item.get("photo_url")
+            else None
+        )
+        if media_type is None:
             continue
         source_id = int(item.get("source_message_id", 0) or 0)
         if not source_id or source_id in seen_ids or source_id in rejected_ids:
@@ -666,7 +671,7 @@ def rank_video_cycle_candidates(posts, overrides, cycle_seen_source_ids=None,
             continue
         ranking = score_product_potential(item, now=now)
         candidate = dict(item)
-        candidate["media_type"] = "video"
+        candidate["media_type"] = media_type
         candidate["popularity_score"] = ranking["score"]
         candidate["market_demand_score"] = ranking["market_demand_score"]
         candidate["product_category"] = ranking["category"]
@@ -719,7 +724,7 @@ def video_catalog_record(item, overrides):
 
 
 def select_next_price_verified_candidate(queue, overrides, sent_product_codes, store_base, state):
-    """Try every eligible video before any photo; crop price text off photo fallbacks."""
+    """Verify ranked source media; remove displayed price from photo creatives before use."""
     rejected_ids = {int(value) for value in state.get("price_rejected_source_ids", [])}
     rejected_codes = {str(value) for value in state.get("price_rejected_product_codes", [])}
     stock_skipped_codes = set()
