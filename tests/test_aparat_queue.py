@@ -68,7 +68,7 @@ def test_product_spacing_relaxes_instead_of_starving_the_queue():
     assert chosen.product_spacing_relaxed is True
 
 
-def test_exhausted_cycle_restarts_from_newest_without_per_video_cooldown():
+def test_exhausted_archive_pauses_instead_of_republishing_old_videos():
     records = [
         asset("100", "2026-12-03T10:00:00Z", "11111"),
         asset("99", "2026-12-02T10:00:00Z", "22222"),
@@ -80,15 +80,29 @@ def test_exhausted_cycle_restarts_from_newest_without_per_video_cooldown():
         recent_product_codes_by_post=[],
     )
 
+    assert chosen is None
+
+
+def test_new_unique_source_video_is_selected_after_archive_was_exhausted():
+    records = [
+        asset("101", "2026-12-04T10:00:00Z", "33333"),
+        asset("100", "2026-12-03T10:00:00Z", "11111"),
+        asset("99", "2026-12-02T10:00:00Z", "22222"),
+    ]
+
+    chosen = select_next_video(
+        records,
+        published_this_cycle=["100", "99"],
+        recent_product_codes_by_post=[],
+    )
+
     assert chosen is not None
-    assert chosen.asset["post_id"] == "100"
-    assert chosen.cycle_restarted is True
+    assert chosen.asset["post_id"] == "101"
+    assert chosen.cycle_restarted is False
 
 
-def test_default_interval_is_under_one_hour_and_repeat_is_only_cadence_limited():
+def test_default_interval_is_40_minutes_from_last_successful_publish():
     now = datetime(2026, 12, 19, 12, 0, tzinfo=timezone.utc)
-    last = "2026-12-19T11:10:00Z"
-
     due = next_aparat_publish_at("2026-12-19T11:30:00Z", now=now)
 
     assert DEFAULT_APARAT_INTERVAL_MINUTES == 40
