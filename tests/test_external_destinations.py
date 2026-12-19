@@ -54,7 +54,7 @@ def test_one_provider_failure_does_not_skip_other_destinations(tmp_path):
 def test_unavailable_credentials_are_pending_not_a_pipeline_failure(tmp_path):
     results = publish_to_destinations(_video(tmp_path), "عنوان", "توضیح", env={})
 
-    assert set(results) == {"aparat", "filo", "youtube", "telegram", "bale"}
+    assert set(results) == {"aparat", "filo", "youtube", "telegram", "bale", "rubika", "eitaa"}
     assert all(item["status"] == "pending_credentials" for item in results.values())
 
 
@@ -122,6 +122,8 @@ def test_all_provider_adapters_import_without_provider_credentials():
     from dayan_engine.destinations.youtube import upload_youtube_video
     from dayan_engine.destinations.messengers import (
         upload_bale_video,
+        upload_eitaa_video,
+        upload_rubika_video,
         upload_telegram_video,
     )
 
@@ -130,6 +132,8 @@ def test_all_provider_adapters_import_without_provider_credentials():
     assert callable(upload_youtube_video)
     assert callable(upload_telegram_video)
     assert callable(upload_bale_video)
+    assert callable(upload_rubika_video)
+    assert callable(upload_eitaa_video)
 
 
 def test_telegram_video_adapter_uploads_html_caption_to_offerchin(tmp_path):
@@ -629,3 +633,23 @@ def test_aparat_lookup_reads_current_video_dashboard_nested_records():
     assert found["video_id"] == "record-21764"
     assert found["video_hash"] == "heateruid"
     assert found["url"] == "https://www.aparat.com/v/heateruid"
+
+
+
+def test_all_offerchin_messenger_destinations_are_configured_independently(tmp_path):
+    from dayan_engine.destinations.dispatcher import _configured
+
+    assert _configured("rubika", {
+        "RUBIKA_BOT_TOKEN": "rubika-token",
+        "RUBIKA_CHANNEL_ID": "rubika-channel",
+    })
+    assert not _configured("rubika", {"RUBIKA_BOT_TOKEN": "rubika-token"})
+    assert _configured("eitaa", {
+        "EITAA_ENABLE_PUBLISHING": "true",
+        "EITAA_BOT_TOKEN": "eitaa-token",
+        "EITAA_CHANNEL_ID": "eitaa-channel",
+    })
+    assert not _configured("eitaa", {
+        "EITAA_BOT_TOKEN": "eitaa-token",
+        "EITAA_CHANNEL_ID": "eitaa-channel",
+    })
