@@ -758,5 +758,6 @@
       "error_type": "UnboundLocalError",
       "summary": "cannot access local variable 'sanitized_photo_path' where it is not associated with a value"
     }
-  ]
+  ],
+  "next_publish_interval_minutes": 24
 }
