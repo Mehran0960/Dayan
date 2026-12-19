@@ -1732,6 +1732,7 @@ def publish_best_review_short() -> bool:
     bulk_caption_refresh = False
     include_order_terms_video = False
     edit_media_target_requested = False
+    rubika_only_test = False
     required_product_code = None
     required_source_id = None
     edit_message_id = None
@@ -1781,14 +1782,24 @@ def publish_best_review_short() -> bool:
                             "Payment/return video overlay is restricted to explicitly approved existing QA posts."
                         )
                 else:
-                    one_shot_target = re.search(
-                        r"\[DAYAN_ONE_SHOT_PRODUCT:(\d{4,8}):(\d{4,12})\]",
+                    rubika_test_target = re.search(
+                        r"\[DAYAN_RUBIKA_TEST:(\d{4,8}):(\d{4,12})\]",
                         commit_message,
                     )
-                    if one_shot_target:
-                        required_product_code = one_shot_target.group(1)
-                        required_source_id = int(one_shot_target.group(2))
+                    if rubika_test_target:
+                        required_product_code = rubika_test_target.group(1)
+                        required_source_id = int(rubika_test_target.group(2))
+                        rubika_only_test = True
                         one_shot_review = True
+                    else:
+                        one_shot_target = re.search(
+                            r"\[DAYAN_ONE_SHOT_PRODUCT:(\d{4,8}):(\d{4,12})\]",
+                            commit_message,
+                        )
+                        if one_shot_target:
+                            required_product_code = one_shot_target.group(1)
+                            required_source_id = int(one_shot_target.group(2))
+                            one_shot_review = True
             except (OSError, ValueError):
                 one_shot_review = False
                 required_product_code = None
@@ -1868,7 +1879,7 @@ def publish_best_review_short() -> bool:
     )
     fallback_candidates = []
     chosen = product_ref = product_details = None
-    if edit_message_id:
+    if edit_message_id or rubika_only_test:
         edit_candidates = []
         for item in posts:
             source_id = int(item.get("source_message_id", 0) or 0)
@@ -1886,10 +1897,16 @@ def publish_best_review_short() -> bool:
         chosen, product_ref, product_details, _ = engine.select_next_price_verified_candidate(
             edit_candidates, overrides, set(), store_base, state
         )
-        print(
-            f"Existing Telegram message edit locked: message_id={edit_message_id} "
-            f"source={required_source_id} product_code={required_product_code}."
-        )
+        if edit_message_id:
+            print(
+                f"Existing Telegram message edit locked: message_id={edit_message_id} "
+                f"source={required_source_id} product_code={required_product_code}."
+            )
+        else:
+            print(
+                f"Rubika-only manual test locked: source={required_source_id} "
+                f"product_code={required_product_code}; all other destinations and cadence are unchanged."
+            )
     else:
         candidates = []
         for item in ranked:
@@ -2031,24 +2048,28 @@ def publish_best_review_short() -> bool:
             )
             qa_status = "edited"
         else:
-            try:
-                if not bot_token:
-                    raise RuntimeError("telegram_qa_token_missing")
-                _verify_telegram_destination(bot_token)
-                message_id = _send_review_short(
-                    bot_token, output, title, caption, affiliate_url
-                )
-                qa_status = "sent"
-            except Exception as exc:
-                # The internal Telegram QA destination is not one of the three
-                # public delivery targets. Its outage must not starve them.
+            if rubika_only_test:
                 message_id = None
-                qa_status = "failed"
-                qa_error = type(exc).__name__
-                print(
-                    f"DAYAN_QA_DELIVERY_FAILED error={qa_error}; "
-                    "external destination attempts continue independently."
-                )
+                qa_status = "skipped_rubika_only_test"
+                print("DAYAN_RUBIKA_TEST: internal QA and non-Rubika destinations intentionally skipped.")
+            else:
+                try:
+                    if not bot_token:
+                        raise RuntimeError("telegram_qa_token_missing")
+                    _verify_telegram_destination(bot_token)
+                    message_id = _send_review_short(
+                        bot_token, output, title, caption, affiliate_url
+                    )
+                    qa_status = "sent"
+                except Exception as exc:
+                    # The internal Telegram QA destination is not a public delivery target.
+                    message_id = None
+                    qa_status = "failed"
+                    qa_error = type(exc).__name__
+                    print(
+                        f"DAYAN_QA_DELIVERY_FAILED error={qa_error}; "
+                        "external destination attempts continue independently."
+                    )
 
             external_description = html.unescape(
                 re.sub(r"<[^>]+>", "", caption)
@@ -2069,6 +2090,14 @@ def publish_best_review_short() -> bool:
                     })
                     record.setdefault("destinations", {})[destination] = outcome
                     record["updated_at"] = datetime.now(timezone.utc).isoformat()
+                    if rubika_only_test and destination == "rubika":
+                        for review in state.get("review_shorts", []):
+                            if (
+                                int(review.get("source_message_id", 0) or 0) == int(chosen["source_message_id"])
+                                and str(review.get("product_code") or "") == code
+                            ):
+                                review.setdefault("external_deliveries", {})["rubika"] = outcome
+                                break
                     # Keep a bounded ledger; the full review_shorts history remains separate.
                     if len(ledger) > 250:
                         ordered = sorted(
@@ -2083,18 +2112,21 @@ def publish_best_review_short() -> bool:
                         f"error={type(exc).__name__}; sibling attempts continue."
                     )
 
+            external_env = dict(os.environ)
+            if rubika_only_test:
+                external_env["DAYAN_DESTINATION_ALLOWLIST"] = "rubika"
             external_delivery_results = publish_to_destinations(
                 output,
                 title,
                 external_description,
-                env=os.environ,
+                env=external_env,
                 on_result=_persist_external_delivery,
                 messenger_caption=caption,
             )
     source_id = int(chosen["source_message_id"])
     code = str(product_ref["code"])
     edited_at = datetime.now(engine.TIMEZONE).isoformat()
-    if not edit_message_id:
+    if not edit_message_id and not rubika_only_test:
         state.setdefault("sent_source_ids", []).append(source_id)
         state["sent_source_ids"] = list(dict.fromkeys(
             int(value) for value in state["sent_source_ids"]
@@ -2124,7 +2156,7 @@ def publish_best_review_short() -> bool:
             "qa_delivery_error": qa_error,
             "external_deliveries": external_delivery_results,
         })
-    else:
+    elif edit_message_id:
         for record in state.get("review_shorts", []):
             if int(record.get("destination_message_id", 0) or 0) == edit_message_id:
                 record["sms_code"] = sms_order["sms_code"]
@@ -2140,25 +2172,34 @@ def publish_best_review_short() -> bool:
                 state["caption_template_version"] = CAPTION_TEMPLATE_VERSION
                 state["last_caption_template_verification_at"] = edited_at
                 break
-    state["review_shorts"] = state["review_shorts"][-100:]
-    state["next_publish_interval_minutes"] = engine.choose_next_publish_interval_minutes()
-    state["last_published_at"] = datetime.now(engine.TIMEZONE).isoformat()
-    if message_id is not None:
-        state["last_destination_message_id"] = str(message_id)
-    state.pop("last_publish_error", None)
-    state["consecutive_publish_failures"] = 0
-    state["last_publish_success_at"] = edited_at
+    state["review_shorts"] = state.get("review_shorts", [])[-100:]
+    if rubika_only_test:
+        state["last_rubika_test_at"] = edited_at
+        state["last_rubika_test_source_id"] = source_id
+        state["last_rubika_test_product_code"] = code
+        state.pop("last_rubika_test_failure", None)
+        state.pop("last_rubika_test_failure_at", None)
+    else:
+        state["next_publish_interval_minutes"] = engine.choose_next_publish_interval_minutes()
+        state["last_published_at"] = datetime.now(engine.TIMEZONE).isoformat()
+        if message_id is not None:
+            state["last_destination_message_id"] = str(message_id)
+        state.pop("last_publish_error", None)
+        state["consecutive_publish_failures"] = 0
+        state["last_publish_success_at"] = edited_at
     engine.write_state(state)
     external_status_summary = ",".join(
         f"{name}:{item.get('status', 'unknown')}"
         for name, item in external_delivery_results.items()
     )
+    run_label = (
+        "RUBIKA_ONLY_MANUAL_TEST"
+        if rubika_only_test
+        else ("EDITED" if edit_message_id else ("SENT" if qa_status == "sent" else "EXTERNAL_ATTEMPTED"))
+    )
     print(
-        f"DAYAN SHORT {'EDITED' if edit_message_id else ('SENT' if qa_status == 'sent' else 'EXTERNAL_ATTEMPTED')} "
-        f"source={source_id} target={TARGET_CHANNEL} message_id={message_id} "
-        f"product_code={code} sms_code={sms_order['sms_code']} "
-        f"sms_number={sms_order['sms_number']} qa_status={qa_status} "
-        f"external_statuses={external_status_summary}"
+        f"DAYAN {run_label} source={source_id} product_code={code} "
+        f"qa_status={qa_status} external_statuses={external_status_summary}"
     )
     return True
 
@@ -2167,7 +2208,13 @@ if __name__ == "__main__":
     try:
         publish_best_review_short()
     except Exception as exc:
-        _record_publish_failure(exc)
+        if os.getenv("DAYAN_RUBIKA_ONLY_TEST", "").strip().lower() == "true":
+            failed_state = engine.read_json(engine.STATE_FILE, {})
+            failed_state["last_rubika_test_failure_at"] = datetime.now(engine.TIMEZONE).isoformat()
+            failed_state["last_rubika_test_failure"] = type(exc).__name__
+            engine.write_state(failed_state)
+        else:
+            _record_publish_failure(exc)
         raise
 
 # [DAYAN_ONE_SHOT_REVIEW_20261218_1215] Re-render CTA after pixel-level visual fix.
