@@ -115,7 +115,7 @@ jobs:
             adb shell pm list packages | grep -Fx "package:ir.dayan.aparatagent.debug"
             echo "First emulator: Aparat installed but not launched; Android Keystore test key created." > artifacts/aparat-restore-result.txt
 
-      - name: Archive the emulator userdata image and measure its compressed size
+      - name: Archive and restore the complete Android Virtual Device
         shell: bash
         run: |
           set -euo pipefail
@@ -123,65 +123,76 @@ jobs:
           test -n "$AVD_CONFIG"
           AVD_DIR="$(dirname "$AVD_CONFIG")"
           AVD_NAME="$(basename "$AVD_DIR" .avd)"
-          USERDATA_IMAGE="$AVD_DIR/userdata-qemu.img"
-          test -s "$USERDATA_IMAGE"
+          AVD_INI="$ANDROID_AVD_HOME/$AVD_NAME.ini"
+          test -f "$AVD_INI"
+          test -s "$AVD_DIR/userdata-qemu.img"
+          find "$AVD_DIR" -type f -name "*.lock" -delete
           echo "AVD name: $AVD_NAME" | tee artifacts/aparat-userdata-size.txt
-          echo "Logical bytes: $(stat -c '%s' "$USERDATA_IMAGE")" | tee -a artifacts/aparat-userdata-size.txt
-          echo "Allocated bytes: $(du -B1 "$USERDATA_IMAGE" | cut -f1)" | tee -a artifacts/aparat-userdata-size.txt
+          echo "Userdata image bytes: $(stat -c '%s' "$AVD_DIR/userdata-qemu.img")" | tee -a artifacts/aparat-userdata-size.txt
+          echo "AVD allocated bytes: $(du -sb "$AVD_DIR" | cut -f1)" | tee -a artifacts/aparat-userdata-size.txt
           TEST_RUNNER="$(cat artifacts/test-runner.txt)"
-          ORIGINAL_SHA="$(sha256sum "$USERDATA_IMAGE" | cut -d' ' -f1)"
-          ARCHIVE="$RUNNER_TEMP/aparat-userdata.tar.gz"
-          tar --sparse -czf "$ARCHIVE" -C "$AVD_DIR" userdata-qemu.img
+          ARCHIVE="$RUNNER_TEMP/aparat-avd.tar.gz"
+          (
+            cd "$ANDROID_AVD_HOME"
+            find "$AVD_NAME.avd" -type f -print0
+            printf '%s\0' "$AVD_NAME.ini"
+          ) | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/aparat-avd-before.sha256"
+          tar --sparse --exclude='*.lock' -czf "$ARCHIVE" -C "$ANDROID_AVD_HOME" "$AVD_NAME.avd" "$AVD_NAME.ini"
           ARCHIVE_BYTES="$(stat -c '%s' "$ARCHIVE")"
-          echo "Compressed archive bytes: $ARCHIVE_BYTES" | tee -a artifacts/aparat-userdata-size.txt
+          echo "Compressed complete AVD bytes: $ARCHIVE_BYTES" | tee -a artifacts/aparat-userdata-size.txt
           if [ "$ARCHIVE_BYTES" -gt 314572800 ]; then
-            echo "Compressed userdata archive is above the 300 MiB safe budget for Dayan D1." | tee -a artifacts/aparat-restore-result.txt
+            echo "Compressed complete AVD archive is above the 300 MiB safe budget." | tee -a artifacts/aparat-restore-result.txt
             exit 0
           fi
-          rm "$USERDATA_IMAGE"
-          tar --sparse -xzf "$ARCHIVE" -C "$AVD_DIR"
-          RESTORED_SHA="$(sha256sum "$USERDATA_IMAGE" | cut -d' ' -f1)"
-          test "$ORIGINAL_SHA" = "$RESTORED_SHA"
-          echo "Archive restore checksum: PASS" | tee -a artifacts/aparat-restore-result.txt
-          echo "Restored image: $USERDATA_IMAGE" | tee -a artifacts/aparat-restore-result.txt
+          tar -tzf "$ARCHIVE" > /dev/null
+          rm -rf "$AVD_DIR" "$AVD_INI"
+          tar --sparse -xzf "$ARCHIVE" -C "$ANDROID_AVD_HOME"
+          (
+            cd "$ANDROID_AVD_HOME"
+            find "$AVD_NAME.avd" -type f -print0
+            printf '%s\0' "$AVD_NAME.ini"
+          ) | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/aparat-avd-after.sha256"
+          diff -u "$RUNNER_TEMP/aparat-avd-before.sha256" "$RUNNER_TEMP/aparat-avd-after.sha256"
+          echo "Complete AVD archive restore checksum: PASS" | tee artifacts/aparat-restore-result.txt
+          echo "AVD directory restored: $AVD_DIR" | tee -a artifacts/aparat-restore-result.txt
           echo "AVD_NAME=$AVD_NAME" >> "$GITHUB_ENV"
-          echo "USERDATA_IMAGE=$USERDATA_IMAGE" >> "$GITHUB_ENV"
           echo "TEST_RUNNER=$TEST_RUNNER" >> "$GITHUB_ENV"
 
-      - name: Start a second emulator from the restored userdata image
+      - name: Reboot the restored AVD and verify Android Keystore
         if: success()
         shell: bash
         run: |
           set -euo pipefail
-          if ! grep -q "Archive restore checksum: PASS" artifacts/aparat-restore-result.txt; then
-            echo "Skipped Keystore verification because the userdata image exceeded the safe storage budget."
+          if ! grep -q "Complete AVD archive restore checksum: PASS" artifacts/aparat-restore-result.txt; then
+            echo "Skipped Keystore verification because the complete AVD archive exceeded the safe storage budget."
             exit 0
           fi
           "$ANDROID_HOME/emulator/emulator" \
             -avd "$AVD_NAME" \
-            -data "$USERDATA_IMAGE" \
             -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim \
             -port 5556 > "$RUNNER_TEMP/aparat-restore-emulator.log" 2>&1 &
           EMULATOR_PID=$!
           echo "$EMULATOR_PID" > "$RUNNER_TEMP/aparat-restore-emulator.pid"
           adb start-server
-          adb -s emulator-5556 wait-for-device
           BOOTED=""
-          for attempt in $(seq 1 60); do
+          for attempt in $(seq 1 36); do
             BOOTED="$(adb -s emulator-5556 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
             [ "$BOOTED" = "1" ] && break
             sleep 5
           done
           if [ "$BOOTED" != "1" ]; then
-            cat "$RUNNER_TEMP/aparat-restore-emulator.log" | tail -n 80
+            echo "Restored AVD did not boot. Emulator log:"
+            tail -n 120 "$RUNNER_TEMP/aparat-restore-emulator.log" || true
+            adb devices -l || true
             exit 1
           fi
           grep -Fx "package:com.aparat" < <(adb -s emulator-5556 shell pm list packages)
+          grep -Fx "package:ir.dayan.aparatagent.debug" < <(adb -s emulator-5556 shell pm list packages)
           adb -s emulator-5556 shell am instrument -w -e mode verify "$TEST_RUNNER" | tee artifacts/keystore-restore-test.txt
           grep -q "OK (1 test)" artifacts/keystore-restore-test.txt
           adb -s emulator-5556 exec-out screencap -p > artifacts/aparat-restored-launch.png
           test -s artifacts/aparat-restored-launch.png
-          echo "Fresh emulator booted from restored userdata; Aparat package and Android Keystore key verified." | tee -a artifacts/aparat-restore-result.txt
+          echo "Complete AVD archive restored; Aparat and diagnostic packages survived, and Android Keystore key verified." | tee -a artifacts/aparat-restore-result.txt
           adb -s emulator-5556 emu kill || true
 
       - name: Upload safe smoke-test evidence
