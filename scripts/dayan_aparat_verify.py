@@ -69,6 +69,17 @@ def main() -> int:
     if isinstance(data, list):
         schema["data_count"] = len(data)
         schema["data_item_keys"] = sorted(str(key) for key in data[0].keys()) if data and isinstance(data[0], dict) else []
+        schema["data_sections"] = [
+            {
+                "id": item.get("id"),
+                "uiType": item.get("uiType"),
+                "title": str(item.get("title") or "")[:80],
+                "total": item.get("total"),
+                "adsData_type": type(item.get("adsData")).__name__,
+                "adsData_count": len(item.get("adsData")) if isinstance(item.get("adsData"), list) else None,
+            }
+            for item in data[:10] if isinstance(item, dict)
+        ]
     included = raw_payload.get("included")
     if isinstance(included, list):
         schema["included_count"] = len(included)
@@ -93,7 +104,12 @@ def main() -> int:
         response.raise_for_status()
         legacy_payload = response.json()
     except Exception as exc:
-        print(f"APARAT_VERIFY_FAILED stage=user_video_feed error={type(exc).__name__}")
+        status_code = getattr(exc, "code", None)
+        print(json.dumps({
+            "status": "user_video_feed_request_failed",
+            "error_type": type(exc).__name__,
+            "http_status": status_code,
+        }, ensure_ascii=False))
         return 2
 
     user_videos = legacy_payload.get("videobyuser")
