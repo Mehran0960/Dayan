@@ -26,8 +26,9 @@ TARGET_CHANNEL = "@testeentesharedayan"
 ORDER_TERMS_VIDEO_TARGETS = {(6, "50713", 21727), (7, "51808", 21729), (8, "49932", 21699)}  # Explicitly approved existing QA videos.
 MAX_SOURCE_BYTES = 49 * 1024 * 1024
 MAX_OUTPUT_BYTES = 48 * 1024 * 1024
-MIN_SOURCE_VIDEO_SECONDS = 5  # Restore the established threshold; 15 seconds starved recent source selection.
+MIN_SOURCE_VIDEO_SECONDS = 5  # Preserve the established minimum for real source videos.
 MAX_SHORT_SECONDS = 58
+PHOTO_SHORT_SECONDS = 15  # Convert a current product photo into a short animated vertical MP4.
 SMS_ORDER_CACHE_FILE = ROOT / "scripts" / "dayan_test_publisher" / "sms_order_cache.json"
 SMS_OVERLAY_TEMPLATE_REVISION = 23  # Make the accepted deeper payment/returns row the default for new Shorts.
 SMS_ORDER_CACHE_MAX_AGE = timedelta(hours=24)
@@ -584,6 +585,52 @@ def _download_source(source_id: int, destination: Path) -> None:
                 target.write(chunk)
     if total < 1024:
         raise RuntimeError("Downloaded source video is empty or incomplete.")
+
+
+def _render_photo_motion_source(photo_path: Path, output: Path, duration: float = PHOTO_SHORT_SECONDS) -> None:
+    """Turn a price-verified Telegram product photo into a vertical, gently animated MP4."""
+    from PIL import Image
+
+    if not photo_path.is_file() or photo_path.stat().st_size < 512:
+        raise RuntimeError("Price-verified Telegram source photo is missing or incomplete.")
+    try:
+        with Image.open(photo_path) as image:
+            image.verify()
+        with Image.open(photo_path) as image:
+            width, height = image.size
+            if width < 100 or height < 100:
+                raise RuntimeError("Telegram source photo dimensions are too small.")
+    except RuntimeError:
+        raise
+    except Exception:
+        raise RuntimeError("Price-verified Telegram source photo could not be decoded.") from None
+
+    # Preserve the entire product creative on the foreground; a blurred copy
+    # of the same image fills the portrait canvas without cropping the product.
+    filter_graph = (
+        "[0:v]split=2[bgsrc][fgsrc];"
+        "[bgsrc]scale=1080:1920:force_original_aspect_ratio=increase,"
+        "crop=1080:1920,boxblur=24:10[bg];"
+        "[fgsrc]scale=1000:1320:force_original_aspect_ratio=decrease,"
+        "pad=1000:1320:(ow-iw)/2:(oh-ih)/2:color=black@0,setsar=1,"
+        "zoompan=z='min(zoom+0.000055,1.025)':"
+        "x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
+        "d=1:s=1000x1320:fps=30[fg];"
+        "[bg][fg]overlay=(W-w)/2:300,format=yuv420p[v]"
+    )
+    _run([
+        "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+        "-loop", "1", "-framerate", "30", "-i", str(photo_path),
+        "-filter_complex", filter_graph,
+        "-map", "[v]", "-t", f"{max(5.0, min(float(duration), MAX_SHORT_SECONDS)):.2f}",
+        "-r", "30", "-an", "-c:v", "libx264", "-preset", "veryfast",
+        "-crf", "23", "-maxrate", "1800k", "-bufsize", "3600k",
+        "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(output),
+    ], timeout=300)
+    if not output.exists() or output.stat().st_size < 10_000:
+        raise RuntimeError("Photo-to-Short conversion did not produce a valid video file.")
+    if output.stat().st_size > MAX_OUTPUT_BYTES:
+        raise RuntimeError("Photo-derived Short exceeds the safe upload limit.")
 
 
 
@@ -1386,10 +1433,10 @@ def _edit_review_short(
     return returned_id
 
 def _recent_video_posts(posts, now, max_age_days: int = 30):
-    """Keep normal scheduled content fresh; allow explicit owner-selected archive samples."""
+    """Keep current videos and product photos fresh; allow explicit archive samples."""
     recent = []
     for item in posts:
-        if not item.get("video_url") or not item.get("source_date"):
+        if not (item.get("video_url") or item.get("photo_url")) or not item.get("source_date"):
             continue
         try:
             posted = datetime.fromisoformat(
@@ -1862,6 +1909,7 @@ def publish_best_review_short() -> bool:
     )
     fallback_candidates = []
     chosen = product_ref = product_details = None
+    sanitized_photo_path = None
 
     if edit_message_id:
         edit_candidates = []
@@ -1878,7 +1926,7 @@ def publish_best_review_short() -> bool:
                 edit_candidates.append(candidate)
         if not edit_candidates:
             raise RuntimeError("The exact source video for the requested existing post is no longer available.")
-        chosen, product_ref, product_details, _ = engine.select_next_price_verified_candidate(
+        chosen, product_ref, product_details, sanitized_photo_path = engine.select_next_price_verified_candidate(
             edit_candidates, overrides, set(), store_base, state
         )
         print(
@@ -1922,7 +1970,7 @@ def publish_best_review_short() -> bool:
             return False
 
         if candidates:
-            chosen, product_ref, product_details, _ = engine.select_next_price_verified_candidate(
+            chosen, product_ref, product_details, sanitized_photo_path = engine.select_next_price_verified_candidate(
                 candidates, overrides, sent_codes, store_base, state
             )
             # Keep the remaining ranked candidates for fallback; exact edit requests stay product/source-locked.
@@ -1930,7 +1978,7 @@ def publish_best_review_short() -> bool:
         if not chosen and fallback_candidates:
             print("Preferred video did not pass product/price checks; trying the next eligible recent video.")
             remaining_candidates = fallback_candidates
-            chosen, product_ref, product_details, _ = engine.select_next_price_verified_candidate(
+            chosen, product_ref, product_details, sanitized_photo_path = engine.select_next_price_verified_candidate(
                 remaining_candidates, overrides, sent_codes, store_base, state
             )
             fallback_candidates = _remaining_video_candidates(
@@ -1951,22 +1999,38 @@ def publish_best_review_short() -> bool:
         while chosen and product_ref and product_details:
             source_id_to_check = int(chosen["source_message_id"])
             source = work_dir / f"source-{source_id_to_check}.mp4"
+            media_type = str(chosen.get("media_type") or ("video" if chosen.get("video_url") else "photo"))
             try:
-                _download_source(source_id_to_check, source)
-                source_duration = _probe_duration(source)
+                if media_type == "video":
+                    _download_source(source_id_to_check, source)
+                    source_duration = _probe_duration(source)
+                elif media_type == "photo":
+                    if not sanitized_photo_path or not Path(sanitized_photo_path).is_file():
+                        raise RuntimeError("Price-verified source photo is unavailable.")
+                    _render_photo_motion_source(
+                        Path(sanitized_photo_path), source, PHOTO_SHORT_SECONDS
+                    )
+                    source_duration = PHOTO_SHORT_SECONDS
+                    os.remove(sanitized_photo_path)
+                    sanitized_photo_path = None
+                else:
+                    raise RuntimeError("Selected Dayan source post has no supported media.")
                 break
             except (RuntimeError, requests.RequestException) as exc:
-                safe_reason = re.sub(r"https?://\S+", "[لینک موقت حذف شد]", str(exc))
-                safe_reason = re.sub(r"(?i)Bearer\s+\S+", "Bearer [حذف شد]", safe_reason)
-                safe_reason = re.sub(r"[\r\n\t]+", " ", safe_reason).strip()[:360]
+                safe_reason = re.sub(r"https?://\\S+", "[لینک موقت حذف شد]", str(exc))
+                safe_reason = re.sub(r"(?i)Bearer\\s+\\S+", "Bearer [حذف شد]", safe_reason)
+                safe_reason = re.sub(r"[\\r\\n\\t]+", " ", safe_reason).strip()[:360]
+                if sanitized_photo_path and os.path.exists(sanitized_photo_path):
+                    os.remove(sanitized_photo_path)
+                    sanitized_photo_path = None
                 if edit_message_id:
                     raise RuntimeError(
                         f"Cannot rebuild existing message {edit_message_id}; media stage failed: "
                         f"{safe_reason or type(exc).__name__}"
                     ) from None
-                # Only a confirmed clip below the established five-second minimum is
-                # permanently excluded. CDN/network failures remain retryable.
-                if f"Source video is shorter than the {MIN_SOURCE_VIDEO_SECONDS}-second minimum for a useful Dayan Short." in str(exc):
+                # Only confirmed videos below the established five-second minimum
+                # are permanently excluded. Other media/format/CDN failures stay separate.
+                if media_type == "video" and f"Source video is shorter than the {MIN_SOURCE_VIDEO_SECONDS}-second minimum for a useful Dayan Short." in str(exc):
                     _record_short_rejected_source(state, source_id_to_check)
                     engine.write_state(state)
                     print(
@@ -1974,14 +2038,14 @@ def publish_best_review_short() -> bool:
                         "this short clip will be skipped in future cycles."
                     )
                 print(
-                    f"Source media attempt failed source={source_id_to_check}: "
-                    f"{safe_reason or type(exc).__name__}; trying the next newest eligible video."
+                    f"Source media attempt failed source={source_id_to_check} media={media_type}: "
+                    f"{safe_reason or type(exc).__name__}; trying the next newest eligible source post."
                 )
                 if not fallback_candidates:
                     chosen = product_ref = product_details = None
                     break
                 remaining_candidates = fallback_candidates
-                chosen, product_ref, product_details, _ = engine.select_next_price_verified_candidate(
+                chosen, product_ref, product_details, sanitized_photo_path = engine.select_next_price_verified_candidate(
                     remaining_candidates, overrides, sent_codes, store_base, state
                 )
                 fallback_candidates = _remaining_video_candidates(
@@ -1990,7 +2054,7 @@ def publish_best_review_short() -> bool:
 
         if not chosen or not product_ref or not product_details:
             engine.write_state(state)
-            print("No recent Dayan video of usable duration passed verification; nothing was sent.")
+            print("No recent Dayan source media passed product, price and media checks; nothing was sent.")
             return False
 
         affiliate_url = engine.make_affiliate_url(store_base, product_ref)
@@ -2015,6 +2079,9 @@ def publish_best_review_short() -> bool:
             min(source_duration, MAX_SHORT_SECONDS), work_dir,
             include_order_terms=include_order_terms_video,
         )
+        if sanitized_photo_path and os.path.exists(sanitized_photo_path):
+            os.remove(sanitized_photo_path)
+            sanitized_photo_path = None
         if edit_message_id:
             message_id = _edit_review_short(
                 bot_token, output, edit_message_id, caption, affiliate_url
