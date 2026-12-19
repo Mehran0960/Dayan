@@ -240,7 +240,12 @@ def find_uploaded_aparat_video(
     included = payload.get("included")
     if not isinstance(included, list):
         data = payload.get("data")
-        included = data.get("included") if isinstance(data, dict) else None
+        if isinstance(data, list):
+            included = data
+        elif isinstance(data, dict):
+            included = data.get("included")
+            if not isinstance(included, list) and isinstance(data.get("data"), list):
+                included = data.get("data")
     if not isinstance(included, list):
         included = []
 
