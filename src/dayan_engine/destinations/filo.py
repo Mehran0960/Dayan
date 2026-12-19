@@ -1209,7 +1209,7 @@ def upload_filo_video(
             # Apply each requested checkbox independently. A missing or ambiguous
             # optional control is logged, but must not hold the independent publishing
             # queue; every identifiable checkbox is set and verified before submit.
-            _apply_filo_form_flags_best_effort(page)
+            _apply_filo_form_flags_strict(page)
 
             publish_button = _find_publish_button(page)
             if publish_button is None:
