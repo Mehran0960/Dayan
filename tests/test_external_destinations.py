@@ -482,6 +482,55 @@ def test_aparat_publication_verification_rechecks_processing_without_reuploading
     assert hidden_session.calls == 1
 
 
+def test_aparat_processing_longer_than_five_checks_can_finish_without_reuploading():
+    from dayan_engine.destinations.aparat import (
+        APARAT_ORIGIN,
+        verify_uploaded_aparat_video_with_retries,
+    )
+
+    class FakeResponse:
+        def __init__(self, process):
+            self.process = process
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {
+                "data": [{
+                    "id": "456",
+                    "attributes": {
+                        "title": "عنوان دقیق ویدئو",
+                        "process": self.process,
+                        "isHidden": False,
+                    },
+                }]
+            }
+
+    class FakeSession:
+        headers = {}
+
+        def __init__(self):
+            self.calls = 0
+
+        def get(self, url, **kwargs):
+            assert url == f"{APARAT_ORIGIN}/api/fa/v1/video/video/show/videohash/goodhash"
+            self.calls += 1
+            return FakeResponse("done" if self.calls >= 7 else "processing")
+
+    session = FakeSession()
+    result = verify_uploaded_aparat_video_with_retries(
+        "goodhash",
+        "عنوان دقیق ویدئو",
+        session=session,
+        env={"APARAT_COOKIE_HEADER": "AuthV1=test"},
+        max_attempts=8,
+        retry_delay_seconds=0,
+    )
+    assert result["verified"] is True
+    assert session.calls == 7
+
+
 def test_aparat_unverified_visibility_is_not_reported_as_public(tmp_path):
     results = publish_to_destinations(
         _video(tmp_path),
@@ -494,6 +543,14 @@ def test_aparat_unverified_visibility_is_not_reported_as_public(tmp_path):
                     "url": "",
                     "visibility": "unknown",
                     "lookup_error": "aparat_video_not_verified",
+                    "video_id": "123",
+                    "video_hash": "goodhash",
+                    "verification": {
+                        "verified": False,
+                        "reason": "title_or_public_processing_check_failed",
+                        "process": "processing",
+                        "is_hidden": False,
+                    },
                 },
             },
             "filo": {"available": False},
@@ -503,6 +560,9 @@ def test_aparat_unverified_visibility_is_not_reported_as_public(tmp_path):
 
     assert results["aparat"]["visibility"] == "unknown"
     assert results["aparat"]["status"] == "uploaded_unverified_visibility"
+    assert results["aparat"]["video_id"] == "123"
+    assert results["aparat"]["video_hash"] == "goodhash"
+    assert results["aparat"]["verification"]["process"] == "processing"
 
 
 def test_aparat_account_lookup_reads_top_level_data_array():
