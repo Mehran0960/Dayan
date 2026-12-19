@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/dayan-auto-publish.yml"
       - "scripts/dayan_short_pipeline.py"
+      - "scripts/dayan_rubika_channel_discovery.py"
       - "scripts/dayan_short_pipeline_requirements.txt"
       - "scripts/dayan_test_publisher/relay.py"
       - "src/dayan_engine/destinations/dispatcher.py"
@@ -147,6 +148,7 @@ jobs:
         env:
           RUBIKA_BOT_TOKEN: ${{ secrets.RUBIKA_BOT_TOKEN }}
           RUBIKA_CHANNEL_USERNAME: "offerchin"
+          RUBIKA_CHANNEL_ID: ${{ secrets.RUBIKA_CHANNEL_ID }}
         run: python scripts/dayan_rubika_channel_discovery.py
 
       - name: Preflight OfferChin Telegram and Bale channels (read-only)
@@ -235,6 +237,7 @@ jobs:
           BALE_CHANNEL_ID: ${{ secrets.BALE_CHANNEL_ID }}
           RUBIKA_BOT_TOKEN: ${{ secrets.RUBIKA_BOT_TOKEN }}
           RUBIKA_CHANNEL_ID: ${{ steps.rubika_channel.outputs.channel_id || secrets.RUBIKA_CHANNEL_ID }}
+          RUBIKA_CHANNEL_USERNAME: "offerchin"
           RUBIKA_CHANNEL_URL: ${{ vars.RUBIKA_CHANNEL_URL || 'https://rubika.ir/offerchin' }}
           EITAA_ENABLE_PUBLISHING: "true"
           EITAA_BOT_TOKEN: ${{ secrets.EITAA_BOT_TOKEN }}
