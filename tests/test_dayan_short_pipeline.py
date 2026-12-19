@@ -840,34 +840,58 @@ def test_source_duration_guard_rejects_five_second_clips_but_preserves_full_long
     assert pipeline._validate_source_duration(137.5) == 137.5
 
 
-def test_publication_cadence_has_a_27_minute_minimum_and_never_runs_early():
+def test_publication_cadence_uses_a_randomized_persisted_interval(monkeypatch):
     from datetime import datetime, timedelta
     from dayan_test_publisher import relay as engine
 
     zone = engine.TIMEZONE
     now = datetime(2026, 12, 19, 10, 0, tzinfo=zone)
 
-    assert engine.PUBLISH_INTERVAL_MINUTES == 27
-    assert engine.MIN_PUBLISH_INTERVAL_MINUTES == 27
-    assert len(engine.PUBLISH_SLOTS) == 54
+    assert engine.MIN_PUBLISH_INTERVAL_MINUTES == 22
+    assert engine.MAX_PUBLISH_INTERVAL_MINUTES == 32
+    assert engine.DEFAULT_PUBLISH_INTERVAL_MINUTES == 27
 
-    minutes = [
-        int(slot[:2]) * 60 + int(slot[3:])
-        for slot in engine.PUBLISH_SLOTS
-    ]
-    assert minutes == list(range(0, 24 * 60, 27))
-    assert all(
-        minutes[index + 1] - minute == 27
-        for index, minute in enumerate(minutes[:-1])
-    )
-    # The final daily slot is 23:51; the minimum cooldown still protects midnight.
-    assert 24 * 60 - minutes[-1] == 9
+    width = engine.MAX_PUBLISH_INTERVAL_MINUTES - engine.MIN_PUBLISH_INTERVAL_MINUTES + 1
+    monkeypatch.setattr(engine.secrets, "randbelow", lambda upper: 0)
+    assert engine.choose_next_publish_interval_minutes() == 22
+    monkeypatch.setattr(engine.secrets, "randbelow", lambda upper: upper - 1)
+    assert engine.choose_next_publish_interval_minutes() == 32
 
     last_at_26_minutes = (now - timedelta(minutes=26)).isoformat()
     last_at_27_minutes = (now - timedelta(minutes=27)).isoformat()
     assert engine.publish_cooldown_remaining_seconds(
-        {"last_published_at": last_at_26_minutes}, now=now
+        {
+            "last_published_at": last_at_26_minutes,
+            "next_publish_interval_minutes": 27,
+        },
+        now=now,
     ) == 60
     assert engine.publish_cooldown_remaining_seconds(
-        {"last_published_at": last_at_27_minutes}, now=now
+        {
+            "last_published_at": last_at_27_minutes,
+            "next_publish_interval_minutes": 27,
+        },
+        now=now,
     ) == 0
+
+    # Both ends of the random window are respected, and legacy state defaults to 27.
+    last_at_21_minutes = (now - timedelta(minutes=21)).isoformat()
+    last_at_31_minutes = (now - timedelta(minutes=31)).isoformat()
+    assert engine.publish_cooldown_remaining_seconds(
+        {
+            "last_published_at": last_at_21_minutes,
+            "next_publish_interval_minutes": 22,
+        },
+        now=now,
+    ) == 60
+    assert engine.publish_cooldown_remaining_seconds(
+        {
+            "last_published_at": last_at_31_minutes,
+            "next_publish_interval_minutes": 32,
+        },
+        now=now,
+    ) == 60
+    assert engine.publish_cooldown_remaining_seconds(
+        {"last_published_at": last_at_26_minutes},
+        now=now,
+    ) == 60
