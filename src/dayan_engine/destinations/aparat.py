@@ -215,7 +215,11 @@ def find_uploaded_aparat_video(
     session=None,
     env: Mapping[str, str] | None = None,
 ) -> dict:
-    """Look up an already-uploaded video by record ID or exact title; never uploads anything."""
+    """Find an uploaded video in the authenticated account by exact title.
+
+    A record-ID match is accepted only when its title also matches. This avoids
+    trusting an unrelated or mis-parsed ID from the metadata response.
+    """
     source = _env(env)
     cookies = _cookie_header(source)
     if "AuthV1=" not in cookies:
@@ -242,36 +246,113 @@ def find_uploaded_aparat_video(
 
     wanted_id = str(video_id or "").strip()
     wanted_title = " ".join(str(title or "").split()).casefold()
-    title_matches = []
     id_match = None
+    title_matches = []
     for item in included:
         if not isinstance(item, dict):
             continue
         attrs = item.get("attributes")
         attrs = attrs if isinstance(attrs, dict) else {}
         current_id = str(item.get("id") or attrs.get("id") or "").strip()
-        current_title = " ".join(str(attrs.get("title") or item.get("title") or "").split()).casefold()
-        if wanted_id and current_id == wanted_id:
-            id_match = item
-            break
+        current_title = " ".join(
+            str(attrs.get("title") or item.get("title") or "").split()
+        ).casefold()
         if wanted_title and current_title == wanted_title:
             title_matches.append(item)
+        if wanted_id and current_id == wanted_id:
+            id_match = item
 
-    matched = id_match or (title_matches[0] if title_matches else None)
+    # An ID hit with a different title is not the uploaded video. Fall back to
+    # an exact title match from this account's own videos list.
+    matched = None
+    if id_match is not None:
+        attrs = id_match.get("attributes")
+        attrs = attrs if isinstance(attrs, dict) else {}
+        current_title = " ".join(
+            str(attrs.get("title") or id_match.get("title") or "").split()
+        ).casefold()
+        if not wanted_title or current_title == wanted_title:
+            matched = id_match
+    if matched is None and title_matches:
+        matched = title_matches[0]
+
     if not isinstance(matched, dict):
-        return {"video_id": wanted_id, "video_hash": "", "url": "", "found": False}
+        return {
+            "video_id": "",
+            "video_hash": "",
+            "url": "",
+            "title": "",
+            "found": False,
+        }
 
     attrs = matched.get("attributes")
     attrs = attrs if isinstance(attrs, dict) else {}
-    found_id = str(matched.get("id") or attrs.get("id") or wanted_id).strip()
+    found_id = str(matched.get("id") or attrs.get("id") or "").strip()
+    found_title = " ".join(str(attrs.get("title") or matched.get("title") or "").split())
     video_hash = _find_video_hash(attrs) or _find_video_hash(matched)
     url = f"{APARAT_ORIGIN}/v/{video_hash}" if video_hash else ""
     return {
         "video_id": found_id,
         "video_hash": video_hash,
         "url": url,
-        "title": str(attrs.get("title") or matched.get("title") or ""),
-        "found": True,
+        "title": found_title,
+        "found": bool(video_hash and found_title.casefold() == wanted_title),
+    }
+
+
+def verify_uploaded_aparat_video(
+    video_hash: str,
+    expected_title: str,
+    *,
+    session=None,
+    env: Mapping[str, str] | None = None,
+) -> dict:
+    """Verify that a hash resolves to the exact uploaded title and a completed, public record."""
+    safe_hash = str(video_hash or "").strip()
+    if not safe_hash or not safe_hash.replace("-", "").replace("_", "").isalnum():
+        return {"verified": False, "reason": "invalid_video_hash"}
+
+    cookies = _cookie_header(env)
+    if "AuthV1=" not in cookies:
+        raise RuntimeError("Aparat session is not configured; AuthV1 cookie is missing")
+
+    site = session or _site_session(cookies)
+    if session is not None:
+        site.headers.setdefault("Cookie", cookies)
+        site.headers.setdefault("User-Agent", USER_AGENT)
+        site.headers.setdefault("Origin", APARAT_ORIGIN)
+        site.headers.setdefault("Referer", f"{APARAT_ORIGIN}/uploadvideo")
+        site.headers.setdefault("Content-Type", "application/json; charset=utf-8")
+
+    payload = _read_json(
+        site.get(
+            f"{APARAT_ORIGIN}/api/fa/v1/video/video/show/videohash/{safe_hash}",
+            params={"pr": "1", "mf": "1"},
+            timeout=(10, 30),
+        ),
+        operation="uploaded video verification",
+    )
+    data = payload.get("data")
+    record = data[0] if isinstance(data, list) and data else data
+    if not isinstance(record, dict):
+        return {"verified": False, "reason": "video_record_missing"}
+
+    attrs = record.get("attributes")
+    attrs = attrs if isinstance(attrs, dict) else record
+    actual_title = " ".join(str(attrs.get("title") or "").split())
+    wanted_title = " ".join(str(expected_title or "").split())
+    process = str(attrs.get("process") or record.get("process") or "").strip().lower()
+    hidden_value = attrs.get("isHidden", record.get("isHidden"))
+    is_hidden = hidden_value is True or str(hidden_value).strip().lower() in {"1", "true", "yes"}
+    title_matches = bool(wanted_title) and actual_title.casefold() == wanted_title.casefold()
+    verified = title_matches and process == "done" and hidden_value is not None and not is_hidden
+    return {
+        "verified": verified,
+        "reason": "" if verified else "title_or_public_processing_check_failed",
+        "title": actual_title,
+        "process": process,
+        "is_hidden": is_hidden if hidden_value is not None else None,
+        "video_id": str(record.get("id") or attrs.get("id") or ""),
     }
 
 
@@ -528,26 +609,42 @@ def upload_aparat_video(
         ),
         operation="video metadata and publication",
     )
-    video_hash = _find_video_hash(result)
-    video_id = _find_video_record_id(result)
-    url = f"{APARAT_ORIGIN}/v/{video_hash}" if video_hash else ""
+    # Do not trust a recursively extracted hash from the upload response: it may
+    # belong to a nested user/profile object. Resolve the exact title in this account,
+    # then verify the returned hash against Aparat's video-details endpoint.
+    response_video_id = _find_video_record_id(result)
+    video_id = ""
+    video_hash = ""
+    url = ""
     lookup_error = ""
-    if not video_hash:
-        try:
-            found = find_uploaded_aparat_video(name, video_id=video_id or None, session=site, env=source)
-            video_id = video_id or found.get("video_id", "")
+    visibility = "non_public_test" if video_pass == "1" else "unknown"
+    try:
+        found = find_uploaded_aparat_video(
+            name, video_id=response_video_id or None, session=site, env=source
+        )
+        if found.get("found") and found.get("title", "").casefold() == name.casefold():
+            video_id = found.get("video_id", "")
             video_hash = found.get("video_hash", "")
-            url = found.get("url", "")
-        except Exception as exc:
-            # The metadata submission already succeeded. Never turn a lookup failure
-            # into an upload retry that could create a duplicate video.
-            lookup_error = type(exc).__name__
+            verification = verify_uploaded_aparat_video(
+                video_hash, name, session=site, env=source
+            )
+            if verification.get("verified"):
+                url = found.get("url", "")
+                visibility = "public" if video_pass == "0" else "non_public_test"
+            else:
+                lookup_error = str(verification.get("reason") or "aparat_video_not_verified")
+        else:
+            lookup_error = "aparat_upload_not_found_in_account_listing"
+    except Exception as exc:
+        # Metadata submission may have succeeded. Never turn a lookup/verification
+        # failure into an upload retry that could create a duplicate video.
+        lookup_error = type(exc).__name__
     return {
         "video_id": video_id,
         "video_hash": video_hash,
         "url": url,
         "lookup_error": lookup_error,
-        "visibility": "public" if video_pass == "0" else "non_public_test",
+        "visibility": visibility,
         "title": name,
         "response": result,
     }
