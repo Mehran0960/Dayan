@@ -1153,13 +1153,32 @@ def upload_filo_video(
                 "s" in thumb_payload and not _success_flag(thumb_payload.get("s"))
             ):
                 raise FiloUploadError("filo_thumbnail_upload_rejected")
-            tile_heading = tile.locator("h3").first
-            if tile_heading.count() and tile_heading.is_visible():
-                tile_heading.click()
-            else:
-                tile.click(position={"x": 18, "y": 18})
-            time.sleep(0.5)
-            if not re.search(r"\bselected\b", tile.get_attribute("class") or ""):
+            def _thumbnail_is_selected() -> bool:
+                return bool(re.search(
+                    r"\bselected\b", tile.get_attribute("class") or ""
+                ))
+
+            # Some Filo builds put a preview layer over the heading. Check current
+            # state first, then use a forced, bounded click with a safe fallback.
+            if not _thumbnail_is_selected():
+                tile_heading = tile.locator("h3").first
+                try:
+                    if tile_heading.count() and tile_heading.is_visible():
+                        tile_heading.click(timeout=5_000, force=True)
+                    else:
+                        tile.click(position={"x": 18, "y": 18}, timeout=5_000, force=True)
+                except PlaywrightTimeoutError:
+                    pass
+                time.sleep(0.4)
+
+            if not _thumbnail_is_selected():
+                try:
+                    tile.click(position={"x": 18, "y": 18}, timeout=5_000, force=True)
+                except PlaywrightTimeoutError as exc:
+                    raise FiloUploadError("filo_thumbnail_selection_timeout") from exc
+                time.sleep(0.4)
+
+            if not _thumbnail_is_selected():
                 raise FiloUploadError("filo_thumbnail_not_selected")
 
             # Apply each requested checkbox independently. A missing or ambiguous
