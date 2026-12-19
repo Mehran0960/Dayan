@@ -1888,11 +1888,7 @@ def publish_best_review_short() -> bool:
             source_id = int(item.get("source_message_id", 0) or 0)
             ref = engine.resolve_product_ref(item, overrides)
             code = str(ref.get("code")) if ref else ""
-            if (
-                source_id not in sent_ids
-                and code
-                and code not in sent_codes
-            ):
+            if source_id not in sent_ids and code:
                 candidates.append(item)
 
         if required_product_code and required_source_id:
@@ -1915,8 +1911,15 @@ def publish_best_review_short() -> bool:
             return False
 
         if candidates:
+            print(
+                f"Source-video scan: {len(candidates)} unpublished, product-linked video(s) "
+                f"found; newest-first source IDs="
+                f"{[int(item.get('source_message_id', 0) or 0) for item in candidates[:12]]}. "
+                "A previously published product code does not suppress a new source video."
+            )
             chosen, product_ref, product_details, _ = engine.select_next_price_verified_candidate(
-                candidates, overrides, sent_codes, store_base, state
+                candidates, overrides, sent_codes, store_base, state,
+                allow_published_product_repeats=True,
             )
             # Keep the remaining ranked candidates for fallback; exact edit requests stay product/source-locked.
             fallback_candidates = _remaining_video_candidates(candidates, chosen)
@@ -1924,7 +1927,8 @@ def publish_best_review_short() -> bool:
             print("Preferred video did not pass product/price checks; trying the next eligible recent video.")
             remaining_candidates = fallback_candidates
             chosen, product_ref, product_details, _ = engine.select_next_price_verified_candidate(
-                remaining_candidates, overrides, sent_codes, store_base, state
+                remaining_candidates, overrides, sent_codes, store_base, state,
+                allow_published_product_repeats=True,
             )
             fallback_candidates = _remaining_video_candidates(
                 remaining_candidates, chosen
