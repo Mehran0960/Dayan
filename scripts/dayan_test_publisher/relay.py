@@ -609,7 +609,7 @@ def select_next_candidate(queue, overrides, sent_product_codes=None):
     if not candidates:
         return None, None
     candidates.sort(key=lambda candidate: candidate[:5])
-    return candidates[0][5], candidates[0][6]
+    return candidates[0][4], candidates[0][5]
 def rank_archive_candidates(posts, overrides, sent_product_codes=None, sent_source_ids=None, now=None,
                             rejected_product_codes=None, rejected_source_ids=None):
     """Score recent archive posts, excluding creatives rejected by the price verifier."""
