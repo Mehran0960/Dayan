@@ -2019,7 +2019,10 @@ def publish_best_review_short() -> bool:
 
             def _persist_external_delivery(destination: str, outcome: dict) -> None:
                 try:
-                    ledger = state.setdefault("external_delivery_ledger", {})
+                    ledger = state.get("external_delivery_ledger")
+                    if not isinstance(ledger, dict):
+                        ledger = {}
+                        state["external_delivery_ledger"] = ledger
                     key = f"{int(chosen['source_message_id'])}:{code}"
                     record = ledger.setdefault(key, {
                         "source_message_id": int(chosen["source_message_id"]),
@@ -2078,7 +2081,7 @@ def publish_best_review_short() -> bool:
             "published_at": edited_at,
             "sms_code": sms_order["sms_code"],
             "sms_number": sms_order["sms_number"],
-            "quality_status": "awaiting_owner_review",
+            "quality_status": "awaiting_owner_review" if qa_status == "sent" else "qa_delivery_failed_external_attempted",
             "qa_delivery_status": qa_status,
             "qa_delivery_error": qa_error,
             "external_deliveries": external_delivery_results,
@@ -2116,7 +2119,7 @@ def publish_best_review_short() -> bool:
         for name, item in external_delivery_results.items()
     )
     print(
-        f"DAYAN SHORT {'EDITED' if edit_message_id else 'SENT'} "
+        f"DAYAN SHORT {'EDITED' if edit_message_id else ('SENT' if qa_status == 'sent' else 'EXTERNAL_ATTEMPTED')} "
         f"source={source_id} target={TARGET_CHANNEL} message_id={message_id} "
         f"product_code={code} sms_code={sms_order['sms_code']} "
         f"sms_number={sms_order['sms_number']} qa_status={qa_status} "
