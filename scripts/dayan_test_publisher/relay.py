@@ -2764,7 +2764,7 @@ def run_test_post(source_message_id):
 
 
 def publish_best_archive_post():
-    """Publish the strongest recent product creative, with the shared 40-minute minimum gap."""
+    """Publish the strongest recent product creative, with the shared 27-minute minimum gap."""
     bot_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
     if not bot_token:
         raise RuntimeError("Missing GitHub Actions secret TELEGRAM_BOT_TOKEN.")
