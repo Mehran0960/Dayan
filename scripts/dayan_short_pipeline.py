@@ -1826,13 +1826,13 @@ def publish_best_review_short() -> bool:
 
     if remaining and not one_shot_review:
         print(
-            f"Dayan publication skipped: the 27-minute minimum gap has "
+            f"Dayan publication skipped: the current randomized interval has "
             f"{max(1, remaining // 60)} minute(s) remaining."
         )
         return False
     if remaining and one_shot_review:
         print(
-            "Owner-requested one-shot run accepted; the 27-minute minimum gap "
+            "Owner-requested one-shot run accepted; the randomized interval "
             "remains in force for subsequent scheduled cycles."
         )
 
@@ -2117,10 +2117,7 @@ def publish_best_review_short() -> bool:
                 state["last_caption_template_verification_at"] = edited_at
                 break
     state["review_shorts"] = state["review_shorts"][-100:]
-    slot_key = engine.due_slot(datetime.now(engine.TIMEZONE), state.get("published_slots", []))
-    if slot_key:
-        state.setdefault("published_slots", []).append(slot_key)
-        state["published_slots"] = list(dict.fromkeys(state["published_slots"]))[-60:]
+    state["next_publish_interval_minutes"] = engine.choose_next_publish_interval_minutes()
     state["last_published_at"] = datetime.now(engine.TIMEZONE).isoformat()
     if message_id is not None:
         state["last_destination_message_id"] = str(message_id)
