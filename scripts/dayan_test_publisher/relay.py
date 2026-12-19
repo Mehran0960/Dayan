@@ -651,21 +651,20 @@ def rank_archive_candidates(posts, overrides, sent_product_codes=None, sent_sour
 def rank_video_cycle_candidates(posts, overrides, cycle_seen_source_ids=None,
                                 cycle_seen_product_codes=None, rejected_source_ids=None,
                                 rejected_product_codes=None, now=None):
-    """Rank Dayan source-channel videos only, newest-first within product rotation.
+    """Return unpublished Dayan source videos in strict newest-first order.
 
-    Static photos are never candidates for this publisher. Lifetime publication
-    history deliberately does not suppress videos; repeats are enabled only after
-    all eligible products receive a first turn.
+    The publication identity is the Telegram source message ID, not the product
+    code. A new video for a previously promoted product is still new content and
+    must remain eligible. Product-level exclusions are reserved for explicit
+    price/availability rejections, not publication history.
     """
     seen_ids = {int(value) for value in (cycle_seen_source_ids or [])}
-    seen_codes = {str(value) for value in (cycle_seen_product_codes or [])}
     rejected_ids = {int(value) for value in (rejected_source_ids or [])}
     rejected_codes = {str(value) for value in (rejected_product_codes or [])}
-    prepared = []
+    ranked = []
     for item in posts:
         if not (item.get("video_url") or item.get("source_video_available")):
             continue
-        media_type = "video"
         source_id = int(item.get("source_message_id", 0) or 0)
         if not source_id or source_id in seen_ids or source_id in rejected_ids:
             continue
@@ -677,30 +676,15 @@ def rank_video_cycle_candidates(posts, overrides, cycle_seen_source_ids=None,
             continue
         ranking = score_product_potential(item, now=now)
         candidate = dict(item)
-        candidate["media_type"] = media_type
+        candidate["media_type"] = "video"
         candidate["popularity_score"] = ranking["score"]
         candidate["market_demand_score"] = ranking["market_demand_score"]
         candidate["product_category"] = ranking["category"]
         candidate["price_toman"] = ranking["price_toman"]
-        prepared.append((candidate, code))
+        candidate["cycle_product_repeat"] = 0
+        ranked.append(candidate)
 
-    # Keep each product's newest source video first. Older creatives for the same
-    # product remain available as fallbacks after every product gets a first turn.
-    by_code = {}
-    for candidate, code in prepared:
-        by_code.setdefault(code, []).append(candidate)
-    ranked = []
-    for code, candidates in by_code.items():
-        candidates.sort(key=lambda item: (
-            -int(item.get("source_message_id", 0) or 0),
-            -int(item.get("market_demand_score", 0) or 0),
-            -int(item.get("popularity_score", 0) or 0),
-        ))
-        for index, candidate in enumerate(candidates):
-            candidate["cycle_product_repeat"] = 1 if code in seen_codes or index > 0 else 0
-            ranked.append(candidate)
     ranked.sort(key=lambda item: (
-        int(item.get("cycle_product_repeat", 0) or 0),
         -int(item.get("source_message_id", 0) or 0),
         -int(item.get("market_demand_score", 0) or 0),
         -int(item.get("popularity_score", 0) or 0),
@@ -729,8 +713,11 @@ def video_catalog_record(item, overrides):
     }
 
 
-def select_next_price_verified_candidate(queue, overrides, sent_product_codes, store_base, state):
-    """Verify ranked source media; remove displayed price from photo creatives before use."""
+def select_next_price_verified_candidate(
+    queue, overrides, sent_product_codes, store_base, state,
+    *, allow_published_product_repeats=False,
+):
+    """Verify ranked source media; optionally allow a new video for an old product."""
     rejected_ids = {int(value) for value in state.get("price_rejected_source_ids", [])}
     rejected_codes = {str(value) for value in state.get("price_rejected_product_codes", [])}
     stock_skipped_codes = set()
@@ -763,8 +750,13 @@ def select_next_price_verified_candidate(queue, overrides, sent_product_codes, s
                 continue
             eligible.append(item)
 
+        blocked_product_codes = (
+            rejected_codes
+            if allow_published_product_repeats
+            else set(sent_product_codes or set()) | rejected_codes
+        )
         chosen, product_ref = select_next_candidate(
-            eligible, overrides, set(sent_product_codes or set()) | rejected_codes
+            eligible, overrides, blocked_product_codes
         )
         if not chosen or not product_ref:
             queue[:] = [
