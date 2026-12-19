@@ -1,0 +1,301 @@
+name: Aparat Android cloud-emulator session-restore probe
+
+on:
+  push:
+    branches: [feat/aparat-shorts-pipeline-foundation]
+    paths:
+      - "android/aparat-agent/**"
+      - ".github/workflows/test-aparat-cloud-emulator.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dayan-aparat-cloud-emulator-session-restore
+  cancel-in-progress: true
+
+jobs:
+  aparat-cloud-emulator-restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 17
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+        with:
+          gradle-version: "8.9"
+
+      - name: Build diagnostic app and Android Keystore instrumentation test
+        working-directory: android/aparat-agent
+        run: gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+
+      - name: Resolve current Aparat APK from Cafe Bazaar
+        run: |
+          mkdir -p artifacts
+          cat > /tmp/bazaar-download-request.json <<'JSON'
+          {
+            "properties": {
+              "language": 2,
+              "clientVersionCode": 1100301,
+              "androidClientInfo": {
+                "sdkVersion": 22,
+                "cpu": "x86_64,arm64-v8a,x86,armeabi-v7a,armeabi"
+              },
+              "clientVersion": "11.3.1",
+              "isKidsEnabled": false
+            },
+            "singleRequest": {
+              "appDownloadInfoRequest": {
+                "downloadStatus": 1,
+                "packageName": "com.aparat",
+                "referrers": []
+              }
+            }
+          }
+          JSON
+          curl --fail --location --retry 3 --retry-delay 2 \
+            -H "Content-Type: application/json" \
+            --data-binary @/tmp/bazaar-download-request.json \
+            "https://api.cafebazaar.ir/rest-v1/process/AppDownloadInfoRequest" \
+            --output /tmp/bazaar-download-info.json
+          APP_TOKEN="$(jq -er '.singleReply.appDownloadInfoReply.token' /tmp/bazaar-download-info.json)"
+          APP_CDN="$(jq -er '.singleReply.appDownloadInfoReply.cdnPrefix[0]' /tmp/bazaar-download-info.json)"
+          APP_VERSION_CODE="$(jq -er '.singleReply.appDownloadInfoReply.versionCode' /tmp/bazaar-download-info.json)"
+          curl --fail --location --retry 3 --retry-delay 2 \
+            "$APP_CDN"apks/"$APP_TOKEN".apk \
+            --output /tmp/aparat.apk
+          test -s /tmp/aparat.apk
+          echo "Source: https://cafebazaar.ir/app/com.aparat" >> artifacts/aparat-apk-source.txt
+          echo "Package: com.aparat" >> artifacts/aparat-apk-source.txt
+          echo "Cafe Bazaar versionCode: $APP_VERSION_CODE" >> artifacts/aparat-apk-source.txt
+          sha256sum /tmp/aparat.apk | tee artifacts/aparat-apk-sha256.txt
+
+      - name: Verify vault health and legacy routes
+        shell: bash
+        run: |
+          set -euo pipefail
+          VAULT_BASE="https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev"
+          curl --fail --silent --show-error --retry 3 --retry-delay 2 \
+            "$VAULT_BASE/health" -o /tmp/dayan-vault-health.json
+          jq -e '.ok == true and .version == 3 and .mode == "oidc-restricted-encrypted-snapshots"' /tmp/dayan-vault-health.json
+          for endpoint in /public-key /unwrap; do
+            status="$(curl --silent --show-error -o /dev/null -w "%{http_code}" "$VAULT_BASE$endpoint")"
+            test "$status" = "404"
+          done
+          MINT_STATUS="$(curl --silent --show-error -o /dev/null -w "%{http_code}" --header "Content-Type: application/json" --data '{"snapshot_id":"unauth-test-1234"}' "$VAULT_BASE/key/mint")"
+          test "$MINT_STATUS" = "401"
+          echo "Vault health and legacy route checks: PASS"
+
+      - name: Enable KVM group permissions
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Create app data and Android Keystore key on the first emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7_pro
+          cores: 2
+          ram-size: 3072M
+          heap-size: 512M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: |
+            adb wait-for-device
+            adb install -r /tmp/aparat.apk
+            adb install -r android/aparat-agent/app/build/outputs/apk/debug/app-debug.apk
+            adb install -r android/aparat-agent/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell pm list instrumentation | tee artifacts/instrumentation-list.txt
+            sed -n "s/^instrumentation:\([^ ]*\) .*/\1/p" artifacts/instrumentation-list.txt | grep -F "androidx.test.runner.AndroidJUnitRunner" | head -n 1 > artifacts/test-runner.txt
+            test -s artifacts/test-runner.txt
+            adb shell am instrument -w -e mode create "$(cat artifacts/test-runner.txt)" | tee artifacts/keystore-create-test.txt
+            grep -q "OK (1 test)" artifacts/keystore-create-test.txt
+            adb shell pm list packages | grep -Fx "package:com.aparat" | tee artifacts/aparat-package-installed.txt
+            adb shell pm list packages | grep -Fx "package:ir.dayan.aparatagent.debug"
+            echo "First emulator: Aparat installed but not launched; Android Keystore test key created." > artifacts/aparat-restore-result.txt
+
+      - name: Archive and restore the complete Android Virtual Device
+        shell: bash
+        run: |
+          set -euo pipefail
+          AVD_CONFIG="$(find "$ANDROID_AVD_HOME" -maxdepth 3 -path "*/config.ini" -print -quit)"
+          test -n "$AVD_CONFIG"
+          AVD_DIR="$(dirname "$AVD_CONFIG")"
+          AVD_NAME="$(basename "$AVD_DIR" .avd)"
+          AVD_INI="$ANDROID_AVD_HOME/$AVD_NAME.ini"
+          test -f "$AVD_INI"
+          test -s "$AVD_DIR/userdata-qemu.img"
+          find "$AVD_DIR" -type f -name "*.lock" -delete
+          echo "AVD name: $AVD_NAME" | tee artifacts/aparat-userdata-size.txt
+          echo "Userdata image bytes: $(stat -c '%s' "$AVD_DIR/userdata-qemu.img")" | tee -a artifacts/aparat-userdata-size.txt
+          echo "AVD allocated bytes: $(du -sb "$AVD_DIR" | cut -f1)" | tee -a artifacts/aparat-userdata-size.txt
+          TEST_RUNNER="$(cat artifacts/test-runner.txt)"
+          ARCHIVE="$RUNNER_TEMP/aparat-avd.tar.gz"
+          write_avd_manifest() {
+            local destination="$1"
+            (
+              cd "$ANDROID_AVD_HOME"
+              find "$AVD_NAME.avd" -type f -print0
+              printf '%s\0' "$AVD_NAME.ini"
+            ) | sort -z | (cd "$ANDROID_AVD_HOME" && xargs -0 sha256sum) > "$destination"
+          }
+          write_avd_manifest "$RUNNER_TEMP/aparat-avd-before.sha256"
+          tar --sparse --exclude='*.lock' -czf "$ARCHIVE" -C "$ANDROID_AVD_HOME" "$AVD_NAME.avd" "$AVD_NAME.ini"
+          ARCHIVE_BYTES="$(stat -c '%s' "$ARCHIVE")"
+          echo "Compressed complete AVD bytes: $ARCHIVE_BYTES" | tee -a artifacts/aparat-userdata-size.txt
+          if [ "$ARCHIVE_BYTES" -gt 125829120 ]; then
+            echo "Compressed complete AVD archive is above the 120 MiB safe budget; restore was not tested." | tee -a artifacts/aparat-restore-result.txt
+            exit 1
+          fi
+          tar -tzf "$ARCHIVE" > /dev/null
+          rm -rf "$AVD_DIR" "$AVD_INI"
+          tar --sparse -xzf "$ARCHIVE" -C "$ANDROID_AVD_HOME"
+          write_avd_manifest "$RUNNER_TEMP/aparat-avd-after.sha256"
+          diff -u "$RUNNER_TEMP/aparat-avd-before.sha256" "$RUNNER_TEMP/aparat-avd-after.sha256"
+          echo "Complete AVD archive restore checksum: PASS" | tee artifacts/aparat-restore-result.txt
+          echo "AVD directory restored: $AVD_DIR" | tee -a artifacts/aparat-restore-result.txt
+          echo "AVD_NAME=$AVD_NAME" >> "$GITHUB_ENV"
+          echo "TEST_RUNNER=$TEST_RUNNER" >> "$GITHUB_ENV"
+
+      - name: Reboot the restored AVD and verify Android Keystore
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! grep -q "Complete AVD archive restore checksum: PASS" artifacts/aparat-restore-result.txt; then
+            echo "Cannot report restore success because the complete AVD archive checksum did not pass."
+            exit 1
+          fi
+          "$ANDROID_HOME/emulator/emulator" \
+            -avd "$AVD_NAME" \
+            -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim \
+            -port 5556 > "$RUNNER_TEMP/aparat-restore-emulator.log" 2>&1 &
+          EMULATOR_PID=$!
+          echo "$EMULATOR_PID" > "$RUNNER_TEMP/aparat-restore-emulator.pid"
+          adb start-server
+          BOOTED=""
+          for attempt in $(seq 1 36); do
+            BOOTED="$(adb -s emulator-5556 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            [ "$BOOTED" = "1" ] && break
+            sleep 5
+          done
+          if [ "$BOOTED" != "1" ]; then
+            echo "Restored AVD did not boot. Emulator log:"
+            tail -n 120 "$RUNNER_TEMP/aparat-restore-emulator.log" || true
+            adb devices -l || true
+            exit 1
+          fi
+          grep -Fx "package:com.aparat" < <(adb -s emulator-5556 shell pm list packages)
+          grep -Fx "package:ir.dayan.aparatagent.debug" < <(adb -s emulator-5556 shell pm list packages)
+          adb -s emulator-5556 shell am instrument -w -e mode verify "$TEST_RUNNER" | tee artifacts/keystore-restore-test.txt
+          grep -q "OK (1 test)" artifacts/keystore-restore-test.txt
+          adb -s emulator-5556 exec-out screencap -p > artifacts/aparat-restored-launch.png
+          test -s artifacts/aparat-restored-launch.png
+          echo "Complete AVD archive restored; Aparat and diagnostic packages survived, and Android Keystore key verified." | tee -a artifacts/aparat-restore-result.txt
+          adb -s emulator-5556 emu kill || true
+
+      - name: Save complete AVD archive for a separate runner
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARCHIVE="$RUNNER_TEMP/aparat-avd.tar.gz"
+          test -s "$ARCHIVE"
+          echo "$AVD_NAME" > artifacts/avd-name.txt
+          cp "$ARCHIVE" artifacts/aparat-avd.tar.gz
+          sha256sum artifacts/aparat-avd.tar.gz | tee artifacts/aparat-avd-cross-runner-sha256.txt
+          echo "AVD archive prepared for a fresh GitHub runner." >> artifacts/aparat-restore-result.txt
+
+      - name: Upload safe smoke-test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dayan-aparat-session-restore-probe
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 1
+
+  aparat-cloud-emulator-fresh-runner:
+    if: github.event_name == 'pull_request'
+    needs: aparat-cloud-emulator-restore
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Download the complete AVD archive from the first runner
+        uses: actions/download-artifact@v4
+        with:
+          name: dayan-aparat-session-restore-probe
+          path: artifacts
+
+      - name: Install Android SDK and API 35 Google APIs image
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          test -n "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" --install "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
+          echo "ANDROID_AVD_HOME=$HOME/.android/avd" >> "$GITHUB_ENV"
+          mkdir -p "$HOME/.android/avd"
+
+      - name: Boot the AVD on a different runner and verify app data and Keystore
+        shell: bash
+        run: |
+          set -euo pipefail
+          AVD_NAME="$(cat artifacts/avd-name.txt)"
+          ARCHIVE="artifacts/aparat-avd.tar.gz"
+          sha256sum --check artifacts/aparat-avd-cross-runner-sha256.txt
+          tar --sparse -xzf "$ARCHIVE" -C "$ANDROID_AVD_HOME"
+          test -s "$ANDROID_AVD_HOME/$AVD_NAME.avd/userdata-qemu.img"
+          test -s "$ANDROID_AVD_HOME/$AVD_NAME.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx "$AVD_NAME"
+          "$ANDROID_HOME/emulator/emulator" \
+            -avd "$AVD_NAME" \
+            -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim \
+            -port 5556 > "$RUNNER_TEMP/aparat-fresh-runner-emulator.log" 2>&1 &
+          adb start-server
+          BOOTED=""
+          for attempt in $(seq 1 48); do
+            BOOTED="$(adb -s emulator-5556 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            [ "$BOOTED" = "1" ] && break
+            sleep 5
+          done
+          if [ "$BOOTED" != "1" ]; then
+            tail -n 160 "$RUNNER_TEMP/aparat-fresh-runner-emulator.log" || true
+            adb devices -l || true
+            exit 1
+          fi
+          grep -Fx "package:com.aparat" < <(adb -s emulator-5556 shell pm list packages)
+          grep -Fx "package:ir.dayan.aparatagent.debug" < <(adb -s emulator-5556 shell pm list packages)
+          TEST_RUNNER="$(adb -s emulator-5556 shell pm list instrumentation | sed -n 's/^instrumentation:\([^ ]*\) .*/\1/p' | grep -F 'androidx.test.runner.AndroidJUnitRunner' | head -n 1)"
+          test -n "$TEST_RUNNER"
+          adb -s emulator-5556 shell am instrument -w -e mode verify "$TEST_RUNNER" | tee artifacts/fresh-runner-keystore-restore-test.txt
+          grep -q "OK (1 test)" artifacts/fresh-runner-keystore-restore-test.txt
+          adb -s emulator-5556 exec-out screencap -p > artifacts/fresh-runner-aparat-restored.png
+          test -s artifacts/fresh-runner-aparat-restored.png
+          echo "Fresh-runner AVD, Aparat package, app data and Android Keystore restore: PASS"
+
+      - name: Upload cross-runner restore evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dayan-aparat-fresh-runner-restore
+          path: artifacts/fresh-runner-keystore-restore-test.txt
+          if-no-files-found: warn
+          retention-days: 1

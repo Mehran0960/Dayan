@@ -1,0 +1,72 @@
+name: Dayan Aparat key vault security and crypto tests
+
+on:
+  push:
+    branches: [feat/aparat-shorts-pipeline-foundation]
+    paths:
+      - ".github/workflows/test-aparat-key-vault.yml"
+      - "scripts/aparat_session_crypto.mjs"
+      - "cloudflare/dayan-aparat-key-vault/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dayan-aparat-key-vault-test
+  cancel-in-progress: false
+
+jobs:
+  verify-vault-and-crypto:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check out source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Verify vault health
+        run: |
+          set -euo pipefail
+          BASE_URL="https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev"
+          curl --fail --silent --show-error --retry 4 --retry-delay 2 \
+            "$BASE_URL/health" -o /tmp/dayan-vault-health.json
+          jq -e '.ok == true and .service == "dayan-aparat-key-vault" and .version == 3 and .mode == "oidc-restricted-encrypted-snapshots"' /tmp/dayan-vault-health.json
+
+      - name: Ensure legacy routes and unauthenticated key mint are closed
+        run: |
+          set -euo pipefail
+          BASE_URL="https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev"
+          for endpoint in /public-key /unwrap; do
+            status="$(curl --silent --show-error -o /dev/null -w "%{http_code}" "$BASE_URL$endpoint")"
+            test "$status" = "404"
+          done
+          MINT_STATUS="$(curl --silent --show-error -o /dev/null -w "%{http_code}" \
+            --header "Content-Type: application/json" \
+            --data '{"snapshot_id":"unauth-test-1234"}' "$BASE_URL/key/mint")"
+          test "$MINT_STATUS" = "401"
+          echo "Legacy routes closed; key mint requires OIDC: PASS"
+
+      - name: Test AES-256-GCM archive encryption and restore
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/aparat-crypto-test
+          dd if=/dev/urandom of=/tmp/aparat-crypto-test/source.bin bs=1M count=2 status=none
+          tar -czf /tmp/aparat-crypto-test/source.tar.gz -C /tmp/aparat-crypto-test source.bin
+          AES_KEY="$(openssl rand -base64 32)"
+          WRAPPED_KEY="$(openssl rand -base64 48)"
+          WRAP_NONCE="$(openssl rand -base64 12)"
+          echo "::add-mask::$AES_KEY"
+          APARAT_AES_KEY_B64="$AES_KEY" APARAT_WRAPPED_KEY_B64="$WRAPPED_KEY" APARAT_WRAP_NONCE_B64="$WRAP_NONCE" \
+            node scripts/aparat_session_crypto.mjs encrypt \
+              /tmp/aparat-crypto-test/source.tar.gz \
+              /tmp/aparat-crypto-test/source.tar.gz.enc \
+              /tmp/aparat-crypto-test/metadata.json
+          APARAT_AES_KEY_B64="$AES_KEY" node scripts/aparat_session_crypto.mjs decrypt \
+            /tmp/aparat-crypto-test/source.tar.gz.enc \
+            /tmp/aparat-crypto-test/restored.tar.gz \
+            /tmp/aparat-crypto-test/metadata.json
+          cmp /tmp/aparat-crypto-test/source.tar.gz /tmp/aparat-crypto-test/restored.tar.gz
+          echo "AES-256-GCM encrypted archive round-trip: PASS"
