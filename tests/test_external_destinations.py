@@ -840,6 +840,19 @@ def test_rubika_failure_does_not_block_other_destinations(tmp_path):
             attempted.append(name)
             if name == "rubika":
                 raise RuntimeError("rubika temporarily unavailable")
+            if name == "aparat":
+                return {"url": "https://aparat.example/video", "visibility": "public"}
+            if name == "filo":
+                return {
+                    "status": "submitted_pending_approval",
+                    "public_url": "https://ifilo.example/video",
+                    "visibility": "pending_review",
+                }
+            if name == "youtube":
+                return {
+                    "url": "https://youtube.example/shorts/video",
+                    "video_id": "youtube-video-id",
+                }
             return {
                 "message_id": f"{name}-message",
                 "url": "",
@@ -860,8 +873,10 @@ def test_rubika_failure_does_not_block_other_destinations(tmp_path):
 
     assert attempted == list(destination_names)
     assert results["rubika"]["status"] == "retry"
+    assert results["aparat"]["status"] == "uploaded"
+    assert results["filo"]["status"] == "submitted_pending_approval"
+    assert results["youtube"]["status"] == "uploaded"
     assert all(
         results[name]["status"] == "uploaded"
-        for name in destination_names
-        if name != "rubika"
+        for name in ("telegram", "bale", "eitaa")
     )
