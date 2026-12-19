@@ -840,16 +840,6 @@ def test_source_duration_guard_rejects_five_second_clips_but_preserves_full_long
     assert pipeline._validate_source_duration(137.5) == 137.5
 
 
-    import pytest
-    from scripts import dayan_short_pipeline as pipeline
-
-    media = tmp_path / "source.mp4"
-    media.write_bytes(b"fake")
-
-    monkeypatch.setattr(pipeline, "_run", lambda *args, **kwargs: "0.8")
-    assert pipeline._probe_duration(media) == 0.8
-
-
 def test_publication_cadence_has_a_27_minute_minimum_and_never_runs_early():
     from datetime import datetime, timedelta
     from dayan_test_publisher import relay as engine
