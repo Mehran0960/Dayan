@@ -425,7 +425,8 @@ def test_photo_motion_source_creates_a_vertical_mp4_with_gentle_zoom(tmp_path, m
     assert "-filter_complex" in args
     graph = args[args.index("-filter_complex") + 1]
     assert "zoompan=" in graph
-    assert "boxblur=24:10" in graph
+    assert "boxblur=12:3" in graph
+    assert "scale=360:640" in graph
     assert "-an" in args
     assert output.exists()
 
