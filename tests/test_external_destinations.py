@@ -312,3 +312,61 @@ def test_filo_success_flag_accepts_supported_response_shapes():
     assert _success_flag(1)
     assert not _success_flag(False)
     assert not _success_flag("rejected")
+
+
+def test_aparat_lookup_reads_current_video_dashboard_nested_records():
+    from dayan_engine.destinations.aparat import (
+        APARAT_MY_VIDEOS_URL,
+        find_uploaded_aparat_video,
+    )
+
+    class FakeResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {
+                "data": [
+                    {
+                        "id": 1,
+                        "uiType": "grid",
+                        "title": {"text": "", "caption": None},
+                        "total": 40,
+                        "videoDashboard": {
+                            "data": [
+                                {
+                                    "id": "record-21764",
+                                    "uid": "heateruid",
+                                    "title": "هیتر برقی دیواری",
+                                    "process": "done",
+                                    "isHidden": False,
+                                },
+                                {
+                                    "id": "record-old",
+                                    "uid": "olduid",
+                                    "title": "محصول دیگر",
+                                },
+                            ]
+                        },
+                    }
+                ]
+            }
+
+    class FakeSession:
+        headers = {}
+
+        def get(self, url, **kwargs):
+            assert url == APARAT_MY_VIDEOS_URL
+            return FakeResponse()
+
+    found = find_uploaded_aparat_video(
+        "هیتر برقی دیواری",
+        video_id="record-21764",
+        session=FakeSession(),
+        env={"APARAT_COOKIE_HEADER": "AuthV1=test"},
+    )
+
+    assert found["found"] is True
+    assert found["video_id"] == "record-21764"
+    assert found["video_hash"] == "heateruid"
+    assert found["url"] == "https://www.aparat.com/v/heateruid"
