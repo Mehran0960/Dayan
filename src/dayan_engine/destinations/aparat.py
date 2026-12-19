@@ -605,7 +605,7 @@ def set_aparat_video_private(
         raise RuntimeError("Aparat video details did not include the internal video ID")
 
     edit_payload = {
-        "title": str(data.get("title") or "پیشنهاد آفِرچین"),
+        "title": str(data.get("title") or "پیشنهاد ویژه دایان"),
         "descr": str(data.get("description") or data.get("descr") or ""),
         "kids_friendly": bool(data.get("kids_friendly", True)),
         "new_playlist": None,
