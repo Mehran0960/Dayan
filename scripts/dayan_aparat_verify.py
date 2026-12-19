@@ -48,6 +48,7 @@ def main() -> int:
             "data_keys": sorted(str(key) for key in me_record.keys()),
             "username_present": bool(me_attrs.get("username") or me_attrs.get("user_name")),
             "numeric_user_id_present": bool(me_attrs.get("id") or me_attrs.get("userid") or me_attrs.get("user_id")),
+            "video_count": me_attrs.get("video_cnt"),
         }
         raw_payload = _read_json(
             site.get(APARAT_MY_VIDEOS_URL, timeout=(10, 30)),
@@ -66,20 +67,22 @@ def main() -> int:
     data = raw_payload.get("data")
     if isinstance(data, dict):
         schema["data_keys"] = sorted(str(key) for key in data.keys())
-    if isinstance(data, list):
-        schema["data_count"] = len(data)
-        schema["data_item_keys"] = sorted(str(key) for key in data[0].keys()) if data and isinstance(data[0], dict) else []
-        schema["data_sections"] = [
-            {
-                "id": item.get("id"),
-                "uiType": item.get("uiType"),
-                "title": str(item.get("title") or "")[:80],
-                "total": item.get("total"),
-                "adsData_type": type(item.get("adsData")).__name__,
-                "adsData_count": len(item.get("adsData")) if isinstance(item.get("adsData"), list) else None,
-            }
-            for item in data[:10] if isinstance(item, dict)
-        ]
+    def describe_shape(value, path="root", depth=0):
+        if depth > 3:
+            return []
+        rows = [{"path": path, "type": type(value).__name__}]
+        if isinstance(value, dict):
+            rows[-1]["keys"] = sorted(str(key) for key in value.keys())[:60]
+            for key, child in list(value.items())[:30]:
+                if isinstance(child, (dict, list)):
+                    rows.extend(describe_shape(child, f"{path}.{key}", depth + 1))
+        elif isinstance(value, list):
+            rows[-1]["count"] = len(value)
+            if value and isinstance(value[0], (dict, list)):
+                rows.extend(describe_shape(value[0], f"{path}[0]", depth + 1))
+        return rows
+
+    schema["nested_shape"] = describe_shape(raw_payload)
     included = raw_payload.get("included")
     if isinstance(included, list):
         schema["included_count"] = len(included)
