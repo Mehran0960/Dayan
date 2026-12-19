@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/test-aparat-key-vault.yml"
       - "scripts/aparat_session_crypto.mjs"
+      - "cloudflare/dayan-aparat-key-vault/**"
   workflow_dispatch:
 
 permissions:
@@ -33,19 +34,15 @@ jobs:
             "$BASE_URL/health" -o /tmp/dayan-vault-health.json
           jq -e '.ok == true and .service == "dayan-aparat-key-vault"' /tmp/dayan-vault-health.json
 
-      - name: Initialize and verify public RSA key endpoint
+      - name: Verify retired key and unwrap endpoints remain disabled
         run: |
           set -euo pipefail
           BASE_URL="https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev"
-          curl --fail --silent --show-error --retry 4 --retry-delay 2 \
-            "$BASE_URL/public-key" -o /tmp/dayan-vault-public-key.json
-          jq -e '
-            .ok == true and
-            .algorithm == "RSA-OAEP-256" and
-            .format == "spki" and
-            (.public_key_spki_b64 | type == "string" and length > 400)
-          ' /tmp/dayan-vault-public-key.json
-          echo "Dayan Aparat key-vault public endpoints: PASS"
+          PUBLIC_KEY_STATUS="$(curl --silent --show-error --output /tmp/dayan-retired-public-key.json --write-out '%{http_code}' "$BASE_URL/public-key")"
+          UNWRAP_STATUS="$(curl --silent --show-error --output /tmp/dayan-retired-unwrap.json --write-out '%{http_code}' --request POST "$BASE_URL/unwrap")"
+          test "$PUBLIC_KEY_STATUS" = "404"
+          test "$UNWRAP_STATUS" = "404"
+          echo "Retired key and unwrap endpoints are disabled: PASS"
 
       - name: Test AES-256-GCM and RSA-OAEP archive encryption round-trip
         shell: bash
