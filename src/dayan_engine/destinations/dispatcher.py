@@ -168,12 +168,12 @@ def publish_to_destinations(
                 if destination == "aparat":
                     outcome["url"] = str(result.get("url") or "")
                     outcome["visibility"] = str(result.get("visibility") or "unknown")
-                    if outcome["visibility"] == "public":
-                        outcome["status"] = (
-                            "uploaded" if outcome["url"] else "uploaded_unverified_url"
-                        )
-                    else:
+                    if outcome["visibility"] == "public" and outcome["url"]:
+                        outcome["status"] = "uploaded"
+                    elif outcome["visibility"] == "non_public_test":
                         outcome["status"] = "uploaded_non_public_test"
+                    else:
+                        outcome["status"] = "uploaded_unverified_visibility"
                     outcome["error_code"] = str(
                         result.get("lookup_error") or ""
                     )[:120]
