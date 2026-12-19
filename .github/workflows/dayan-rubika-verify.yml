@@ -1,0 +1,40 @@
+name: Dayan Rubika Read-only Delivery Verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/dayan-rubika-verify.yml"
+      - "scripts/dayan_rubika_verify_updates.py"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dayan-rubika-readonly-verification
+  cancel-in-progress: false
+
+jobs:
+  verify-rubika-delivery:
+    if: github.actor == 'Mehran0960' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, '[DAYAN_RUBIKA_VERIFY]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out trusted main branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Read Rubika updates without publishing
+        env:
+          RUBIKA_BOT_TOKEN: ${{ secrets.RUBIKA_BOT_TOKEN }}
+          RUBIKA_CHANNEL_USERNAME: offerchin
+          RUBIKA_TEST_STARTED_AT: "2026-12-19T23:27:08+00:00"
+          RUBIKA_TEST_SOURCE_ID: "21724"
+          RUBIKA_TEST_PRODUCT_CODE: "48671"
+        run: python scripts/dayan_rubika_verify_updates.py
