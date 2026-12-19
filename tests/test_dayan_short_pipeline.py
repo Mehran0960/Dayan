@@ -784,3 +784,18 @@ def test_known_short_source_ids_are_recorded_once_for_future_skip():
     _record_short_rejected_source(state, 21762)
 
     assert state["short_rejected_source_ids"] == [21762, 21765]
+
+
+def test_probe_duration_requires_at_least_15_seconds(monkeypatch, tmp_path):
+    import pytest
+    from scripts import dayan_short_pipeline as pipeline
+
+    media = tmp_path / "source.mp4"
+    media.write_bytes(b"fake")
+
+    monkeypatch.setattr(pipeline, "_run", lambda *args, **kwargs: "14.99")
+    with pytest.raises(RuntimeError, match="15-second minimum"):
+        pipeline._probe_duration(media)
+
+    monkeypatch.setattr(pipeline, "_run", lambda *args, **kwargs: "15.0")
+    assert pipeline._probe_duration(media) == 15.0
