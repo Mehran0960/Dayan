@@ -2750,7 +2750,7 @@ def run_test_post(source_message_id):
 
 
 def publish_best_archive_post():
-    """Publish the strongest recent product creative, with a three-hour minimum gap."""
+    """Publish the strongest recent product creative, with the shared 40-minute minimum gap."""
     bot_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
     if not bot_token:
         raise RuntimeError("Missing GitHub Actions secret TELEGRAM_BOT_TOKEN.")
@@ -2767,7 +2767,7 @@ def publish_best_archive_post():
     if cooldown:
         print(
             f"Publication skipped: the previous post was sent recently; "
-            f"{max(1, cooldown // 60)} minute(s) remain in the three-hour cooldown."
+            f"{max(1, cooldown // 60)} minute(s) remain in the shared 40-minute cooldown."
         )
         return False
 
