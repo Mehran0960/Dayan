@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone
 import json
 from typing import Any, Iterable, Mapping, Sequence
 
-DEFAULT_APARAT_INTERVAL_MINUTES = 50
+DEFAULT_APARAT_INTERVAL_MINUTES = 40
 MAX_APARAT_INTERVAL_MINUTES = 59
 DEFAULT_PRODUCT_SPACING_POSTS = 5
 
