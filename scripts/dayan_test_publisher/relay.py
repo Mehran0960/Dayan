@@ -144,7 +144,7 @@ def extract_product_refs(caption):
     # size, or phone number.
     if not refs:
         caption_lines = [line.strip() for line in text.splitlines() if line.strip()]
-        if caption_lines and re.fullmatch(r"\\d{4,8}", caption_lines[-1]):
+        if caption_lines and re.fullmatch(r"\d{4,8}", caption_lines[-1]):
             code = caption_lines[-1]
             refs.append({"route": "fastcart", "code": code})
     return refs
