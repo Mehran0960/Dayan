@@ -600,10 +600,12 @@ def select_next_candidate(queue, overrides, sent_product_codes=None):
         total_score = int(item.get("popularity_score", 0) or 0)
         message_id = int(item.get("source_message_id", 0) or 0)
         # Newest source message wins within the first turn for each product.
-        # Newest source message wins; media type only breaks exact-ID ties.
+        # This selector is for Dayan's video-only publishing path.
+        # Keep the media guard explicit so photo creatives cannot enter by fallback.
+        if media_type != "video":
+            continue
         product_repeat = int(item.get("cycle_product_repeat", 0) or 0)
-        media_priority = 0 if media_type == "video" else 1
-        candidates.append((product_repeat, -message_id, media_priority, -demand_score, -total_score, item, product_ref))
+        candidates.append((product_repeat, -message_id, -demand_score, -total_score, item, product_ref))
     if not candidates:
         return None, None
     candidates.sort(key=lambda candidate: candidate[:5])
@@ -652,10 +654,11 @@ def rank_archive_candidates(posts, overrides, sent_product_codes=None, sent_sour
 def rank_video_cycle_candidates(posts, overrides, cycle_seen_source_ids=None,
                                 cycle_seen_product_codes=None, rejected_source_ids=None,
                                 rejected_product_codes=None, now=None):
-    """Rank usable Dayan source videos and photos not yet consumed in this rotation cycle.
+    """Rank Dayan source-channel videos only, newest-first within product rotation.
 
-    Lifetime publication history deliberately does not suppress source posts.
-    Repeats are enabled only after all eligible products receive a first turn.
+    Static photos are never candidates for this publisher. Lifetime publication
+    history deliberately does not suppress videos; repeats are enabled only after
+    all eligible products receive a first turn.
     """
     seen_ids = {int(value) for value in (cycle_seen_source_ids or [])}
     seen_codes = {str(value) for value in (cycle_seen_product_codes or [])}
@@ -663,13 +666,9 @@ def rank_video_cycle_candidates(posts, overrides, cycle_seen_source_ids=None,
     rejected_codes = {str(value) for value in (rejected_product_codes or [])}
     prepared = []
     for item in posts:
-        media_type = (
-            "video" if (item.get("video_url") or item.get("source_video_available"))
-            else "photo" if item.get("photo_url")
-            else None
-        )
-        if media_type is None:
+        if not (item.get("video_url") or item.get("source_video_available")):
             continue
+        media_type = "video"
         source_id = int(item.get("source_message_id", 0) or 0)
         if not source_id or source_id in seen_ids or source_id in rejected_ids:
             continue
