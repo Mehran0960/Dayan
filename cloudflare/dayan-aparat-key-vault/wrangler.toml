@@ -2,3 +2,8 @@ name = "dayan-aparat-key-vault"
 main = "src/index.js"
 compatibility_date = "2026-12-19"
 workers_dev = true
+
+[[d1_databases]]
+binding = "VAULT_DB"
+database_name = "dayan-aparat-vault"
+database_id = "d7516c89-a419-437e-9029-27dc31adc8d1"
