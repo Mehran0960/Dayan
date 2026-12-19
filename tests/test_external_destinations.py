@@ -240,3 +240,38 @@ def test_aparat_unverified_visibility_is_not_reported_as_public(tmp_path):
 
     assert results["aparat"]["visibility"] == "unknown"
     assert results["aparat"]["status"] == "uploaded_unverified_visibility"
+
+
+def test_aparat_account_lookup_reads_top_level_data_array():
+    from dayan_engine.destinations.aparat import find_uploaded_aparat_video
+
+    class FakeResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {
+                "data": [{
+                    "id": "record-21764",
+                    "attributes": {
+                        "title": "هیتر برقی دیواری",
+                        "uid": "correcthash",
+                    },
+                }]
+            }
+
+    class FakeSession:
+        headers = {}
+
+        def get(self, url, **kwargs):
+            return FakeResponse()
+
+    found = find_uploaded_aparat_video(
+        "هیتر برقی دیواری",
+        session=FakeSession(),
+        env={"APARAT_COOKIE_HEADER": "AuthV1=test"},
+    )
+
+    assert found["found"] is True
+    assert found["video_id"] == "record-21764"
+    assert found["video_hash"] == "correcthash"
