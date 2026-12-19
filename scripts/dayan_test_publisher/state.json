@@ -43,11 +43,11 @@
       "qa_delivery_error": "",
       "external_deliveries": {
         "aparat": {
-          "status": "uploaded",
+          "status": "uploaded_unverified_visibility",
           "attempted_at": "2026-12-19T05:04:45.853662+00:00",
-          "url": "https://www.aparat.com/v/ljg95fg",
-          "visibility": "public",
-          "error_code": "",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "aparat_public_record_not_verified",
           "attempt_started": true,
           "completed_at": "2026-12-19T05:04:50.119811+00:00"
         },
@@ -93,11 +93,11 @@
       "first_attempted_at": "2026-12-19T05:04:50.119838+00:00",
       "destinations": {
         "aparat": {
-          "status": "uploaded",
+          "status": "uploaded_unverified_visibility",
           "attempted_at": "2026-12-19T05:04:45.853662+00:00",
-          "url": "https://www.aparat.com/v/ljg95fg",
-          "visibility": "public",
-          "error_code": "",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "aparat_public_record_not_verified",
           "attempt_started": true,
           "completed_at": "2026-12-19T05:04:50.119811+00:00"
         },
@@ -121,7 +121,7 @@
           "completed_at": "2026-12-19T05:05:26.652673+00:00"
         }
       },
-      "updated_at": "2026-12-19T05:05:26.652700+00:00"
+      "updated_at": "2026-12-19T05:15:13.715Z"
     }
   },
   "last_published_at": "2026-12-19T08:35:26.654143+03:30",
