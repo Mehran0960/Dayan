@@ -414,7 +414,7 @@ def upload_aparat_video(
         )
     ).strip()
     desc = normalize_brand_display_name(desc)[:3000]
-    clean_tags = tags or ["آفِرچین", "دیجی‌کالا", "تخفیف", "پیشنهاد ویژه"]
+    clean_tags = tags or ["دایان", "پیشنهاد ویژه", "محصول کاربردی", "خرید"]
     tags_string = "-".join(str(tag).strip().replace("-", " ") for tag in clean_tags if str(tag).strip())
 
     site = session or _site_session(cookies)
