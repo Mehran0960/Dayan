@@ -13,6 +13,7 @@ import os
 import re
 import json
 import uuid
+import time
 from pathlib import Path
 from typing import Mapping
 from urllib.parse import urljoin, urlsplit
@@ -400,6 +401,47 @@ def verify_uploaded_aparat_video(
     }
 
 
+
+def verify_uploaded_aparat_video_with_retries(
+    video_hash: str,
+    expected_title: str,
+    *,
+    session=None,
+    env: Mapping[str, str] | None = None,
+    max_attempts: int = 4,
+    retry_delay_seconds: float = 5,
+) -> dict:
+    """Recheck a just-uploaded record while Aparat finishes processing it.
+
+    This is read-only: it never submits another upload. A mismatched title or a
+    record explicitly marked hidden is terminal; only incomplete processing or
+    missing visibility metadata is retried.
+    """
+    attempts = max(1, min(int(max_attempts), 5))
+    delay = max(0.0, float(retry_delay_seconds))
+    last_result: dict = {}
+    wanted_title = " ".join(str(expected_title or "").split()).casefold()
+
+    for attempt in range(attempts):
+        last_result = verify_uploaded_aparat_video(
+            video_hash, expected_title, session=session, env=env
+        )
+        if last_result.get("verified"):
+            return last_result
+
+        actual_title = " ".join(str(last_result.get("title") or "").split()).casefold()
+        if actual_title != wanted_title or last_result.get("is_hidden") is True:
+            return last_result
+
+        processing_complete = str(last_result.get("process") or "").strip().lower() == "done"
+        visibility_known = last_result.get("is_hidden") is not None
+        if processing_complete and visibility_known:
+            return last_result
+        if attempt + 1 < attempts and delay:
+            time.sleep(delay)
+
+    return last_result
+
 def delete_aparat_video(
     video_hash: str,
     *,
@@ -664,8 +706,13 @@ def upload_aparat_video(
         if found.get("found") and found.get("title", "").casefold() == name.casefold():
             video_id = found.get("video_id", "")
             video_hash = found.get("video_hash", "")
-            verification = verify_uploaded_aparat_video(
-                video_hash, name, session=site, env=source
+            verification = verify_uploaded_aparat_video_with_retries(
+                video_hash,
+                name,
+                session=site,
+                env=source,
+                max_attempts=4,
+                retry_delay_seconds=5,
             )
             if verification.get("verified"):
                 url = found.get("url", "")
