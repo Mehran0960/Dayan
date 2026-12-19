@@ -219,6 +219,76 @@ def test_aparat_public_verification_requires_exact_title_and_completed_visible_r
     assert wrong["reason"] == "title_or_public_processing_check_failed"
 
 
+
+def test_aparat_publication_verification_rechecks_processing_without_reuploading():
+    from dayan_engine.destinations.aparat import (
+        APARAT_ORIGIN,
+        verify_uploaded_aparat_video_with_retries,
+    )
+
+    class FakeResponse:
+        def __init__(self, process, hidden):
+            self.process = process
+            self.hidden = hidden
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {
+                "data": [{
+                    "id": "123",
+                    "attributes": {
+                        "title": "عنوان دقیق ویدئو",
+                        "process": self.process,
+                        "isHidden": self.hidden,
+                    },
+                }]
+            }
+
+    class FakeSession:
+        headers = {}
+
+        def __init__(self):
+            self.calls = 0
+
+        def get(self, url, **kwargs):
+            assert url == f"{APARAT_ORIGIN}/api/fa/v1/video/video/show/videohash/goodhash"
+            self.calls += 1
+            if self.calls < 3:
+                return FakeResponse("processing", False)
+            return FakeResponse("done", False)
+
+    session = FakeSession()
+    result = verify_uploaded_aparat_video_with_retries(
+        "goodhash",
+        "عنوان دقیق ویدئو",
+        session=session,
+        env={"APARAT_COOKIE_HEADER": "AuthV1=test"},
+        max_attempts=4,
+        retry_delay_seconds=0,
+    )
+    assert result["verified"] is True
+    assert session.calls == 3
+
+    class HiddenSession(FakeSession):
+        def get(self, url, **kwargs):
+            self.calls += 1
+            return FakeResponse("done", True)
+
+    hidden_session = HiddenSession()
+    hidden = verify_uploaded_aparat_video_with_retries(
+        "goodhash",
+        "عنوان دقیق ویدئو",
+        session=hidden_session,
+        env={"APARAT_COOKIE_HEADER": "AuthV1=test"},
+        max_attempts=4,
+        retry_delay_seconds=0,
+    )
+    assert hidden["verified"] is False
+    assert hidden_session.calls == 1
+
+
 def test_aparat_unverified_visibility_is_not_reported_as_public(tmp_path):
     results = publish_to_destinations(
         _video(tmp_path),
