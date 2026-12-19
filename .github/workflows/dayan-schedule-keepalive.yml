@@ -42,7 +42,7 @@ jobs:
           data["last_heartbeat_at"] = datetime.now(timezone.utc).isoformat()
           data["cadence"] = "twice_monthly"
           path.write_text(
-              json.dumps(data, ensure_ascii=False, indent=2) + "\\n",
+              json.dumps(data, ensure_ascii=False, indent=2) + "\n",
               encoding="utf-8",
           )
           print("DAYAN_HEARTBEAT_UPDATED")
