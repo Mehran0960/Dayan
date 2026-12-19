@@ -41,6 +41,11 @@
   "video_cycle_number": 1,
   "video_cycle_initialized": true,
   "product_availability_cache": {
+    "48502": {
+      "status": "unknown",
+      "source": "no_reliable_stock_signal",
+      "checked_at": "2026-12-19T20:04:44.492304+03:30"
+    },
     "48671": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
@@ -75,11 +80,6 @@
       "status": "unknown",
       "source": "no_reliable_stock_signal",
       "checked_at": "2026-12-19T08:56:53.149290+03:30"
-    },
-    "48502": {
-      "status": "unknown",
-      "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-19T20:04:44.492304+03:30"
     }
   },
   "review_shorts": [
@@ -342,12 +342,7 @@
       }
     }
   ],
-  "short_rejected_source_ids": [
-    21765,
-    21762,
-    21759,
-    21757
-  ],
+  "short_rejected_source_ids": [],
   "consecutive_publish_failures": 0,
   "pending_review_caption_refresh_ids": [],
   "last_caption_refresh_at": "2026-12-18T22:58:41.244718+03:30",
