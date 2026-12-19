@@ -54,7 +54,7 @@ def test_one_provider_failure_does_not_skip_other_destinations(tmp_path):
 def test_unavailable_credentials_are_pending_not_a_pipeline_failure(tmp_path):
     results = publish_to_destinations(_video(tmp_path), "عنوان", "توضیح", env={})
 
-    assert set(results) == {"aparat", "filo", "youtube"}
+    assert set(results) == {"aparat", "filo", "youtube", "telegram", "bale"}
     assert all(item["status"] == "pending_credentials" for item in results.values())
 
 
@@ -120,10 +120,156 @@ def test_all_provider_adapters_import_without_provider_credentials():
     from dayan_engine.destinations.aparat import upload_aparat_video
     from dayan_engine.destinations.filo import upload_filo_video
     from dayan_engine.destinations.youtube import upload_youtube_video
+    from dayan_engine.destinations.messengers import (
+        upload_bale_video,
+        upload_telegram_video,
+    )
 
     assert callable(upload_aparat_video)
     assert callable(upload_filo_video)
     assert callable(upload_youtube_video)
+    assert callable(upload_telegram_video)
+    assert callable(upload_bale_video)
+
+
+def test_telegram_video_adapter_uploads_html_caption_to_offerchin(tmp_path):
+    import requests
+    from dayan_engine.destinations.messengers import upload_telegram_video
+
+    video = _video(tmp_path)
+
+    class FakeResponse:
+        status_code = 200
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"ok": True, "result": {"message_id": 321}}
+
+    class FakeSession:
+        def __init__(self):
+            self.call = None
+
+        def post(self, url, **kwargs):
+            self.call = (url, kwargs)
+            return FakeResponse()
+
+    session = FakeSession()
+    caption = '<b>عنوان محصول</b>\n<a href="https://shop.example/item?a=1&amp;b=2">لینک اختصاصی خرید</a>'
+    result = upload_telegram_video(
+        video, "عنوان محصول", caption,
+        session=session,
+        env={
+            "OFFERCHIN_TELEGRAM_BOT_TOKEN": "secret-test-token",
+            "OFFERCHIN_TELEGRAM_CHAT_ID": "@OfferChin",
+        },
+    )
+
+    url, kwargs = session.call
+    assert url.endswith("/botsecret-test-token/sendVideo")
+    assert kwargs["data"]["chat_id"] == "@OfferChin"
+    assert kwargs["data"]["parse_mode"] == "HTML"
+    assert kwargs["data"]["caption"] == caption
+    assert kwargs["files"]["video"][0] == "short.mp4"
+    assert result == {
+        "message_id": "321",
+        "url": "https://t.me/OfferChin/321",
+        "visibility": "public",
+        "status": "uploaded",
+    }
+
+
+def test_bale_video_adapter_converts_html_purchase_link_to_visible_url(tmp_path):
+    from dayan_engine.destinations.messengers import upload_bale_video
+
+    video = _video(tmp_path)
+
+    class FakeResponse:
+        status_code = 200
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"ok": True, "result": {"message_id": 654}}
+
+    class FakeSession:
+        def __init__(self):
+            self.call = None
+
+        def post(self, url, **kwargs):
+            self.call = (url, kwargs)
+            return FakeResponse()
+
+    session = FakeSession()
+    caption = '<b>عنوان محصول</b>\n<a href="https://shop.example/item?a=1&amp;b=2">لینک اختصاصی خرید</a>'
+    result = upload_bale_video(
+        video, "عنوان محصول", caption,
+        session=session,
+        env={"BALE_BOT_TOKEN": "bale-test-token", "BALE_CHANNEL_ID": "-10012345"},
+    )
+
+    url, kwargs = session.call
+    assert url.endswith("/botbale-test-token/sendVideo")
+    assert kwargs["data"]["chat_id"] == "-10012345"
+    assert "<a" not in kwargs["data"]["caption"]
+    assert "لینک اختصاصی خرید\nhttps://shop.example/item?a=1&b=2" in kwargs["data"]["caption"]
+    assert result == {
+        "message_id": "654",
+        "url": "",
+        "visibility": "public",
+        "status": "uploaded",
+    }
+
+
+def test_telegram_ambiguous_upload_failure_is_not_safe_to_retry(tmp_path):
+    import requests
+    import pytest
+    from dayan_engine.destinations.messengers import (
+        MessengerDeliveryError,
+        upload_telegram_video,
+    )
+
+    class FakeSession:
+        def post(self, url, **kwargs):
+            raise requests.Timeout("response timed out after upload")
+
+    with pytest.raises(MessengerDeliveryError) as caught:
+        upload_telegram_video(
+            _video(tmp_path), "عنوان", "کپشن",
+            session=FakeSession(),
+            env={
+                "OFFERCHIN_TELEGRAM_BOT_TOKEN": "secret-test-token",
+                "OFFERCHIN_TELEGRAM_CHAT_ID": "@OfferChin",
+            },
+        )
+    assert caught.value.submission_started is True
+
+
+def test_telegram_and_bale_are_independent_dispatch_destinations(tmp_path):
+    attempted = []
+
+    def upload(name):
+        def _send(*args):
+            attempted.append(name)
+            if name == "telegram":
+                raise RuntimeError("telegram_unavailable")
+            return {"message_id": "9", "status": "uploaded", "visibility": "public"}
+        return _send
+
+    results = publish_to_destinations(
+        _video(tmp_path), "عنوان", "کپشن",
+        adapters={
+            name: {"available": True, "publish": upload(name)}
+            for name in ("aparat", "filo", "youtube", "telegram", "bale")
+        },
+    )
+
+    assert attempted == ["aparat", "filo", "youtube", "telegram", "bale"]
+    assert results["telegram"]["status"] == "retry"
+    assert results["bale"]["status"] == "uploaded"
+    assert results["bale"]["message_id"] == "9"
 
 
 def test_aparat_lookup_prefers_exact_title_over_a_mismatched_record_id():
