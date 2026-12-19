@@ -115,3 +115,12 @@ def test_callback_failure_does_not_block_sibling_uploads(tmp_path):
     )
 
     assert attempted == ["aparat", "filo", "youtube"]
+
+def test_all_provider_adapters_import_without_provider_credentials():
+    from dayan_engine.destinations.aparat import upload_aparat_video
+    from dayan_engine.destinations.filo import upload_filo_video
+    from dayan_engine.destinations.youtube import upload_youtube_video
+
+    assert callable(upload_aparat_video)
+    assert callable(upload_filo_video)
+    assert callable(upload_youtube_video)
