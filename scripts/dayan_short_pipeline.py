@@ -524,8 +524,8 @@ def _probe_duration(path: Path) -> float:
         duration = float(raw)
     except ValueError:
         raise RuntimeError("Downloaded source video has no valid duration.") from None
-    if duration < 5:
-        raise RuntimeError("Source video is too short to create a useful Short.")
+    if duration < 15:
+        raise RuntimeError("Source video is shorter than the 15-second minimum for a useful Dayan Short.")
     return duration
 
 
@@ -1963,7 +1963,7 @@ def publish_best_review_short() -> bool:
                     ) from None
                 # A confirmed sub-five-second source is deterministic and should not
                 # be downloaded again every cycle. Network/CDN failures remain retryable.
-                if "Source video is too short to create a useful Short." in str(exc):
+                if "Source video is shorter than the 15-second minimum for a useful Dayan Short." in str(exc):
                     _record_short_rejected_source(state, source_id_to_check)
                     engine.write_state(state)
                     print(
