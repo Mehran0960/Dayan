@@ -580,12 +580,12 @@ def _ensure_filo_republish_revenue_enabled(page) -> bool:
 
 
 def _apply_filo_form_flags_strict(page) -> dict[str, bool | None]:
-    """Apply all OfferChin checkbox preferences without holding the publication FIFO.
+    """Apply Dayan's truthful metadata preferences before submission.
 
     Dayan preferences: comments and downloads enabled; child-exclusive and under-18
     restrictions disabled; revenue-sharing republication enabled. The source footage
     is authorized but not self-produced by the account owner, so that box stays unchecked. Each
-    failure is isolated and logged; checkbox problems never block the publishing FIFO.
+    failure is isolated and logged; unverified metadata blocks only the Filo destination.
     """
     results: dict[str, bool | None] = _ensure_filo_audience_flags_disabled(page)
     for flag_name, setter, desired in (
