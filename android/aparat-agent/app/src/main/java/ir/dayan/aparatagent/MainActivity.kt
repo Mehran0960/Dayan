@@ -59,7 +59,7 @@ class MainActivity : Activity() {
             text = "گزارش تشخیصی هنوز ثبت نشده است."
             textSize = 12f
             setPadding(0, 24, 0, 0)
-            textIsSelectable = true
+            setTextIsSelectable(true)
         }
         val scroll = ScrollView(this).apply { addView(reportView) }
         root.addView(scroll, LinearLayout.LayoutParams(
