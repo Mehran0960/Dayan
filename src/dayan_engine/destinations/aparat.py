@@ -510,7 +510,7 @@ def upload_aparat_video(
         "watermark": "1",
         "category": category_id,
         "comment": "yes",
-        "kids_friendly": False,
+        "kids_friendly": True,
         "title": name,
         "descr": desc,
         "tags": tags_string,
