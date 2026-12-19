@@ -743,3 +743,44 @@ def test_new_shorts_include_order_terms_by_default_but_existing_media_edits_are_
     assert _should_include_order_terms_video(
         existing_media_edit=True, explicitly_requested=True
     ) is True
+
+
+def test_newest_product_video_is_selected_before_older_high_demand_video():
+    from datetime import datetime, timezone
+    from dayan_test_publisher import relay as engine
+
+    now = datetime(2026, 12, 19, tzinfo=timezone.utc)
+    posts = [
+        {
+            "source_message_id": 21764,
+            "source_date": "2026-12-03T08:33:03+00:00",
+            "video_url": "https://telesco.pe/older.mp4",
+            "product_refs": [{"route": "fastcart", "code": "48671"}],
+            "source_caption": "گوشی هوشمند پرقدرت با قیمت ویژه و مشخصات عالی",
+            "views": 50000,
+        },
+        {
+            "source_message_id": 21765,
+            "source_date": "2026-12-03T08:42:57+00:00",
+            "video_url": "https://telesco.pe/newest.mp4",
+            "product_refs": [{"route": "fastcart", "code": "51792"}],
+            "source_caption": "نیم بوت مردانه با طراحی شیک و قیمت اقتصادی",
+            "views": 80,
+        },
+    ]
+
+    ranked = engine.rank_video_cycle_candidates(posts, {}, now=now)
+    chosen, _ = engine.select_next_candidate(ranked, {}, set())
+
+    assert ranked[0]["source_message_id"] == 21765
+    assert chosen["source_message_id"] == 21765
+
+
+def test_known_short_source_ids_are_recorded_once_for_future_skip():
+    from scripts.dayan_short_pipeline import _record_short_rejected_source
+
+    state = {"short_rejected_source_ids": [21762]}
+    _record_short_rejected_source(state, 21765)
+    _record_short_rejected_source(state, 21762)
+
+    assert state["short_rejected_source_ids"] == [21762, 21765]
