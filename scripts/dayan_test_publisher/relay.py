@@ -30,9 +30,13 @@ TARGET_CHANNEL = "@testeentesharedayan"
 CHANNEL_FOLLOW_HTML = '<a href="https://t.me/testeentesharedayan">📣 کانال ما | @testeentesharedayan</a>'
 SOURCE_URL = f"https://t.me/s/{SOURCE_CHANNEL}"
 TIMEZONE = ZoneInfo("Asia/Tehran")
-PUBLISH_SLOTS = [f"{hour:02d}:{minute:02d}" for hour in range(24) for minute in (0, 30)]
-SLOT_GRACE_MINUTES = 25
-MIN_PUBLISH_INTERVAL_MINUTES = 180
+PUBLISH_INTERVAL_MINUTES = 40
+PUBLISH_SLOTS = [
+    f"{minute // 60:02d}:{minute % 60:02d}"
+    for minute in range(0, 24 * 60, PUBLISH_INTERVAL_MINUTES)
+]
+SLOT_GRACE_MINUTES = PUBLISH_INTERVAL_MINUTES - 1
+MIN_PUBLISH_INTERVAL_MINUTES = PUBLISH_INTERVAL_MINUTES
 MAX_QUEUE_ITEMS = 500
 MAX_SENT_IDS = 10000
 MAX_VIDEO_CATALOG_ITEMS = 10000
@@ -938,7 +942,7 @@ def due_slot(now, published_slots):
 
 
 def publish_cooldown_remaining_seconds(state, now=None):
-    """Enforce a minimum gap if a delayed Actions run lands near the next slot."""
+    """Enforce at least 40 minutes between completed publication cycles."""
     now = now or datetime.now(TIMEZONE)
     raw = (state or {}).get("last_published_at")
     if not raw:
