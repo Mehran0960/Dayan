@@ -219,6 +219,17 @@ def publish_to_destinations(
                 if destination == "aparat":
                     outcome["url"] = str(result.get("url") or "")
                     outcome["visibility"] = str(result.get("visibility") or "unknown")
+                    for field in ("video_id", "video_hash"):
+                        value = str(result.get(field) or "").strip()
+                        if value:
+                            outcome[field] = value
+                    verification = result.get("verification")
+                    if isinstance(verification, dict):
+                        outcome["verification"] = {
+                            key: verification[key]
+                            for key in ("verified", "reason", "process", "is_hidden", "video_id")
+                            if key in verification
+                        }
                     if outcome["visibility"] == "public" and outcome["url"]:
                         outcome["status"] = "uploaded"
                     elif outcome["visibility"] == "non_public_test":
