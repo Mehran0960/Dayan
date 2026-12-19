@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Callable, Mapping
 
 
-DESTINATIONS = ("aparat", "filo", "youtube")
+DESTINATIONS = ("aparat", "filo", "youtube", "telegram", "bale")
 
 
 def _configured(name: str, env: Mapping[str, str]) -> bool:
@@ -32,6 +32,16 @@ def _configured(name: str, env: Mapping[str, str]) -> bool:
                 "YOUTUBE_CLIENT_SECRET",
                 "YOUTUBE_REFRESH_TOKEN",
             )
+        )
+    if name == "telegram":
+        return bool(
+            str(env.get("OFFERCHIN_TELEGRAM_BOT_TOKEN", "")).strip()
+            and str(env.get("OFFERCHIN_TELEGRAM_CHAT_ID", "@OfferChin")).strip()
+        )
+    if name == "bale":
+        return bool(
+            str(env.get("BALE_BOT_TOKEN", "")).strip()
+            and str(env.get("BALE_CHANNEL_ID", "")).strip()
         )
     return False
 
@@ -157,6 +167,20 @@ def publish_to_destinations(
                         description=description,
                         env=source,
                     )
+
+                elif publish is None and destination == "telegram":
+                    from dayan_engine.destinations.messengers import upload_telegram_video
+
+                    result = upload_telegram_video(
+                        video, title, description, env=source
+                    )
+
+                elif publish is None and destination == "bale":
+                    from dayan_engine.destinations.messengers import upload_bale_video
+
+                    result = upload_bale_video(
+                        video, title, description, env=source
+                    )
                 else:
                     if not callable(publish):
                         raise RuntimeError("destination_adapter_missing")
@@ -195,7 +219,7 @@ def publish_to_destinations(
                     if result.get("submission_started") is not None:
                         outcome["submission_started"] = bool(result["submission_started"])
 
-                else:
+                elif destination == "youtube":
                     outcome["status"] = "uploaded"
                     outcome["url"] = str(result.get("url") or "")
                     outcome["visibility"] = "public"
@@ -203,8 +227,16 @@ def publish_to_destinations(
                     if not outcome["url"]:
                         outcome["status"] = "uploaded_unverified_url"
 
+                else:
+                    outcome["status"] = str(result.get("status") or "uploaded")
+                    outcome["url"] = str(result.get("url") or "")
+                    outcome["visibility"] = str(result.get("visibility") or "public")
+                    outcome["message_id"] = str(result.get("message_id") or "")
+                    if not outcome["message_id"]:
+                        outcome["status"] = "uploaded_unverified_receipt"
+
         except Exception as exc:
-            if destination == "filo" and getattr(exc, "submission_started", False):
+            if getattr(exc, "submission_started", False):
                 outcome["status"] = "upload_result_unknown"
             else:
                 outcome["status"] = "retry"
