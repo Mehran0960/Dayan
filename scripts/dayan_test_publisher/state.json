@@ -56,7 +56,7 @@
     "48671": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-20T02:22:35.901105+03:30"
+      "checked_at": "2026-12-20T02:55:14.385416+03:30"
     },
     "49741": {
       "status": "unknown",
@@ -500,13 +500,13 @@
           "completed_at": "2026-12-19T22:56:46.737355+00:00"
         },
         "rubika": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-19T22:56:46.738578+00:00",
+          "status": "upload_result_unknown",
+          "attempted_at": "2026-12-19T23:27:08.739079+00:00",
           "url": "",
           "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-19T22:56:46.738597+00:00"
+          "error_code": "rubika_network_failure_after_submission_started",
+          "attempt_started": true,
+          "completed_at": "2026-12-19T23:27:30.494089+00:00"
         },
         "eitaa": {
           "status": "pending_credentials",
@@ -900,13 +900,13 @@
           "completed_at": "2026-12-19T22:56:46.737355+00:00"
         },
         "rubika": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-19T22:56:46.738578+00:00",
+          "status": "upload_result_unknown",
+          "attempted_at": "2026-12-19T23:27:08.739079+00:00",
           "url": "",
           "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-19T22:56:46.738597+00:00"
+          "error_code": "rubika_network_failure_after_submission_started",
+          "attempt_started": true,
+          "completed_at": "2026-12-19T23:27:30.494089+00:00"
         },
         "eitaa": {
           "status": "pending_credentials",
@@ -918,7 +918,7 @@
           "completed_at": "2026-12-19T22:56:46.739432+00:00"
         }
       },
-      "updated_at": "2026-12-19T22:56:46.739439+00:00"
+      "updated_at": "2026-12-19T23:27:30.494118+00:00"
     }
   },
   "last_published_at": "2026-12-20T02:26:46.752662+03:30",
@@ -941,5 +941,8 @@
       "summary": "cannot access local variable 'sanitized_photo_path' where it is not associated with a value"
     }
   ],
-  "next_publish_interval_minutes": 26
+  "next_publish_interval_minutes": 26,
+  "last_rubika_test_at": "2026-12-20T02:57:30.506068+03:30",
+  "last_rubika_test_source_id": 21724,
+  "last_rubika_test_product_code": "48671"
 }
