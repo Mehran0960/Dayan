@@ -275,3 +275,40 @@ def test_aparat_account_lookup_reads_top_level_data_array():
     assert found["found"] is True
     assert found["video_id"] == "record-21764"
     assert found["video_hash"] == "correcthash"
+
+
+def test_filo_http_status_and_submission_boundary_are_preserved(tmp_path):
+    results = publish_to_destinations(
+        _video(tmp_path),
+        "عنوان محصول",
+        "متن کپشن",
+        adapters={
+            "aparat": {"available": False},
+            "filo": {
+                "available": True,
+                "publish": lambda *args: {
+                    "status": "rejected_by_filo",
+                    "error_code": "filo_publish_not_accepted",
+                    "http_status": 422,
+                    "submission_started": True,
+                    "public_url": "",
+                },
+            },
+            "youtube": {"available": False},
+        },
+    )
+
+    assert results["filo"]["status"] == "rejected_by_filo"
+    assert results["filo"]["http_status"] == 422
+    assert results["filo"]["submission_started"] is True
+
+
+def test_filo_success_flag_accepts_supported_response_shapes():
+    from dayan_engine.destinations.filo import _success_flag
+
+    assert _success_flag(True)
+    assert _success_flag("success")
+    assert _success_flag("ok")
+    assert _success_flag(1)
+    assert not _success_flag(False)
+    assert not _success_flag("rejected")
