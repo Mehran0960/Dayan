@@ -213,6 +213,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          ARCHIVE="$RUNNER_TEMP/aparat-avd.tar.gz"
           test -s "$ARCHIVE"
           echo "$AVD_NAME" > artifacts/avd-name.txt
           cp "$ARCHIVE" artifacts/aparat-avd.tar.gz
