@@ -1457,6 +1457,18 @@ def _remaining_video_candidates(candidates, chosen):
     ]
 
 
+def _select_reusable_video_candidate(candidates, overrides, sent_codes, store_base, state):
+    """Select a video while allowing a previously promoted product in a new source cycle."""
+    return engine.select_next_price_verified_candidate(
+        candidates,
+        overrides,
+        sent_codes,
+        store_base,
+        state,
+        allow_published_product_repeats=True,
+    )
+
+
 def _rank_candidates_for_publication_cycle(posts, overrides, state, now):
     """Rank the current video cycle; start a fresh cycle when its eligible pool is exhausted."""
     rejected_source_ids = [
@@ -2002,9 +2014,8 @@ def publish_best_review_short() -> bool:
                 f"{[int(item.get('source_message_id', 0) or 0) for item in candidates[:12]]}. "
                 "A previously published product code does not suppress a new source video."
             )
-            chosen, product_ref, product_details, _ = engine.select_next_price_verified_candidate(
-                candidates, overrides, sent_codes, store_base, state,
-                allow_published_product_repeats=True,
+            chosen, product_ref, product_details, _ = _select_reusable_video_candidate(
+                candidates, overrides, sent_codes, store_base, state
             )
             # Keep the remaining ranked candidates for fallback; exact edit requests stay product/source-locked.
             fallback_candidates = _remaining_video_candidates(candidates, chosen)
@@ -2068,7 +2079,7 @@ def publish_best_review_short() -> bool:
                     chosen = product_ref = product_details = None
                     break
                 remaining_candidates = fallback_candidates
-                chosen, product_ref, product_details, _ = engine.select_next_price_verified_candidate(
+                chosen, product_ref, product_details, _ = _select_reusable_video_candidate(
                     remaining_candidates, overrides, sent_codes, store_base, state
                 )
                 fallback_candidates = _remaining_video_candidates(
