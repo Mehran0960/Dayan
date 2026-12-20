@@ -90,6 +90,7 @@ jobs:
           python -m pip install --upgrade pip --retries 3 --timeout 60
           python -m pip install . --retries 3 --timeout 60
           python -m pip install -r scripts/dayan_test_publisher/requirements.txt --retries 3 --timeout 60
+          python -m pip install "git+https://github.com/MEH2RAB/maxrubika.git@f870519dbadbb4b521f4719f02cf3445af96c3d3" --retries 3 --timeout 60
 
       - name: Install Chromium for read-only Filo checks and safe delivery repairs
         run: python -m playwright install --with-deps chromium
