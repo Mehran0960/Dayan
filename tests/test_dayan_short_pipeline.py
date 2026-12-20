@@ -1224,3 +1224,54 @@ def test_publication_cadence_uses_a_randomized_persisted_interval(monkeypatch):
         {"last_published_at": last_at_24_minutes},
         now=now,
     ) == 60
+
+def test_price_selector_always_prefers_never_published_source_over_replay():
+    from dayan_test_publisher import relay
+
+    new_video = {
+        "source_message_id": 21000,
+        "media_type": "video",
+        "video_url": "https://telesco.pe/new.mp4",
+        "product_refs": [{"route": "fastcart", "code": "48671"}],
+        "cycle_product_repeat": 0,
+        "popularity_score": 1,
+    }
+    replay = {
+        "source_message_id": 22000,
+        "media_type": "video",
+        "video_url": "https://telesco.pe/replay.mp4",
+        "product_refs": [{"route": "fastcart", "code": "51792"}],
+        "cycle_product_repeat": 1,
+        "source_last_published_at": "2026-10-01T00:00:00+00:00",
+        "popularity_score": 100,
+    }
+
+    chosen, _ = relay.select_next_candidate([replay, new_video], {})
+
+    assert chosen["source_message_id"] == 21000
+
+
+def test_price_selector_rotates_oldest_replay_first_after_new_sources_exhaust():
+    from dayan_test_publisher import relay
+
+    older_replay = {
+        "source_message_id": 21000,
+        "media_type": "video",
+        "video_url": "https://telesco.pe/older.mp4",
+        "product_refs": [{"route": "fastcart", "code": "48671"}],
+        "cycle_product_repeat": 1,
+        "source_last_published_at": "2026-09-01T00:00:00+00:00",
+    }
+    newer_replay = {
+        "source_message_id": 22000,
+        "media_type": "video",
+        "video_url": "https://telesco.pe/newer.mp4",
+        "product_refs": [{"route": "fastcart", "code": "51792"}],
+        "cycle_product_repeat": 1,
+        "source_last_published_at": "2026-11-01T00:00:00+00:00",
+    }
+
+    chosen, _ = relay.select_next_candidate([newer_replay, older_replay], {})
+
+    assert chosen["source_message_id"] == 21000
+
