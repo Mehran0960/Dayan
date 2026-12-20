@@ -907,7 +907,7 @@ def test_fallback_video_selection_allows_previously_published_product_codes(monk
     assert observed["allow_published_product_repeats"] is True
 
 
-def test_publication_cycle_restarts_after_recent_video_pool_is_exhausted():
+def test_publication_cycle_never_replays_a_previously_published_source():
     from datetime import datetime, timezone
 
     now = datetime(2026, 12, 20, tzinfo=timezone.utc)
@@ -926,27 +926,26 @@ def test_publication_cycle_restarts_after_recent_video_pool_is_exhausted():
         },
     ]
     state = {
-        "video_cycle_number": 1,
+        "video_cycle_number": 3,
         "video_cycle_initialized": True,
         "video_cycle_seen_source_ids": [21724, 21765],
         "video_cycle_seen_product_codes": ["48671", "51792"],
-        "price_rejected_source_ids": [],
+        "sent_source_ids": [21724, 21765],
         "short_rejected_source_ids": [],
+        "price_rejected_source_ids": [],
         "price_rejected_product_codes": [],
         "review_shorts": [{"source_message_id": 21765}],
     }
 
     ranked, reset = _rank_candidates_for_publication_cycle(posts, {}, state, now)
 
-    assert reset is True
-    assert state["video_cycle_number"] == 2
-    assert state["video_cycle_seen_source_ids"] == []
-    assert state["video_cycle_seen_product_codes"] == []
-    # The last-published source is moved behind other eligible source videos.
-    assert [item["source_message_id"] for item in ranked] == [21724, 21765]
+    assert ranked == []
+    assert reset is False
+    assert state["video_cycle_number"] == 3
+    assert state["video_cycle_seen_source_ids"] == [21724, 21765]
 
 
-def test_publication_cycle_does_not_replay_price_or_duration_rejections():
+def test_publication_cycle_accepts_a_new_source_for_a_previously_published_product():
     from datetime import datetime, timezone
 
     now = datetime(2026, 12, 20, tzinfo=timezone.utc)
@@ -954,31 +953,30 @@ def test_publication_cycle_does_not_replay_price_or_duration_rejections():
         {
             "source_message_id": 21724,
             "source_date": "2026-12-10T05:03:00+00:00",
-            "video_url": "https://telesco.pe/rejected-price.mp4",
+            "video_url": "https://telesco.pe/old-source.mp4",
             "product_refs": [{"route": "fastcart", "code": "48671"}],
         },
         {
-            "source_message_id": 21765,
-            "source_date": "2026-12-11T08:10:00+00:00",
-            "video_url": "https://telesco.pe/rejected-short.mp4",
-            "product_refs": [{"route": "fastcart", "code": "51792"}],
+            "source_message_id": 21800,
+            "source_date": "2026-12-19T08:10:00+00:00",
+            "video_url": "https://telesco.pe/new-source.mp4",
+            "product_refs": [{"route": "fastcart", "code": "48671"}],
         },
     ]
     state = {
-        "video_cycle_number": 4,
-        "video_cycle_initialized": True,
-        "video_cycle_seen_source_ids": [21724, 21765],
-        "video_cycle_seen_product_codes": ["48671", "51792"],
+        "video_cycle_number": 2,
+        "video_cycle_seen_source_ids": [21724],
+        "video_cycle_seen_product_codes": ["48671"],
+        "sent_source_ids": [21724],
+        "short_rejected_source_ids": [],
         "price_rejected_source_ids": [],
-        "short_rejected_source_ids": [21765],
-        "price_rejected_product_codes": ["48671"],
+        "price_rejected_product_codes": [],
     }
 
     ranked, reset = _rank_candidates_for_publication_cycle(posts, {}, state, now)
 
-    assert ranked == []
     assert reset is False
-    assert state["video_cycle_number"] == 4
+    assert [item["source_message_id"] for item in ranked] == [21800]
 
 
 def test_video_candidates_are_deduplicated_by_source_message_not_product_code():
@@ -1114,8 +1112,10 @@ def test_source_duration_guard_rejects_five_second_clips_but_preserves_full_long
     from scripts import dayan_short_pipeline as pipeline
 
     assert pipeline.MIN_SOURCE_DURATION_SECONDS == 10.0
-    with pytest.raises(pipeline.ShortSourceVideoError, match="10-second minimum"):
+    with pytest.raises(pipeline.ShortSourceVideoError, match="10-second minimum") as exc:
         pipeline._validate_source_duration(5.0)
+    assert exc.value.duration_seconds == 5.0
+    assert exc.value.minimum_seconds == 10.0
 
     assert pipeline._validate_source_duration(10.0) == 10.0
     assert pipeline._validate_source_duration(137.5) == 137.5
