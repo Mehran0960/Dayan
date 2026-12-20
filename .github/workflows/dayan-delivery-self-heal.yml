@@ -21,12 +21,35 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  publication-gate:
+    if: github.event_name == 'workflow_run' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      eligible: ${{ steps.check.outputs.eligible }}
+    steps:
+      - name: Check out trusted main branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Require a real publication in the completed run
+        id: check
+        env:
+          DAYAN_WORKFLOW_RUN_STARTED_AT: ${{ github.event.workflow_run.run_started_at }}
+        run: python3 scripts/dayan_publication_gate.py
+
   self-heal:
+    needs: publication-gate
     if: >-
+      always() &&
       github.ref == 'refs/heads/main' &&
       (
         github.event_name != 'workflow_run' ||
         (
+          needs.publication-gate.result == 'success' &&
+          needs.publication-gate.outputs.eligible == 'true' &&
           github.event.workflow_run.head_branch == 'main' &&
           (
             github.event.workflow_run.event == 'workflow_dispatch' ||
@@ -92,6 +115,10 @@ jobs:
           EITAA_BOT_TOKEN: ${{ secrets.EITAA_BOT_TOKEN }}
           EITAA_CHANNEL_ID: ${{ secrets.EITAA_CHANNEL_ID }}
           EITAA_CHANNEL_URL: ${{ vars.EITAA_CHANNEL_URL || '' }}
+          RUBINO_ENABLE_PUBLISHING: ${{ vars.RUBINO_ENABLE_PUBLISHING || 'false' }}
+          RUBINO_AUTH: ${{ secrets.RUBINO_AUTH }}
+          RUBINO_PROFILE_ID: ${{ secrets.RUBINO_PROFILE_ID }}
+          RUBINO_API_BASE: ${{ vars.RUBINO_API_BASE || 'https://rubino1.iranlms.ir/' }}
           PYTHONUNBUFFERED: "1"
         run: python scripts/dayan_delivery_self_heal.py verify
 
@@ -140,6 +167,10 @@ jobs:
           EITAA_BOT_TOKEN: ${{ secrets.EITAA_BOT_TOKEN }}
           EITAA_CHANNEL_ID: ${{ secrets.EITAA_CHANNEL_ID }}
           EITAA_CHANNEL_URL: ${{ vars.EITAA_CHANNEL_URL || '' }}
+          RUBINO_ENABLE_PUBLISHING: ${{ vars.RUBINO_ENABLE_PUBLISHING || 'false' }}
+          RUBINO_AUTH: ${{ secrets.RUBINO_AUTH }}
+          RUBINO_PROFILE_ID: ${{ secrets.RUBINO_PROFILE_ID }}
+          RUBINO_API_BASE: ${{ vars.RUBINO_API_BASE || 'https://rubino1.iranlms.ir/' }}
           PYTHONUNBUFFERED: "1"
         run: python scripts/dayan_delivery_self_heal.py attempt
 

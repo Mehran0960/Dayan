@@ -135,6 +135,9 @@ def configured(dest: str) -> bool:
     if dest == "eitaa":
         enabled = e.get("EITAA_ENABLE_PUBLISHING", "false").strip().lower() in {"1", "true", "yes", "on"}
         return enabled and bool(e.get("EITAA_BOT_TOKEN", "").strip() and e.get("EITAA_CHANNEL_ID", "").strip())
+    if dest == "rubino":
+        enabled = e.get("RUBINO_ENABLE_PUBLISHING", "false").strip().lower() in {"1", "true", "yes", "on"}
+        return enabled and bool(e.get("RUBINO_AUTH", "").strip() and e.get("RUBINO_PROFILE_ID", "").strip())
     return False
 
 def qa_context(review: dict) -> tuple[str, str, str, str]:
@@ -492,7 +495,7 @@ def report(state: dict) -> None:
                 if status not in SUCCESS:
                     unresolved.append((key, dest, status, (row or {}).get("error_code", "")))
     lines = ["## Dayan delivery self-heal", f"Checked: {stamp()}", "", "| Destination | Delivery states |", "|---|---|"]
-    for dest in ("aparat", "filo", "youtube", "telegram", "bale", "rubika", "eitaa"):
+    for dest in ("aparat", "filo", "youtube", "telegram", "bale", "rubika", "eitaa", "rubino"):
         parts = counts.get(dest, {})
         lines.append(f"| {dest} | {', '.join(f'{k}: {v}' for k, v in sorted(parts.items())) or 'no records'} |")
     lines += ["", f"Unresolved records: {len(unresolved)}", ""]
@@ -512,10 +515,10 @@ def run_watchdog(state: dict) -> None:
     repo = os.environ.get("GITHUB_REPOSITORY", "").strip()
     last = parse_time(state.get("last_published_at"))
     try:
-        interval = int(state.get("next_publish_interval_minutes", 37))
+        interval = int(state.get("next_publish_interval_minutes", 27))
     except (TypeError, ValueError, OverflowError):
-        interval = 37
-    interval = max(37, min(37, interval))
+        interval = 27
+    interval = max(27, min(27, interval))
     if last and now() < last + timedelta(minutes=interval):
         print("DAYAN_WATCHDOG_NOT_DUE")
         return
@@ -557,7 +560,7 @@ def run_watchdog(state: dict) -> None:
         recent = [parse_time(x.get("created_at")) for x in runs if isinstance(x, dict)]
         recent = [x for x in recent if x]
         # The primary publisher polls every 5 minutes. A 6-minute grace lets
-        # the watchdog recover after one missed poll instead of waiting 37 minutes.
+        # the watchdog recover after one missed poll instead of waiting 27 minutes.
         if recent and now() - max(recent) < timedelta(minutes=WATCHDOG_RECENT_RUN_GRACE_MINUTES):
             print("DAYAN_WATCHDOG_RECENT_RUN; wait for next poll.")
             return

@@ -28,6 +28,16 @@ def test_safe_retry_requires_confirmed_pre_submission_or_known_rubika_error():
     })
 
 
+def test_rubino_pending_credentials_require_explicit_enablement(monkeypatch):
+    monkeypatch.delenv("RUBINO_ENABLE_PUBLISHING", raising=False)
+    monkeypatch.setenv("RUBINO_AUTH", "auth-test")
+    monkeypatch.setenv("RUBINO_PROFILE_ID", "profile-test")
+    assert not heal.configured("rubino")
+
+    monkeypatch.setenv("RUBINO_ENABLE_PUBLISHING", "true")
+    assert heal.configured("rubino")
+
+
 def test_pending_credentials_become_retryable_only_when_configured(monkeypatch):
     monkeypatch.setattr(heal, "configured", lambda _destination: False)
     row = {"status": "pending_credentials", "attempt_started": False}
@@ -167,7 +177,7 @@ def test_watchdog_dispatches_after_one_missed_five_minute_publisher_poll(monkeyp
 
     heal.run_watchdog({
         "last_published_at": (fixed_now - timedelta(minutes=40)).isoformat(),
-        "next_publish_interval_minutes": 37,
+        "next_publish_interval_minutes": 27,
     })
 
     assert [item[0] for item in requests] == ["GET", "POST"]
@@ -297,9 +307,11 @@ def test_self_heal_workflow_ignores_non_publishing_push_events():
     )
     assert "github.event.workflow_run.event == 'workflow_dispatch'" in workflow
     assert "github.event.workflow_run.event == 'schedule'" in workflow
+    assert "needs.publication-gate.outputs.eligible == 'true'" in workflow
     assert "github.event.workflow_run.event == 'push'" in workflow
     assert "DAYAN_SCHEDULE_REPAIR" in workflow
     assert "DAYAN_ONE_SHOT_REVIEW_" in workflow
     assert "DAYAN_ONE_SHOT_PRODUCT:" in workflow
     assert "DAYAN_RUBIKA_TEST:" in workflow
+    assert "publication-gate:" in workflow
 

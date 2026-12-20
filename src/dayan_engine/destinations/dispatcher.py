@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Callable, Mapping
 
 
-DESTINATIONS = ("aparat", "filo", "youtube", "telegram", "bale", "rubika", "eitaa")
+DESTINATIONS = ("aparat", "filo", "youtube", "telegram", "bale", "rubika", "eitaa", "rubino")
 
 
 def _configured(name: str, env: Mapping[str, str]) -> bool:
@@ -59,6 +59,13 @@ def _configured(name: str, env: Mapping[str, str]) -> bool:
             enabled in {"1", "true", "yes", "on"}
             and str(env.get("EITAA_BOT_TOKEN", "")).strip()
             and str(env.get("EITAA_CHANNEL_ID", "")).strip()
+        )
+    if name == "rubino":
+        enabled = str(env.get("RUBINO_ENABLE_PUBLISHING", "false")).strip().lower()
+        return bool(
+            enabled in {"1", "true", "yes", "on"}
+            and str(env.get("RUBINO_AUTH", "")).strip()
+            and str(env.get("RUBINO_PROFILE_ID", "")).strip()
         )
     return False
 
@@ -244,6 +251,13 @@ def publish_to_destinations(
                     from dayan_engine.destinations.messengers import upload_eitaa_video
 
                     result = upload_eitaa_video(
+                        video, title, messenger_caption or description, env=source
+                    )
+
+                elif publish is None and destination == "rubino":
+                    from dayan_engine.destinations.rubino import upload_rubino_video
+
+                    result = upload_rubino_video(
                         video, title, messenger_caption or description, env=source
                     )
                 else:
