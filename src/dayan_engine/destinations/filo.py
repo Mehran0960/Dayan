@@ -849,14 +849,18 @@ def _login(page, username: str, password: str) -> None:
         if not isinstance(bind_data, dict):
             bind_data = bind_payload.get("d")
         fail_count = None
-        if isinstance(bind_data, dict):
-            fail_count = next(
-                (bind_data[key] for key in (
-                    "loginFailCount", "login_fail_count", "login_failed_count",
-                    "loginFailedCount", "failedCount", "failed_count", "failCount",
-                ) if key in bind_data),
-                None,
-            )
+        fail_count_keys = (
+            "loginFailCount", "login_fail_count", "login_failed_count",
+            "loginFailedCount", "failedCount", "failed_count", "failCount",
+        )
+        for source_payload in (bind_data, bind_payload):
+            if isinstance(source_payload, dict):
+                fail_count = next(
+                    (source_payload[key] for key in fail_count_keys if key in source_payload),
+                    fail_count,
+                )
+            if fail_count is not None:
+                break
         try:
             if int(fail_count or 0) >= 3:
                 raise FiloUploadError("filo_login_challenge_required")
