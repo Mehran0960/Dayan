@@ -4,6 +4,7 @@ from scripts.dayan_short_pipeline import (
     build_video_title,
     extract_sms_order_details,
     _rank_candidates_for_publication_cycle,
+    _select_reusable_video_candidate,
 )
 
 
@@ -808,6 +809,31 @@ def test_newest_eligible_dayan_video_is_selected_and_photos_are_never_ranked():
     assert [item["source_message_id"] for item in ranked] == [21765, 21764]
     assert all(item["media_type"] == "video" for item in ranked)
     assert chosen["source_message_id"] == 21765
+
+
+def test_fallback_video_selection_allows_previously_published_product_codes(monkeypatch):
+    from dayan_test_publisher import relay as engine
+
+    expected = ("chosen", {"code": "48671"}, {"title": "Product"}, None)
+    observed = {}
+
+    def fake_select(candidates, overrides, sent_codes, store_base, state, **kwargs):
+        observed["allow_published_product_repeats"] = kwargs.get(
+            "allow_published_product_repeats"
+        )
+        return expected
+
+    monkeypatch.setattr(engine, "select_next_price_verified_candidate", fake_select)
+    result = _select_reusable_video_candidate(
+        [{"source_message_id": 21724}],
+        {},
+        {"48671"},
+        "https://shop.affdn.ir",
+        {},
+    )
+
+    assert result == expected
+    assert observed["allow_published_product_repeats"] is True
 
 
 def test_publication_cycle_restarts_after_recent_video_pool_is_exhausted():
