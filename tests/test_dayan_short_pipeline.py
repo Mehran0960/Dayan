@@ -1155,7 +1155,7 @@ def test_publication_cadence_uses_a_randomized_persisted_interval(monkeypatch):
         now=now,
     ) == 0
 
-    # Both ends of the random window are respected, and legacy state defaults to 27.
+    # Both ends of the random window are respected, and legacy state defaults to 25.
     last_at_21_minutes = (now - timedelta(minutes=21)).isoformat()
     last_at_27_minutes = (now - timedelta(minutes=27)).isoformat()
     assert engine.publish_cooldown_remaining_seconds(
@@ -1167,7 +1167,7 @@ def test_publication_cadence_uses_a_randomized_persisted_interval(monkeypatch):
     ) == 60
     assert engine.publish_cooldown_remaining_seconds(
         {
-            "last_published_at": last_at_31_minutes,
+            "last_published_at": last_at_27_minutes,
             "next_publish_interval_minutes": 28,
         },
         now=now,
