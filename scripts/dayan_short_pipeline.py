@@ -2418,6 +2418,25 @@ def publish_best_review_short() -> bool:
                         "destinations": {},
                     })
                     record.setdefault("destinations", {})[destination] = outcome
+                    if destination == "filo" and outcome.get("attempt_started"):
+                        state["filo_account_login_attempted_at"] = (
+                            outcome.get("attempted_at") or datetime.now(timezone.utc).isoformat()
+                        )
+                    if (
+                        destination == "filo"
+                        and str(outcome.get("error_code") or "").startswith("filo_login_")
+                    ):
+                        state["filo_login_backoff_until"] = (
+                            datetime.now(timezone.utc) + timedelta(minutes=60)
+                        ).isoformat()
+                        state["filo_login_backoff_reason"] = str(outcome.get("error_code"))[:80]
+                        state["filo_login_last_failure_at"] = datetime.now(timezone.utc).isoformat()
+                    elif destination == "filo" and outcome.get("status") in {
+                        "published", "submitted_pending_approval"
+                    }:
+                        state.pop("filo_login_backoff_until", None)
+                        state.pop("filo_login_backoff_reason", None)
+                        state["filo_account_login_last_success_at"] = datetime.now(timezone.utc).isoformat()
                     if destination == "youtube" and outcome.get("status") == "daily_limit_reached":
                         try:
                             hold_seconds = max(60, min(86400, int(outcome.get("retry_after_seconds", 86400))))
@@ -2452,6 +2471,26 @@ def publish_best_review_short() -> bool:
 
             external_env = dict(os.environ)
             if not rubika_only_test:
+                raw_filo_hold = str(state.get("filo_login_backoff_until") or "").strip()
+                try:
+                    filo_hold_until = datetime.fromisoformat(
+                        raw_filo_hold.replace("Z", "+00:00")
+                    ) if raw_filo_hold else None
+                    if filo_hold_until and filo_hold_until.tzinfo is None:
+                        filo_hold_until = filo_hold_until.replace(tzinfo=timezone.utc)
+                except (TypeError, ValueError, OverflowError):
+                    filo_hold_until = None
+                if filo_hold_until and datetime.now(timezone.utc) < filo_hold_until:
+                    external_env["DAYAN_FILO_LOGIN_PAUSED"] = "true"
+                    print(
+                        "DAYAN_FILO_LOGIN_BACKOFF active_until="
+                        + filo_hold_until.isoformat()
+                        + "; other destinations remain enabled."
+                    )
+                else:
+                    state.pop("filo_login_backoff_until", None)
+                    state.pop("filo_login_backoff_reason", None)
+
                 raw_youtube_hold = str(state.get("youtube_upload_hold_until") or "").strip()
                 try:
                     youtube_hold_until = datetime.fromisoformat(
