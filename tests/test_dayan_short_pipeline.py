@@ -3,6 +3,7 @@ from scripts.dayan_short_pipeline import (
     build_short_caption,
     build_video_title,
     extract_sms_order_details,
+    _rank_candidates_for_publication_cycle,
 )
 
 
@@ -807,6 +808,80 @@ def test_newest_eligible_dayan_video_is_selected_and_photos_are_never_ranked():
     assert [item["source_message_id"] for item in ranked] == [21765, 21764]
     assert all(item["media_type"] == "video" for item in ranked)
     assert chosen["source_message_id"] == 21765
+
+
+def test_publication_cycle_restarts_after_recent_video_pool_is_exhausted():
+    from datetime import datetime, timezone
+
+    now = datetime(2026, 12, 20, tzinfo=timezone.utc)
+    posts = [
+        {
+            "source_message_id": 21724,
+            "source_date": "2026-12-10T05:03:00+00:00",
+            "video_url": "https://telesco.pe/video-21724.mp4",
+            "product_refs": [{"route": "fastcart", "code": "48671"}],
+        },
+        {
+            "source_message_id": 21765,
+            "source_date": "2026-12-11T08:10:00+00:00",
+            "video_url": "https://telesco.pe/video-21765.mp4",
+            "product_refs": [{"route": "fastcart", "code": "51792"}],
+        },
+    ]
+    state = {
+        "video_cycle_number": 1,
+        "video_cycle_initialized": True,
+        "video_cycle_seen_source_ids": [21724, 21765],
+        "video_cycle_seen_product_codes": ["48671", "51792"],
+        "price_rejected_source_ids": [],
+        "short_rejected_source_ids": [],
+        "price_rejected_product_codes": [],
+        "review_shorts": [{"source_message_id": 21765}],
+    }
+
+    ranked, reset = _rank_candidates_for_publication_cycle(posts, {}, state, now)
+
+    assert reset is True
+    assert state["video_cycle_number"] == 2
+    assert state["video_cycle_seen_source_ids"] == []
+    assert state["video_cycle_seen_product_codes"] == []
+    # The last-published source is moved behind other eligible source videos.
+    assert [item["source_message_id"] for item in ranked] == [21724, 21765]
+
+
+def test_publication_cycle_does_not_replay_price_or_duration_rejections():
+    from datetime import datetime, timezone
+
+    now = datetime(2026, 12, 20, tzinfo=timezone.utc)
+    posts = [
+        {
+            "source_message_id": 21724,
+            "source_date": "2026-12-10T05:03:00+00:00",
+            "video_url": "https://telesco.pe/rejected-price.mp4",
+            "product_refs": [{"route": "fastcart", "code": "48671"}],
+        },
+        {
+            "source_message_id": 21765,
+            "source_date": "2026-12-11T08:10:00+00:00",
+            "video_url": "https://telesco.pe/rejected-short.mp4",
+            "product_refs": [{"route": "fastcart", "code": "51792"}],
+        },
+    ]
+    state = {
+        "video_cycle_number": 4,
+        "video_cycle_initialized": True,
+        "video_cycle_seen_source_ids": [21724, 21765],
+        "video_cycle_seen_product_codes": ["48671", "51792"],
+        "price_rejected_source_ids": [],
+        "short_rejected_source_ids": [21765],
+        "price_rejected_product_codes": ["48671"],
+    }
+
+    ranked, reset = _rank_candidates_for_publication_cycle(posts, {}, state, now)
+
+    assert ranked == []
+    assert reset is False
+    assert state["video_cycle_number"] == 4
 
 
 def test_video_candidates_are_deduplicated_by_source_message_not_product_code():
