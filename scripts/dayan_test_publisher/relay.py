@@ -8,6 +8,7 @@ import re
 import secrets
 import subprocess
 import sys
+import time
 import tempfile
 import shutil
 from datetime import datetime, timezone
@@ -1431,10 +1432,70 @@ def is_generic_store_title(title):
     normalized = re.sub(r"[\s|·\-—_]+", "", str(title or "").lower())
     return normalized in {"ایرانگجت", "irangadget", "iran-gadget", "ایرانگجتفروشگاه"}
 
+# One connection failure opens a per-run circuit for this store host. This avoids
+# repeating long timeouts for every candidate while leaving them eligible next run.
+_PRODUCT_PAGE_HOST_FAILURES = set()
+_PRODUCT_PAGE_RETRYABLE_HTTP_STATUSES = {429, 500, 502, 503, 504}
+
+
+def _get_product_page_response(url):
+    host = (urlparse(url).hostname or "").lower()
+    if host and host in _PRODUCT_PAGE_HOST_FAILURES:
+        return None
+
+    for attempt in range(2):
+        try:
+            response = SESSION.get(
+                url,
+                timeout=(10, 18),
+                allow_redirects=True,
+            )
+            status = int(getattr(response, "status_code", 200) or 200)
+            if status in _PRODUCT_PAGE_RETRYABLE_HTTP_STATUSES:
+                if attempt == 0:
+                    retry_after = None
+                    try:
+                        retry_after = float((getattr(response, "headers", {}) or {}).get("Retry-After", ""))
+                    except (TypeError, ValueError):
+                        retry_after = None
+                    time.sleep(min(5, max(1, retry_after if retry_after is not None else 1)))
+                    continue
+                if host:
+                    _PRODUCT_PAGE_HOST_FAILURES.add(host)
+            response.raise_for_status()
+            return response
+        except requests.exceptions.RequestException as exc:
+            retryable = isinstance(
+                exc,
+                (requests.exceptions.Timeout, requests.exceptions.ConnectionError),
+            )
+            if retryable and attempt == 0:
+                time.sleep(1)
+                continue
+            if retryable and host:
+                _PRODUCT_PAGE_HOST_FAILURES.add(host)
+            raise
+    return None
+
+
 def fetch_product_details(affiliate_url):
+    host = (urlparse(affiliate_url).hostname or "").lower()
+    if host and host in _PRODUCT_PAGE_HOST_FAILURES:
+        print("Product-page host circuit open; deferring live check to the next scheduled run.")
+        return {
+            "title": None, "original_price": None, "discounted_price": None,
+            "page_found": False, "availability_status": "unknown",
+            "availability_source": "page_host_circuit_open",
+        }
+
     try:
-        response = SESSION.get(affiliate_url, timeout=(15, 25), allow_redirects=True)
-        response.raise_for_status()
+        response = _get_product_page_response(affiliate_url)
+        if response is None:
+            return {
+                "title": None, "original_price": None, "discounted_price": None,
+                "page_found": False, "availability_status": "unknown",
+                "availability_source": "page_host_circuit_open",
+            }
         details = extract_product_details(response.text, page_url=response.url)
 
         # Some FastCart pages expose only the store heading. For metadata only,
@@ -1448,17 +1509,17 @@ def fetch_product_details(affiliate_url):
                 alternate_route = "lead" if current_route == "fastcart" else "fastcart"
                 metadata_url = f"{parsed.scheme}://{parsed.netloc}/{alternate_route}/{code}"
                 try:
-                    alternate_response = SESSION.get(metadata_url, timeout=(12, 20), allow_redirects=True)
-                    alternate_response.raise_for_status()
-                    alternate = extract_product_details(alternate_response.text, page_url=alternate_response.url)
-                    if alternate.get("title") and not is_generic_store_title(alternate["title"]):
-                        details["title"] = alternate["title"]
-                    for price_key in ("original_price", "discounted_price"):
-                        if not details.get(price_key) and alternate.get(price_key):
-                            details[price_key] = alternate[price_key]
-                    if not details.get("video_url") and alternate.get("video_url"):
-                        details["video_url"] = alternate["video_url"]
-                        details["video_page_url"] = alternate.get("video_page_url")
+                    alternate_response = _get_product_page_response(metadata_url)
+                    if alternate_response is not None:
+                        alternate = extract_product_details(alternate_response.text, page_url=alternate_response.url)
+                        if alternate.get("title") and not is_generic_store_title(alternate["title"]):
+                            details["title"] = alternate["title"]
+                        for price_key in ("original_price", "discounted_price"):
+                            if not details.get(price_key) and alternate.get(price_key):
+                                details[price_key] = alternate[price_key]
+                        if not details.get("video_url") and alternate.get("video_url"):
+                            details["video_url"] = alternate["video_url"]
+                            details["video_page_url"] = alternate.get("video_page_url")
                 except Exception as exc:
                     print(f"Alternate product metadata unavailable ({type(exc).__name__}); continuing with available details.")
 
@@ -1466,12 +1527,11 @@ def fetch_product_details(affiliate_url):
             details["title"] = None
         found = bool(details.get("title") or details.get("original_price") or details.get("discounted_price"))
         print(
-            "Product-page enrichment: "
-            f"title={'yes' if details.get('title') else 'no'}, "
-            f"original_price={'yes' if details.get('original_price') else 'no'}, "
-            f"discounted_price={'yes' if details.get('discounted_price') else 'no'}, "
+            "Product-page enrichment "
+            f"title={'yes' if details.get('title') else 'no'} "
+            f"original_price={'yes' if details.get('original_price') else 'no'} "
+            f"discounted_price={'yes' if details.get('discounted_price') else 'no'} "
             f"availability={details.get('availability_status', 'unknown')} "
-            f"availability_source={details.get('availability_source', 'unknown')}, "
             f"video={'yes' if details.get('video_url') else 'no'}"
         )
         if not found:
@@ -1486,6 +1546,7 @@ def fetch_product_details(affiliate_url):
             "page_found": False, "availability_status": "unknown",
             "availability_source": "page_request_failed",
         }
+
 
 
 def fill_price_fallback(source_caption, product_details):
