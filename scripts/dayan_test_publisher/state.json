@@ -1155,16 +1155,24 @@
           "completed_at": "2026-12-20T14:20:32.920386+00:00"
         },
         "bale": {
-          "status": "repair_in_progress",
-          "attempted_at": "2026-12-20T14:20:30.567519+00:00",
+          "status": "uploaded",
+          "attempted_at": "2026-12-20T17:42:22.423420+00:00",
           "url": "",
-          "visibility": "unknown",
-          "error_code": "bale_http_400",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
-          "submission_started": false,
-          "completed_at": "2026-12-20T14:20:38.031993+00:00",
-          "repair_attempt_number": 1,
-          "repair_claimed_at": "2026-12-20T17:42:14.689862+00:00"
+          "message_id": "3497",
+          "completed_at": "2026-12-20T17:42:26.570951+00:00",
+          "repair_attempt_count": 1,
+          "repair_history": [
+            {
+              "at": "2026-12-20T17:42:26.571807+00:00",
+              "attempt_number": 1,
+              "status": "uploaded",
+              "error_code": "",
+              "submission_started": null
+            }
+          ]
         },
         "rubika": {
           "status": "retry",
@@ -1667,16 +1675,24 @@
           "completed_at": "2026-12-20T14:20:32.920386+00:00"
         },
         "bale": {
-          "status": "repair_in_progress",
-          "attempted_at": "2026-12-20T14:20:30.567519+00:00",
+          "status": "uploaded",
+          "attempted_at": "2026-12-20T17:42:22.423420+00:00",
           "url": "",
-          "visibility": "unknown",
-          "error_code": "bale_http_400",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
-          "submission_started": false,
-          "completed_at": "2026-12-20T14:20:38.031993+00:00",
-          "repair_attempt_number": 1,
-          "repair_claimed_at": "2026-12-20T17:42:14.689862+00:00"
+          "message_id": "3497",
+          "completed_at": "2026-12-20T17:42:26.570951+00:00",
+          "repair_attempt_count": 1,
+          "repair_history": [
+            {
+              "at": "2026-12-20T17:42:26.571807+00:00",
+              "attempt_number": 1,
+              "status": "uploaded",
+              "error_code": "",
+              "submission_started": null
+            }
+          ]
         },
         "rubika": {
           "status": "retry",
@@ -1698,7 +1714,7 @@
           "completed_at": "2026-12-20T14:20:30.577531+00:00"
         }
       },
-      "updated_at": "2026-12-20T17:42:16.630618+00:00"
+      "updated_at": "2026-12-20T17:42:26.571827+00:00"
     },
     "21729:51808": {
       "source_message_id": 21729,
@@ -2593,7 +2609,15 @@
       }
     ],
     "21731:49741:filo": [],
-    "21731:49741:bale": [],
+    "21731:49741:bale": [
+      {
+        "at": "2026-12-20T17:42:26.571807+00:00",
+        "attempt_number": 1,
+        "status": "uploaded",
+        "error_code": "",
+        "submission_started": null
+      }
+    ],
     "21729:51808:filo": [],
     "21699:49932:filo": [],
     "21699:49932:rubika": [],
@@ -2602,25 +2626,13 @@
     "21649:51366:filo": [],
     "21649:51366:rubika": []
   },
-  "delivery_repair_claim": {
+  "delivery_repair_claim": null,
+  "delivery_self_heal_last_attempt_at": "2026-12-20T17:42:26.571865+00:00",
+  "delivery_self_heal_last_attempt": {
     "key": "21731:49741",
     "destination": "bale",
-    "source_message_id": 21731,
-    "product_code": "49741",
-    "qa_message_id": 20,
-    "attempt_number": 1,
-    "previous_status": "retry",
-    "claim_id": "6e0e1980-821c-40c2-b975-24b0d965252d",
-    "claimed_at": "2026-12-20T17:42:14.689862+00:00",
-    "status": "attempting",
-    "armed_at": "2026-12-20T17:42:16.630597+00:00"
-  },
-  "delivery_self_heal_last_attempt_at": "2026-12-20T17:41:01.854885+00:00",
-  "delivery_self_heal_last_attempt": {
-    "key": "21727:50713",
-    "destination": "filo",
-    "status": "manual_attention",
-    "error_code": "filo_login_api_rejected"
+    "status": "uploaded",
+    "error_code": ""
   },
   "source_last_published_at": {
     "21764": "2026-12-19T08:35:26.654079+03:30",
