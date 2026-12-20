@@ -663,12 +663,12 @@ def rank_video_cycle_candidates(posts, overrides, cycle_seen_source_ids=None,
                                 rejected_product_codes=None, now=None):
     """Return unpublished Dayan source videos in strict newest-first order.
 
-    The publication identity is the Telegram source message ID, not the product
-    code. A new video for a previously promoted product is still new content and
-    must remain eligible. Product-level exclusions are reserved for explicit
-    price/availability rejections, not publication history.
+    Source-message identity prevents replaying the same clip; product-level
+    exclusions prevent different clips for one product from appearing too close
+    together. Products become eligible again when the caller's cooldown expires.
     """
     seen_ids = {int(value) for value in (cycle_seen_source_ids or [])}
+    seen_codes = {str(value) for value in (cycle_seen_product_codes or [])}
     rejected_ids = {int(value) for value in (rejected_source_ids or [])}
     rejected_codes = {str(value) for value in (rejected_product_codes or [])}
     ranked = []
@@ -682,7 +682,7 @@ def rank_video_cycle_candidates(posts, overrides, cycle_seen_source_ids=None,
         if not product_ref:
             continue
         code = str(product_ref.get("code") or "")
-        if not code or code in rejected_codes:
+        if not code or code in seen_codes or code in rejected_codes:
             continue
         ranking = score_product_potential(item, now=now)
         candidate = dict(item)
