@@ -393,8 +393,9 @@ def _rubika_pre_send_post(
     file_path: Path | None = None,
     **kwargs,
 ) -> dict:
-    """Retry only temporary network failures before a public channel message is sent."""
-    attempts = 2
+    """Retry transient failures only while the video is still unpublished."""
+    attempts = 4
+    retryable_http_statuses = {429, 500, 502, 503, 504}
     for attempt in range(attempts):
         try:
             if file_path is None:
@@ -412,11 +413,29 @@ def _rubika_pre_send_post(
                     f"{provider}_network_failure_before_publication",
                     submission_started=False,
                 ) from None
-            time.sleep(1)
+            time.sleep(min(8, 2**attempt))
             continue
+
+        status_code = getattr(response, "status_code", None)
+        if status_code in retryable_http_statuses:
+            if attempt + 1 >= attempts:
+                return _decode_rubika_response(
+                    response, provider, submission_started_on_error=False
+                )
+            retry_after = None
+            headers = getattr(response, "headers", {}) or {}
+            try:
+                retry_after = float(headers.get("Retry-After", ""))
+            except (TypeError, ValueError):
+                retry_after = None
+            delay = min(8, max(1, retry_after if retry_after is not None else 2**attempt))
+            time.sleep(delay)
+            continue
+
         return _decode_rubika_response(
             response, provider, submission_started_on_error=False
         )
+
     raise MessengerDeliveryError(
         f"{provider}_network_failure_before_publication",
         submission_started=False,
