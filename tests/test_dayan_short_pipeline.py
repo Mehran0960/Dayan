@@ -1138,6 +1138,51 @@ def test_unknown_stock_with_live_title_and_price_remains_publishable(monkeypatch
     assert chosen["stock_confidence"] == "recent_source_active_listing"
 
 
+def test_sms_fallback_excludes_all_videos_for_a_product_without_verified_banner():
+    from scripts import dayan_short_pipeline as pipeline
+
+    candidates = [
+        {"source_message_id": 21820, "product_refs": [{"route": "fastcart", "code": "39833"}]},
+        {"source_message_id": 21819, "product_refs": [{"route": "fastcart", "code": "39833"}]},
+        {"source_message_id": 21818, "product_refs": [{"route": "fastcart", "code": "51808"}]},
+    ]
+    remaining = pipeline._without_unavailable_sms_products(
+        candidates, {}, {"39833"}
+    )
+
+    assert [item["source_message_id"] for item in remaining] == [21818]
+    assert all(
+        pipeline.engine.resolve_product_ref(item, {})["code"] != "39833"
+        for item in remaining
+    )
+
+
+def test_sms_fallback_candidate_helper_tries_next_distinct_product(monkeypatch):
+    from scripts import dayan_short_pipeline as pipeline
+
+    candidates = [
+        {"source_message_id": 21819, "product_refs": [{"route": "fastcart", "code": "39833"}]},
+        {"source_message_id": 21818, "product_refs": [{"route": "fastcart", "code": "51808"}]},
+    ]
+    observed = {}
+
+    def fake_select(remaining, overrides, sent_codes, store_base, state):
+        observed["remaining"] = [item["source_message_id"] for item in remaining]
+        return remaining[0], {"route": "fastcart", "code": "51808"}, {"title": "Product"}, None
+
+    monkeypatch.setattr(pipeline, "_select_reusable_video_candidate", fake_select)
+    chosen, ref, details, _, rest = pipeline._select_next_sms_eligible_candidate(
+        candidates, {}, set(), "https://irangajet.affdn.ir", {},
+        {"39833"},
+    )
+
+    assert observed["remaining"] == [21818]
+    assert chosen["source_message_id"] == 21818
+    assert ref["code"] == "51808"
+    assert details["title"] == "Product"
+    assert rest == []
+
+
 def test_price_verified_selector_can_reuse_product_code_for_new_source_video(monkeypatch):
     from dayan_test_publisher import relay as engine
 
