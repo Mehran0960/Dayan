@@ -6,12 +6,10 @@ Rubino is a profile-based publishing destination, separate from a Rubika Bot API
 
 The adapter uses the profile session stored as `RUBINO_AUTH`. The destination can be selected with `RUBINO_USERNAME` (defaulted to `OfferChin` in the workflows); Dayan resolves that exact username against the authenticated account's own `getProfileList` response and then uses the returned internal profile ID. An explicit `RUBINO_PROFILE_ID` secret remains supported as an override. The adapter requests an upload slot, uploads the MP4 in bounded binary chunks, then publishes a Video post on the selected profile. It does not use `RUBIKA_BOT_TOKEN` as a Rubino session.
 
-## Where the two values come from
+## Where the required value comes from
 
-These are not values shown together in the normal Rubino profile settings:
-
-- `RUBINO_AUTH` is the current authenticated session value used in the top-level `auth` field of Rubino mobile-API requests. It is not your phone number, password, SMS code, Rubika bot token, or public username.
-- `RUBINO_PROFILE_ID` is the internal ID of the exact profile/page that should publish. It is the `profile_id` associated with that profile in an authenticated profile-list/profile-info API response. A public `@username` or profile URL is not a safe substitute unless the API itself explicitly returns it as the `profile_id`.
+- `RUBINO_AUTH` is the current authenticated session value used in the top-level `auth` field of Rubino API requests. It is not your phone number, password, SMS code, Rubika bot token, or public username.
+- You do not need to obtain `RUBINO_PROFILE_ID` manually. By default, Dayan requests the authenticated account's own profile list and resolves the exact `RUBINO_USERNAME=OfferChin` entry. If the owner explicitly sets `RUBINO_PROFILE_ID`, it overrides username resolution.
 
 There is no verified official in-app export or public developer-console workflow for obtaining `RUBINO_AUTH`. The current integration relies on a private mobile-app API described by community-maintained clients, so we cannot guarantee a stable self-service extraction method. Do not enter your Rubika phone number, password, SMS code, or session data into third-party “token extractor” sites or unknown apps.
 
@@ -29,11 +27,11 @@ Add these only to the Dayan repository `Mehran0960/Dayan`:
 
 ## Safe activation sequence
 
-1. Obtain the Rubino session and exact profile ID through a trusted method for your own signed-in account. Do not send either value in this conversation.
-2. Save them as GitHub Secrets in `Mehran0960/Dayan`.
-3. Run **Dayan Rubino Read-only Profile Verification** from GitHub Actions. It calls only the profile-information endpoint and does not publish.
-4. Confirm from the workflow result and your Rubino account that the intended profile was verified.
-5. Keep publishing disabled until a separate one-off test has been approved. The regular publisher will not call Rubino while the repository variable is false or either credential is missing.
+1. Obtain only the Rubino auth value through a trusted method for your own signed-in account. Do not send it in this conversation.
+2. Save it as GitHub Secret `RUBINO_AUTH` in `Mehran0960/Dayan`. The workflow already defaults to `RUBINO_USERNAME=OfferChin`.
+3. Run **Dayan Rubino Read-only Profile Verification** from GitHub Actions. It calls the profile-list endpoint, resolves OfferChin, then calls the read-only profile-information endpoint. It does not publish.
+4. Confirm the result corresponds to the intended OfferChin profile.
+5. Keep publishing disabled until a separate one-off test has been approved.
 
 ## Reliability and limitations
 
