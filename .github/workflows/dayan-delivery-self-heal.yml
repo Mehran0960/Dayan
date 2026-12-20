@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
     paths:
-      - ".github/workflows/dayan-delivery-self-heal.yml"
       - "scripts/dayan_delivery_self_heal.py"
       - "scripts/persist_dayan_state.sh"
       - "src/dayan_engine/destinations/filo.py"
@@ -22,8 +21,10 @@ permissions:
   contents: write
 
 concurrency:
-  # Serialize repair claims and state commits with the normal publisher.
-  group: dayan-affiliate-publication
+  # Delivery recovery must never occupy the regular publication lock. State
+  # commits use a guarded rebase and fail closed if a concurrent publisher changed
+  # the same state file; a missed repair is retried on the next health cycle.
+  group: dayan-delivery-self-heal
   cancel-in-progress: false
 
 jobs:
