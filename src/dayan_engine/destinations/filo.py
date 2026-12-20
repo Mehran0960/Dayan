@@ -1011,7 +1011,9 @@ def _login(page, username: str, password: str) -> None:
                         "e": _safe_filo_value_diagnostic(payload.get("e")),
                     },
                     "status_field_type": type(payload.get("s")).__name__,
+                    "status_field": _safe_filo_value_diagnostic(payload.get("s")),
                     "error_code_field_type": type(payload.get("code")).__name__,
+                    "error_code_field": _safe_filo_value_diagnostic(payload.get("code")),
                 }, ensure_ascii=False, sort_keys=True)
             )
             raise FiloUploadError(

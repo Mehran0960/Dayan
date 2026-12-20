@@ -1561,3 +1561,17 @@ def test_filo_batch_verification_uses_one_login_for_multiple_videos(monkeypatch)
     assert listing_calls == ["https://ifilo.net/my/videos"]
     assert len(results) == 3
     assert all(item["account_listing_checked"] for item in results)
+
+
+def test_filo_safe_value_diagnostic_includes_numeric_status_without_raw_message():
+    from dayan_engine.destinations.filo import _safe_filo_value_diagnostic
+
+    status = _safe_filo_value_diagnostic(0)
+    error_code = _safe_filo_value_diagnostic("3007")
+    message = _safe_filo_value_diagnostic("Unexpected login response with account details")
+
+    assert status == {"type": "int", "numeric_code": 0}
+    assert error_code["numeric_code"] == 3007
+    assert message["type"] == "str"
+    assert message["length"] == len("Unexpected login response with account details")
+    assert "Unexpected login response" not in repr(message)
