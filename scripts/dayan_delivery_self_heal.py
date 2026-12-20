@@ -273,7 +273,7 @@ def candidates(state: dict) -> list[dict]:
     choices.sort(key=lambda x: (x["published_at"], x["destination"]))
     return choices
 
-def claim_one(state: dict) -> None:
+def claim_one(state: dict) -> dict | None:
     choices = candidates(state)
     if not choices:
         print("DAYAN_HEAL_NO_SAFE_RETRY; ambiguous and post-submit results remain blocked.")
@@ -286,6 +286,7 @@ def claim_one(state: dict) -> None:
         "status": "claimed",
     }
     print(f"DAYAN_HEAL_CLAIMED destination={target['destination']} key={target['key']} attempt={target['attempt_number']}; commit before send.")
+    return claim
 
 def arm_claim(state: dict) -> None:
     claim = state.get("delivery_repair_claim")
