@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "7,22,37,52 * * * *"
       timezone: "Asia/Tehran"
+  workflow_run:
+    workflows:
+      - Dayan Short Quality Review Publisher
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -16,7 +21,7 @@ concurrency:
 
 jobs:
   self-heal:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
