@@ -3,7 +3,7 @@
 A small Cloudflare Worker provides a second, independent scheduler for the Dayan
 publisher. It polls the persisted publication clock every five minutes and uses
 GitHub Actions only when the cadence is due and no recent publisher run exists.
-The current publisher target is a fixed 15-minute interval.
+The current publisher target is a fixed 15-minute interval. The Worker polls every minute to minimize dispatch delay.
 
 ## Why this exists
 
@@ -13,7 +13,7 @@ scheduler, not a replacement for the publisher or its existing concurrency lock.
 
 ## Schedule and behavior
 
-- Cron: `*/5 * * * *` (Cloudflare evaluates Cron Triggers in UTC).
+- Cron: `* * * * *` (Cloudflare evaluates Cron Triggers in UTC).
 - Reads the public Dayan `state.json` publication clock.
 - Honors the fixed 15-minute publication target.
 - Checks the publisher workflow's recent runs before dispatching.
@@ -41,7 +41,7 @@ Until the secret is added, the scheduled Worker deliberately does not dispatch.
 
 Worker name: `dayan-publish-watchdog`
 
-Cron Trigger: `*/5 * * * *`
+Cron Trigger: `* * * * *`
 
 The Worker is deployed separately from the OfferChin Workers. It does not alter
 `affilio-minute-dispatcher` or any other OfferChin resource.

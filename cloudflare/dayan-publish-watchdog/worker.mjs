@@ -176,7 +176,7 @@ export default {
     return Response.json({
       ok: true,
       worker: "dayan-publish-watchdog",
-      schedule: "*/5 * * * *"
+      schedule: "* * * * *"
     });
   },
 
