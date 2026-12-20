@@ -1178,14 +1178,14 @@ def test_publication_cadence_uses_a_randomized_persisted_interval(monkeypatch):
     zone = engine.TIMEZONE
     now = datetime(2026, 12, 19, 10, 0, tzinfo=zone)
 
-    assert engine.MIN_PUBLISH_INTERVAL_MINUTES == 22
-    assert engine.MAX_PUBLISH_INTERVAL_MINUTES == 28
-    assert engine.DEFAULT_PUBLISH_INTERVAL_MINUTES == 25
+    assert engine.MIN_PUBLISH_INTERVAL_MINUTES == 15
+    assert engine.MAX_PUBLISH_INTERVAL_MINUTES == 15
+    assert engine.DEFAULT_PUBLISH_INTERVAL_MINUTES == 15
 
-    monkeypatch.setattr(engine.secrets, "randbelow", lambda upper: 0)
-    assert engine.choose_next_publish_interval_minutes() == 22
-    monkeypatch.setattr(engine.secrets, "randbelow", lambda upper: upper - 1)
-    assert engine.choose_next_publish_interval_minutes() == 28
+    # YouTube's default videos.insert quota is 100/day; a 15-minute
+    # target leaves a small buffer while maximizing the existing single-video
+    # publishing cycle.
+    assert engine.choose_next_publish_interval_minutes() == 15
 
     last_at_26_minutes = (now - timedelta(minutes=26)).isoformat()
     last_at_24_minutes = (now - timedelta(minutes=24)).isoformat()
@@ -1277,3 +1277,64 @@ def test_price_selector_rotates_oldest_replay_first_after_new_sources_exhaust():
 
     assert chosen["source_message_id"] == 21000
 
+
+
+def test_stock_unknown_is_not_blocked_and_clears_old_out_of_stock_quarantine():
+    from datetime import datetime, timedelta
+    from dayan_test_publisher import relay as engine
+
+    now = datetime(2026, 12, 20, 12, 0, tzinfo=engine.TIMEZONE)
+    state = {"product_availability_cache": {}}
+    first = engine.record_product_stock_observation(
+        state, "51808", "out_of_stock", "schema.org", now=now
+    )
+    assert first["status"] == "out_of_stock"
+    assert engine.availability_cache_is_blocked(state, "51808", now=now + timedelta(hours=2))
+
+    unknown = engine.record_product_stock_observation(
+        state, "51808", "unknown", "no_reliable_stock_signal", now=now + timedelta(hours=3)
+    )
+    assert unknown["status"] == "unknown"
+    assert unknown["long_term_out_of_stock"] is False
+    assert engine.availability_cache_is_blocked(state, "51808", now=now + timedelta(hours=3)) is False
+
+
+def test_repeated_out_of_stock_for_14_days_moves_to_weekly_recheck():
+    from datetime import datetime, timedelta
+    from dayan_test_publisher import relay as engine
+
+    start = datetime(2026, 12, 1, 12, 0, tzinfo=engine.TIMEZONE)
+    state = {"product_availability_cache": {}}
+    engine.record_product_stock_observation(state, "51808", "out_of_stock", "schema.org", now=start)
+    engine.record_product_stock_observation(
+        state, "51808", "out_of_stock", "schema.org", now=start + timedelta(days=7)
+    )
+    entry = engine.record_product_stock_observation(
+        state, "51808", "out_of_stock", "schema.org", now=start + timedelta(days=14)
+    )
+
+    assert entry["long_term_out_of_stock"] is True
+    assert engine.availability_cache_is_blocked(
+        state, "51808", now=start + timedelta(days=14, hours=12)
+    ) is True
+    assert engine.availability_cache_is_blocked(
+        state, "51808", now=start + timedelta(days=21, hours=1)
+    ) is False
+
+
+def test_restocked_product_returns_to_eligible_pool_immediately():
+    from datetime import datetime, timedelta
+    from dayan_test_publisher import relay as engine
+
+    now = datetime(2026, 12, 20, 12, 0, tzinfo=engine.TIMEZONE)
+    state = {"product_availability_cache": {}}
+    engine.record_product_stock_observation(
+        state, "51808", "out_of_stock", "schema.org", now=now
+    )
+    engine.record_product_stock_observation(
+        state, "51808", "in_stock", "schema.org", now=now + timedelta(hours=1)
+    )
+
+    assert engine.availability_cache_is_blocked(
+        state, "51808", now=now + timedelta(hours=1)
+    ) is False
