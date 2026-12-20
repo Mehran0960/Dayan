@@ -2,6 +2,8 @@ name: Dayan Short Quality Review Publisher
 
 # [DAYAN_SCHEDULE_REPAIR] Validate regular publishing after safe video-cycle restart.
 
+# [DAYAN_SCHEDULE_REPAIR] Validate fallback reuse after cycle reset.
+
 on:
   push:
     branches: [main]
