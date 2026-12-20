@@ -39,6 +39,9 @@ Add these only to the Dayan repository `Mehran0960/Dayan`:
 - CAPTCHA, verification challenges, rate limits, and account restrictions are not bypassed. Refresh the session through the official app when needed.
 - The upload request may leave an orphaned unpublished file. A network failure after `addPost` starts is recorded as `upload_result_unknown` and is not automatically resent, to prevent duplicate public posts.
 - A successful GitHub Actions run is not proof of public visibility. The ledger requires a provider receipt; a manual profile check remains necessary after the first controlled test.
+
+- **API-version compatibility is not yet verified:** the current adapter sends `api_version: "0"` using an older community-described flow. Newer MAXRubika Rubino documentation states that its current client rejects API version 0 and uses version 1. That is not definitive proof of what the Rubino server accepts, but it is a concrete compatibility warning. Do not enable this destination until a read-only request against the actual account is verified and the adapter is updated to a current supported flow if necessary.
+
 - This is not an official Rubika-supported API contract. Do not rely on it as a critical channel until it has been tested against the actual account and current Rubino app version.
 
 ## Credential acquisition warning
