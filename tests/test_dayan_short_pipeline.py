@@ -1029,7 +1029,7 @@ def test_publication_cycle_accepts_a_new_source_for_a_previously_published_produ
     assert [item["source_message_id"] for item in ranked] == [21800]
 
 
-def test_video_candidates_are_deduplicated_by_source_message_not_product_code():
+def test_video_candidates_can_include_multiple_source_clips_per_product_without_product_cooldown():
     from datetime import datetime, timezone
     from dayan_test_publisher import relay as engine
 
@@ -1071,7 +1071,7 @@ def test_video_candidates_are_deduplicated_by_source_message_not_product_code():
         posts,
         {},
         cycle_seen_source_ids=[21765],
-        cycle_seen_product_codes=["48671", "51635", "51240", "51792"],
+        cycle_seen_product_codes=[],
         now=now,
     )
 
@@ -1084,7 +1084,7 @@ def test_video_candidates_are_deduplicated_by_source_message_not_product_code():
         posts,
         {},
         cycle_seen_source_ids=[21765],
-        cycle_seen_product_codes=["48671", "51635", "51240", "51792"],
+        cycle_seen_product_codes=[],
         rejected_source_ids=[21759],
         now=now,
     )
@@ -1489,4 +1489,34 @@ def test_explicit_one_shot_product_request_can_bypass_product_cooldown():
     )
 
     assert [item["source_message_id"] for item in ranked] == [21649]
+
+def test_video_cycle_ranking_excludes_products_inside_the_repeat_cooldown():
+    from datetime import datetime, timezone
+    from dayan_test_publisher import relay as engine
+
+    now = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
+    posts = [
+        {
+            "source_message_id": 21649,
+            "source_date": "2026-10-06T14:35:32+00:00",
+            "video_url": "https://telesco.pe/m15-second-clip.mp4",
+            "product_refs": [{"route": "lead", "code": "51366"}],
+        },
+        {
+            "source_message_id": 21648,
+            "source_date": "2026-10-06T14:30:00+00:00",
+            "video_url": "https://telesco.pe/other-product.mp4",
+            "product_refs": [{"route": "lead", "code": "51367"}],
+        },
+    ]
+
+    ranked = engine.rank_video_cycle_candidates(
+        posts,
+        {},
+        cycle_seen_source_ids=[21650],
+        cycle_seen_product_codes=["51366"],
+        now=now,
+    )
+
+    assert [item["source_message_id"] for item in ranked] == [21648]
 
