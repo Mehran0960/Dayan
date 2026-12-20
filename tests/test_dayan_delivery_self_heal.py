@@ -28,6 +28,16 @@ def test_safe_retry_requires_confirmed_pre_submission_or_known_rubika_error():
     })
 
 
+def test_rubino_pending_credentials_require_explicit_enablement(monkeypatch):
+    monkeypatch.delenv("RUBINO_ENABLE_PUBLISHING", raising=False)
+    monkeypatch.setenv("RUBINO_AUTH", "auth-test")
+    monkeypatch.setenv("RUBINO_PROFILE_ID", "profile-test")
+    assert not heal.configured("rubino")
+
+    monkeypatch.setenv("RUBINO_ENABLE_PUBLISHING", "true")
+    assert heal.configured("rubino")
+
+
 def test_pending_credentials_become_retryable_only_when_configured(monkeypatch):
     monkeypatch.setattr(heal, "configured", lambda _destination: False)
     row = {"status": "pending_credentials", "attempt_started": False}
