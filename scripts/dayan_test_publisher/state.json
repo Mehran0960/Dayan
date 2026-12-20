@@ -1373,11 +1373,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "گیم استیک M15",
             "process": "transferring",
             "is_hidden": null,
             "video_id": "74901765"
           },
-          "completed_at": "2026-12-20T17:19:06.186393+00:00"
+          "completed_at": "2026-12-20T17:19:06.186393+00:00",
+          "last_verified_at": "2026-12-20T17:21:50.909942+00:00"
         },
         "filo": {
           "status": "retry",
@@ -2168,11 +2170,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "گیم استیک M15",
             "process": "transferring",
             "is_hidden": null,
             "video_id": "74901765"
           },
-          "completed_at": "2026-12-20T17:19:06.186393+00:00"
+          "completed_at": "2026-12-20T17:19:06.186393+00:00",
+          "last_verified_at": "2026-12-20T17:21:50.909942+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -2185,7 +2189,7 @@
           "completed_at": "2026-12-20T17:19:28.309986+00:00"
         }
       },
-      "updated_at": "2026-12-20T17:19:28.310096+00:00"
+      "updated_at": "2026-12-20T17:21:50.909965+00:00"
     }
   },
   "last_published_at": "2026-12-20T20:49:28.323637+03:30",
@@ -2217,8 +2221,8 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-20T17:09:55.423030+00:00",
-  "delivery_self_heal_last_verify_count": 0,
+  "delivery_self_heal_last_verify_at": "2026-12-20T17:21:50.910019+00:00",
+  "delivery_self_heal_last_verify_count": 1,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
