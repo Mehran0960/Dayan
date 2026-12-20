@@ -129,6 +129,18 @@ def publish_to_destinations(
         }
         try:
             if (
+                destination == "filo"
+                and str(source.get("DAYAN_FILO_LOGIN_PAUSED", "false")).strip().lower()
+                in {"1", "true", "yes", "on"}
+            ):
+                outcome["status"] = "login_cooldown_hold"
+                outcome["error_code"] = "filo_login_backoff_active"
+                outcome["attempt_started"] = False
+                outcome["submission_started"] = False
+                outcome["completed_at"] = datetime.now(timezone.utc).isoformat()
+                return outcome
+
+            if (
                 destination == "youtube"
                 and str(source.get("DAYAN_YOUTUBE_UPLOAD_PAUSED", "false")).strip().lower()
                 in {"1", "true", "yes", "on"}
