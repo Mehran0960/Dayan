@@ -291,7 +291,11 @@ def publish_to_destinations(
                         outcome["status"] = "uploaded_unverified_receipt"
 
         except Exception as exc:
-            if getattr(exc, "submission_started", False):
+            submission_boundary = getattr(exc, "submission_started", None)
+            outcome["submission_started"] = (
+                submission_boundary if isinstance(submission_boundary, bool) else None
+            )
+            if submission_boundary is True:
                 outcome["status"] = "upload_result_unknown"
             else:
                 outcome["status"] = "retry"
