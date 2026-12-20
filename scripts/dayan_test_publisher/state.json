@@ -909,15 +909,15 @@
           "completed_at": "2026-12-20T11:12:54.904465+00:00"
         },
         "filo": {
-          "status": "repair_in_progress",
-          "attempted_at": "2026-12-20T16:09:32.178676+00:00",
+          "status": "retry",
+          "attempted_at": "2026-12-20T16:25:06.657717+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "filo_login_api_rejected",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2026-12-20T16:09:43.517378+00:00",
-          "repair_attempt_count": 1,
+          "completed_at": "2026-12-20T16:25:17.137577+00:00",
+          "repair_attempt_count": 2,
           "repair_history": [
             {
               "at": "2026-12-20T16:09:43.518142+00:00",
@@ -925,10 +925,15 @@
               "status": "retry",
               "error_code": "filo_login_api_rejected",
               "submission_started": false
+            },
+            {
+              "at": "2026-12-20T16:25:17.138467+00:00",
+              "attempt_number": 2,
+              "status": "retry",
+              "error_code": "filo_login_api_rejected",
+              "submission_started": false
             }
-          ],
-          "repair_attempt_number": 2,
-          "repair_claimed_at": "2026-12-20T16:25:00.474644+00:00"
+          ]
         },
         "youtube": {
           "status": "uploaded",
@@ -1630,15 +1635,15 @@
           "completed_at": "2026-12-20T11:12:54.904465+00:00"
         },
         "filo": {
-          "status": "repair_in_progress",
-          "attempted_at": "2026-12-20T16:09:32.178676+00:00",
+          "status": "retry",
+          "attempted_at": "2026-12-20T16:25:06.657717+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "filo_login_api_rejected",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2026-12-20T16:09:43.517378+00:00",
-          "repair_attempt_count": 1,
+          "completed_at": "2026-12-20T16:25:17.137577+00:00",
+          "repair_attempt_count": 2,
           "repair_history": [
             {
               "at": "2026-12-20T16:09:43.518142+00:00",
@@ -1646,10 +1651,15 @@
               "status": "retry",
               "error_code": "filo_login_api_rejected",
               "submission_started": false
+            },
+            {
+              "at": "2026-12-20T16:25:17.138467+00:00",
+              "attempt_number": 2,
+              "status": "retry",
+              "error_code": "filo_login_api_rejected",
+              "submission_started": false
             }
-          ],
-          "repair_attempt_number": 2,
-          "repair_claimed_at": "2026-12-20T16:25:00.474644+00:00"
+          ]
         },
         "youtube": {
           "status": "uploaded",
@@ -1701,7 +1711,7 @@
           "completed_at": "2026-12-20T11:14:49.363733+00:00"
         }
       },
-      "updated_at": "2026-12-20T16:25:01.836517+00:00"
+      "updated_at": "2026-12-20T16:25:17.138483+00:00"
     }
   },
   "last_published_at": "2026-12-20T19:32:03.769457+03:30",
@@ -1818,26 +1828,21 @@
         "status": "retry",
         "error_code": "filo_login_api_rejected",
         "submission_started": false
+      },
+      {
+        "at": "2026-12-20T16:25:17.138467+00:00",
+        "attempt_number": 2,
+        "status": "retry",
+        "error_code": "filo_login_api_rejected",
+        "submission_started": false
       }
     ],
     "21731:49741:filo": [],
     "21731:49741:bale": [],
     "21729:51808:filo": []
   },
-  "delivery_repair_claim": {
-    "key": "21724:48671",
-    "destination": "filo",
-    "source_message_id": 21724,
-    "product_code": "48671",
-    "qa_message_id": 19,
-    "attempt_number": 2,
-    "previous_status": "retry",
-    "claim_id": "e344bc5c-7ae7-4a45-815c-d0a024ed326f",
-    "claimed_at": "2026-12-20T16:25:00.474644+00:00",
-    "status": "attempting",
-    "armed_at": "2026-12-20T16:25:01.836503+00:00"
-  },
-  "delivery_self_heal_last_attempt_at": "2026-12-20T16:09:43.518199+00:00",
+  "delivery_repair_claim": null,
+  "delivery_self_heal_last_attempt_at": "2026-12-20T16:25:17.138513+00:00",
   "delivery_self_heal_last_attempt": {
     "key": "21724:48671",
     "destination": "filo",
