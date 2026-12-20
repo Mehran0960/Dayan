@@ -186,6 +186,9 @@ def verify_existing(state: dict) -> int:
             if not isinstance(row, dict):
                 continue
             status = row.get("status")
+            last_checked = parse_time(row.get("last_verified_at"))
+            if last_checked and now() - last_checked < timedelta(hours=4):
+                continue
             if dest == "aparat" and status == "uploaded_unverified_visibility" and row.get("video_hash"):
                 tasks.append((str(key), dest, row, review))
             elif dest == "filo" and status in {"rejected_by_filo", "submitted_unconfirmed", "submitted_pending_approval"}:
