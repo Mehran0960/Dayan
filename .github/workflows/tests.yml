@@ -44,3 +44,6 @@ jobs:
 
       - name: Run unit tests
         run: python -m pytest
+
+      - name: Test Dayan Cloudflare publisher watchdog
+        run: node --test cloudflare/dayan-publish-watchdog/worker.test.mjs

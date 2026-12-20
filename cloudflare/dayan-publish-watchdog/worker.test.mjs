@@ -1,0 +1,175 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker from "./worker.mjs";
+
+const FIXED_NOW = Date.parse("2026-12-20T16:00:00.000Z");
+const STATE_URL = "https://raw.githubusercontent.com/Mehran0960/Dayan/main/scripts/dayan_test_publisher/state.json";
+const RUNS_URL = "https://api.github.com/repos/Mehran0960/Dayan/actions/workflows/dayan-auto-publish.yml/runs?per_page=20&branch=main";
+const DISPATCH_URL = "https://api.github.com/repos/Mehran0960/Dayan/actions/workflows/dayan-auto-publish.yml/dispatches";
+
+function jsonResponse(payload, status = 200) {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { "content-type": "application/json" }
+  });
+}
+
+function stateResponse(lastPublishedAt, interval = 25) {
+  return jsonResponse({
+    last_published_at: lastPublishedAt,
+    next_publish_interval_minutes: interval
+  });
+}
+
+async function invokeScheduled(env) {
+  let pending;
+  await worker.scheduled(
+    { cron: "*/5 * * * *", scheduledTime: FIXED_NOW },
+    env,
+    { waitUntil(promise) { pending = promise; } }
+  );
+  assert.ok(pending, "scheduled handler must register its async work with waitUntil");
+  await pending;
+}
+
+test("health endpoint exposes only non-secret readiness information", async () => {
+  const response = await worker.fetch(new Request("https://worker.example/"));
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    ok: true,
+    worker: "dayan-publish-watchdog",
+    schedule: "*/5 * * * *"
+  });
+});
+
+test("scheduled handler makes no network call without the GitHub secret", async () => {
+  const oldFetch = globalThis.fetch;
+  globalThis.fetch = async () => { throw new Error("unexpected network call"); };
+  try {
+    await invokeScheduled({});
+  } finally {
+    globalThis.fetch = oldFetch;
+  }
+});
+
+test("does not dispatch before the persisted randomized interval is due", async () => {
+  const oldFetch = globalThis.fetch;
+  const oldNow = Date.now;
+  const calls = [];
+  globalThis.fetch = async (url, init = {}) => {
+    calls.push({ url: String(url), init });
+    return stateResponse(new Date(FIXED_NOW - 5 * 60_000).toISOString(), 28);
+  };
+  Date.now = () => FIXED_NOW;
+  try {
+    await invokeScheduled({ DAYAN_GITHUB_TOKEN: "test-token" });
+  } finally {
+    globalThis.fetch = oldFetch;
+    Date.now = oldNow;
+  }
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url.startsWith(STATE_URL), true);
+});
+
+test("does not dispatch while the publisher workflow is queued or running", async () => {
+  const oldFetch = globalThis.fetch;
+  const oldNow = Date.now;
+  const old = new Date(FIXED_NOW - 60 * 60_000).toISOString();
+  const calls = [];
+  globalThis.fetch = async (url, init = {}) => {
+    calls.push({ url: String(url), init });
+    if (String(url).startsWith(STATE_URL)) return stateResponse(old, 25);
+    return jsonResponse({
+      workflow_runs: [{ status: "in_progress", created_at: old }]
+    });
+  };
+  Date.now = () => FIXED_NOW;
+  try {
+    await invokeScheduled({ DAYAN_GITHUB_TOKEN: "test-token" });
+  } finally {
+    globalThis.fetch = oldFetch;
+    Date.now = oldNow;
+  }
+  assert.equal(calls.length, 2);
+  assert.equal(calls.some(call => call.url === DISPATCH_URL), false);
+});
+
+test("does not dispatch immediately after a recent publisher run", async () => {
+  const oldFetch = globalThis.fetch;
+  const oldNow = Date.now;
+  const old = new Date(FIXED_NOW - 60 * 60_000).toISOString();
+  const recentRun = new Date(FIXED_NOW - 3 * 60_000).toISOString();
+  const calls = [];
+  globalThis.fetch = async (url, init = {}) => {
+    calls.push({ url: String(url), init });
+    if (String(url).startsWith(STATE_URL)) return stateResponse(old, 25);
+    return jsonResponse({
+      workflow_runs: [{ status: "completed", created_at: recentRun }]
+    });
+  };
+  Date.now = () => FIXED_NOW;
+  try {
+    await invokeScheduled({ DAYAN_GITHUB_TOKEN: "test-token" });
+  } finally {
+    globalThis.fetch = oldFetch;
+    Date.now = oldNow;
+  }
+  assert.equal(calls.length, 2);
+  assert.equal(calls.some(call => call.url === DISPATCH_URL), false);
+});
+
+test("dispatches a due publisher cycle when no recent run exists", async () => {
+  const oldFetch = globalThis.fetch;
+  const oldNow = Date.now;
+  const old = new Date(FIXED_NOW - 60 * 60_000).toISOString();
+  const calls = [];
+  globalThis.fetch = async (url, init = {}) => {
+    calls.push({ url: String(url), init });
+    if (String(url).startsWith(STATE_URL)) return stateResponse(old, 25);
+    if (String(url) === RUNS_URL) {
+      return jsonResponse({
+        workflow_runs: [{ status: "completed", created_at: old }]
+      });
+    }
+    if (String(url) === DISPATCH_URL) {
+      assert.equal(init.method, "POST");
+      assert.equal(init.headers.Authorization, "Bearer test-token");
+      assert.deepEqual(JSON.parse(init.body), {
+        ref: "main",
+        inputs: { watchdog_dispatch: "true" }
+      });
+      return new Response(null, { status: 204 });
+    }
+    throw new Error("unexpected URL");
+  };
+  Date.now = () => FIXED_NOW;
+  try {
+    await invokeScheduled({ DAYAN_GITHUB_TOKEN: "test-token" });
+  } finally {
+    globalThis.fetch = oldFetch;
+    Date.now = oldNow;
+  }
+  assert.deepEqual(calls.map(call => call.url), [
+    STATE_URL + "?_=" + FIXED_NOW,
+    RUNS_URL,
+    DISPATCH_URL
+  ]);
+});
+
+test("fails closed when the publication timestamp is invalid", async () => {
+  const oldFetch = globalThis.fetch;
+  const oldNow = Date.now;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls += 1;
+    return stateResponse("not-a-date", 25);
+  };
+  Date.now = () => FIXED_NOW;
+  try {
+    await invokeScheduled({ DAYAN_GITHUB_TOKEN: "test-token" });
+  } finally {
+    globalThis.fetch = oldFetch;
+    Date.now = oldNow;
+  }
+  assert.equal(calls, 1);
+});
