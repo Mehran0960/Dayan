@@ -1024,6 +1024,124 @@ def verify_filo_login(*, env: Mapping[str, str] | None = None) -> dict:
                 pass
 
 
+def classify_existing_filo_video(
+    expected_title: str,
+    links: list[dict],
+    *,
+    expected_url: str = "",
+) -> dict:
+    """Classify an exact existing account-listing match without submitting anything."""
+    wanted_title = _normalize_text(expected_title)
+    safe_url = str(expected_url or "").split("?", 1)[0].rstrip("/")
+    matches = []
+    for item in links if isinstance(links, list) else []:
+        if not isinstance(item, dict):
+            continue
+        href = str(item.get("href") or "").split("?", 1)[0].rstrip("/")
+        text_value = " ".join(str(item.get("text") or "").split())
+        card_text = " ".join(str(item.get("cardText") or "").split())
+        if safe_url and href == safe_url:
+            matches.append((item, text_value, card_text))
+            continue
+        combined = _normalize_text(text_value + " " + card_text)
+        if wanted_title and wanted_title in combined:
+            matches.append((item, text_value, card_text))
+
+    # Never guess between duplicate titles or multiple similar entries.
+    unique = {}
+    for item, text_value, card_text in matches:
+        href = str(item.get("href") or "").split("?", 1)[0].rstrip("/")
+        if href:
+            unique[href] = (item, text_value, card_text)
+    if len(unique) != 1:
+        return {
+            "status": "not_found" if not unique else "ambiguous",
+            "found": False,
+            "match_count": len(unique),
+            "public_url": "",
+            "visibility": "unknown",
+        }
+
+    href, (item, text_value, card_text) = next(iter(unique.items()))
+    status_text = card_text or text_value
+    pending = any(marker in status_text for marker in FILO_PENDING_MARKERS)
+    active = bool(re.search(r"(?:^|\\s)فعال(?:\\s|$)", status_text)) and not pending
+    return {
+        "status": "published" if active else (
+            "submitted_pending_approval" if pending else "submitted_unconfirmed"
+        ),
+        "found": True,
+        "match_count": 1,
+        "public_url": href,
+        "visibility": "public" if active else (
+            "pending_review" if pending else "unknown"
+        ),
+        "title_match": True,
+    }
+
+
+def verify_existing_filo_video(
+    expected_title: str,
+    *,
+    expected_url: str = "",
+    env: Mapping[str, str] | None = None,
+) -> dict:
+    """Read-only check of one existing Filo account video; never uploads or edits."""
+    source = env if env is not None else os.environ
+    username = str(source.get("FILO_USER", "")).strip()
+    password = str(source.get("FILO_PASS", "")).strip()
+    if not username or not password:
+        raise FiloUploadError("filo_credentials_missing")
+    clean_title = normalize_brand_display_name(
+        re.sub(r"\\s+", " ", str(expected_title or "").strip())
+    )[:180]
+    if not clean_title:
+        raise FiloUploadError("filo_verification_title_missing")
+
+    from playwright.sync_api import sync_playwright
+
+    browser = None
+    context = None
+    try:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=True)
+            context = browser.new_context(
+                locale="fa-IR",
+                viewport={"width": 1365, "height": 1000},
+            )
+            page = context.new_page()
+            page.set_default_timeout(15_000)
+            _login(page, username, password)
+            page.goto(
+                FILO_ORIGIN + FILO_MY_VIDEOS_PATH,
+                wait_until="domcontentloaded",
+                timeout=30_000,
+            )
+            time.sleep(1.0)
+            links = _safe_video_links(page)
+            result = classify_existing_filo_video(
+                clean_title, links, expected_url=expected_url
+            )
+            result["checked_at"] = datetime.now(timezone.utc).isoformat()
+            result["account_listing_checked"] = True
+            return result
+    except FiloUploadError:
+        raise
+    except Exception as exc:
+        raise FiloUploadError("filo_existing_video_verification_failed") from exc
+    finally:
+        if context is not None:
+            try:
+                context.clear_cookies()
+            except Exception:
+                pass
+        if browser is not None:
+            try:
+                browser.close()
+            except Exception:
+                pass
+
+
 def upload_filo_video(
     video_path: str | Path,
     title: str,
