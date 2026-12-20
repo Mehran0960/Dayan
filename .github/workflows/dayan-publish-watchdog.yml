@@ -30,12 +30,6 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install Dayan state reader dependencies
-        run: |
-          python -m pip install --upgrade pip --retries 3 --timeout 60
-          python -m pip install . --retries 3 --timeout 60
-          python -m pip install -r scripts/dayan_test_publisher/requirements.txt --retries 3 --timeout 60
-
       - name: Wake the publisher only when the persisted cadence is due and no recent run exists
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
