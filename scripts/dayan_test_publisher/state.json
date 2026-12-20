@@ -909,7 +909,7 @@
           "completed_at": "2026-12-20T11:12:54.904465+00:00"
         },
         "filo": {
-          "status": "retry",
+          "status": "repair_in_progress",
           "attempted_at": "2026-12-20T16:09:32.178676+00:00",
           "url": "",
           "visibility": "unknown",
@@ -926,7 +926,9 @@
               "error_code": "filo_login_api_rejected",
               "submission_started": false
             }
-          ]
+          ],
+          "repair_attempt_number": 2,
+          "repair_claimed_at": "2026-12-20T16:25:00.474644+00:00"
         },
         "youtube": {
           "status": "uploaded",
@@ -1628,7 +1630,7 @@
           "completed_at": "2026-12-20T11:12:54.904465+00:00"
         },
         "filo": {
-          "status": "retry",
+          "status": "repair_in_progress",
           "attempted_at": "2026-12-20T16:09:32.178676+00:00",
           "url": "",
           "visibility": "unknown",
@@ -1645,7 +1647,9 @@
               "error_code": "filo_login_api_rejected",
               "submission_started": false
             }
-          ]
+          ],
+          "repair_attempt_number": 2,
+          "repair_claimed_at": "2026-12-20T16:25:00.474644+00:00"
         },
         "youtube": {
           "status": "uploaded",
@@ -1697,7 +1701,7 @@
           "completed_at": "2026-12-20T11:14:49.363733+00:00"
         }
       },
-      "updated_at": "2026-12-20T16:09:43.518164+00:00"
+      "updated_at": "2026-12-20T16:25:01.836517+00:00"
     }
   },
   "last_published_at": "2026-12-20T19:32:03.769457+03:30",
@@ -1830,7 +1834,8 @@
     "previous_status": "retry",
     "claim_id": "e344bc5c-7ae7-4a45-815c-d0a024ed326f",
     "claimed_at": "2026-12-20T16:25:00.474644+00:00",
-    "status": "claimed"
+    "status": "attempting",
+    "armed_at": "2026-12-20T16:25:01.836503+00:00"
   },
   "delivery_self_heal_last_attempt_at": "2026-12-20T16:09:43.518199+00:00",
   "delivery_self_heal_last_attempt": {
