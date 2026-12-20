@@ -292,9 +292,48 @@ def test_rubino_video_adapter_uses_private_profile_session_and_returns_receipt(t
     assert result == {
         "message_id": "rubino-post-1",
         "url": "",
-        "visibility": "public",
-        "status": "uploaded",
+        "visibility": "unknown",
+        "status": "uploaded_unverified_visibility",
     }
+
+
+def test_rubino_profile_verification_is_read_only(tmp_path):
+    from dayan_engine.destinations.rubino import verify_rubino_profile
+
+    class FakeResponse:
+        status_code = 200
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {
+                "status": "OK",
+                "status_det": "OK",
+                "data": {"name": "Dayan profile"},
+            }
+
+    class ReadOnlySession:
+        def __init__(self):
+            self.methods = []
+
+        def post(self, url, **kwargs):
+            payload = kwargs["json"]
+            self.methods.append(payload["method"])
+            assert payload["method"] == "getMyProfileInfo"
+            assert payload["data"]["profile_id"] == "profile-test"
+            return FakeResponse()
+
+    session = ReadOnlySession()
+    result = verify_rubino_profile(
+        "auth-test",
+        "profile-test",
+        session=session,
+        env={"RUBINO_API_BASE": "https://rubino1.iranlms.ir/"},
+    )
+    assert result["profile_verified"] is True
+    assert result["display_name"] == "Dayan profile"
+    assert session.methods == ["getMyProfileInfo"]
 
 
 def test_rubino_video_adapter_is_opt_in_and_does_not_send_without_enablement(tmp_path):
