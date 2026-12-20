@@ -32,6 +32,8 @@ SMS_OVERLAY_TEMPLATE_REVISION = 23  # Make the accepted deeper payment/returns r
 SMS_ORDER_CACHE_MAX_AGE = timedelta(hours=24)
 CAPTION_TEMPLATE_VERSION = "fixed_title_price_sms_purchase_terms_v4_blank_after_order_label_deeper_cta"
 MIN_SOURCE_DURATION_SECONDS = 10.0  # Reject micro-clips; accepted source videos retain their full duration.
+SOURCE_REPLAY_COOLDOWN_DAYS = 30  # A source video may be reused after a full month.
+VIDEO_CATALOG_FILE = ROOT / "data" / "dayan_video_catalog.json"
 
 
 class ShortSourceVideoError(RuntimeError):
@@ -1409,24 +1411,149 @@ def _edit_review_short(
         raise RuntimeError("Telegram returned a different message id while editing.")
     return returned_id
 
-def _recent_video_posts(posts, now, max_age_days: int = 30):
-    """Keep only real videos from the Dayan source channel within the freshness window."""
-    recent = []
+def _recent_video_posts(posts, now, max_age_days: int | None = None):
+    """Keep playable source videos, optionally applying a caller-specific age limit."""
+    selected = []
     for item in posts:
-        if not item.get("video_url") or not item.get("source_date"):
+        if not (item.get("video_url") or item.get("source_video_available")):
+            continue
+        if max_age_days is None:
+            selected.append(dict(item))
+            continue
+        raw_date = item.get("source_date")
+        if not raw_date:
             continue
         try:
-            posted = datetime.fromisoformat(
-                str(item["source_date"]).replace("Z", "+00:00")
-            )
+            posted = datetime.fromisoformat(str(raw_date).replace("Z", "+00:00"))
             if posted.tzinfo is None:
                 posted = posted.replace(tzinfo=timezone.utc)
-            age = (now.astimezone(timezone.utc) - posted.astimezone(timezone.utc)).total_seconds() / 86400
+            age = (
+                now.astimezone(timezone.utc) - posted.astimezone(timezone.utc)
+            ).total_seconds() / 86400
         except (TypeError, ValueError):
             continue
         if 0 <= age <= max_age_days:
-            recent.append(item)
-    return recent
+            selected.append(dict(item))
+    return selected
+
+
+def _load_indexed_video_catalog(path: Path = VIDEO_CATALOG_FILE):
+    """Load durable Telegram source metadata; never persist signed CDN media URLs."""
+    payload = engine.read_json(path, {})
+    if not isinstance(payload, dict) or not isinstance(payload.get("posts", {}), dict):
+        return []
+    posts = []
+    for key, raw in payload.get("posts", {}).items():
+        if not isinstance(raw, dict):
+            continue
+        try:
+            source_id = int(raw.get("source_message_id", key))
+        except (TypeError, ValueError, OverflowError):
+            continue
+        if source_id <= 0:
+            continue
+        item = dict(raw)
+        item["source_message_id"] = source_id
+        item.setdefault("source_url", f"https://t.me/Dayan_video/{source_id}")
+        item["source_video_available"] = True
+        item.pop("video_url", None)
+        item.pop("media_url", None)
+        posts.append(item)
+    return posts
+
+
+def _merge_video_catalog_posts(indexed_posts, live_posts):
+    """Merge durable historical metadata with fresh feed rows and temporary media URLs."""
+    merged = {}
+    for item in indexed_posts:
+        try:
+            source_id = int(item.get("source_message_id", 0) or 0)
+        except (TypeError, ValueError, OverflowError):
+            continue
+        if source_id > 0:
+            merged[source_id] = dict(item)
+            merged[source_id]["source_video_available"] = True
+
+    for item in live_posts:
+        try:
+            source_id = int(item.get("source_message_id", 0) or 0)
+        except (TypeError, ValueError, OverflowError):
+            continue
+        if source_id <= 0:
+            continue
+        current = merged.setdefault(source_id, {})
+        current.update(item)
+        current["source_message_id"] = source_id
+        current["source_video_available"] = True
+
+    return [merged[source_id] for source_id in sorted(merged, reverse=True)]
+
+
+def _parse_publication_timestamp(value, now):
+    try:
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=engine.TIMEZONE)
+        return parsed.astimezone(timezone.utc)
+    except (TypeError, ValueError, OverflowError):
+        return now.astimezone(timezone.utc)
+
+
+def _source_publication_history(state, now):
+    """Return each source video's latest publication time, migrating legacy ledgers."""
+    raw_history = state.get("source_last_published_at", {})
+    history = {}
+    if isinstance(raw_history, dict):
+        for raw_id, timestamp in raw_history.items():
+            try:
+                source_id = int(raw_id)
+            except (TypeError, ValueError, OverflowError):
+                continue
+            if source_id > 0 and timestamp:
+                history[str(source_id)] = str(timestamp)
+
+    review_records = state.get("review_shorts", [])
+    if isinstance(review_records, list):
+        for record in review_records:
+            if not isinstance(record, dict):
+                continue
+            try:
+                source_id = int(record.get("source_message_id", 0) or 0)
+            except (TypeError, ValueError, OverflowError):
+                continue
+            if source_id <= 0:
+                continue
+            timestamp = record.get("published_at")
+            key = str(source_id)
+            if not timestamp:
+                history.setdefault(key, now.isoformat())
+                continue
+            previous = history.get(key)
+            if previous is None or _parse_publication_timestamp(timestamp, now) > _parse_publication_timestamp(previous, now):
+                history[key] = str(timestamp)
+
+    # Legacy sent_source_ids did not retain an individual publication time.
+    # Seed missing entries at migration time so they cannot replay immediately.
+    sent_ids = state.get("sent_source_ids", [])
+    if isinstance(sent_ids, (list, tuple, set)):
+        for value in sent_ids:
+            try:
+                source_id = int(value)
+            except (TypeError, ValueError, OverflowError):
+                continue
+            if source_id > 0:
+                history.setdefault(str(source_id), now.isoformat())
+
+    if len(history) > engine.MAX_SENT_IDS:
+        ordered = sorted(
+            history.items(),
+            key=lambda item: _parse_publication_timestamp(item[1], now),
+            reverse=True,
+        )[:engine.MAX_SENT_IDS]
+        history = dict(ordered)
+
+    state["source_last_published_at"] = history
+    return history
 
 
 def _is_owner_one_shot_review(commit_message: str) -> bool:
@@ -1476,64 +1603,90 @@ def _select_reusable_video_candidate(candidates, overrides, sent_codes, store_ba
 
 
 def _rank_candidates_for_publication_cycle(posts, overrides, state, now):
-    """Rank only source videos whose Telegram message has never been published.
+    """Prefer never-published videos; rotate old ones after the replay cooldown."""
+    history = _source_publication_history(state, now)
+    cooldown = timedelta(days=SOURCE_REPLAY_COOLDOWN_DAYS)
+    now_utc = now.astimezone(timezone.utc)
 
-    Product codes may repeat on a genuinely new source post, but a source message
-    ID is permanent publication identity and must never be replayed.
-    """
-    def _valid_ids(values):
-        if not isinstance(values, (list, tuple, set)):
-            return []
-        result = []
-        for value in values:
-            try:
-                source_id = int(value)
-            except (TypeError, ValueError, OverflowError):
-                continue
-            if source_id > 0:
-                result.append(source_id)
-        return result
-
-    permanently_published_ids = set(_valid_ids(state.get("sent_source_ids", [])))
-    review_records = state.get("review_shorts", [])
-    if isinstance(review_records, list):
-        permanently_published_ids.update(
-            _valid_ids([
-                record.get("source_message_id")
-                for record in review_records
-                if isinstance(record, dict)
-            ])
-        )
+    cooling_down_ids = set()
+    eligible_replay_times = {}
+    for raw_id, timestamp in history.items():
+        try:
+            source_id = int(raw_id)
+        except (TypeError, ValueError, OverflowError):
+            continue
+        published_at = _parse_publication_timestamp(timestamp, now)
+        if now_utc - published_at < cooldown:
+            cooling_down_ids.add(source_id)
+        else:
+            eligible_replay_times[source_id] = published_at
 
     rejected_source_ids = [
         *state.get("price_rejected_source_ids", []),
         *state.get("short_rejected_source_ids", []),
-        *permanently_published_ids,
     ]
     rejected_product_codes = state.get("price_rejected_product_codes", [])
 
     ranked = engine.rank_video_cycle_candidates(
         posts,
         overrides,
-        cycle_seen_source_ids=state.get("video_cycle_seen_source_ids", []),
-        cycle_seen_product_codes=state.get("video_cycle_seen_product_codes", []),
+        # The old cycle list is not a permanent ban. Only a source inside the
+        # 30-day cooldown is held back; eligible older sources can rotate again.
+        cycle_seen_source_ids=cooling_down_ids,
+        cycle_seen_product_codes=[],
         rejected_source_ids=rejected_source_ids,
         rejected_product_codes=rejected_product_codes,
         now=now,
     )
-    if ranked:
-        return ranked, False
 
-    # Exhaustion is a genuine no-new-content condition. Never recycle old media
-    # to satisfy the cadence; wait for another eligible source post instead.
-    print(
-        "DAYAN_NO_NEW_SOURCE_VIDEO "
-        f"published_source_ids_excluded={len(permanently_published_ids)} "
-        f"short_rejected={len(_valid_ids(state.get('short_rejected_source_ids', [])))} "
-        f"price_rejected={len(_valid_ids(state.get('price_rejected_source_ids', [])))} "
-        "replay_disabled=true"
+    never_published = []
+    eligible_replays = []
+    for item in ranked:
+        source_id = int(item.get("source_message_id", 0) or 0)
+        if str(source_id) in history:
+            item["is_source_replay"] = True
+            item["source_last_published_at"] = history[str(source_id)]
+            eligible_replays.append(item)
+        else:
+            item["is_source_replay"] = False
+            item["source_last_published_at"] = None
+            never_published.append(item)
+
+    # Exhaust all genuinely new source posts first. Once those are exhausted,
+    # use the least recently published source first, while still rechecking
+    # product price, stock and creative-price agreement on every attempt.
+    never_published.sort(
+        key=lambda item: int(item.get("source_message_id", 0) or 0),
+        reverse=True,
     )
-    return [], False
+    eligible_replays.sort(
+        key=lambda item: (
+            eligible_replay_times.get(
+                int(item.get("source_message_id", 0) or 0),
+                now_utc,
+            ),
+            -int(item.get("market_demand_score", 0) or 0),
+            -int(item.get("popularity_score", 0) or 0),
+            -int(item.get("source_message_id", 0) or 0),
+        )
+    )
+    combined = never_published + eligible_replays
+    print(
+        "DAYAN_VIDEO_ROTATION "
+        f"never_published={len(never_published)} "
+        f"replay_eligible={len(eligible_replays)} "
+        f"cooling_down={len(cooling_down_ids)} "
+        f"replay_cooldown_days={SOURCE_REPLAY_COOLDOWN_DAYS}"
+    )
+    if not combined:
+        print(
+            "DAYAN_NO_ELIGIBLE_SOURCE_VIDEO "
+            f"price_rejected={len(state.get('price_rejected_source_ids', []))} "
+            f"short_rejected={len(state.get('short_rejected_source_ids', []))} "
+            "no_repeat_before_cooldown=true"
+        )
+    return combined, False
+
 
 def _safe_publish_error_summary(exc: Exception) -> str:
     summary = str(exc or type(exc).__name__)
@@ -1931,16 +2084,28 @@ def publish_best_review_short() -> bool:
         )
 
     overrides = engine.read_json(engine.OVERRIDES_FILE, {})
-    # The normal cadence uses only videos from the last 30 days.
-    # An explicit owner-selected sample may be drawn from the analyzed recent-100 archive.
-    sample_age_limit = 180 if one_shot_review and required_product_code else 30
-    posts = _recent_video_posts(
-        engine.fetch_recent_archive(
+    # The durable catalog is backfilled incrementally across the full public
+    # channel archive. The live preview overlays fresh captions and temporary
+    # Telegram CDN URLs, but the signed URLs are never stored in the catalog.
+    indexed_posts = _load_indexed_video_catalog()
+    try:
+        live_archive = engine.fetch_recent_archive(
             max_pages=engine.MAX_POLL_PAGES,
             max_posts=engine.MAX_ARCHIVE_POSTS,
-        ),
-        now,
-        max_age_days=sample_age_limit,
+        )
+        live_posts = _recent_video_posts(live_archive, now, max_age_days=None)
+    except Exception as exc:
+        live_posts = []
+        print(
+            "DAYAN_LIVE_FEED_TEMPORARILY_UNAVAILABLE "
+            f"error_type={type(exc).__name__}; using the durable video catalog."
+        )
+    posts = _merge_video_catalog_posts(indexed_posts, live_posts)
+    if one_shot_review and required_product_code:
+        posts = _recent_video_posts(posts, now, max_age_days=180)
+    print(
+        f"DAYAN_VIDEO_SOURCE_POOL catalog={len(indexed_posts)} "
+        f"live={len(live_posts)} merged={len(posts)}"
     )
     sent_codes = {str(value) for value in state.get("sent_product_codes", [])}
     fallback_candidates = []
@@ -2193,6 +2358,29 @@ def publish_best_review_short() -> bool:
     code = str(product_ref["code"])
     edited_at = datetime.now(engine.TIMEZONE).isoformat()
     if not edit_message_id and not rubika_only_test:
+        source_history = state.setdefault("source_last_published_at", {})
+        if not isinstance(source_history, dict):
+            source_history = {}
+            state["source_last_published_at"] = source_history
+        previous_source_publish = source_history.get(str(source_id))
+        source_history[str(source_id)] = edited_at
+        if len(source_history) > engine.MAX_SENT_IDS:
+            ordered_history = sorted(
+                source_history.items(),
+                key=lambda item: _parse_publication_timestamp(item[1], now),
+                reverse=True,
+            )[:engine.MAX_SENT_IDS]
+            state["source_last_published_at"] = dict(ordered_history)
+        replay_counts = state.setdefault("source_republish_counts", {})
+        if not isinstance(replay_counts, dict):
+            replay_counts = {}
+            state["source_republish_counts"] = replay_counts
+        replay_counts[str(source_id)] = max(0, int(replay_counts.get(str(source_id), 0) or 0)) + 1
+        if len(replay_counts) > engine.MAX_SENT_IDS:
+            state["source_republish_counts"] = dict(
+                list(replay_counts.items())[-engine.MAX_SENT_IDS:]
+            )
+
         state.setdefault("sent_source_ids", []).append(source_id)
         state["sent_source_ids"] = list(dict.fromkeys(
             int(value) for value in state["sent_source_ids"]
@@ -2215,6 +2403,8 @@ def publish_best_review_short() -> bool:
             "destination": TARGET_CHANNEL,
             "destination_message_id": message_id,
             "published_at": edited_at,
+            "source_republish_count": replay_counts[str(source_id)],
+            "is_source_replay": bool(previous_source_publish),
             "sms_code": sms_order["sms_code"],
             "sms_number": sms_order["sms_number"],
             "quality_status": "awaiting_owner_review" if qa_status == "sent" else "qa_delivery_failed_external_attempted",
