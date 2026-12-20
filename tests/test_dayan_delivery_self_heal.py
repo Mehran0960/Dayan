@@ -6,23 +6,23 @@ from scripts import dayan_delivery_self_heal as heal
 
 
 def test_safe_retry_requires_confirmed_pre_submission_or_known_rubika_error():
-    assert heal._safe_to_retry("rubika", {
+    assert heal.safe_retry("rubika", {
         "status": "retry",
         "error_code": "rubika_video_upload_network_failure_before_publication",
     })
-    assert heal._safe_to_retry("aparat", {
+    assert heal.safe_retry("aparat", {
         "status": "retry",
         "submission_started": False,
     })
-    assert not heal._safe_to_retry("aparat", {
+    assert not heal.safe_retry("aparat", {
         "status": "retry",
         "error_code": "HTTPError",
     })
-    assert not heal._safe_to_retry("bale", {
+    assert not heal.safe_retry("bale", {
         "status": "upload_result_unknown",
         "submission_started": True,
     })
-    assert not heal._safe_to_retry("filo", {
+    assert not heal.safe_retry("filo", {
         "status": "rejected_by_filo",
         "submission_started": True,
     })
@@ -31,10 +31,10 @@ def test_safe_retry_requires_confirmed_pre_submission_or_known_rubika_error():
 def test_pending_credentials_become_retryable_only_when_configured(monkeypatch):
     monkeypatch.setattr(heal, "configured", lambda _destination: False)
     row = {"status": "pending_credentials", "attempt_started": False}
-    assert not heal._safe_to_retry("eitaa", row)
+    assert not heal.safe_retry("eitaa", row)
     monkeypatch.setattr(heal, "configured", lambda _destination: True)
-    assert heal._safe_to_retry("eitaa", row)
-    assert not heal._safe_to_retry("eitaa", {
+    assert heal.safe_retry("eitaa", row)
+    assert not heal.safe_retry("eitaa", {
         "status": "pending_credentials",
         "attempt_started": True,
     })
