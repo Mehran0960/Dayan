@@ -19,6 +19,7 @@ on:
       - "scripts/dayan_test_publisher/relay.py"
       - "src/dayan_engine/destinations/dispatcher.py"
       - "src/dayan_engine/destinations/messengers.py"
+      - "src/dayan_engine/destinations/rubino.py"
   # Poll every 5 minutes in Tehran time, away from GitHub's high-load minute 0/30.
 # Manual recovery marker [DAYAN_SCHEDULE_REPAIR] permits a controlled owner-requested retry after a verified fix.
 # [DAYAN_RUBIKA_TEST:48671:21724] is an owner-approved replay of the exact prior video to Rubika only.
@@ -258,6 +259,10 @@ jobs:
           EITAA_BOT_TOKEN: ${{ secrets.EITAA_BOT_TOKEN }}
           EITAA_CHANNEL_ID: ${{ secrets.EITAA_CHANNEL_ID }}
           EITAA_CHANNEL_URL: ${{ vars.EITAA_CHANNEL_URL || '' }}
+          RUBINO_ENABLE_PUBLISHING: ${{ vars.RUBINO_ENABLE_PUBLISHING || 'false' }}
+          RUBINO_AUTH: ${{ secrets.RUBINO_AUTH }}
+          RUBINO_PROFILE_ID: ${{ secrets.RUBINO_PROFILE_ID }}
+          RUBINO_API_BASE: ${{ vars.RUBINO_API_BASE || 'https://rubino1.iranlms.ir/' }}
           DAYAN_RUBIKA_ONLY_TEST: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[DAYAN_RUBIKA_TEST:') && 'true' || 'false' }}
           PYTHONUNBUFFERED: "1"
         run: python scripts/dayan_short_pipeline.py
