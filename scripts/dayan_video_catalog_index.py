@@ -138,9 +138,20 @@ def _merge_video_posts(
         if record is None:
             continue
         if key in records:
+            previous = records[key] if isinstance(records[key], dict) else {}
+            stable_fields = (
+                "source_url", "source_date", "source_caption",
+                "product_refs", "source_video_available",
+            )
+            changed = any(previous.get(field) != record.get(field) for field in stable_fields)
+            if not changed:
+                continue
+            record["first_indexed_at"] = previous.get("first_indexed_at") or record["first_indexed_at"]
+            record["last_seen_at"] = indexed_at
             updated += 1
         else:
             added += 1
+            record["last_seen_at"] = indexed_at
         records[key] = record
 
     if len(records) > MAX_CATALOG_VIDEO_POSTS:
@@ -261,7 +272,8 @@ def run(
         else:
             mode = "latest_refresh"
 
-    catalog["updated_at"] = indexed_at
+    if added or updated or scanned_posts or scanned_pages:
+        catalog["updated_at"] = indexed_at
     catalog["posts"] = records
     catalog_path.parent.mkdir(parents=True, exist_ok=True)
     temporary = catalog_path.with_suffix(catalog_path.suffix + ".tmp")
