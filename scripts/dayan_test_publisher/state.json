@@ -3638,9 +3638,21 @@
     "21649:51366:filo": [],
     "21649:51366:rubika": [],
     "21513:39224:rubika": [],
-    "21581:47454:rubika": []
+    "21581:47454:rubika": [],
+    "21557:41669:rubika": []
   },
-  "delivery_repair_claim": null,
+  "delivery_repair_claim": {
+    "key": "21650:51366",
+    "destination": "rubika",
+    "source_message_id": 21650,
+    "product_code": "51366",
+    "qa_message_id": 23,
+    "attempt_number": 2,
+    "previous_status": "retry",
+    "claim_id": "630672d7-8d55-48ba-bdd9-c9a327cfc461",
+    "claimed_at": "2026-12-20T20:16:43.902123+00:00",
+    "status": "claimed"
+  },
   "delivery_self_heal_last_attempt_at": "2026-12-20T20:00:55.673051+00:00",
   "delivery_self_heal_last_attempt": {
     "key": "21699:49932",
