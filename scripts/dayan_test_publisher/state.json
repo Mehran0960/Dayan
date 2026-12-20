@@ -1539,7 +1539,18 @@
     "21727:50713:rubika": [],
     "21724:48671:filo": []
   },
-  "delivery_repair_claim": null,
+  "delivery_repair_claim": {
+    "key": "21729:51808",
+    "destination": "rubika",
+    "source_message_id": 21729,
+    "product_code": "51808",
+    "qa_message_id": 17,
+    "attempt_number": 2,
+    "previous_status": "retry",
+    "claim_id": "f203b002-6ec8-4a56-8dc3-410542816f7e",
+    "claimed_at": "2026-12-20T14:07:34.114384+00:00",
+    "status": "claimed"
+  },
   "delivery_self_heal_last_attempt_at": "2026-12-20T14:05:31.856075+00:00",
   "delivery_self_heal_last_attempt": {
     "key": "21731:49741",
