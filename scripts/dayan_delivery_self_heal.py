@@ -18,6 +18,8 @@ from urllib.parse import urlparse
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+if str(ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(ROOT / "src"))
 
 from dayan_engine.destinations.dispatcher import publish_to_destinations  # noqa: E402
 from dayan_engine.destinations.filo import verify_existing_filo_video  # noqa: E402
@@ -70,13 +72,27 @@ def key_for(source_id, product_code) -> str:
     return f"{int(source_id)}:{str(product_code).strip()}"
 
 def find_review(state: dict, key: str) -> dict | None:
+    """Return the newest QA media record for a source/product ledger key.
+
+    A source can be prepared more than once. The delivery ledger is keyed by
+    source and product, so repairs must use the latest matching QA message,
+    not an older video/caption from the first historical occurrence.
+    """
     source_id, product_code = key.split(":", 1)
-    for row in state.get("review_shorts", []):
-        if not isinstance(row, dict):
-            continue
-        if str(row.get("source_message_id") or "") == source_id and str(row.get("product_code") or "") == product_code:
-            return row
-    return None
+    matches = [
+        (index, row)
+        for index, row in enumerate(state.get("review_shorts", []))
+        if isinstance(row, dict)
+        and str(row.get("source_message_id") or "") == source_id
+        and str(row.get("product_code") or "") == product_code
+    ]
+    if not matches:
+        return None
+    oldest = datetime.min.replace(tzinfo=timezone.utc)
+    return max(
+        matches,
+        key=lambda item: (parse_time(item[1].get("published_at")) or oldest, item[0]),
+    )[1]
 
 def ledger_entry(state: dict, key: str) -> dict:
     ledger = state.setdefault("external_delivery_ledger", {})
@@ -413,7 +429,10 @@ def report(state: dict) -> None:
     print("DAYAN_HEALTH_SUMMARY " + json.dumps({k: dict(v) for k, v in counts.items()}, ensure_ascii=False, sort_keys=True))
 
 def run_watchdog(state: dict) -> None:
-    import requests
+    """Dispatch a due publisher cycle using only Python's standard library."""
+    from urllib.error import HTTPError
+    from urllib.request import Request, urlopen
+
     token = os.environ.get("GITHUB_TOKEN", "").strip()
     repo = os.environ.get("GITHUB_REPOSITORY", "").strip()
     last = parse_time(state.get("last_published_at"))
@@ -428,6 +447,7 @@ def run_watchdog(state: dict) -> None:
     if not token or not repo:
         print("DAYAN_WATCHDOG_NOT_CONFIGURED")
         return
+
     base = f"https://api.github.com/repos/{repo}/actions/workflows/dayan-auto-publish.yml"
     headers = {
         "Accept": "application/vnd.github+json",
@@ -435,28 +455,44 @@ def run_watchdog(state: dict) -> None:
         "X-GitHub-Api-Version": "2022-11-28",
         "User-Agent": "DayanDeliveryWatchdog/1.0",
     }
+
+    def api_request(method: str, url: str, payload: dict | None = None):
+        data = json.dumps(payload).encode("utf-8") if payload is not None else None
+        request = Request(url, data=data, headers=headers, method=method)
+        try:
+            with urlopen(request, timeout=20) as response:
+                status = int(response.status)
+                body = response.read()
+        except HTTPError as exc:
+            status = int(exc.code)
+            body = exc.read()
+        if status >= 400:
+            raise RuntimeError(f"github_api_http_{status}")
+        parsed = json.loads(body.decode("utf-8")) if body else {}
+        return status, parsed
+
     try:
-        response = requests.get(base + "/runs?per_page=20&branch=main", headers=headers, timeout=20)
-        response.raise_for_status()
-        runs = response.json().get("workflow_runs", [])
-        if any(x.get("status") in {"queued", "in_progress"} for x in runs):
+        _status, payload = api_request(
+            "GET", base + "/runs?per_page=20&branch=main"
+        )
+        runs = payload.get("workflow_runs", []) if isinstance(payload, dict) else []
+        if any(x.get("status") in {"queued", "in_progress"} for x in runs if isinstance(x, dict)):
             print("DAYAN_WATCHDOG_MAIN_ACTIVE; no duplicate dispatch.")
             return
-        recent = [parse_time(x.get("created_at")) for x in runs]
+        recent = [parse_time(x.get("created_at")) for x in runs if isinstance(x, dict)]
         recent = [x for x in recent if x]
         if recent and now() - max(recent) < timedelta(minutes=15):
             print("DAYAN_WATCHDOG_RECENT_RUN; wait for next poll.")
             return
-        dispatched = requests.post(
+        dispatched_status, _result = api_request(
+            "POST",
             base + "/dispatches",
-            headers=headers,
-            json={"ref": "main", "inputs": {"watchdog_dispatch": "true"}},
-            timeout=20,
+            {"ref": "main", "inputs": {"watchdog_dispatch": "true"}},
         )
-        if dispatched.status_code == 204:
+        if dispatched_status == 204:
             print("DAYAN_WATCHDOG_DISPATCH_ACCEPTED")
         else:
-            print(f"DAYAN_WATCHDOG_DISPATCH_FAILED http_status={dispatched.status_code}")
+            print(f"DAYAN_WATCHDOG_DISPATCH_FAILED http_status={dispatched_status}")
     except Exception as exc:
         print(f"DAYAN_WATCHDOG_CHECK_FAILED error_type={type(exc).__name__}")
 
