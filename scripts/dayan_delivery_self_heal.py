@@ -135,6 +135,9 @@ def configured(dest: str) -> bool:
     if dest == "eitaa":
         enabled = e.get("EITAA_ENABLE_PUBLISHING", "false").strip().lower() in {"1", "true", "yes", "on"}
         return enabled and bool(e.get("EITAA_BOT_TOKEN", "").strip() and e.get("EITAA_CHANNEL_ID", "").strip())
+    if dest == "rubino":
+        enabled = e.get("RUBINO_ENABLE_PUBLISHING", "false").strip().lower() in {"1", "true", "yes", "on"}
+        return enabled and bool(e.get("RUBINO_AUTH", "").strip() and e.get("RUBINO_PROFILE_ID", "").strip())
     return False
 
 def qa_context(review: dict) -> tuple[str, str, str, str]:
@@ -492,7 +495,7 @@ def report(state: dict) -> None:
                 if status not in SUCCESS:
                     unresolved.append((key, dest, status, (row or {}).get("error_code", "")))
     lines = ["## Dayan delivery self-heal", f"Checked: {stamp()}", "", "| Destination | Delivery states |", "|---|---|"]
-    for dest in ("aparat", "filo", "youtube", "telegram", "bale", "rubika", "eitaa"):
+    for dest in ("aparat", "filo", "youtube", "telegram", "bale", "rubika", "eitaa", "rubino"):
         parts = counts.get(dest, {})
         lines.append(f"| {dest} | {', '.join(f'{k}: {v}' for k, v in sorted(parts.items())) or 'no records'} |")
     lines += ["", f"Unresolved records: {len(unresolved)}", ""]
