@@ -297,9 +297,11 @@ def test_self_heal_workflow_ignores_non_publishing_push_events():
     )
     assert "github.event.workflow_run.event == 'workflow_dispatch'" in workflow
     assert "github.event.workflow_run.event == 'schedule'" in workflow
+    assert "needs.publication-gate.outputs.eligible == 'true'" in workflow
     assert "github.event.workflow_run.event == 'push'" in workflow
     assert "DAYAN_SCHEDULE_REPAIR" in workflow
     assert "DAYAN_ONE_SHOT_REVIEW_" in workflow
     assert "DAYAN_ONE_SHOT_PRODUCT:" in workflow
     assert "DAYAN_RUBIKA_TEST:" in workflow
+    assert "publication-gate:" in workflow
 
