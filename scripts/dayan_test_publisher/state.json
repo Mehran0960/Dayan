@@ -2454,8 +2454,8 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-20T17:40:44.146515+00:00",
-  "delivery_self_heal_last_verify_count": 1,
+  "delivery_self_heal_last_verify_at": "2026-12-20T17:42:13.007493+00:00",
+  "delivery_self_heal_last_verify_count": 0,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
@@ -2622,5 +2622,9 @@
     "21699": 0,
     "21650": 0,
     "21649": 0
-  }
+  },
+  "filo_account_login_attempted_at": "2026-12-20T17:42:00.514786+00:00",
+  "filo_login_backoff_until": "2026-12-20T18:42:13.007441+00:00",
+  "filo_login_backoff_reason": "FiloUploadError",
+  "filo_login_last_failure_at": "2026-12-20T17:42:13.007465+00:00"
 }
