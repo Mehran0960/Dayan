@@ -57,6 +57,7 @@ def _success_flag(value: object) -> bool:
 
 
 def _response_payload(response) -> dict:
+    """Normalize Filo's direct and wrapped API response envelopes."""
     try:
         data = response.json()
     except Exception:
@@ -67,7 +68,24 @@ def _response_payload(response) -> dict:
             data = json.loads(data)
         except Exception:
             return {}
-    return data if isinstance(data, dict) else {}
+    if not isinstance(data, dict):
+        return {}
+
+    # Filo may wrap the publish result in an r object. Inspect the inner
+    # payload before deciding that a successful HTTP 200 lacks an acceptance flag.
+    for key in ("r", "data", "result"):
+        nested = data.get(key)
+        if isinstance(nested, str):
+            try:
+                import json
+                nested = json.loads(nested)
+            except Exception:
+                nested = None
+        if isinstance(nested, dict):
+            return nested
+        if nested is not None and not isinstance(nested, (list, tuple)):
+            return {"s": nested}
+    return data
 
 
 def _normalize_text(value: object) -> str:
@@ -1237,7 +1255,7 @@ def upload_filo_video(
                     "submission_started": True,
                     "public_url": "",
                 }
-            if publish_response.status >= 400 or not accepted:
+            if publish_response.status >= 400 or (success_present and not accepted):
                 safe_status = re.sub(
                     r"[^a-zA-Z0-9_.-]",
                     "",
@@ -1263,6 +1281,21 @@ def upload_filo_video(
                     "submission_started": True,
                     "public_url": "",
                 }
+
+            if not success_present:
+                # A 2xx response without a recognized flag is not proof of rejection.
+                # Continue with the read-only account listing check; never resubmit here.
+                print(
+                    "FILO_PUBLISH_API_DIAGNOSTIC "
+                    + json.dumps({
+                        "http_status": int(publish_response.status),
+                        "response_keys": sorted(str(key) for key in payload.keys())[:20],
+                        "success_flag_present": False,
+                        "success_flag_accepted": False,
+                        "success_value_type": "missing",
+                        "decision": "verify_account_listing_without_reupload",
+                    }, ensure_ascii=False, sort_keys=True)
+                )
 
             stage = "post_submit_verification"
             time.sleep(4.0)
