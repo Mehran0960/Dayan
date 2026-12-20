@@ -1358,7 +1358,7 @@ def test_youtube_daily_upload_limit_is_classified_separately():
         _raise_for_youtube_http_error(Response(), "video content upload")
 
     assert exc.value.code == "youtube_daily_upload_limit_reached"
-    assert exc.value.retry_after_hours == 24
+    assert exc.value.retry_after_seconds == 86400
     assert "daily upload limit" in str(exc.value).lower()
 
 
@@ -1368,7 +1368,7 @@ def test_youtube_daily_limit_does_not_block_sibling_destinations(tmp_path):
 
     class YouTubeLimitError(RuntimeError):
         code = "youtube_daily_upload_limit_reached"
-        retry_after_hours = 24
+        retry_after_seconds = 86400
 
     def youtube(*args):
         attempted.append("youtube")
@@ -1391,7 +1391,7 @@ def test_youtube_daily_limit_does_not_block_sibling_destinations(tmp_path):
 
     assert set(attempted) == {"youtube", "telegram"}
     assert results["youtube"]["status"] == "daily_limit_reached"
-    assert results["youtube"]["retry_after_hours"] == 24
+    assert results["youtube"]["retry_after_seconds"] == 86400
     assert results["telegram"]["status"] == "uploaded"
 
 
