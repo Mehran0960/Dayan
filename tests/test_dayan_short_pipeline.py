@@ -1029,7 +1029,7 @@ def test_publication_cycle_accepts_a_new_source_for_a_previously_published_produ
     assert [item["source_message_id"] for item in ranked] == [21800]
 
 
-def test_video_candidates_are_deduplicated_by_source_message_not_product_code():
+def test_video_candidates_can_include_multiple_source_clips_per_product_without_product_cooldown():
     from datetime import datetime, timezone
     from dayan_test_publisher import relay as engine
 
@@ -1071,7 +1071,7 @@ def test_video_candidates_are_deduplicated_by_source_message_not_product_code():
         posts,
         {},
         cycle_seen_source_ids=[21765],
-        cycle_seen_product_codes=["48671", "51635", "51240", "51792"],
+        cycle_seen_product_codes=[],
         now=now,
     )
 
@@ -1084,7 +1084,7 @@ def test_video_candidates_are_deduplicated_by_source_message_not_product_code():
         posts,
         {},
         cycle_seen_source_ids=[21765],
-        cycle_seen_product_codes=["48671", "51635", "51240", "51792"],
+        cycle_seen_product_codes=[],
         rejected_source_ids=[21759],
         now=now,
     )
@@ -1397,3 +1397,126 @@ def test_restocked_product_returns_to_eligible_pool_immediately():
     assert engine.availability_cache_is_blocked(
         state, "51808", now=now + timedelta(hours=1)
     ) is False
+
+def test_publication_cycle_suppresses_a_different_video_for_a_recently_published_product():
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
+    posts = [
+        {
+            "source_message_id": 21649,
+            "source_date": "2026-10-06T14:35:32+00:00",
+            "video_url": "https://telesco.pe/m15-second-clip.mp4",
+            "product_refs": [{"route": "lead", "code": "51366"}],
+        },
+        {
+            "source_message_id": 21648,
+            "source_date": "2026-10-06T14:30:00+00:00",
+            "video_url": "https://telesco.pe/other-product.mp4",
+            "product_refs": [{"route": "lead", "code": "51367"}],
+        },
+    ]
+    state = {
+        "review_shorts": [{
+            "source_message_id": 21650,
+            "product_code": "51366",
+            "published_at": (now - timedelta(minutes=20)).isoformat(),
+        }],
+        "price_rejected_source_ids": [],
+        "short_rejected_source_ids": [],
+        "price_rejected_product_codes": [],
+    }
+
+    ranked, reset = _rank_candidates_for_publication_cycle(posts, {}, state, now)
+
+    assert reset is False
+    assert [item["source_message_id"] for item in ranked] == [21648]
+    assert state["product_last_published_at"]["51366"] == (
+        now - timedelta(minutes=20)
+    ).isoformat()
+
+
+def test_publication_cycle_allows_a_different_video_after_product_cooldown():
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
+    posts = [{
+        "source_message_id": 21649,
+        "source_date": "2026-10-06T14:35:32+00:00",
+        "video_url": "https://telesco.pe/m15-second-clip.mp4",
+        "product_refs": [{"route": "lead", "code": "51366"}],
+    }]
+    state = {
+        "review_shorts": [{
+            "source_message_id": 21650,
+            "product_code": "51366",
+            "published_at": (now - timedelta(hours=25)).isoformat(),
+        }],
+        "price_rejected_source_ids": [],
+        "short_rejected_source_ids": [],
+        "price_rejected_product_codes": [],
+    }
+
+    ranked, reset = _rank_candidates_for_publication_cycle(posts, {}, state, now)
+
+    assert reset is False
+    assert [item["source_message_id"] for item in ranked] == [21649]
+
+
+def test_explicit_one_shot_product_request_can_bypass_product_cooldown():
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
+    posts = [{
+        "source_message_id": 21649,
+        "source_date": "2026-10-06T14:35:32+00:00",
+        "video_url": "https://telesco.pe/m15-second-clip.mp4",
+        "product_refs": [{"route": "lead", "code": "51366"}],
+    }]
+    state = {
+        "review_shorts": [{
+            "source_message_id": 21650,
+            "product_code": "51366",
+            "published_at": (now - timedelta(minutes=20)).isoformat(),
+        }],
+        "price_rejected_source_ids": [],
+        "short_rejected_source_ids": [],
+        "price_rejected_product_codes": [],
+    }
+
+    ranked, _ = _rank_candidates_for_publication_cycle(
+        posts, {}, state, now, ignore_product_cooldown=True
+    )
+
+    assert [item["source_message_id"] for item in ranked] == [21649]
+
+def test_video_cycle_ranking_excludes_products_inside_the_repeat_cooldown():
+    from datetime import datetime, timezone
+    from dayan_test_publisher import relay as engine
+
+    now = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
+    posts = [
+        {
+            "source_message_id": 21649,
+            "source_date": "2026-10-06T14:35:32+00:00",
+            "video_url": "https://telesco.pe/m15-second-clip.mp4",
+            "product_refs": [{"route": "lead", "code": "51366"}],
+        },
+        {
+            "source_message_id": 21648,
+            "source_date": "2026-10-06T14:30:00+00:00",
+            "video_url": "https://telesco.pe/other-product.mp4",
+            "product_refs": [{"route": "lead", "code": "51367"}],
+        },
+    ]
+
+    ranked = engine.rank_video_cycle_candidates(
+        posts,
+        {},
+        cycle_seen_source_ids=[21650],
+        cycle_seen_product_codes=["51366"],
+        now=now,
+    )
+
+    assert [item["source_message_id"] for item in ranked] == [21648]
+
