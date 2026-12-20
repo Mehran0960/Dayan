@@ -438,10 +438,10 @@ def run_watchdog(state: dict) -> None:
     repo = os.environ.get("GITHUB_REPOSITORY", "").strip()
     last = parse_time(state.get("last_published_at"))
     try:
-        interval = int(state.get("next_publish_interval_minutes", 25))
+        interval = int(state.get("next_publish_interval_minutes", 37))
     except (TypeError, ValueError, OverflowError):
-        interval = 25
-    interval = max(22, min(28, interval))
+        interval = 37
+    interval = max(37, min(37, interval))
     if last and now() < last + timedelta(minutes=interval):
         print("DAYAN_WATCHDOG_NOT_DUE")
         return
