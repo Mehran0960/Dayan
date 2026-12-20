@@ -307,9 +307,9 @@ def publish_to_destinations(
             if destination == "youtube" and getattr(exc, "code", "") == "youtube_daily_upload_limit_reached":
                 outcome["status"] = "daily_limit_reached"
                 try:
-                    outcome["retry_after_hours"] = int(getattr(exc, "retry_after_hours", 24))
+                    outcome["retry_after_seconds"] = int(getattr(exc, "retry_after_seconds", 86400))
                 except (TypeError, ValueError, OverflowError):
-                    outcome["retry_after_hours"] = 24
+                    outcome["retry_after_seconds"] = 86400
             elif submission_boundary is True:
                 outcome["status"] = "upload_result_unknown"
             else:
