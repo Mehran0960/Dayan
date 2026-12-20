@@ -707,15 +707,24 @@
           "completed_at": "2026-12-20T05:45:07.505695+00:00"
         },
         "rubika": {
-          "status": "repair_in_progress",
-          "attempted_at": "2026-12-20T05:45:07.506986+00:00",
+          "status": "retry",
+          "attempted_at": "2026-12-20T08:31:10.095953+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_video_upload_network_failure_before_publication",
           "attempt_started": true,
-          "completed_at": "2026-12-20T05:46:37.622263+00:00",
-          "repair_attempt_number": 1,
-          "repair_claimed_at": "2026-12-20T08:31:03.937216+00:00"
+          "submission_started": false,
+          "completed_at": "2026-12-20T08:32:42.040330+00:00",
+          "repair_attempt_count": 1,
+          "repair_history": [
+            {
+              "at": "2026-12-20T08:32:42.041631+00:00",
+              "attempt_number": 1,
+              "status": "retry",
+              "error_code": "rubika_video_upload_network_failure_before_publication",
+              "submission_started": false
+            }
+          ]
         },
         "eitaa": {
           "status": "pending_credentials",
@@ -1016,15 +1025,24 @@
           "completed_at": "2026-12-20T05:45:07.505695+00:00"
         },
         "rubika": {
-          "status": "repair_in_progress",
-          "attempted_at": "2026-12-20T05:45:07.506986+00:00",
+          "status": "retry",
+          "attempted_at": "2026-12-20T08:31:10.095953+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_video_upload_network_failure_before_publication",
           "attempt_started": true,
-          "completed_at": "2026-12-20T05:46:37.622263+00:00",
-          "repair_attempt_number": 1,
-          "repair_claimed_at": "2026-12-20T08:31:03.937216+00:00"
+          "submission_started": false,
+          "completed_at": "2026-12-20T08:32:42.040330+00:00",
+          "repair_attempt_count": 1,
+          "repair_history": [
+            {
+              "at": "2026-12-20T08:32:42.041631+00:00",
+              "attempt_number": 1,
+              "status": "retry",
+              "error_code": "rubika_video_upload_network_failure_before_publication",
+              "submission_started": false
+            }
+          ]
         },
         "eitaa": {
           "status": "pending_credentials",
@@ -1036,7 +1054,7 @@
           "completed_at": "2026-12-20T05:46:37.623673+00:00"
         }
       },
-      "updated_at": "2026-12-20T08:31:05.523656+00:00"
+      "updated_at": "2026-12-20T08:32:42.041647+00:00"
     },
     "21727:50713": {
       "source_message_id": 21727,
@@ -1378,7 +1396,15 @@
         "submission_started": false
       }
     ],
-    "21729:51808:rubika": [],
+    "21729:51808:rubika": [
+      {
+        "at": "2026-12-20T08:32:42.041631+00:00",
+        "attempt_number": 1,
+        "status": "retry",
+        "error_code": "rubika_video_upload_network_failure_before_publication",
+        "submission_started": false
+      }
+    ],
     "21724:48671:rubika": [
       {
         "at": "2026-12-20T08:29:35.218005+00:00",
@@ -1391,22 +1417,10 @@
     "21727:50713:filo": [],
     "21727:50713:rubika": []
   },
-  "delivery_repair_claim": {
-    "key": "21729:51808",
-    "destination": "rubika",
-    "source_message_id": 21729,
-    "product_code": "51808",
-    "qa_message_id": 17,
-    "attempt_number": 1,
-    "previous_status": "retry",
-    "claim_id": "9532471d-5971-4074-aebe-2f9667fee34f",
-    "claimed_at": "2026-12-20T08:31:03.937216+00:00",
-    "status": "attempting",
-    "armed_at": "2026-12-20T08:31:05.523637+00:00"
-  },
-  "delivery_self_heal_last_attempt_at": "2026-12-20T08:29:35.218053+00:00",
+  "delivery_repair_claim": null,
+  "delivery_self_heal_last_attempt_at": "2026-12-20T08:32:42.041678+00:00",
   "delivery_self_heal_last_attempt": {
-    "key": "21724:48671",
+    "key": "21729:51808",
     "destination": "rubika",
     "status": "retry",
     "error_code": "rubika_video_upload_network_failure_before_publication"
