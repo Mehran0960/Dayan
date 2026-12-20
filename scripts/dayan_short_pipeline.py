@@ -2322,6 +2322,15 @@ def publish_best_review_short() -> bool:
                         "destinations": {},
                     })
                     record.setdefault("destinations", {})[destination] = outcome
+                    if destination == "youtube" and outcome.get("status") == "daily_limit_reached":
+                        try:
+                            hold_hours = max(1, min(24, int(outcome.get("retry_after_hours", 24))))
+                        except (TypeError, ValueError, OverflowError):
+                            hold_hours = 24
+                        state["youtube_upload_hold_until"] = (
+                            datetime.now(timezone.utc) + timedelta(hours=hold_hours)
+                        ).isoformat()
+                        state["youtube_upload_hold_reason"] = "daily_upload_limit_reached"
                     record["updated_at"] = datetime.now(timezone.utc).isoformat()
                     if rubika_only_test and destination == "rubika":
                         for review in state.get("review_shorts", []):
@@ -2346,6 +2355,26 @@ def publish_best_review_short() -> bool:
                     )
 
             external_env = dict(os.environ)
+            if not rubika_only_test:
+                raw_youtube_hold = str(state.get("youtube_upload_hold_until") or "").strip()
+                try:
+                    youtube_hold_until = datetime.fromisoformat(
+                        raw_youtube_hold.replace("Z", "+00:00")
+                    ) if raw_youtube_hold else None
+                    if youtube_hold_until and youtube_hold_until.tzinfo is None:
+                        youtube_hold_until = youtube_hold_until.replace(tzinfo=timezone.utc)
+                except (TypeError, ValueError, OverflowError):
+                    youtube_hold_until = None
+                if youtube_hold_until and datetime.now(timezone.utc) < youtube_hold_until:
+                    external_env["DAYAN_YOUTUBE_UPLOAD_PAUSED"] = "true"
+                    print(
+                        "DAYAN_YOUTUBE_DAILY_LIMIT_HOLD active_until="
+                        + youtube_hold_until.isoformat()
+                        + "; other destinations remain enabled."
+                    )
+                else:
+                    state.pop("youtube_upload_hold_until", None)
+                    state.pop("youtube_upload_hold_reason", None)
             if rubika_only_test:
                 external_env["DAYAN_DESTINATION_ALLOWLIST"] = "rubika"
             external_delivery_results = publish_to_destinations(
