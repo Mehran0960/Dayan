@@ -907,43 +907,91 @@ def test_fallback_video_selection_allows_previously_published_product_codes(monk
     assert observed["allow_published_product_repeats"] is True
 
 
-def test_publication_cycle_never_replays_a_previously_published_source():
+def test_publication_cycle_holds_a_previously_published_source_inside_30_day_cooldown():
     from datetime import datetime, timezone
 
     now = datetime(2026, 12, 20, tzinfo=timezone.utc)
-    posts = [
-        {
-            "source_message_id": 21724,
-            "source_date": "2026-12-10T05:03:00+00:00",
-            "video_url": "https://telesco.pe/video-21724.mp4",
-            "product_refs": [{"route": "fastcart", "code": "48671"}],
-        },
-        {
-            "source_message_id": 21765,
-            "source_date": "2026-12-11T08:10:00+00:00",
-            "video_url": "https://telesco.pe/video-21765.mp4",
-            "product_refs": [{"route": "fastcart", "code": "51792"}],
-        },
-    ]
+    posts = [{
+        "source_message_id": 21724,
+        "source_date": "2026-12-10T05:03:00+00:00",
+        "video_url": "https://telesco.pe/video-21724.mp4",
+        "product_refs": [{"route": "fastcart", "code": "48671"}],
+    }]
     state = {
-        "video_cycle_number": 3,
-        "video_cycle_initialized": True,
-        "video_cycle_seen_source_ids": [21724, 21765],
-        "video_cycle_seen_product_codes": ["48671", "51792"],
-        "sent_source_ids": [21724, 21765],
-        "short_rejected_source_ids": [],
+        "video_cycle_seen_source_ids": [21724],
+        "sent_source_ids": [21724],
+        "source_last_published_at": {"21724": "2026-12-10T00:00:00+00:00"},
         "price_rejected_source_ids": [],
+        "short_rejected_source_ids": [],
         "price_rejected_product_codes": [],
-        "review_shorts": [{"source_message_id": 21765}],
+        "review_shorts": [],
     }
 
     ranked, reset = _rank_candidates_for_publication_cycle(posts, {}, state, now)
 
     assert ranked == []
     assert reset is False
-    assert state["video_cycle_number"] == 3
-    assert state["video_cycle_seen_source_ids"] == [21724, 21765]
 
+
+def test_publication_cycle_allows_replay_after_30_day_cooldown():
+    from datetime import datetime, timezone
+
+    now = datetime(2026, 12, 20, tzinfo=timezone.utc)
+    posts = [{
+        "source_message_id": 21724,
+        "source_date": "2026-11-10T05:03:00+00:00",
+        "video_url": "https://telesco.pe/video-21724.mp4",
+        "product_refs": [{"route": "fastcart", "code": "48671"}],
+    }]
+    state = {
+        "video_cycle_seen_source_ids": [21724],
+        "sent_source_ids": [21724],
+        "source_last_published_at": {"21724": "2026-11-10T00:00:00+00:00"},
+        "price_rejected_source_ids": [],
+        "short_rejected_source_ids": [],
+        "price_rejected_product_codes": [],
+        "review_shorts": [],
+    }
+
+    ranked, reset = _rank_candidates_for_publication_cycle(posts, {}, state, now)
+
+    assert reset is False
+    assert [item["source_message_id"] for item in ranked] == [21724]
+    assert ranked[0]["is_source_replay"] is True
+
+
+def test_never_published_source_videos_precede_eligible_replays():
+    from datetime import datetime, timezone
+
+    now = datetime(2026, 12, 20, tzinfo=timezone.utc)
+    posts = [
+        {
+            "source_message_id": 21800,
+            "source_date": "2026-11-01T05:03:00+00:00",
+            "video_url": "https://telesco.pe/new-unpublished.mp4",
+            "product_refs": [{"route": "fastcart", "code": "48671"}],
+        },
+        {
+            "source_message_id": 21900,
+            "source_date": "2026-10-01T05:03:00+00:00",
+            "video_url": "https://telesco.pe/old-published.mp4",
+            "product_refs": [{"route": "fastcart", "code": "51792"}],
+        },
+    ]
+    state = {
+        "sent_source_ids": [21900],
+        "source_last_published_at": {"21900": "2026-11-10T00:00:00+00:00"},
+        "price_rejected_source_ids": [],
+        "short_rejected_source_ids": [],
+        "price_rejected_product_codes": [],
+        "review_shorts": [],
+    }
+
+    ranked, _ = _rank_candidates_for_publication_cycle(posts, {}, state, now)
+
+    assert [item["source_message_id"] for item in ranked] == [21800, 21900]
+    assert ranked[0]["is_source_replay"] is False
+    assert ranked[1]["is_source_replay"] is True
 
 def test_publication_cycle_accepts_a_new_source_for_a_previously_published_product():
     from datetime import datetime, timezone
