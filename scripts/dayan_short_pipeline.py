@@ -33,6 +33,7 @@ SMS_ORDER_CACHE_MAX_AGE = timedelta(hours=24)
 CAPTION_TEMPLATE_VERSION = "fixed_title_price_sms_purchase_terms_v4_blank_after_order_label_deeper_cta"
 MIN_SOURCE_DURATION_SECONDS = 10.0  # Reject micro-clips; accepted source videos retain their full duration.
 SOURCE_REPLAY_COOLDOWN_DAYS = 30  # A source video may be reused after a full month.
+PRODUCT_REPEAT_COOLDOWN_HOURS = 24  # Different source videos for one product must not publish back-to-back.
 VIDEO_CATALOG_FILE = ROOT / "data" / "dayan_video_catalog.json"
 
 
@@ -1556,6 +1557,77 @@ def _source_publication_history(state, now):
     return history
 
 
+def _product_publication_history(state, now):
+    """Return each product's latest publication time, migrating saved ledgers."""
+    raw_history = state.get("product_last_published_at", {})
+    history = {}
+    if isinstance(raw_history, dict):
+        for raw_code, timestamp in raw_history.items():
+            code = str(raw_code or "").strip()
+            if code and timestamp:
+                history[code] = str(timestamp)
+
+    review_records = state.get("review_shorts", [])
+    if isinstance(review_records, list):
+        for record in review_records:
+            if not isinstance(record, dict):
+                continue
+            code = str(record.get("product_code") or "").strip()
+            if not code:
+                continue
+            timestamp = record.get("published_at") or now.isoformat()
+            previous = history.get(code)
+            if previous is None or _parse_publication_timestamp(timestamp, now) > _parse_publication_timestamp(previous, now):
+                history[code] = str(timestamp)
+
+    # Preserve successful public deliveries even if their review record was
+    # trimmed from the bounded review history.
+    ledger = state.get("external_delivery_ledger", {})
+    if isinstance(ledger, dict):
+        successful_statuses = {
+            "uploaded", "uploaded_unverified_visibility",
+            "submitted_pending_approval", "sent", "published",
+        }
+        for entry in ledger.values():
+            if not isinstance(entry, dict):
+                continue
+            code = str(entry.get("product_code") or "").strip()
+            destinations = entry.get("destinations", {})
+            if not code or not isinstance(destinations, dict):
+                continue
+            if not any(
+                isinstance(row, dict)
+                and str(row.get("status") or "") in successful_statuses
+                for row in destinations.values()
+            ):
+                continue
+            timestamp = entry.get("first_attempted_at") or entry.get("updated_at") or now.isoformat()
+            previous = history.get(code)
+            if previous is None or _parse_publication_timestamp(timestamp, now) > _parse_publication_timestamp(previous, now):
+                history[code] = str(timestamp)
+
+    # Legacy product IDs without individual timestamps inherit the last
+    # completed publication time; never assume they are safe to repeat.
+    fallback_timestamp = state.get("last_published_at") or now.isoformat()
+    sent_codes = state.get("sent_product_codes", [])
+    if isinstance(sent_codes, (list, tuple, set)):
+        for raw_code in sent_codes:
+            code = str(raw_code or "").strip()
+            if code:
+                history.setdefault(code, str(fallback_timestamp))
+
+    if len(history) > engine.MAX_SENT_IDS:
+        ordered = sorted(
+            history.items(),
+            key=lambda item: _parse_publication_timestamp(item[1], now),
+            reverse=True,
+        )[:engine.MAX_SENT_IDS]
+        history = dict(ordered)
+
+    state["product_last_published_at"] = history
+    return history
+
+
 def _is_owner_one_shot_review(commit_message: str) -> bool:
     """Recognize owner-requested, timestamped one-shot review runs."""
     return bool(re.search(
@@ -1628,13 +1700,24 @@ def _select_next_sms_eligible_candidate(
     return chosen, product_ref, product_details, sanitized_photo_path, rest
 
 
-def _rank_candidates_for_publication_cycle(posts, overrides, state, now):
-    """Prefer never-published videos; rotate old ones after the replay cooldown."""
+def _rank_candidates_for_publication_cycle(
+    posts, overrides, state, now, *, ignore_product_cooldown: bool = False
+):
+    """Rank source videos while enforcing a separate product-level repeat cooldown."""
     history = _source_publication_history(state, now)
+    product_history = _product_publication_history(state, now)
     cooldown = timedelta(days=SOURCE_REPLAY_COOLDOWN_DAYS)
+    product_cooldown = timedelta(hours=PRODUCT_REPEAT_COOLDOWN_HOURS)
     now_utc = now.astimezone(timezone.utc)
 
     cooling_down_ids = set()
+    cooling_down_product_codes = set()
+    if not ignore_product_cooldown:
+        for code, timestamp in product_history.items():
+            published_at = _parse_publication_timestamp(timestamp, now)
+            if now_utc - published_at < product_cooldown:
+                cooling_down_product_codes.add(str(code))
+
     eligible_replay_times = {}
     for raw_id, timestamp in history.items():
         try:
@@ -1659,7 +1742,7 @@ def _rank_candidates_for_publication_cycle(posts, overrides, state, now):
         # The old cycle list is not a permanent ban. Only a source inside the
         # 30-day cooldown is held back; eligible older sources can rotate again.
         cycle_seen_source_ids=cooling_down_ids,
-        cycle_seen_product_codes=[],
+        cycle_seen_product_codes=cooling_down_product_codes,
         rejected_source_ids=rejected_source_ids,
         rejected_product_codes=rejected_product_codes,
         now=now,
@@ -1704,6 +1787,8 @@ def _rank_candidates_for_publication_cycle(posts, overrides, state, now):
         f"never_published={len(never_published)} "
         f"replay_eligible={len(eligible_replays)} "
         f"cooling_down={len(cooling_down_ids)} "
+        f"product_cooldown={len(cooling_down_product_codes)} "
+        f"product_repeat_cooldown_hours={PRODUCT_REPEAT_COOLDOWN_HOURS} "
         f"replay_cooldown_days={SOURCE_REPLAY_COOLDOWN_DAYS}"
     )
     if not combined:
@@ -1711,7 +1796,7 @@ def _rank_candidates_for_publication_cycle(posts, overrides, state, now):
             "DAYAN_NO_ELIGIBLE_SOURCE_VIDEO "
             f"price_rejected={len(state.get('price_rejected_source_ids', []))} "
             f"short_rejected={len(state.get('short_rejected_source_ids', []))} "
-            "no_repeat_before_cooldown=true"
+            "source_and_product_repeat_cooldowns_enforced=true"
         )
     return combined, False
 
@@ -2168,7 +2253,11 @@ def publish_best_review_short() -> bool:
             )
     else:
         ranked, _cycle_reset = _rank_candidates_for_publication_cycle(
-            posts, overrides, state, now
+            posts,
+            overrides,
+            state,
+            now,
+            ignore_product_cooldown=bool(required_product_code and required_source_id),
         )
         candidates = [
             item for item in ranked
@@ -2199,7 +2288,7 @@ def publish_best_review_short() -> bool:
                 f"Source-video scan: {len(candidates)} unpublished, product-linked video(s) "
                 f"found; newest-first source IDs="
                 f"{[int(item.get('source_message_id', 0) or 0) for item in candidates[:12]]}. "
-                "A previously published product code does not suppress a new source video."
+                f"Products published in the last {PRODUCT_REPEAT_COOLDOWN_HOURS}h are suppressed, even when the source video differs."
             )
             chosen, product_ref, product_details, _ = _select_reusable_video_candidate(
                 candidates, overrides, sent_codes, store_base, state
@@ -2551,6 +2640,20 @@ def publish_best_review_short() -> bool:
         state["sent_source_ids"] = list(dict.fromkeys(
             int(value) for value in state["sent_source_ids"]
         ))[-engine.MAX_SENT_IDS:]
+        product_history = state.setdefault("product_last_published_at", {})
+        if not isinstance(product_history, dict):
+            product_history = {}
+            state["product_last_published_at"] = product_history
+        product_history[code] = edited_at
+        if len(product_history) > engine.MAX_SENT_IDS:
+            state["product_last_published_at"] = dict(
+                sorted(
+                    product_history.items(),
+                    key=lambda item: _parse_publication_timestamp(item[1], now),
+                    reverse=True,
+                )[:engine.MAX_SENT_IDS]
+            )
+
         state.setdefault("sent_product_codes", []).append(code)
         state["sent_product_codes"] = list(dict.fromkeys(
             str(value) for value in state["sent_product_codes"]
