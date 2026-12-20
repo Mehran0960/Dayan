@@ -1728,12 +1728,12 @@
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
             "title": "گیم استیک M15",
-            "process": "transferring",
+            "process": "done",
             "is_hidden": null,
             "video_id": "74901765"
           },
           "completed_at": "2026-12-20T17:19:06.186393+00:00",
-          "last_verified_at": "2026-12-20T17:21:50.909942+00:00"
+          "last_verified_at": "2026-12-20T21:44:26.920855+00:00"
         },
         "filo": {
           "status": "retry",
@@ -1840,12 +1840,12 @@
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
             "title": "گیم استیک M15",
-            "process": "transferring",
+            "process": "done",
             "is_hidden": null,
             "video_id": "74902203"
           },
           "completed_at": "2026-12-20T17:38:51.956100+00:00",
-          "last_verified_at": "2026-12-20T17:40:44.146468+00:00"
+          "last_verified_at": "2026-12-20T21:44:32.032911+00:00"
         },
         "filo": {
           "status": "retry",
@@ -2314,11 +2314,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "خردکن دستی چند منظوره",
             "process": "done",
             "is_hidden": null,
             "video_id": "74906956"
           },
-          "completed_at": "2026-12-20T21:42:43.089519+00:00"
+          "completed_at": "2026-12-20T21:42:43.089519+00:00",
+          "last_verified_at": "2026-12-20T21:44:37.210945+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -3254,12 +3256,12 @@
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
             "title": "گیم استیک M15",
-            "process": "transferring",
+            "process": "done",
             "is_hidden": null,
             "video_id": "74901765"
           },
           "completed_at": "2026-12-20T17:19:06.186393+00:00",
-          "last_verified_at": "2026-12-20T17:21:50.909942+00:00"
+          "last_verified_at": "2026-12-20T21:44:26.920855+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -3289,7 +3291,7 @@
           ]
         }
       },
-      "updated_at": "2026-12-20T20:18:21.236772+00:00"
+      "updated_at": "2026-12-20T21:44:26.920874+00:00"
     },
     "21649:51366": {
       "source_message_id": 21649,
@@ -3358,12 +3360,12 @@
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
             "title": "گیم استیک M15",
-            "process": "transferring",
+            "process": "done",
             "is_hidden": null,
             "video_id": "74902203"
           },
           "completed_at": "2026-12-20T17:38:51.956100+00:00",
-          "last_verified_at": "2026-12-20T17:40:44.146468+00:00"
+          "last_verified_at": "2026-12-20T21:44:32.032911+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -3376,7 +3378,7 @@
           "completed_at": "2026-12-20T17:39:12.596948+00:00"
         }
       },
-      "updated_at": "2026-12-20T17:40:44.146487+00:00"
+      "updated_at": "2026-12-20T21:44:32.032934+00:00"
     },
     "21513:39224": {
       "source_message_id": 21513,
@@ -3801,11 +3803,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "خردکن دستی چند منظوره",
             "process": "done",
             "is_hidden": null,
             "video_id": "74906956"
           },
-          "completed_at": "2026-12-20T21:42:43.089519+00:00"
+          "completed_at": "2026-12-20T21:42:43.089519+00:00",
+          "last_verified_at": "2026-12-20T21:44:37.210945+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -3818,7 +3822,7 @@
           "completed_at": "2026-12-20T21:43:06.585010+00:00"
         }
       },
-      "updated_at": "2026-12-20T21:43:06.585135+00:00"
+      "updated_at": "2026-12-20T21:44:37.210966+00:00"
     }
   },
   "last_published_at": "2026-12-21T01:13:06.604939+03:30",
@@ -3850,8 +3854,8 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-20T20:59:33.084533+00:00",
-  "delivery_self_heal_last_verify_count": 2,
+  "delivery_self_heal_last_verify_at": "2026-12-20T21:44:37.211037+00:00",
+  "delivery_self_heal_last_verify_count": 3,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
