@@ -1330,3 +1330,97 @@ def test_filo_existing_video_verification_rejects_partial_title_overlap():
     )
     assert result["status"] == "not_found"
     assert result["found"] is False
+
+
+def test_youtube_daily_upload_limit_is_classified_separately():
+    import pytest
+    import requests
+    from dayan_engine.destinations.youtube import (
+        YouTubeDailyUploadLimitError,
+        _raise_for_youtube_http_error,
+    )
+
+    class Response:
+        status_code = 403
+
+        def json(self):
+            return {
+                "error": {
+                    "errors": [{"reason": "uploadLimitExceeded", "message": "Daily upload limit reached."}],
+                    "message": "Daily upload limit reached.",
+                }
+            }
+
+        def raise_for_status(self):
+            raise requests.HTTPError("http error")
+
+    with pytest.raises(YouTubeDailyUploadLimitError) as exc:
+        _raise_for_youtube_http_error(Response(), "video content upload")
+
+    assert exc.value.code == "youtube_daily_upload_limit_reached"
+    assert exc.value.retry_after_hours == 24
+    assert "daily upload limit" in str(exc.value).lower()
+
+
+def test_youtube_daily_limit_does_not_block_sibling_destinations(tmp_path):
+    attempted = []
+    video = _video(tmp_path)
+
+    class YouTubeLimitError(RuntimeError):
+        code = "youtube_daily_upload_limit_reached"
+        retry_after_hours = 24
+
+    def youtube(*args):
+        attempted.append("youtube")
+        raise YouTubeLimitError("daily limit reached")
+
+    def telegram(*args):
+        attempted.append("telegram")
+        return {"message_id": "123", "url": "https://t.me/Dayan/123"}
+
+    results = publish_to_destinations(
+        video,
+        "عنوان محصول",
+        "متن کپشن",
+        env={"DAYAN_DESTINATION_ALLOWLIST": "youtube,telegram"},
+        adapters={
+            "youtube": {"available": True, "publish": youtube},
+            "telegram": {"available": True, "publish": telegram},
+        },
+    )
+
+    assert set(attempted) == {"youtube", "telegram"}
+    assert results["youtube"]["status"] == "daily_limit_reached"
+    assert results["youtube"]["retry_after_hours"] == 24
+    assert results["telegram"]["status"] == "uploaded"
+
+
+def test_youtube_daily_limit_hold_skips_only_youtube(tmp_path):
+    attempted = []
+    video = _video(tmp_path)
+
+    def youtube(*args):
+        attempted.append("youtube")
+        return {"video_id": "should-not-run", "url": "https://youtube.com/shorts/should-not-run"}
+
+    def bale(*args):
+        attempted.append("bale")
+        return {"message_id": "456", "url": "https://bale.ai/456"}
+
+    results = publish_to_destinations(
+        video,
+        "عنوان محصول",
+        "متن کپشن",
+        env={
+            "DAYAN_DESTINATION_ALLOWLIST": "youtube,bale",
+            "DAYAN_YOUTUBE_UPLOAD_PAUSED": "true",
+        },
+        adapters={
+            "youtube": {"available": True, "publish": youtube},
+            "bale": {"available": True, "publish": bale},
+        },
+    )
+
+    assert attempted == ["bale"]
+    assert results["youtube"]["status"] == "daily_limit_hold"
+    assert results["bale"]["status"] == "uploaded"
