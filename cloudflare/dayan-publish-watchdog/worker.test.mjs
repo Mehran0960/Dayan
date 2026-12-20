@@ -52,7 +52,7 @@ test("scheduled handler makes no network call without the GitHub secret", async 
   }
 });
 
-test("does not dispatch before the persisted randomized interval is due", async () => {
+test("does not dispatch before the persisted 37-minute interval is due", async () => {
   const oldFetch = globalThis.fetch;
   const oldNow = Date.now;
   const calls = [];
