@@ -6,7 +6,9 @@ by default and treats uncertain addPost results as unknown to prevent repeats.
 """
 from __future__ import annotations
 
+import asyncio
 import html
+import inspect
 import os
 import re
 import secrets
@@ -292,7 +294,13 @@ def verify_rubino_profile(
     env: Mapping[str, str] | None = None,
     client_factory=None,
 ) -> dict:
-    """Read-only profile ownership check using MAXRubika's current Rubino API v1."""
+    """Read-only profile ownership check using MAXRubika's async Rubino API v1.
+
+    The provider's Rubino methods are coroutines. This synchronous wrapper is
+    retained for Dayan's CLI/workflow callers, but awaits the provider methods
+    and uses its asynchronous context manager. Synchronous test doubles remain
+    supported.
+    """
     token = str(auth or "").strip()
     selected_profile = str(profile_id or "").strip()
     selected_username = str(username or "").strip().lstrip("@")
@@ -301,17 +309,23 @@ def verify_rubino_profile(
     if not selected_profile and not selected_username:
         raise RubinoDeliveryError("rubino_profile_id_or_username_missing")
 
-    if client_factory is None:
-        try:
-            import maxrubika
-            maxrubika.show_welcome_message = lambda *args, **kwargs: None
-            from maxrubika import Rubino
-            client_factory = Rubino
-        except Exception:
-            raise RubinoDeliveryError("rubino_api_v1_client_unavailable") from None
+    async def _maybe_await(value):
+        if inspect.isawaitable(value):
+            return await value
+        return value
 
-    try:
-        client = client_factory(
+    async def _run_verification():
+        factory = client_factory
+        if factory is None:
+            try:
+                import maxrubika
+                maxrubika.show_welcome_message = lambda *args, **kwargs: None
+                from maxrubika import Rubino
+                factory = Rubino
+            except Exception:
+                raise RubinoDeliveryError("rubino_api_v1_client_unavailable") from None
+
+        client = factory(
             auth=token,
             api_version=1,
             as_dict=True,
@@ -319,8 +333,9 @@ def verify_rubino_profile(
             show_welcome=False,
             max_retries=2,
         )
-        with client as rubino:
-            own_list = rubino.get_me()
+
+        async def _verify(rubino):
+            own_list = await _maybe_await(rubino.get_me())
             owned_profiles = list(_iter_owned_profiles(own_list))
             owned_ids = {
                 _profile_id_from_record(profile)
@@ -330,31 +345,44 @@ def verify_rubino_profile(
             if not owned_ids:
                 raise RubinoDeliveryError("rubino_owned_profile_list_empty")
 
+            resolved_profile = selected_profile
             if selected_username:
-                resolved_id = str(rubino.get_profile_id(selected_username) or "").strip()
+                resolved_id = str(
+                    await _maybe_await(rubino.get_profile_id(selected_username)) or ""
+                ).strip()
                 if not resolved_id:
                     raise RubinoDeliveryError("rubino_profile_username_not_found")
-                if selected_profile and selected_profile != resolved_id:
+                if resolved_profile and resolved_profile != resolved_id:
                     raise RubinoDeliveryError("rubino_profile_id_username_mismatch")
-                selected_profile = resolved_id
+                resolved_profile = resolved_id
 
-            if selected_profile not in owned_ids:
+            if resolved_profile not in owned_ids:
                 raise RubinoDeliveryError("rubino_profile_not_owned_by_authenticated_account")
 
-            details = rubino.get_profile_info(selected_profile)
+            details = await _maybe_await(rubino.get_profile_info(resolved_profile))
+            return {
+                "profile_id": resolved_profile,
+                "profile_verified": True,
+                "display_name": _first_profile_label(details),
+                "api_version": 1,
+            }
 
-        return {
-            "profile_id": selected_profile,
-            "profile_verified": True,
-            "display_name": _first_profile_label(details),
-            "api_version": 1,
-        }
+        if hasattr(client, "__aenter__"):
+            async with client as rubino:
+                return await _verify(rubino)
+
+        # Compatibility for synchronous test doubles. Real MAXRubika Rubino
+        # clients expose __aenter__ and take the asynchronous branch above.
+        with client as rubino:
+            return await _verify(rubino)
+
+    try:
+        return asyncio.run(_run_verification())
     except RubinoDeliveryError:
         raise
     except Exception as exc:
         error_name = re.sub(r"[^a-zA-Z0-9_.-]+", "_", type(exc).__name__)[:60]
         raise RubinoDeliveryError(f"rubino_api_v1_{error_name}") from None
-
 
 def _iter_profile_records(value: object):
     """Legacy v0 profile-list parser retained only for the disabled uploader."""
