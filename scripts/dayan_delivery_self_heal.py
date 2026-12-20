@@ -30,6 +30,7 @@ MAX_AGE_HOURS = 72
 MAX_ATTEMPTS = 4
 CLAIM_TTL_MINUTES = 30
 VERIFY_LIMIT = 4
+WATCHDOG_RECENT_RUN_GRACE_MINUTES = 6
 RUBIKA_SAFE_ERRORS = {
     "rubika_video_upload_network_failure_before_publication",
     "rubika_video_upload_http_429",
@@ -481,7 +482,9 @@ def run_watchdog(state: dict) -> None:
             return
         recent = [parse_time(x.get("created_at")) for x in runs if isinstance(x, dict)]
         recent = [x for x in recent if x]
-        if recent and now() - max(recent) < timedelta(minutes=15):
+        # The primary publisher polls every 5 minutes. A 6-minute grace lets
+        # the watchdog recover after one missed poll instead of waiting 15 minutes.
+        if recent and now() - max(recent) < timedelta(minutes=WATCHDOG_RECENT_RUN_GRACE_MINUTES):
             print("DAYAN_WATCHDOG_RECENT_RUN; wait for next poll.")
             return
         dispatched_status, _result = api_request(
