@@ -1096,6 +1096,48 @@ def test_video_candidates_are_deduplicated_by_source_message_not_product_code():
     ]
 
 
+def test_unknown_stock_with_live_title_and_price_remains_publishable(monkeypatch):
+    from datetime import datetime
+    from dayan_test_publisher import relay as engine
+
+    candidate = {
+        "source_message_id": 21820,
+        "source_date": datetime.now(engine.TIMEZONE).isoformat(),
+        "video_url": "https://telesco.pe/recent-unknown-stock.mp4",
+        "media_type": "video",
+        "product_refs": [{"route": "fastcart", "code": "51808"}],
+        "source_caption": "معرفی محصول جدید",
+    }
+    details = {
+        "page_found": True,
+        "title": "محصول دارای صفحهٔ فعال",
+        "original_price": 2059000,
+        "discounted_price": 1569000,
+        "availability_status": "unknown",
+        "availability_source": "no_reliable_stock_signal",
+    }
+    monkeypatch.setattr(engine, "fetch_product_details", lambda _url: dict(details))
+    monkeypatch.setattr(
+        engine,
+        "check_source_media_prices",
+        lambda _item, _details: {
+            "ok": True, "status": "match",
+            "image_prices": [1569000], "page_prices": [1569000, 2059000],
+        },
+    )
+
+    chosen, product_ref, live, _ = engine.select_next_price_verified_candidate(
+        [candidate], {}, set(), "https://irangajet.affdn.ir",
+        {"product_availability_cache": {}},
+        allow_published_product_repeats=True,
+    )
+
+    assert chosen["source_message_id"] == 21820
+    assert product_ref["code"] == "51808"
+    assert live["availability_status"] == "unknown"
+    assert chosen["stock_confidence"] == "recent_source_active_listing"
+
+
 def test_price_verified_selector_can_reuse_product_code_for_new_source_video(monkeypatch):
     from dayan_test_publisher import relay as engine
 
