@@ -4,7 +4,7 @@
 
 Rubino is a profile-based publishing destination, separate from a Rubika Bot API channel. The available upload flow is described by community-maintained Rubino clients and libraries; it is not a documented public Rubika bot endpoint and is not covered by the normal Rubika channel bot token. The integration is therefore opt-in and disabled by default.
 
-The adapter uses the profile session stored as `RUBINO_AUTH` and the target profile identifier stored as `RUBINO_PROFILE_ID`. It requests an upload slot, uploads the MP4 in bounded binary chunks, then submits a Reel. It does not use `RUBIKA_BOT_TOKEN` as a Rubino session.
+The adapter uses the profile session stored as `RUBINO_AUTH` and the target profile identifier stored as `RUBINO_PROFILE_ID`. It requests an upload slot, uploads the MP4 in bounded binary chunks, then publishes a Video post on the selected profile. It does not use `RUBIKA_BOT_TOKEN` as a Rubino session.
 
 ## Required configuration
 
