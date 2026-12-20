@@ -4532,9 +4532,21 @@
     "21557:41669:rubika": [],
     "21548:39223:rubika": [],
     "21511:48457:rubika": [],
-    "21485:48100:rubika": []
+    "21485:48100:rubika": [],
+    "21506:50821:rubika": []
   },
-  "delivery_repair_claim": null,
+  "delivery_repair_claim": {
+    "key": "21699:49932",
+    "destination": "rubika",
+    "source_message_id": 21699,
+    "product_code": "49932",
+    "qa_message_id": 22,
+    "attempt_number": 4,
+    "previous_status": "retry",
+    "claim_id": "af06ad06-370d-46a9-8cbe-224794faa8c2",
+    "claimed_at": "2026-12-20T23:02:05.040116+00:00",
+    "status": "claimed"
+  },
   "delivery_self_heal_last_attempt_at": "2026-12-20T22:24:05.481469+00:00",
   "delivery_self_heal_last_attempt": {
     "key": "21650:51366",
