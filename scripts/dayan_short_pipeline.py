@@ -1645,10 +1645,12 @@ def _rank_candidates_for_publication_cycle(posts, overrides, state, now):
         source_id = int(item.get("source_message_id", 0) or 0)
         if str(source_id) in history:
             item["is_source_replay"] = True
+            item["cycle_product_repeat"] = 1
             item["source_last_published_at"] = history[str(source_id)]
             eligible_replays.append(item)
         else:
             item["is_source_replay"] = False
+            item["cycle_product_repeat"] = 0
             item["source_last_published_at"] = None
             never_published.append(item)
 
