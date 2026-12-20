@@ -1,7 +1,7 @@
 # Dayan Cloudflare Publisher Watchdog
 
 A small Cloudflare Worker provides a second, independent scheduler for the Dayan
-publisher. It polls the persisted publication clock every five minutes and uses
+publisher. It polls the persisted publication clock every minute and uses
 GitHub Actions only when the cadence is due and no recent publisher run exists.
 The current publisher target is a fixed 27-minute interval. The Worker polls every minute to minimize dispatch delay.
 
