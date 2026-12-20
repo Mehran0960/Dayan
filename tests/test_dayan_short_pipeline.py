@@ -1270,8 +1270,8 @@ def test_publication_cadence_uses_fixed_27_minute_target(monkeypatch):
     assert engine.DEFAULT_PUBLISH_INTERVAL_MINUTES == 27
     assert engine.choose_next_publish_interval_minutes() == 27
 
-    last_at_26_minutes = (now - timedelta(minutes=36)).isoformat()
-    last_at_27_minutes = (now - timedelta(minutes=37)).isoformat()
+    last_at_26_minutes = (now - timedelta(minutes=26)).isoformat()
+    last_at_27_minutes = (now - timedelta(minutes=27)).isoformat()
     # Legacy state values are clamped to the new 27-minute target.
     assert engine.publish_cooldown_remaining_seconds(
         {"last_published_at": last_at_26_minutes, "next_publish_interval_minutes": 15},
