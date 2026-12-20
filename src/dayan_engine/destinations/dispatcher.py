@@ -65,7 +65,10 @@ def _configured(name: str, env: Mapping[str, str]) -> bool:
         return bool(
             enabled in {"1", "true", "yes", "on"}
             and str(env.get("RUBINO_AUTH", "")).strip()
-            and str(env.get("RUBINO_PROFILE_ID", "")).strip()
+            and (
+                str(env.get("RUBINO_PROFILE_ID", "")).strip()
+                or str(env.get("RUBINO_USERNAME", "")).strip()
+            )
         )
     return False
 
