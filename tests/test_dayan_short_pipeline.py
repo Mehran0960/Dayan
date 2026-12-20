@@ -1129,15 +1129,16 @@ def test_publication_cadence_uses_a_randomized_persisted_interval(monkeypatch):
     now = datetime(2026, 12, 19, 10, 0, tzinfo=zone)
 
     assert engine.MIN_PUBLISH_INTERVAL_MINUTES == 22
-    assert engine.MAX_PUBLISH_INTERVAL_MINUTES == 32
-    assert engine.DEFAULT_PUBLISH_INTERVAL_MINUTES == 27
+    assert engine.MAX_PUBLISH_INTERVAL_MINUTES == 28
+    assert engine.DEFAULT_PUBLISH_INTERVAL_MINUTES == 25
 
     monkeypatch.setattr(engine.secrets, "randbelow", lambda upper: 0)
     assert engine.choose_next_publish_interval_minutes() == 22
     monkeypatch.setattr(engine.secrets, "randbelow", lambda upper: upper - 1)
-    assert engine.choose_next_publish_interval_minutes() == 32
+    assert engine.choose_next_publish_interval_minutes() == 28
 
     last_at_26_minutes = (now - timedelta(minutes=26)).isoformat()
+    last_at_24_minutes = (now - timedelta(minutes=24)).isoformat()
     last_at_27_minutes = (now - timedelta(minutes=27)).isoformat()
     assert engine.publish_cooldown_remaining_seconds(
         {
@@ -1156,7 +1157,7 @@ def test_publication_cadence_uses_a_randomized_persisted_interval(monkeypatch):
 
     # Both ends of the random window are respected, and legacy state defaults to 27.
     last_at_21_minutes = (now - timedelta(minutes=21)).isoformat()
-    last_at_31_minutes = (now - timedelta(minutes=31)).isoformat()
+    last_at_27_minutes = (now - timedelta(minutes=27)).isoformat()
     assert engine.publish_cooldown_remaining_seconds(
         {
             "last_published_at": last_at_21_minutes,
@@ -1167,11 +1168,11 @@ def test_publication_cadence_uses_a_randomized_persisted_interval(monkeypatch):
     assert engine.publish_cooldown_remaining_seconds(
         {
             "last_published_at": last_at_31_minutes,
-            "next_publish_interval_minutes": 32,
+            "next_publish_interval_minutes": 28,
         },
         now=now,
     ) == 60
     assert engine.publish_cooldown_remaining_seconds(
-        {"last_published_at": last_at_26_minutes},
+        {"last_published_at": last_at_24_minutes},
         now=now,
     ) == 60
