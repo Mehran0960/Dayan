@@ -1258,31 +1258,31 @@ def test_source_duration_guard_rejects_five_second_clips_but_preserves_full_long
     assert pipeline._validate_source_duration(137.5) == 137.5
 
 
-def test_publication_cadence_uses_fixed_15_minute_target(monkeypatch):
+def test_publication_cadence_uses_fixed_37_minute_target(monkeypatch):
     from datetime import datetime, timedelta
     from dayan_test_publisher import relay as engine
 
     zone = engine.TIMEZONE
     now = datetime(2026, 12, 19, 10, 0, tzinfo=zone)
 
-    assert engine.MIN_PUBLISH_INTERVAL_MINUTES == 15
-    assert engine.MAX_PUBLISH_INTERVAL_MINUTES == 15
-    assert engine.DEFAULT_PUBLISH_INTERVAL_MINUTES == 15
-    assert engine.choose_next_publish_interval_minutes() == 15
+    assert engine.MIN_PUBLISH_INTERVAL_MINUTES == 37
+    assert engine.MAX_PUBLISH_INTERVAL_MINUTES == 37
+    assert engine.DEFAULT_PUBLISH_INTERVAL_MINUTES == 37
+    assert engine.choose_next_publish_interval_minutes() == 37
 
-    last_at_14_minutes = (now - timedelta(minutes=14)).isoformat()
-    last_at_15_minutes = (now - timedelta(minutes=15)).isoformat()
-    # Legacy state values are clamped to the new 15-minute target.
+    last_at_36_minutes = (now - timedelta(minutes=36)).isoformat()
+    last_at_37_minutes = (now - timedelta(minutes=37)).isoformat()
+    # Legacy state values are clamped to the new 37-minute target.
     assert engine.publish_cooldown_remaining_seconds(
-        {"last_published_at": last_at_14_minutes, "next_publish_interval_minutes": 28},
+        {"last_published_at": last_at_36_minutes, "next_publish_interval_minutes": 15},
         now=now,
     ) == 60
     assert engine.publish_cooldown_remaining_seconds(
-        {"last_published_at": last_at_15_minutes, "next_publish_interval_minutes": 22},
+        {"last_published_at": last_at_37_minutes, "next_publish_interval_minutes": 15},
         now=now,
     ) == 0
     assert engine.publish_cooldown_remaining_seconds(
-        {"last_published_at": last_at_15_minutes},
+        {"last_published_at": last_at_37_minutes},
         now=now,
     ) == 0
 
