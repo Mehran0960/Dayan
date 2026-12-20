@@ -1792,7 +1792,18 @@
     "21731:49741:bale": [],
     "21729:51808:filo": []
   },
-  "delivery_repair_claim": null,
+  "delivery_repair_claim": {
+    "key": "21724:48671",
+    "destination": "filo",
+    "source_message_id": 21724,
+    "product_code": "48671",
+    "qa_message_id": 19,
+    "attempt_number": 1,
+    "previous_status": "retry",
+    "claim_id": "c3966820-3e15-49b2-a59d-bf4fbc3bf54b",
+    "claimed_at": "2026-12-20T16:09:24.864788+00:00",
+    "status": "claimed"
+  },
   "delivery_self_heal_last_attempt_at": "2026-12-20T16:07:26.842034+00:00",
   "delivery_self_heal_last_attempt": {
     "key": "21727:50713",
