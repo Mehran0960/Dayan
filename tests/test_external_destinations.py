@@ -987,6 +987,77 @@ def test_rubika_retries_network_failures_before_publication(tmp_path, monkeypatc
     assert session.send_calls == 1
 
 
+def test_rubika_retries_transient_pre_send_http_errors(tmp_path, monkeypatch):
+    import dayan_engine.destinations.messengers as messengers
+
+    delays = []
+    monkeypatch.setattr(messengers.time, "sleep", delays.append)
+
+    class FakeResponse:
+        def __init__(self, status_code, payload):
+            self.status_code = status_code
+            self.payload = payload
+            self.headers = {}
+
+        def raise_for_status(self):
+            if self.status_code >= 400:
+                import requests
+                raise requests.HTTPError("temporary response")
+
+        def json(self):
+            return self.payload
+
+    class FakeSession:
+        def __init__(self):
+            self.request_calls = 0
+            self.upload_calls = 0
+            self.send_calls = 0
+
+        def post(self, url, **kwargs):
+            if url.endswith("/requestSendFile"):
+                self.request_calls += 1
+                if self.request_calls == 1:
+                    return FakeResponse(503, {})
+                if self.request_calls == 2:
+                    return FakeResponse(429, {})
+                return FakeResponse(200, {
+                    "status": "OK",
+                    "data": {"upload_url": "https://upload.rubika.example/video"},
+                })
+            if url == "https://upload.rubika.example/video":
+                self.upload_calls += 1
+                return FakeResponse(200, {
+                    "status": "OK",
+                    "data": {"file_id": "file-1"},
+                })
+            if url.endswith("/sendFile"):
+                self.send_calls += 1
+                return FakeResponse(200, {
+                    "status": "OK",
+                    "data": {"message_id": "msg-1"},
+                })
+            raise AssertionError(f"Unexpected endpoint: {url}")
+
+    session = FakeSession()
+    result = messengers.upload_rubika_video(
+        _video(tmp_path),
+        "عنوان",
+        "کپشن",
+        session=session,
+        env={
+            "RUBIKA_BOT_TOKEN": "test-token",
+            "RUBIKA_CHANNEL_ID": "channel-guid",
+        },
+    )
+
+    assert result["status"] == "uploaded"
+    assert result["message_id"] == "msg-1"
+    assert session.request_calls == 3
+    assert session.upload_calls == 1
+    assert session.send_calls == 1
+    assert delays == [1, 2]
+
+
 def test_rubika_never_retries_ambiguous_final_send(tmp_path):
     import requests
     import pytest
