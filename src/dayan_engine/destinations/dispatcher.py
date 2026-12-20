@@ -1,12 +1,14 @@
-"""Independent, best-effort publishing to Aparat, Filo, YouTube, Telegram and Bale.
+"""Concurrent, best-effort publishing to all configured Dayan destinations.
 
-Each destination has its own credential gate and exception boundary. One failed
-provider never prevents attempts against the remaining providers. Ambiguous
-post-submit outcomes are recorded as unknown to prevent duplicate public uploads.
+Each destination has its own credential gate and exception boundary. All selected
+providers start concurrently, so a slow or failed provider does not delay the
+others. Completion callbacks run on the coordinator thread to keep state writes
+serialized. Ambiguous post-submit outcomes remain unknown to prevent duplicates.
 """
 from __future__ import annotations
 
 import os
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Mapping
@@ -97,7 +99,7 @@ def publish_to_destinations(
     on_result: Callable[[str, dict], None] | None = None,
     messenger_caption: str | None = None,
 ) -> dict[str, dict]:
-    """Attempt all three destinations independently and return their own outcomes."""
+    """Attempt all selected destinations concurrently and return stable ordered outcomes."""
     source = env if env is not None else os.environ
     raw_allowlist = str(source.get("DAYAN_DESTINATION_ALLOWLIST", "")).strip()
     if raw_allowlist:
@@ -116,7 +118,7 @@ def publish_to_destinations(
     video = Path(video_path)
     results: dict[str, dict] = {}
 
-    for destination in selected_destinations:
+    def attempt_one(destination: str) -> dict:
         outcome: dict = {
             "status": "pending_credentials",
             "attempted_at": datetime.now(timezone.utc).isoformat(),
@@ -153,18 +155,14 @@ def publish_to_destinations(
                         outcome["error_code"] = "dayan_aparat_upload_disabled"
                         outcome["attempt_started"] = False
                         outcome["completed_at"] = datetime.now(timezone.utc).isoformat()
-                        results[destination] = outcome
-                        _notify(on_result, destination, outcome)
-                        continue
+                        return outcome
 
                     if str(source.get("APARAT_VIDEO_PASS", "0")).strip() != "0":
                         outcome["status"] = "blocked_non_public_test_mode"
                         outcome["error_code"] = "aparat_public_mode_not_enabled"
                         outcome["attempt_started"] = False
                         outcome["completed_at"] = datetime.now(timezone.utc).isoformat()
-                        results[destination] = outcome
-                        _notify(on_result, destination, outcome)
-                        continue
+                        return outcome
 
                     result = upload_aparat_video(
                         video, title, description=description, env=source
@@ -302,7 +300,40 @@ def publish_to_destinations(
             outcome["error_code"] = _safe_error_code(exc)
 
         outcome["completed_at"] = datetime.now(timezone.utc).isoformat()
-        results[destination] = outcome
-        _notify(on_result, destination, outcome)
+        return outcome
 
-    return results
+    
+    # Network-bound provider uploads run in parallel. The main thread collects
+    # completed results and invokes callbacks one at a time, preventing concurrent
+    # read-modify-write races in the shared publication state file.
+    if not selected_destinations:
+        return {}
+    with ThreadPoolExecutor(
+        max_workers=len(selected_destinations),
+        thread_name_prefix="dayan-destination",
+    ) as executor:
+        futures = {
+            executor.submit(attempt_one, destination): destination
+            for destination in selected_destinations
+        }
+        for future in as_completed(futures):
+            destination = futures[future]
+            try:
+                outcome = future.result()
+            except Exception as exc:
+                outcome = {
+                    "status": "retry",
+                    "attempted_at": datetime.now(timezone.utc).isoformat(),
+                    "completed_at": datetime.now(timezone.utc).isoformat(),
+                    "url": "",
+                    "visibility": "unknown",
+                    "error_code": _safe_error_code(exc),
+                    "attempt_started": False,
+                    "submission_started": None,
+                }
+            results[destination] = outcome
+            _notify(on_result, destination, outcome)
+
+    # Keep the public return order deterministic even though completion is concurrent.
+    return {destination: results[destination] for destination in selected_destinations}
+
