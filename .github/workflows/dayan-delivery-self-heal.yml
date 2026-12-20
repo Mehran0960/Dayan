@@ -21,12 +21,35 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  publication-gate:
+    if: github.event_name == 'workflow_run' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      eligible: ${{ steps.check.outputs.eligible }}
+    steps:
+      - name: Check out trusted main branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Require a real publication in the completed run
+        id: check
+        env:
+          DAYAN_WORKFLOW_RUN_STARTED_AT: ${{ github.event.workflow_run.run_started_at }}
+        run: python3 scripts/dayan_publication_gate.py
+
   self-heal:
+    needs: publication-gate
     if: >-
+      always() &&
       github.ref == 'refs/heads/main' &&
       (
         github.event_name != 'workflow_run' ||
         (
+          needs.publication-gate.result == 'success' &&
+          needs.publication-gate.outputs.eligible == 'true' &&
           github.event.workflow_run.head_branch == 'main' &&
           (
             github.event.workflow_run.event == 'workflow_dispatch' ||
