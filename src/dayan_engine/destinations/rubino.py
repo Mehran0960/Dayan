@@ -356,6 +356,55 @@ def verify_rubino_profile(
         raise RubinoDeliveryError(f"rubino_api_v1_{error_name}") from None
 
 
+def _iter_profile_records(value: object):
+    """Legacy v0 profile-list parser retained only for the disabled uploader."""
+    if isinstance(value, dict):
+        if any(key in value for key in ("username", "user_name", "profile_username")):
+            yield value
+        for nested in value.values():
+            yield from _iter_profile_records(nested)
+    elif isinstance(value, list):
+        for nested in value:
+            yield from _iter_profile_records(nested)
+
+
+def _resolve_profile_id(
+    auth: str,
+    username: str,
+    *,
+    base_url: str,
+    session,
+) -> str:
+    """Legacy v0 username resolver; kept for compatibility while v0 upload is disabled."""
+    target = str(username or "").strip().lstrip("@").casefold()
+    if not target:
+        raise RubinoDeliveryError("rubino_profile_username_missing")
+    data = _api_call(
+        session,
+        base_url=base_url,
+        auth=auth,
+        method="getProfileList",
+        data={"limit": 100, "sort": "FromMax", "equal": False},
+    )
+    candidates = set()
+    for profile in _iter_profile_records(data):
+        candidate = str(
+            profile.get("username")
+            or profile.get("user_name")
+            or profile.get("profile_username")
+            or ""
+        ).strip().lstrip("@").casefold()
+        if candidate == target:
+            profile_id = str(profile.get("profile_id") or profile.get("id") or "").strip()
+            if profile_id:
+                candidates.add(profile_id)
+    if not candidates:
+        raise RubinoDeliveryError("rubino_profile_username_not_found_in_owned_profiles")
+    if len(candidates) != 1:
+        raise RubinoDeliveryError("rubino_profile_username_ambiguous")
+    return next(iter(candidates))
+
+
 def upload_rubino_video(
     video_path: str | Path,
     title: str,
