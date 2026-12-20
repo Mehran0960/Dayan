@@ -303,12 +303,12 @@ def upload_rubino_video(
         upload_info=reservation,
     )
     post_data = {
-        "rnd": secrets.randbelow(999_999_999) + 1,
+        "rnd": secrets.randbelow(999_999) + 1,
         "width": 1080,
         "height": 1920,
         "caption": str(caption or ""),
         "file_id": file_id,
-        "post_type": "Reels",
+        "post_type": "Video",
         "profile_id": profile_id,
         "hash_file_receive": receive_hash,
         "thumbnail_file_id": file_id,
