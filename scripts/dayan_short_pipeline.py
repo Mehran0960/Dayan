@@ -1457,6 +1457,78 @@ def _remaining_video_candidates(candidates, chosen):
     ]
 
 
+def _rank_candidates_for_publication_cycle(posts, overrides, state, now):
+    """Rank the current video cycle; start a fresh cycle when its eligible pool is exhausted."""
+    rejected_source_ids = [
+        *state.get("price_rejected_source_ids", []),
+        *state.get("short_rejected_source_ids", []),
+    ]
+    rejected_product_codes = state.get("price_rejected_product_codes", [])
+
+    ranked = engine.rank_video_cycle_candidates(
+        posts,
+        overrides,
+        cycle_seen_source_ids=state.get("video_cycle_seen_source_ids", []),
+        cycle_seen_product_codes=state.get("video_cycle_seen_product_codes", []),
+        rejected_source_ids=rejected_source_ids,
+        rejected_product_codes=rejected_product_codes,
+        now=now,
+    )
+    if ranked:
+        return ranked, False
+
+    # All currently eligible videos have been used once. Rebuild the same recent
+    # archive without the cycle history; price/short-clip rejections still apply.
+    replay_candidates = engine.rank_video_cycle_candidates(
+        posts,
+        overrides,
+        cycle_seen_source_ids=[],
+        cycle_seen_product_codes=[],
+        rejected_source_ids=rejected_source_ids,
+        rejected_product_codes=rejected_product_codes,
+        now=now,
+    )
+    if not replay_candidates:
+        return [], False
+
+    try:
+        current_cycle = max(1, int(state.get("video_cycle_number", 1) or 1))
+    except (TypeError, ValueError, OverflowError):
+        current_cycle = 1
+    state["video_cycle_number"] = current_cycle + 1
+    state["video_cycle_seen_source_ids"] = []
+    state["video_cycle_seen_product_codes"] = []
+
+    # Avoid immediately replaying the very last source when another video exists.
+    review_records = state.get("review_shorts", [])
+    last_source_id = 0
+    if isinstance(review_records, list) and review_records and isinstance(review_records[-1], dict):
+        try:
+            last_source_id = int(review_records[-1].get("source_message_id", 0) or 0)
+        except (TypeError, ValueError, OverflowError):
+            last_source_id = 0
+    if last_source_id and len(replay_candidates) > 1:
+        earlier = [
+            item for item in replay_candidates
+            if int(item.get("source_message_id", 0) or 0) != last_source_id
+        ]
+        last_item = next(
+            (
+                item for item in replay_candidates
+                if int(item.get("source_message_id", 0) or 0) == last_source_id
+            ),
+            None,
+        )
+        replay_candidates = earlier + ([last_item] if last_item else [])
+
+    print(
+        f"DAYAN_VIDEO_CYCLE_RESET cycle={state['video_cycle_number']} "
+        f"reusable_recent_videos={len(replay_candidates)} "
+        "live_price_and_availability_checks=required"
+    )
+    return replay_candidates, True
+
+
 def _safe_publish_error_summary(exc: Exception) -> str:
     summary = str(exc or type(exc).__name__)
     summary = re.sub(r"https?://\S+", "[URL redacted]", summary)
@@ -1864,19 +1936,7 @@ def publish_best_review_short() -> bool:
         now,
         max_age_days=sample_age_limit,
     )
-    sent_ids = {int(value) for value in state.get("sent_source_ids", [])}
     sent_codes = {str(value) for value in state.get("sent_product_codes", [])}
-    ranked = engine.rank_video_cycle_candidates(
-        posts, overrides,
-        cycle_seen_source_ids=state.get("video_cycle_seen_source_ids", []),
-        cycle_seen_product_codes=state.get("video_cycle_seen_product_codes", []),
-        rejected_source_ids=[
-            *state.get("price_rejected_source_ids", []),
-            *state.get("short_rejected_source_ids", []),
-        ],
-        rejected_product_codes=state.get("price_rejected_product_codes", []),
-        now=now,
-    )
     fallback_candidates = []
     chosen = product_ref = product_details = None
     if edit_message_id or rubika_only_test:
@@ -1908,13 +1968,13 @@ def publish_best_review_short() -> bool:
                 f"product_code={required_product_code}; all other destinations and cadence are unchanged."
             )
     else:
-        candidates = []
-        for item in ranked:
-            source_id = int(item.get("source_message_id", 0) or 0)
-            ref = engine.resolve_product_ref(item, overrides)
-            code = str(ref.get("code")) if ref else ""
-            if source_id not in sent_ids and code:
-                candidates.append(item)
+        ranked, _cycle_reset = _rank_candidates_for_publication_cycle(
+            posts, overrides, state, now
+        )
+        candidates = [
+            item for item in ranked
+            if engine.resolve_product_ref(item, overrides)
+        ]
 
         if required_product_code and required_source_id:
             preferred_candidates = _one_shot_product_candidates(
