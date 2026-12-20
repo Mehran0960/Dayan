@@ -30,11 +30,7 @@ def main() -> int:
     except Exception as exc:
         print(f"DAYAN_RUBINO_VERIFY_FAILED error_type={type(exc).__name__}; no post published.")
         return 1
-    print(
-        "DAYAN_RUBINO_PROFILE_VERIFIED "
-        f"profile_id={result['profile_id']} "
-        f"display_name={result.get('display_name') or 'not_returned'}; read_only=true."
-    )
+    print("DAYAN_RUBINO_PROFILE_VERIFIED read_only=true; no profile identifiers logged.")
     return 0
 
 
