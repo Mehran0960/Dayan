@@ -119,10 +119,6 @@ jobs:
           RUBINO_AUTH: ${{ secrets.RUBINO_AUTH }}
           RUBINO_PROFILE_ID: ${{ secrets.RUBINO_PROFILE_ID }}
           RUBINO_API_BASE: ${{ vars.RUBINO_API_BASE || 'https://rubino1.iranlms.ir/' }}
-          RUBINO_ENABLE_PUBLISHING: ${{ vars.RUBINO_ENABLE_PUBLISHING || 'false' }}
-          RUBINO_AUTH: ${{ secrets.RUBINO_AUTH }}
-          RUBINO_PROFILE_ID: ${{ secrets.RUBINO_PROFILE_ID }}
-          RUBINO_API_BASE: ${{ vars.RUBINO_API_BASE || 'https://rubino1.iranlms.ir/' }}
           PYTHONUNBUFFERED: "1"
         run: python scripts/dayan_delivery_self_heal.py verify
 
@@ -171,10 +167,6 @@ jobs:
           EITAA_BOT_TOKEN: ${{ secrets.EITAA_BOT_TOKEN }}
           EITAA_CHANNEL_ID: ${{ secrets.EITAA_CHANNEL_ID }}
           EITAA_CHANNEL_URL: ${{ vars.EITAA_CHANNEL_URL || '' }}
-          RUBINO_ENABLE_PUBLISHING: ${{ vars.RUBINO_ENABLE_PUBLISHING || 'false' }}
-          RUBINO_AUTH: ${{ secrets.RUBINO_AUTH }}
-          RUBINO_PROFILE_ID: ${{ secrets.RUBINO_PROFILE_ID }}
-          RUBINO_API_BASE: ${{ vars.RUBINO_API_BASE || 'https://rubino1.iranlms.ir/' }}
           RUBINO_ENABLE_PUBLISHING: ${{ vars.RUBINO_ENABLE_PUBLISHING || 'false' }}
           RUBINO_AUTH: ${{ secrets.RUBINO_AUTH }}
           RUBINO_PROFILE_ID: ${{ secrets.RUBINO_PROFILE_ID }}
