@@ -150,6 +150,7 @@ def test_destinations_upload_concurrently_and_state_callbacks_stay_serialized(tm
         _video(tmp_path),
         "عنوان",
         "کپشن",
+        env={"DAYAN_DESTINATION_ALLOWLIST": "filo,youtube,telegram"},
         adapters={
             name: {"available": True, "publish": upload(name)}
             for name in ("filo", "youtube", "telegram")
