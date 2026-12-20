@@ -28,24 +28,9 @@
   "price_rejected_source_ids": [],
   "price_rejected_product_codes": [],
   "price_check_version": 6,
-  "video_cycle_seen_source_ids": [
-    21764,
-    21731,
-    21729,
-    21727,
-    21778,
-    21765,
-    21724
-  ],
-  "video_cycle_seen_product_codes": [
-    "48671",
-    "49741",
-    "51808",
-    "50713",
-    "48502",
-    "51792"
-  ],
-  "video_cycle_number": 1,
+  "video_cycle_seen_source_ids": [],
+  "video_cycle_seen_product_codes": [],
+  "video_cycle_number": 2,
   "video_cycle_initialized": true,
   "product_availability_cache": {
     "48502": {
@@ -81,7 +66,7 @@
     "51792": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-19T23:44:45.788926+03:30"
+      "checked_at": "2026-12-20T07:08:46.636248+03:30"
     },
     "51808": {
       "status": "unknown",
@@ -523,7 +508,8 @@
   "short_rejected_source_ids": [
     21757,
     21759,
-    21762
+    21762,
+    21765
   ],
   "consecutive_publish_failures": 0,
   "pending_review_caption_refresh_ids": [],
