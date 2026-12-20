@@ -1062,11 +1062,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
-            "process": "transferring",
+            "title": "چسب همه کاره پلی اورتان آرازیم",
+            "process": "done",
             "is_hidden": null,
             "video_id": "74900174"
           },
-          "completed_at": "2026-12-20T16:01:44.098639+00:00"
+          "completed_at": "2026-12-20T16:01:44.098639+00:00",
+          "last_verified_at": "2026-12-20T16:03:17.851331+00:00"
         },
         "filo": {
           "status": "retry",
@@ -1275,11 +1277,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
-            "process": "transferring",
+            "title": "چسب همه کاره پلی اورتان آرازیم",
+            "process": "done",
             "is_hidden": null,
             "video_id": "74900174"
           },
-          "completed_at": "2026-12-20T16:01:44.098639+00:00"
+          "completed_at": "2026-12-20T16:01:44.098639+00:00",
+          "last_verified_at": "2026-12-20T16:03:17.851331+00:00"
         },
         "filo": {
           "status": "retry",
@@ -1341,7 +1345,7 @@
           "completed_at": "2026-12-20T16:00:32.537889+00:00"
         }
       },
-      "updated_at": "2026-12-20T16:02:03.754625+00:00"
+      "updated_at": "2026-12-20T16:03:17.851352+00:00"
     },
     "21727:50713": {
       "source_message_id": 21727,
@@ -1672,8 +1676,8 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-20T14:24:07.082258+00:00",
-  "delivery_self_heal_last_verify_count": 0,
+  "delivery_self_heal_last_verify_at": "2026-12-20T16:03:43.075951+00:00",
+  "delivery_self_heal_last_verify_count": 1,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
