@@ -1111,3 +1111,70 @@ def test_rubika_never_retries_ambiguous_final_send(tmp_path):
     assert caught.value.code == "rubika_send_video_network_failure_after_submission_started"
     assert caught.value.submission_started is True
     assert session.send_calls == 1
+
+
+
+def test_dispatcher_persists_safe_submission_boundary_for_recovery(tmp_path):
+    class BeforeSubmit(RuntimeError):
+        submission_started = False
+
+    def before_submit(*args):
+        raise BeforeSubmit("temporary upload setup failure")
+
+    results = publish_to_destinations(
+        _video(tmp_path),
+        "عنوان محصول",
+        "متن کپشن",
+        env={},
+        adapters={
+            "rubika": {"available": True, "publish": before_submit},
+        },
+    )
+    assert results["rubika"]["status"] == "retry"
+    assert results["rubika"]["submission_started"] is False
+
+
+def test_dispatcher_keeps_unknown_submission_boundary_unknown(tmp_path):
+    def failure_without_boundary(*args):
+        raise RuntimeError("unclassified provider failure")
+
+    results = publish_to_destinations(
+        _video(tmp_path),
+        "عنوان محصول",
+        "متن کپشن",
+        adapters={
+            "aparat": {"available": True, "publish": failure_without_boundary},
+        },
+    )
+    assert results["aparat"]["status"] == "retry"
+    assert results["aparat"]["submission_started"] is None
+
+
+def test_dispatcher_never_marks_post_submit_failure_as_safe_retry(tmp_path):
+    class AfterSubmit(RuntimeError):
+        submission_started = True
+
+    def after_submit(*args):
+        raise AfterSubmit("response lost after publication request")
+
+    results = publish_to_destinations(
+        _video(tmp_path),
+        "عنوان محصول",
+        "متن کپشن",
+        adapters={
+            "bale": {"available": True, "publish": after_submit},
+        },
+    )
+    assert results["bale"]["status"] == "upload_result_unknown"
+    assert results["bale"]["submission_started"] is True
+
+
+def test_filo_response_payload_unwraps_r_envelope_before_success_check():
+    from dayan_engine.destinations.filo import _response_payload
+
+    class FakeResponse:
+        def json(self):
+            return {"r": {"s": "success", "video_code": "abc123"}}
+
+    payload = _response_payload(FakeResponse())
+    assert payload == {"s": "success", "video_code": "abc123"}
