@@ -1424,3 +1424,52 @@ def test_youtube_daily_limit_hold_skips_only_youtube(tmp_path):
     assert attempted == ["bale"]
     assert results["youtube"]["status"] == "daily_limit_hold"
     assert results["bale"]["status"] == "uploaded"
+
+
+
+def test_filo_account_login_cooldown_skips_only_filo(tmp_path):
+    attempted = []
+    video = _video(tmp_path)
+
+    def filo(*args):
+        attempted.append("filo")
+        return {"status": "uploaded", "url": "https://ifilo.net/v/should-not-run"}
+
+    def telegram(*args):
+        attempted.append("telegram")
+        return {"message_id": "789", "url": "https://t.me/Dayan/789"}
+
+    results = publish_to_destinations(
+        video,
+        "عنوان محصول",
+        "متن کپشن",
+        env={
+            "DAYAN_DESTINATION_ALLOWLIST": "filo,telegram",
+            "DAYAN_FILO_LOGIN_PAUSED": "true",
+        },
+        adapters={
+            "filo": {"available": True, "publish": filo},
+            "telegram": {"available": True, "publish": telegram},
+        },
+    )
+
+    assert attempted == ["telegram"]
+    assert results["filo"]["status"] == "login_cooldown_hold"
+    assert results["filo"]["attempt_started"] is False
+    assert results["telegram"]["status"] == "uploaded"
+
+
+def test_filo_login_diagnostic_reports_only_safe_field_shapes():
+    from dayan_engine.destinations.filo import _safe_filo_value_diagnostic
+
+    message = _safe_filo_value_diagnostic("نام کاربری یا رمز اشتباه؛ 09123456789")
+    code = _safe_filo_value_diagnostic("3007")
+    nested = _safe_filo_value_diagnostic({"code": 3007, "token": "do-not-log"})
+
+    assert message["type"] == "str"
+    assert message["length"] > 10
+    assert message["semantic_hint"] == "credentials"
+    assert "09123456789" not in repr(message)
+    assert code["numeric_code"] == 3007
+    assert nested["keys"] == ["code", "token"]
+    assert "do-not-log" not in repr(nested)
