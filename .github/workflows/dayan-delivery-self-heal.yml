@@ -1,0 +1,108 @@
+name: Dayan Delivery Self-Heal
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+      timezone: "Asia/Tehran"
+  workflow_run:
+    workflows:
+      - Dayan Short Quality Review Publisher
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  # Serialize repair claims and state commits with the normal publisher.
+  group: dayan-affiliate-publication
+  cancel-in-progress: false
+
+jobs:
+  self-heal:
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out trusted main branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.11"
+
+      - name: Install video and browser support
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get install -y ffmpeg fontconfig fonts-noto-core fonts-noto-color-emoji fonts-dejavu-core
+          fc-cache -f
+
+      - name: Install Dayan delivery adapters
+        run: |
+          python -m pip install --upgrade pip --retries 3 --timeout 60
+          python -m pip install . --retries 3 --timeout 60
+          python -m pip install -r scripts/dayan_test_publisher/requirements.txt --retries 3 --timeout 60
+
+      - name: Install Chromium for read-only Filo checks and safe delivery repairs
+        run: python -m playwright install --with-deps chromium
+
+      - name: Verify existing Aparat and Filo submissions without resending
+        env: &delivery_env
+          APARAT_COOKIE_HEADER: ${{ secrets.APARAT_COOKIE_HEADER }}
+          FILO_USER: ${{ secrets.FILO_USER }}
+          FILO_PASS: ${{ secrets.FILO_PASS }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_PRIVACY_STATUS: "public"
+          OFFERCHIN_TELEGRAM_BOT_TOKEN: ${{ secrets.OFFERCHIN_TELEGRAM_BOT_TOKEN }}
+          OFFERCHIN_TELEGRAM_CHAT_ID: "@OfferChin"
+          BALE_BOT_TOKEN: ${{ secrets.BALE_BOT_TOKEN }}
+          BALE_CHANNEL_ID: ${{ secrets.BALE_CHANNEL_ID }}
+          RUBIKA_BOT_TOKEN: ${{ secrets.RUBIKA_BOT_TOKEN }}
+          RUBIKA_CHANNEL_ID: ${{ secrets.RUBIKA_CHANNEL_ID }}
+          RUBIKA_CHANNEL_USERNAME: "offerchin"
+          RUBIKA_CHANNEL_URL: ${{ vars.RUBIKA_CHANNEL_URL || 'https://rubika.ir/offerchin' }}
+          EITAA_ENABLE_PUBLISHING: "true"
+          EITAA_BOT_TOKEN: ${{ secrets.EITAA_BOT_TOKEN }}
+          EITAA_CHANNEL_ID: ${{ secrets.EITAA_CHANNEL_ID }}
+          EITAA_CHANNEL_URL: ${{ vars.EITAA_CHANNEL_URL || '' }}
+          PYTHONUNBUFFERED: "1"
+        run: python scripts/dayan_delivery_self_heal.py verify
+
+      - name: Persist verification results
+        if: always()
+        run: bash scripts/persist_dayan_state.sh "chore(dayan): persist destination verification"
+
+      - name: Claim one safe destination retry
+        if: success()
+        run: python scripts/dayan_delivery_self_heal.py claim
+
+      - name: Persist repair claim before any upload
+        if: success()
+        run: bash scripts/persist_dayan_state.sh "chore(dayan): claim one safe destination repair"
+
+      - name: Arm claimed delivery with a durable send boundary
+        if: success()
+        run: python scripts/dayan_delivery_self_heal.py arm
+
+      - name: Persist send boundary before provider request
+        if: success()
+        run: bash scripts/persist_dayan_state.sh "chore(dayan): arm safe destination repair"
+
+      - name: Retry only the claimed destination
+        if: success()
+        env: *delivery_env
+        run: python scripts/dayan_delivery_self_heal.py attempt
+
+      - name: Persist repaired delivery outcome
+        if: always()
+        run: bash scripts/persist_dayan_state.sh "chore(dayan): save destination repair outcome"
+
+      - name: Publish destination health summary
+        if: always()
+        run: python scripts/dayan_delivery_self_heal.py report
