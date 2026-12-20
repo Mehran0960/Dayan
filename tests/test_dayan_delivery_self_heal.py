@@ -66,4 +66,6 @@ def test_claim_selects_only_one_safe_retry_and_persists_lease(monkeypatch):
     }
     claim = heal.claim_one(state)
     assert state["delivery_repair_claim"]["status"] == "claimed"
-    assert claim is None
+    assert claim["destination"] == "rubika"
+    assert claim["source_message_id"] == 21729
+    assert claim["status"] == "claimed"
