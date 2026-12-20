@@ -286,7 +286,7 @@ def test_rubino_video_adapter_uses_private_profile_session_and_returns_receipt(t
     assert upload_calls[0][1]["data"] == b"fake-mp4-content"
     add_post = api_calls[-1][1]["json"]["data"]
     assert add_post["profile_id"] == "profile-test"
-    assert add_post["post_type"] == "Reels"
+    assert add_post["post_type"] == "Video"
     assert add_post["hash_file_receive"] == "receive-hash"
     assert result == {
         "message_id": "rubino-post-1",
