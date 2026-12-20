@@ -1096,6 +1096,93 @@ def test_video_candidates_are_deduplicated_by_source_message_not_product_code():
     ]
 
 
+def test_unknown_stock_with_live_title_and_price_remains_publishable(monkeypatch):
+    from datetime import datetime
+    from dayan_test_publisher import relay as engine
+
+    candidate = {
+        "source_message_id": 21820,
+        "source_date": datetime.now(engine.TIMEZONE).isoformat(),
+        "video_url": "https://telesco.pe/recent-unknown-stock.mp4",
+        "media_type": "video",
+        "product_refs": [{"route": "fastcart", "code": "51808"}],
+        "source_caption": "معرفی محصول جدید",
+    }
+    details = {
+        "page_found": True,
+        "title": "محصول دارای صفحهٔ فعال",
+        "original_price": 2059000,
+        "discounted_price": 1569000,
+        "availability_status": "unknown",
+        "availability_source": "no_reliable_stock_signal",
+    }
+    monkeypatch.setattr(engine, "fetch_product_details", lambda _url: dict(details))
+    monkeypatch.setattr(
+        engine,
+        "check_source_media_prices",
+        lambda _item, _details: {
+            "ok": True, "status": "match",
+            "image_prices": [1569000], "page_prices": [1569000, 2059000],
+        },
+    )
+
+    chosen, product_ref, live, _ = engine.select_next_price_verified_candidate(
+        [candidate], {}, set(), "https://irangajet.affdn.ir",
+        {"product_availability_cache": {}},
+        allow_published_product_repeats=True,
+    )
+
+    assert chosen["source_message_id"] == 21820
+    assert product_ref["code"] == "51808"
+    assert live["availability_status"] == "unknown"
+    assert chosen["stock_confidence"] == "recent_source_active_listing"
+
+
+def test_sms_fallback_excludes_all_videos_for_a_product_without_verified_banner():
+    from scripts import dayan_short_pipeline as pipeline
+
+    candidates = [
+        {"source_message_id": 21820, "product_refs": [{"route": "fastcart", "code": "39833"}]},
+        {"source_message_id": 21819, "product_refs": [{"route": "fastcart", "code": "39833"}]},
+        {"source_message_id": 21818, "product_refs": [{"route": "fastcart", "code": "51808"}]},
+    ]
+    remaining = pipeline._without_unavailable_sms_products(
+        candidates, {}, {"39833"}
+    )
+
+    assert [item["source_message_id"] for item in remaining] == [21818]
+    assert all(
+        pipeline.engine.resolve_product_ref(item, {})["code"] != "39833"
+        for item in remaining
+    )
+
+
+def test_sms_fallback_candidate_helper_tries_next_distinct_product(monkeypatch):
+    from scripts import dayan_short_pipeline as pipeline
+
+    candidates = [
+        {"source_message_id": 21819, "product_refs": [{"route": "fastcart", "code": "39833"}]},
+        {"source_message_id": 21818, "product_refs": [{"route": "fastcart", "code": "51808"}]},
+    ]
+    observed = {}
+
+    def fake_select(remaining, overrides, sent_codes, store_base, state):
+        observed["remaining"] = [item["source_message_id"] for item in remaining]
+        return remaining[0], {"route": "fastcart", "code": "51808"}, {"title": "Product"}, None
+
+    monkeypatch.setattr(pipeline, "_select_reusable_video_candidate", fake_select)
+    chosen, ref, details, _, rest = pipeline._select_next_sms_eligible_candidate(
+        candidates, {}, set(), "https://irangajet.affdn.ir", {},
+        {"39833"},
+    )
+
+    assert observed["remaining"] == [21818]
+    assert chosen["source_message_id"] == 21818
+    assert ref["code"] == "51808"
+    assert details["title"] == "Product"
+    assert rest == []
+
+
 def test_price_verified_selector_can_reuse_product_code_for_new_source_video(monkeypatch):
     from dayan_test_publisher import relay as engine
 
@@ -1171,61 +1258,33 @@ def test_source_duration_guard_rejects_five_second_clips_but_preserves_full_long
     assert pipeline._validate_source_duration(137.5) == 137.5
 
 
-def test_publication_cadence_uses_a_randomized_persisted_interval(monkeypatch):
+def test_publication_cadence_uses_fixed_15_minute_target(monkeypatch):
     from datetime import datetime, timedelta
     from dayan_test_publisher import relay as engine
 
     zone = engine.TIMEZONE
     now = datetime(2026, 12, 19, 10, 0, tzinfo=zone)
 
-    assert engine.MIN_PUBLISH_INTERVAL_MINUTES == 22
-    assert engine.MAX_PUBLISH_INTERVAL_MINUTES == 28
-    assert engine.DEFAULT_PUBLISH_INTERVAL_MINUTES == 25
+    assert engine.MIN_PUBLISH_INTERVAL_MINUTES == 15
+    assert engine.MAX_PUBLISH_INTERVAL_MINUTES == 15
+    assert engine.DEFAULT_PUBLISH_INTERVAL_MINUTES == 15
+    assert engine.choose_next_publish_interval_minutes() == 15
 
-    monkeypatch.setattr(engine.secrets, "randbelow", lambda upper: 0)
-    assert engine.choose_next_publish_interval_minutes() == 22
-    monkeypatch.setattr(engine.secrets, "randbelow", lambda upper: upper - 1)
-    assert engine.choose_next_publish_interval_minutes() == 28
-
-    last_at_26_minutes = (now - timedelta(minutes=26)).isoformat()
-    last_at_24_minutes = (now - timedelta(minutes=24)).isoformat()
-    last_at_27_minutes = (now - timedelta(minutes=27)).isoformat()
+    last_at_14_minutes = (now - timedelta(minutes=14)).isoformat()
+    last_at_15_minutes = (now - timedelta(minutes=15)).isoformat()
+    # Legacy state values are clamped to the new 15-minute target.
     assert engine.publish_cooldown_remaining_seconds(
-        {
-            "last_published_at": last_at_26_minutes,
-            "next_publish_interval_minutes": 27,
-        },
+        {"last_published_at": last_at_14_minutes, "next_publish_interval_minutes": 28},
         now=now,
     ) == 60
     assert engine.publish_cooldown_remaining_seconds(
-        {
-            "last_published_at": last_at_27_minutes,
-            "next_publish_interval_minutes": 27,
-        },
+        {"last_published_at": last_at_15_minutes, "next_publish_interval_minutes": 22},
         now=now,
     ) == 0
-
-    # Both ends of the random window are respected, and legacy state defaults to 25.
-    last_at_21_minutes = (now - timedelta(minutes=21)).isoformat()
-    last_at_27_minutes = (now - timedelta(minutes=27)).isoformat()
     assert engine.publish_cooldown_remaining_seconds(
-        {
-            "last_published_at": last_at_21_minutes,
-            "next_publish_interval_minutes": 22,
-        },
+        {"last_published_at": last_at_15_minutes},
         now=now,
-    ) == 60
-    assert engine.publish_cooldown_remaining_seconds(
-        {
-            "last_published_at": last_at_27_minutes,
-            "next_publish_interval_minutes": 28,
-        },
-        now=now,
-    ) == 60
-    assert engine.publish_cooldown_remaining_seconds(
-        {"last_published_at": last_at_24_minutes},
-        now=now,
-    ) == 60
+    ) == 0
 
 def test_price_selector_always_prefers_never_published_source_over_replay():
     from dayan_test_publisher import relay
@@ -1277,3 +1336,64 @@ def test_price_selector_rotates_oldest_replay_first_after_new_sources_exhaust():
 
     assert chosen["source_message_id"] == 21000
 
+
+
+def test_stock_unknown_is_not_blocked_and_clears_old_out_of_stock_quarantine():
+    from datetime import datetime, timedelta
+    from dayan_test_publisher import relay as engine
+
+    now = datetime(2026, 12, 20, 12, 0, tzinfo=engine.TIMEZONE)
+    state = {"product_availability_cache": {}}
+    first = engine.record_product_stock_observation(
+        state, "51808", "out_of_stock", "schema.org", now=now
+    )
+    assert first["status"] == "out_of_stock"
+    assert engine.availability_cache_is_blocked(state, "51808", now=now + timedelta(hours=2))
+
+    unknown = engine.record_product_stock_observation(
+        state, "51808", "unknown", "no_reliable_stock_signal", now=now + timedelta(hours=3)
+    )
+    assert unknown["status"] == "unknown"
+    assert unknown["long_term_out_of_stock"] is False
+    assert engine.availability_cache_is_blocked(state, "51808", now=now + timedelta(hours=3)) is False
+
+
+def test_repeated_out_of_stock_for_14_days_moves_to_weekly_recheck():
+    from datetime import datetime, timedelta
+    from dayan_test_publisher import relay as engine
+
+    start = datetime(2026, 12, 1, 12, 0, tzinfo=engine.TIMEZONE)
+    state = {"product_availability_cache": {}}
+    engine.record_product_stock_observation(state, "51808", "out_of_stock", "schema.org", now=start)
+    engine.record_product_stock_observation(
+        state, "51808", "out_of_stock", "schema.org", now=start + timedelta(days=7)
+    )
+    entry = engine.record_product_stock_observation(
+        state, "51808", "out_of_stock", "schema.org", now=start + timedelta(days=14)
+    )
+
+    assert entry["long_term_out_of_stock"] is True
+    assert engine.availability_cache_is_blocked(
+        state, "51808", now=start + timedelta(days=14, hours=12)
+    ) is True
+    assert engine.availability_cache_is_blocked(
+        state, "51808", now=start + timedelta(days=21, hours=1)
+    ) is False
+
+
+def test_restocked_product_returns_to_eligible_pool_immediately():
+    from datetime import datetime, timedelta
+    from dayan_test_publisher import relay as engine
+
+    now = datetime(2026, 12, 20, 12, 0, tzinfo=engine.TIMEZONE)
+    state = {"product_availability_cache": {}}
+    engine.record_product_stock_observation(
+        state, "51808", "out_of_stock", "schema.org", now=now
+    )
+    engine.record_product_stock_observation(
+        state, "51808", "in_stock", "schema.org", now=now + timedelta(hours=1)
+    )
+
+    assert engine.availability_cache_is_blocked(
+        state, "51808", now=now + timedelta(hours=1)
+    ) is False

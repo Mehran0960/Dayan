@@ -1602,6 +1602,32 @@ def _select_reusable_video_candidate(candidates, overrides, sent_codes, store_ba
     )
 
 
+def _without_unavailable_sms_products(candidates, overrides, unavailable_product_codes):
+    """Keep fallback videos only when their product has not failed SMS-order lookup this cycle."""
+    blocked = {str(value) for value in (unavailable_product_codes or set())}
+    return [
+        item for item in candidates
+        if str((engine.resolve_product_ref(item, overrides) or {}).get("code", "")) not in blocked
+    ]
+
+
+def _select_next_sms_eligible_candidate(
+    candidates, overrides, sent_codes, store_base, state, unavailable_product_codes
+):
+    """Try another distinct product after a missing or ambiguous SMS order banner."""
+    remaining = _without_unavailable_sms_products(
+        candidates, overrides, unavailable_product_codes
+    )
+    if not remaining:
+        return None, None, None, None, []
+    chosen, product_ref, product_details, sanitized_photo_path = _select_reusable_video_candidate(
+        remaining, overrides, sent_codes, store_base, state
+    )
+    rest = _remaining_video_candidates(remaining, chosen)
+    rest = _without_unavailable_sms_products(rest, overrides, unavailable_product_codes)
+    return chosen, product_ref, product_details, sanitized_photo_path, rest
+
+
 def _rank_candidates_for_publication_cycle(posts, overrides, state, now):
     """Prefer never-published videos; rotate old ones after the replay cooldown."""
     history = _source_publication_history(state, now)
@@ -2253,9 +2279,79 @@ def publish_best_review_short() -> bool:
             print("No recent Dayan source video passed product, price and media checks; nothing was sent.")
             return False
 
-        affiliate_url = engine.make_affiliate_url(store_base, product_ref)
-        code = str(product_ref["code"])
-        sms_order = fetch_sms_order_details(code, store_base)
+        unavailable_sms_product_codes: set[str] = set()
+        while chosen and product_ref and product_details:
+            affiliate_url = engine.make_affiliate_url(store_base, product_ref)
+            code = str(product_ref["code"])
+            try:
+                sms_order = fetch_sms_order_details(code, store_base)
+                break
+            except Exception as exc:
+                if edit_message_id or rubika_only_test:
+                    # Explicit edits and one-shot tests are source/product locked.
+                    raise
+                unavailable_sms_product_codes.add(code)
+                reason = type(exc).__name__
+                print(
+                    f"DAYAN_SMS_ORDER_CANDIDATE_SKIPPED source={chosen.get('source_message_id')} "
+                    f"product_code={code} error_type={type(exc).__name__}; "
+                    "trying another product without reusing guessed SMS data."
+                )
+                chosen, product_ref, product_details, _, fallback_candidates = (
+                    _select_next_sms_eligible_candidate(
+                        fallback_candidates,
+                        overrides,
+                        sent_codes,
+                        store_base,
+                        state,
+                        unavailable_sms_product_codes,
+                    )
+                )
+                if not chosen or not product_ref or not product_details:
+                    engine.write_state(state)
+                    print(
+                        "DAYAN_NO_SMS_VERIFIED_PRODUCT "
+                        f"products_skipped={len(unavailable_sms_product_codes)}; "
+                        "this cycle ends without a post, and the next scheduled cycle will retry."
+                    )
+                    return False
+
+                # Refresh the selected source media and revalidate duration before rendering.
+                source_id_to_check = int(chosen["source_message_id"])
+                source = work_dir / f"source-{source_id_to_check}.mp4"
+                try:
+                    if not chosen.get("video_url") and not chosen.get("source_video_available"):
+                        raise RuntimeError("Selected fallback source is not a playable video.")
+                    _download_source(source_id_to_check, source)
+                    source_duration = _validate_source_duration(_probe_duration(source))
+                except (RuntimeError, requests.RequestException) as media_exc:
+                    if isinstance(media_exc, ShortSourceVideoError):
+                        short_rejected = {
+                            int(value) for value in state.get("short_rejected_source_ids", [])
+                        }
+                        short_rejected.add(source_id_to_check)
+                        state["short_rejected_source_ids"] = sorted(short_rejected)[-engine.MAX_SENT_IDS:]
+                        engine.write_state(state)
+                    media_reason = type(media_exc).__name__
+                    print(
+                        f"DAYAN_FALLBACK_MEDIA_SKIPPED source={source_id_to_check} "
+                        f"error_type={type(media_exc).__name__}; trying another product."
+                    )
+                    chosen, product_ref, product_details, _, fallback_candidates = (
+                        _select_next_sms_eligible_candidate(
+                            fallback_candidates,
+                            overrides,
+                            sent_codes,
+                            store_base,
+                            state,
+                            unavailable_sms_product_codes,
+                        )
+                    )
+                    if not chosen or not product_ref or not product_details:
+                        engine.write_state(state)
+                        print("DAYAN_NO_SMS_AND_MEDIA_VERIFIED_CANDIDATE; next scheduled cycle will retry.")
+                        return False
+                    continue
         banner_title, _, _ = _extract_banner_copy(sms_order.get("banner_caption"))
         product_title = (
             banner_title
@@ -2322,6 +2418,15 @@ def publish_best_review_short() -> bool:
                         "destinations": {},
                     })
                     record.setdefault("destinations", {})[destination] = outcome
+                    if destination == "youtube" and outcome.get("status") == "daily_limit_reached":
+                        try:
+                            hold_seconds = max(60, min(86400, int(outcome.get("retry_after_seconds", 86400))))
+                        except (TypeError, ValueError, OverflowError):
+                            hold_seconds = 86400
+                        state["youtube_upload_hold_until"] = (
+                            datetime.now(timezone.utc) + timedelta(seconds=hold_seconds)
+                        ).isoformat()
+                        state["youtube_upload_hold_reason"] = "daily_upload_limit_reached"
                     record["updated_at"] = datetime.now(timezone.utc).isoformat()
                     if rubika_only_test and destination == "rubika":
                         for review in state.get("review_shorts", []):
@@ -2346,6 +2451,26 @@ def publish_best_review_short() -> bool:
                     )
 
             external_env = dict(os.environ)
+            if not rubika_only_test:
+                raw_youtube_hold = str(state.get("youtube_upload_hold_until") or "").strip()
+                try:
+                    youtube_hold_until = datetime.fromisoformat(
+                        raw_youtube_hold.replace("Z", "+00:00")
+                    ) if raw_youtube_hold else None
+                    if youtube_hold_until and youtube_hold_until.tzinfo is None:
+                        youtube_hold_until = youtube_hold_until.replace(tzinfo=timezone.utc)
+                except (TypeError, ValueError, OverflowError):
+                    youtube_hold_until = None
+                if youtube_hold_until and datetime.now(timezone.utc) < youtube_hold_until:
+                    external_env["DAYAN_YOUTUBE_UPLOAD_PAUSED"] = "true"
+                    print(
+                        "DAYAN_YOUTUBE_DAILY_LIMIT_HOLD active_until="
+                        + youtube_hold_until.isoformat()
+                        + "; other destinations remain enabled."
+                    )
+                else:
+                    state.pop("youtube_upload_hold_until", None)
+                    state.pop("youtube_upload_hold_reason", None)
             if rubika_only_test:
                 external_env["DAYAN_DESTINATION_ALLOWLIST"] = "rubika"
             external_delivery_results = publish_to_destinations(

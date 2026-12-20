@@ -32,9 +32,9 @@ TARGET_CHANNEL = "@testeentesharedayan"
 CHANNEL_FOLLOW_HTML = '<a href="https://t.me/testeentesharedayan">📣 کانال ما | @testeentesharedayan</a>'
 SOURCE_URL = f"https://t.me/s/{SOURCE_CHANNEL}"
 TIMEZONE = ZoneInfo("Asia/Tehran")
-MIN_PUBLISH_INTERVAL_MINUTES = 22
-MAX_PUBLISH_INTERVAL_MINUTES = 28
-DEFAULT_PUBLISH_INTERVAL_MINUTES = 25
+MIN_PUBLISH_INTERVAL_MINUTES = 15
+MAX_PUBLISH_INTERVAL_MINUTES = 15
+DEFAULT_PUBLISH_INTERVAL_MINUTES = 15
 MAX_QUEUE_ITEMS = 500
 MAX_SENT_IDS = 10000
 MAX_VIDEO_CATALOG_ITEMS = 10000
@@ -42,7 +42,7 @@ MAX_VIDEO_BYTES = 49 * 1024 * 1024
 MAX_PHOTO_BYTES = 9 * 1024 * 1024
 MAX_POLL_PAGES = 56
 MAX_ARCHIVE_POSTS = 1000
-MAX_PRICE_CHECK_CANDIDATES_PER_RUN = 12
+MAX_PRICE_CHECK_CANDIDATES_PER_RUN = 24
 PRICE_CHECK_VERSION = 6
 HTTP_TIMEOUT = 25
 
@@ -784,16 +784,12 @@ def select_next_price_verified_candidate(
         try:
             product_details = fetch_product_details(affiliate_url)
             availability_status = product_details.get("availability_status", "unknown")
-            stock_cache = state.setdefault("product_availability_cache", {})
-            stock_cache[str(product_ref["code"])] = {
-                "status": availability_status,
-                "source": product_details.get("availability_source", "unknown"),
-                "checked_at": datetime.now(TIMEZONE).isoformat(),
-            }
-            if len(stock_cache) > MAX_VIDEO_CATALOG_ITEMS:
-                state["product_availability_cache"] = dict(
-                    list(stock_cache.items())[-MAX_VIDEO_CATALOG_ITEMS:]
-                )
+            record_product_stock_observation(
+                state,
+                product_ref["code"],
+                availability_status,
+                product_details.get("availability_source", "unknown"),
+            )
             if availability_status == "out_of_stock":
                 stock_skipped_codes.add(str(product_ref["code"]))
                 print(
@@ -818,10 +814,32 @@ def select_next_price_verified_candidate(
                         "stock is unknown and the live product page lacks a verified title/price."
                     )
                     continue
+                source_age_hours = None
+                try:
+                    source_date = datetime.fromisoformat(
+                        str(chosen.get("source_date") or "").replace("Z", "+00:00")
+                    )
+                    if source_date.tzinfo is None:
+                        source_date = source_date.replace(tzinfo=TIMEZONE)
+                    source_age_hours = max(
+                        0.0,
+                        (datetime.now(TIMEZONE) - source_date.astimezone(TIMEZONE)).total_seconds() / 3600,
+                    )
+                except (TypeError, ValueError, OverflowError):
+                    pass
+                # A recent source-channel post plus an active product page with
+                # live title/price is a useful positive prior, not proof of stock.
+                recent_source_prior = source_age_hours is not None and source_age_hours <= 7 * 24
+                chosen["stock_confidence"] = (
+                    "recent_source_active_listing"
+                    if recent_source_prior
+                    else "active_listing_stock_unconfirmed"
+                )
                 print(
-                    f"Stock not explicitly confirmed for source={chosen.get('source_message_id')} "
-                    f"product_code={product_ref['code']}; live product title and price are present. "
-                    "Publishing only with an availability-check notice."
+                    f"Stock unknown but product remains eligible source={chosen.get('source_message_id')} "
+                    f"product_code={product_ref['code']} "
+                    f"recent_source_prior={str(recent_source_prior).lower()}; "
+                    "live title and price are verified, so this product will not block the publication cycle."
                 )
             else:
                 print(
@@ -940,9 +958,8 @@ def resolve_product_ref(item, overrides):
     return {"route": route, "code": code}
 
 def choose_next_publish_interval_minutes():
-    """Choose and persist a fresh interval so publication times drift across the day."""
-    width = MAX_PUBLISH_INTERVAL_MINUTES - MIN_PUBLISH_INTERVAL_MINUTES + 1
-    return MIN_PUBLISH_INTERVAL_MINUTES + secrets.randbelow(width)
+    """Use the fastest safe cycle target; the watchdog and cron enforce the due time."""
+    return MIN_PUBLISH_INTERVAL_MINUTES
 
 
 def publish_cooldown_remaining_seconds(state, now=None):
@@ -1217,7 +1234,73 @@ def extract_product_availability(page_html):
 
 
 STOCK_OUT_TTL_HOURS = 6
+STOCK_LONG_TERM_OUT_DAYS = 14
+STOCK_LONG_TERM_RECHECK_DAYS = 7
 STOCK_UNKNOWN_TTL_MINUTES = 30
+
+
+def record_product_stock_observation(state, product_code, status, source="unknown", now=None):
+    """Persist explicit stock evidence without turning unknown into out-of-stock.
+
+    A product is considered persistently unavailable only after repeated explicit
+    out-of-stock observations spanning 14 days. Such products are rechecked
+    weekly; unknown or in-stock observations immediately clear the quarantine.
+    """
+    now = now or datetime.now(TIMEZONE)
+    code = str(product_code)
+    cache = state.setdefault("product_availability_cache", {})
+    if not isinstance(cache, dict):
+        cache = {}
+        state["product_availability_cache"] = cache
+    previous = cache.get(code, {})
+    if not isinstance(previous, dict):
+        previous = {}
+
+    normalized_status = str(status or "unknown").strip().lower()
+    if normalized_status not in {"in_stock", "out_of_stock", "unknown"}:
+        normalized_status = "unknown"
+
+    out_since = None
+    confirmations = 0
+    long_term = False
+    if normalized_status == "out_of_stock":
+        previous_since = previous.get("out_of_stock_since")
+        if previous.get("status") == "out_of_stock" and previous_since:
+            try:
+                parsed = datetime.fromisoformat(str(previous_since).replace("Z", "+00:00"))
+                if parsed.tzinfo is None:
+                    parsed = parsed.replace(tzinfo=TIMEZONE)
+                out_since = parsed.astimezone(now.tzinfo or TIMEZONE)
+            except (TypeError, ValueError, OverflowError):
+                out_since = now
+        else:
+            out_since = now
+        try:
+            confirmations = int(previous.get("out_of_stock_confirmations", 0) or 0) + (
+                1 if previous.get("status") == "out_of_stock" else 1
+            )
+        except (TypeError, ValueError, OverflowError):
+            confirmations = 1
+        elapsed = max(0.0, (now - out_since).total_seconds())
+        long_term = (
+            confirmations >= 3
+            and elapsed >= STOCK_LONG_TERM_OUT_DAYS * 86400
+        )
+
+    entry = {
+        "status": normalized_status,
+        "source": str(source or "unknown")[:80],
+        "checked_at": now.isoformat(),
+        "out_of_stock_since": out_since.isoformat() if out_since else None,
+        "out_of_stock_confirmations": confirmations,
+        "long_term_out_of_stock": long_term,
+    }
+    cache[code] = entry
+    if len(cache) > MAX_VIDEO_CATALOG_ITEMS:
+        state["product_availability_cache"] = dict(
+            list(cache.items())[-MAX_VIDEO_CATALOG_ITEMS:]
+        )
+    return entry
 
 
 def availability_cache_is_blocked(state, product_code, now=None):
@@ -1238,7 +1321,11 @@ def availability_cache_is_blocked(state, product_code, now=None):
         age = max(0.0, (current - checked).total_seconds())
     except (TypeError, ValueError):
         return False
-    return age < STOCK_OUT_TTL_HOURS * 3600
+    if bool(entry.get("long_term_out_of_stock")):
+        ttl_seconds = STOCK_LONG_TERM_RECHECK_DAYS * 86400
+    else:
+        ttl_seconds = STOCK_OUT_TTL_HOURS * 3600
+    return age < ttl_seconds
 
 
 def _extract_product_features(soup):

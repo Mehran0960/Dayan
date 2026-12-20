@@ -3,8 +3,8 @@ const WORKFLOW_FILE = "dayan-auto-publish.yml";
 const STATE_URL =
   "https://raw.githubusercontent.com/Mehran0960/Dayan/main/scripts/dayan_test_publisher/state.json";
 const GITHUB_API = "https://api.github.com/repos/" + REPOSITORY;
-const MIN_INTERVAL_MINUTES = 22;
-const MAX_INTERVAL_MINUTES = 28;
+const MIN_INTERVAL_MINUTES = 15;
+const MAX_INTERVAL_MINUTES = 15;
 const RECENT_RUN_GRACE_MINUTES = 6;
 
 function safeLog(message) {
@@ -19,7 +19,7 @@ function parseTimestamp(value) {
 
 function clampInterval(value) {
   const parsed = Number.parseInt(value, 10);
-  if (!Number.isFinite(parsed)) return 25;
+  if (!Number.isFinite(parsed)) return 15;
   return Math.max(MIN_INTERVAL_MINUTES, Math.min(MAX_INTERVAL_MINUTES, parsed));
 }
 

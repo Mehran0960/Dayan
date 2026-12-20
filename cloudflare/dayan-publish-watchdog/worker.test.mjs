@@ -14,7 +14,7 @@ function jsonResponse(payload, status = 200) {
   });
 }
 
-function stateResponse(lastPublishedAt, interval = 25) {
+function stateResponse(lastPublishedAt, interval = 15) {
   return jsonResponse({
     last_published_at: lastPublishedAt,
     next_publish_interval_minutes: interval
