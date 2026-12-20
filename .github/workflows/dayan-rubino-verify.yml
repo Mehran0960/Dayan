@@ -26,6 +26,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install .
+          python -m pip install "git+https://github.com/MEH2RAB/maxrubika.git@f870519dbadbb4b521f4719f02cf3445af96c3d3"
 
       - name: Verify the selected Rubino profile without publishing
         env:
