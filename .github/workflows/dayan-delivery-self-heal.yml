@@ -7,9 +7,6 @@ on:
       - "scripts/dayan_delivery_self_heal.py"
       - "scripts/persist_dayan_state.sh"
       - "src/dayan_engine/destinations/filo.py"
-  schedule:
-    - cron: "7,22,37,52 * * * *"
-      timezone: "Asia/Tehran"
   workflow_run:
     workflows:
       - Dayan Short Quality Review Publisher
@@ -21,17 +18,17 @@ permissions:
   contents: write
 
 concurrency:
-  # Delivery recovery must never occupy the regular publication lock. State
-  # commits use a guarded rebase and fail closed if a concurrent publisher changed
-  # the same state file; a missed repair is retried on the next health cycle.
-  group: dayan-delivery-self-heal
+  # Recovery and publishing both update state.json. Keep a single write lock
+  # to protect receipts; recovery runs only after a publisher completes and is
+  # bounded so it cannot occupy the next publication window.
+  group: dayan-affiliate-publication
   cancel-in-progress: false
 
 jobs:
   self-heal:
     if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     steps:
       - name: Check out trusted main branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
