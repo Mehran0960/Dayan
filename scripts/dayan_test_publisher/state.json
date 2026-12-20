@@ -1197,11 +1197,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "کفش رسمی مردانه چرم مصنوعی مشکی",
             "process": "transferring",
             "is_hidden": null,
             "video_id": "74900941"
           },
-          "completed_at": "2026-12-20T16:35:19.131130+00:00"
+          "completed_at": "2026-12-20T16:35:19.131130+00:00",
+          "last_verified_at": "2026-12-20T16:37:18.156456+00:00"
         },
         "filo": {
           "status": "retry",
@@ -1881,11 +1883,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "کفش رسمی مردانه چرم مصنوعی مشکی",
             "process": "transferring",
             "is_hidden": null,
             "video_id": "74900941"
           },
-          "completed_at": "2026-12-20T16:35:19.131130+00:00"
+          "completed_at": "2026-12-20T16:35:19.131130+00:00",
+          "last_verified_at": "2026-12-20T16:37:18.156456+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -1898,7 +1902,7 @@
           "completed_at": "2026-12-20T16:35:42.813965+00:00"
         }
       },
-      "updated_at": "2026-12-20T16:35:42.814096+00:00"
+      "updated_at": "2026-12-20T16:37:18.156481+00:00"
     }
   },
   "last_published_at": "2026-12-20T20:05:42.827358+03:30",
@@ -1925,8 +1929,8 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-20T16:24:58.905267+00:00",
-  "delivery_self_heal_last_verify_count": 0,
+  "delivery_self_heal_last_verify_at": "2026-12-20T16:37:18.156511+00:00",
+  "delivery_self_heal_last_verify_count": 1,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
