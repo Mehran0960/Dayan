@@ -1597,12 +1597,12 @@
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
             "title": "کفش رسمی مردانه چرم مصنوعی مشکی",
-            "process": "transferring",
+            "process": "done",
             "is_hidden": null,
             "video_id": "74900941"
           },
           "completed_at": "2026-12-20T16:35:19.131130+00:00",
-          "last_verified_at": "2026-12-20T16:37:18.156456+00:00"
+          "last_verified_at": "2026-12-20T20:59:28.644326+00:00"
         },
         "filo": {
           "status": "retry",
@@ -2200,11 +2200,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "هولدر موبایل کلیپسی نیکا",
             "process": "done",
             "is_hidden": null,
             "video_id": "74906209"
           },
-          "completed_at": "2026-12-20T20:58:20.500442+00:00"
+          "completed_at": "2026-12-20T20:58:20.500442+00:00",
+          "last_verified_at": "2026-12-20T20:59:33.084437+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -3020,12 +3022,12 @@
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
             "title": "کفش رسمی مردانه چرم مصنوعی مشکی",
-            "process": "transferring",
+            "process": "done",
             "is_hidden": null,
             "video_id": "74900941"
           },
           "completed_at": "2026-12-20T16:35:19.131130+00:00",
-          "last_verified_at": "2026-12-20T16:37:18.156456+00:00"
+          "last_verified_at": "2026-12-20T20:59:28.644326+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -3055,7 +3057,7 @@
           ]
         }
       },
-      "updated_at": "2026-12-20T20:00:55.673013+00:00"
+      "updated_at": "2026-12-20T20:59:28.644349+00:00"
     },
     "21650:51366": {
       "source_message_id": 21650,
@@ -3575,11 +3577,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "هولدر موبایل کلیپسی نیکا",
             "process": "done",
             "is_hidden": null,
             "video_id": "74906209"
           },
-          "completed_at": "2026-12-20T20:58:20.500442+00:00"
+          "completed_at": "2026-12-20T20:58:20.500442+00:00",
+          "last_verified_at": "2026-12-20T20:59:33.084437+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -3592,7 +3596,7 @@
           "completed_at": "2026-12-20T20:58:38.389310+00:00"
         }
       },
-      "updated_at": "2026-12-20T20:58:38.389406+00:00"
+      "updated_at": "2026-12-20T20:59:33.084463+00:00"
     }
   },
   "last_published_at": "2026-12-21T00:28:38.410996+03:30",
@@ -3624,7 +3628,7 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-20T20:16:42.258084+00:00",
+  "delivery_self_heal_last_verify_at": "2026-12-20T20:59:33.084533+00:00",
   "delivery_self_heal_last_verify_count": 2,
   "delivery_repair_history": {
     "21731:49741:rubika": [
