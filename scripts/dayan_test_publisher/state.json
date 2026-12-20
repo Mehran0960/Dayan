@@ -1281,7 +1281,7 @@
     21764,
     21765
   ],
-  "consecutive_publish_failures": 0,
+  "consecutive_publish_failures": 1,
   "pending_review_caption_refresh_ids": [],
   "last_caption_refresh_at": "2026-12-18T22:58:41.244718+03:30",
   "last_caption_refresh_attempt_at": "2026-12-18T22:58:41.245238+03:30",
@@ -1937,6 +1937,11 @@
       "at": "2026-12-19T22:37:13.875402+03:30",
       "error_type": "UnboundLocalError",
       "summary": "cannot access local variable 'sanitized_photo_path' where it is not associated with a value"
+    },
+    {
+      "at": "2026-12-20T20:33:33.834010+03:30",
+      "error_type": "RuntimeError",
+      "summary": "No readable live Instagram SMS Post banner for product 39833; no video was sent."
     }
   ],
   "next_publish_interval_minutes": 24,
@@ -2075,5 +2080,10 @@
   },
   "source_republish_counts": {
     "21699": 0
+  },
+  "last_publish_error": {
+    "at": "2026-12-20T20:33:33.834010+03:30",
+    "error_type": "RuntimeError",
+    "summary": "No readable live Instagram SMS Post banner for product 39833; no video was sent."
   }
 }
