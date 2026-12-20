@@ -1397,3 +1397,96 @@ def test_restocked_product_returns_to_eligible_pool_immediately():
     assert engine.availability_cache_is_blocked(
         state, "51808", now=now + timedelta(hours=1)
     ) is False
+
+def test_publication_cycle_suppresses_a_different_video_for_a_recently_published_product():
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
+    posts = [
+        {
+            "source_message_id": 21649,
+            "source_date": "2026-10-06T14:35:32+00:00",
+            "video_url": "https://telesco.pe/m15-second-clip.mp4",
+            "product_refs": [{"route": "lead", "code": "51366"}],
+        },
+        {
+            "source_message_id": 21648,
+            "source_date": "2026-10-06T14:30:00+00:00",
+            "video_url": "https://telesco.pe/other-product.mp4",
+            "product_refs": [{"route": "lead", "code": "51367"}],
+        },
+    ]
+    state = {
+        "review_shorts": [{
+            "source_message_id": 21650,
+            "product_code": "51366",
+            "published_at": (now - timedelta(minutes=20)).isoformat(),
+        }],
+        "price_rejected_source_ids": [],
+        "short_rejected_source_ids": [],
+        "price_rejected_product_codes": [],
+    }
+
+    ranked, reset = _rank_candidates_for_publication_cycle(posts, {}, state, now)
+
+    assert reset is False
+    assert [item["source_message_id"] for item in ranked] == [21648]
+    assert state["product_last_published_at"]["51366"] == (
+        now - timedelta(minutes=20)
+    ).isoformat()
+
+
+def test_publication_cycle_allows_a_different_video_after_product_cooldown():
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
+    posts = [{
+        "source_message_id": 21649,
+        "source_date": "2026-10-06T14:35:32+00:00",
+        "video_url": "https://telesco.pe/m15-second-clip.mp4",
+        "product_refs": [{"route": "lead", "code": "51366"}],
+    }]
+    state = {
+        "review_shorts": [{
+            "source_message_id": 21650,
+            "product_code": "51366",
+            "published_at": (now - timedelta(hours=25)).isoformat(),
+        }],
+        "price_rejected_source_ids": [],
+        "short_rejected_source_ids": [],
+        "price_rejected_product_codes": [],
+    }
+
+    ranked, reset = _rank_candidates_for_publication_cycle(posts, {}, state, now)
+
+    assert reset is False
+    assert [item["source_message_id"] for item in ranked] == [21649]
+
+
+def test_explicit_one_shot_product_request_can_bypass_product_cooldown():
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
+    posts = [{
+        "source_message_id": 21649,
+        "source_date": "2026-10-06T14:35:32+00:00",
+        "video_url": "https://telesco.pe/m15-second-clip.mp4",
+        "product_refs": [{"route": "lead", "code": "51366"}],
+    }]
+    state = {
+        "review_shorts": [{
+            "source_message_id": 21650,
+            "product_code": "51366",
+            "published_at": (now - timedelta(minutes=20)).isoformat(),
+        }],
+        "price_rejected_source_ids": [],
+        "short_rejected_source_ids": [],
+        "price_rejected_product_codes": [],
+    }
+
+    ranked, _ = _rank_candidates_for_publication_cycle(
+        posts, {}, state, now, ignore_product_cooldown=True
+    )
+
+    assert [item["source_message_id"] for item in ranked] == [21649]
+
