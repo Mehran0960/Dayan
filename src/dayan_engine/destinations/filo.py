@@ -1044,8 +1044,17 @@ def classify_existing_filo_video(
         if safe_url and href == safe_url:
             matches.append((item, text_value, card_text))
             continue
-        combined = _normalize_text(text_value + " " + card_text)
-        if wanted_title and wanted_title in combined:
+        normalized_text = _normalize_text(text_value)
+        normalized_lines = {
+            _normalize_text(line)
+            for line in (card_text or text_value).splitlines()
+            if _normalize_text(line)
+        }
+        # Exact title/line matches only. Substring overlap is too weak to prove
+        # that a similarly named video belongs to this delivery.
+        if wanted_title and (
+            normalized_text == wanted_title or wanted_title in normalized_lines
+        ):
             matches.append((item, text_value, card_text))
 
     # Never guess between duplicate titles or multiple similar entries.
