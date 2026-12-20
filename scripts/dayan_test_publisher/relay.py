@@ -584,30 +584,39 @@ def score_product_potential(item, now=None):
 
 
 def select_next_candidate(queue, overrides, sent_product_codes=None):
-    """Select the newest eligible video first, while keeping one first turn per product."""
+    """Prefer new source videos, then replay the least recently published video."""
     sent_codes = {str(code) for code in (sent_product_codes or [])}
     candidates = []
     for item in queue:
         product_ref = resolve_product_ref(item, overrides)
         if not product_ref or str(product_ref.get("code")) in sent_codes:
             continue
-        media_type = item.get("media_type") or ("video" if item.get("video_url") else "photo")
+        media_type = item.get("media_type") or (
+            "video" if item.get("video_url") or item.get("source_video_available") else "photo"
+        )
         if media_type not in ("video", "photo"):
             continue
         demand_score = int(item.get("market_demand_score", item.get("popularity_score", 0)) or 0)
         total_score = int(item.get("popularity_score", 0) or 0)
         message_id = int(item.get("source_message_id", 0) or 0)
-        # Newest source message wins within the first turn for each product.
-        # This selector is for Dayan's video-only publishing path.
-        # Keep the media guard explicit so photo creatives cannot enter by fallback.
+        # Keep the media guard explicit so photo creatives cannot enter the video pipeline.
         if media_type != "video":
             continue
         product_repeat = int(item.get("cycle_product_repeat", 0) or 0)
-        candidates.append((product_repeat, -message_id, -demand_score, -total_score, item, product_ref))
+        last_published = str(item.get("source_last_published_at") or "9999")
+        candidates.append((
+            product_repeat,
+            last_published if product_repeat else "",
+            -message_id,
+            -demand_score,
+            -total_score,
+            item,
+            product_ref,
+        ))
     if not candidates:
         return None, None
     candidates.sort(key=lambda candidate: candidate[:5])
-    return candidates[0][4], candidates[0][5]
+    return candidates[0][5], candidates[0][6]
 def rank_archive_candidates(posts, overrides, sent_product_codes=None, sent_source_ids=None, now=None,
                             rejected_product_codes=None, rejected_source_ids=None):
     """Score recent archive posts, excluding creatives rejected by the price verifier."""

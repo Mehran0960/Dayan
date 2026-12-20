@@ -1,0 +1,70 @@
+name: Dayan Public Video Archive Indexer
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/dayan_video_catalog_index.py"
+      - ".github/workflows/dayan-video-catalog-indexer.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dayan-video-catalog-indexer
+  cancel-in-progress: false
+
+jobs:
+  index-public-videos:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Check out trusted main branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install Dayan engine
+        run: |
+          python -m pip install --upgrade pip --retries 3 --timeout 60
+          python -m pip install . --retries 3 --timeout 60
+
+      - name: Refresh new source posts and backfill the historical video archive
+        run: python scripts/dayan_video_catalog_index.py
+
+      - name: Save public video catalog
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -z "$(git status --porcelain -- data/dayan_video_catalog.json)" ]; then
+            echo "The public video catalog is already current."
+            exit 0
+          fi
+          git add data/dayan_video_catalog.json
+          git commit -m "Update public Dayan video archive catalog"
+          for attempt in 1 2 3 4; do
+            git fetch origin main
+            if ! git rebase origin/main; then
+              git rebase --abort || true
+              echo "Catalog commit conflicted with main; no indexed data was discarded."
+              exit 1
+            fi
+            if git push origin HEAD:main; then
+              echo "The public Dayan video catalog was saved."
+              exit 0
+            fi
+            echo "Catalog push attempt $attempt failed; retrying safely."
+            sleep $((attempt * 5))
+          done
+          echo "The catalog could not be pushed after four safe attempts."
+          exit 1
