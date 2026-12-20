@@ -67,12 +67,12 @@ jobs:
           state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.exists() else {}
           raw = str(state.get("last_published_at") or "").strip()
           remaining = 0
-          interval = state.get("next_publish_interval_minutes", 25)
+          interval = state.get("next_publish_interval_minutes", 15)
           try:
               interval = int(interval)
           except (TypeError, ValueError, OverflowError):
-              interval = 25
-          interval = max(22, min(28, interval))
+              interval = 15
+          interval = max(15, min(15, interval))
           if raw:
               previous = datetime.fromisoformat(raw.replace("Z", "+00:00"))
               if previous.tzinfo is None:
@@ -87,7 +87,7 @@ jobs:
           print(
               "DAYAN_CADENCE "
               + ("due" if due else f"waiting remaining_seconds={remaining}")
-              + f" target_interval_minutes={interval} randomized_window=22-28"
+              + f" target_interval_minutes={interval} fixed_target_interval_minutes=15"
           )
           PY
 
