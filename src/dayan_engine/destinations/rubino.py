@@ -247,56 +247,41 @@ def _find_post_id(value: object) -> str:
     return ""
 
 
-def _iter_profile_records(value: object):
-    """Yield candidate profile records from a getProfileList response."""
+def _iter_owned_profiles(value: object):
+    """Yield profile records from a getMyProfileList response."""
     if isinstance(value, dict):
-        if any(key in value for key in ("username", "user_name", "profile_username")):
-            yield value
-        for nested in value.values():
-            yield from _iter_profile_records(nested)
+        for key, nested in value.items():
+            if key == "profiles" and isinstance(nested, list):
+                for profile in nested:
+                    if isinstance(profile, dict):
+                        yield profile
+            else:
+                yield from _iter_owned_profiles(nested)
     elif isinstance(value, list):
         for nested in value:
-            yield from _iter_profile_records(nested)
+            yield from _iter_owned_profiles(nested)
 
 
-def _resolve_profile_id(
-    auth: str,
-    username: str,
-    *,
-    base_url: str,
-    session,
-) -> str:
-    """Resolve an exact username only from the authenticated account's own profile list."""
-    target = str(username or "").strip().lstrip("@").casefold()
-    if not target:
-        raise RubinoDeliveryError("rubino_profile_username_missing")
+def _profile_id_from_record(profile: Mapping) -> str:
+    return str(profile.get("id") or profile.get("profile_id") or "").strip()
 
-    data = _api_call(
-        session,
-        base_url=base_url,
-        auth=auth,
-        method="getProfileList",
-        data={"limit": 100, "sort": "FromMax", "equal": False},
-    )
-    candidates = set()
-    for profile in _iter_profile_records(data):
-        candidate = str(
-            profile.get("username")
-            or profile.get("user_name")
-            or profile.get("profile_username")
-            or ""
-        ).strip().lstrip("@").casefold()
-        if candidate != target:
-            continue
-        profile_id = str(profile.get("profile_id") or profile.get("id") or "").strip()
-        if profile_id:
-            candidates.add(profile_id)
 
-    if not candidates:
-        raise RubinoDeliveryError("rubino_profile_username_not_found_in_owned_profiles")
-    if len(candidates) != 1:
-        raise RubinoDeliveryError("rubino_profile_username_ambiguous")
-    return next(iter(candidates))
+def _first_profile_label(value: object) -> str:
+    if isinstance(value, dict):
+        for key in ("name", "title", "username"):
+            item = value.get(key)
+            if isinstance(item, str) and item.strip():
+                return item.strip()[:120]
+        for nested in value.values():
+            label = _first_profile_label(nested)
+            if label:
+                return label
+    elif isinstance(value, list):
+        for nested in value:
+            label = _first_profile_label(nested)
+            if label:
+                return label
+    return ""
 
 
 def verify_rubino_profile(
@@ -304,35 +289,71 @@ def verify_rubino_profile(
     profile_id: str | None = None,
     *,
     username: str | None = None,
-    session=None,
     env: Mapping[str, str] | None = None,
+    client_factory=None,
 ) -> dict:
-    """Read-only profile check; an owned profile ID or exact username is required."""
+    """Read-only profile ownership check using MAXRubika's current Rubino API v1."""
     token = str(auth or "").strip()
     selected_profile = str(profile_id or "").strip()
-    selected_username = str(username or "").strip()
+    selected_username = str(username or "").strip().lstrip("@")
     if not token:
         raise RubinoDeliveryError("rubino_auth_missing")
     if not selected_profile and not selected_username:
         raise RubinoDeliveryError("rubino_profile_id_or_username_missing")
-    base = _api_base(_environment(env))
-    http = session or requests.Session()
-    if not selected_profile:
-        selected_profile = _resolve_profile_id(
-            token, selected_username, base_url=base, session=http
+
+    if client_factory is None:
+        try:
+            import maxrubika
+            maxrubika.show_welcome_message = lambda *args, **kwargs: None
+            from maxrubika import Rubino
+            client_factory = Rubino
+        except Exception:
+            raise RubinoDeliveryError("rubino_api_v1_client_unavailable") from None
+
+    try:
+        client = client_factory(
+            auth=token,
+            api_version=1,
+            as_dict=True,
+            verify_ssl=True,
+            show_welcome=False,
+            max_retries=2,
         )
-    data = _api_call(
-        http,
-        base_url=base,
-        auth=token,
-        method="getMyProfileInfo",
-        data={"profile_id": selected_profile},
-    )
-    return {
-        "profile_id": selected_profile,
-        "profile_verified": True,
-        "display_name": str(data.get("name") or data.get("title") or "")[:120],
-    }
+        with client as rubino:
+            own_list = rubino.get_me()
+            owned_profiles = list(_iter_owned_profiles(own_list))
+            owned_ids = {
+                _profile_id_from_record(profile)
+                for profile in owned_profiles
+                if _profile_id_from_record(profile)
+            }
+            if not owned_ids:
+                raise RubinoDeliveryError("rubino_owned_profile_list_empty")
+
+            if selected_username:
+                resolved_id = str(rubino.get_profile_id(selected_username) or "").strip()
+                if not resolved_id:
+                    raise RubinoDeliveryError("rubino_profile_username_not_found")
+                if selected_profile and selected_profile != resolved_id:
+                    raise RubinoDeliveryError("rubino_profile_id_username_mismatch")
+                selected_profile = resolved_id
+
+            if selected_profile not in owned_ids:
+                raise RubinoDeliveryError("rubino_profile_not_owned_by_authenticated_account")
+
+            details = rubino.get_profile_info(selected_profile)
+
+        return {
+            "profile_id": selected_profile,
+            "profile_verified": True,
+            "display_name": _first_profile_label(details),
+            "api_version": 1,
+        }
+    except RubinoDeliveryError:
+        raise
+    except Exception as exc:
+        error_name = re.sub(r"[^a-zA-Z0-9_.-]+", "_", type(exc).__name__)[:60]
+        raise RubinoDeliveryError(f"rubino_api_v1_{error_name}") from None
 
 
 def upload_rubino_video(
