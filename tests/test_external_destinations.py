@@ -1237,3 +1237,18 @@ def test_filo_existing_video_verification_refuses_multiple_title_matches():
     assert result["status"] == "ambiguous"
     assert result["found"] is False
     assert result["match_count"] == 2
+
+
+def test_filo_existing_video_verification_rejects_partial_title_overlap():
+    from dayan_engine.destinations.filo import classify_existing_filo_video
+
+    result = classify_existing_filo_video(
+        "ایرپاد انکر",
+        [{
+            "href": "https://ifilo.net/v/other",
+            "text": "بررسی کامل ایرپاد انکر با امکانات بیشتر",
+            "cardText": "بررسی کامل ایرپاد انکر با امکانات بیشتر\nفعال",
+        }],
+    )
+    assert result["status"] == "not_found"
+    assert result["found"] is False
