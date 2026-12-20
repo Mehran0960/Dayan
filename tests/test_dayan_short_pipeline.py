@@ -1171,7 +1171,7 @@ def test_source_duration_guard_rejects_five_second_clips_but_preserves_full_long
     assert pipeline._validate_source_duration(137.5) == 137.5
 
 
-def test_publication_cadence_uses_a_randomized_persisted_interval(monkeypatch):
+def test_publication_cadence_uses_fixed_15_minute_target(monkeypatch):
     from datetime import datetime, timedelta
     from dayan_test_publisher import relay as engine
 
@@ -1181,51 +1181,23 @@ def test_publication_cadence_uses_a_randomized_persisted_interval(monkeypatch):
     assert engine.MIN_PUBLISH_INTERVAL_MINUTES == 15
     assert engine.MAX_PUBLISH_INTERVAL_MINUTES == 15
     assert engine.DEFAULT_PUBLISH_INTERVAL_MINUTES == 15
-
-    # YouTube's default videos.insert quota is 100/day; a 15-minute
-    # target leaves a small buffer while maximizing the existing single-video
-    # publishing cycle.
     assert engine.choose_next_publish_interval_minutes() == 15
 
-    last_at_26_minutes = (now - timedelta(minutes=26)).isoformat()
-    last_at_24_minutes = (now - timedelta(minutes=24)).isoformat()
-    last_at_27_minutes = (now - timedelta(minutes=27)).isoformat()
+    last_at_14_minutes = (now - timedelta(minutes=14)).isoformat()
+    last_at_15_minutes = (now - timedelta(minutes=15)).isoformat()
+    # Legacy state values are clamped to the new 15-minute target.
     assert engine.publish_cooldown_remaining_seconds(
-        {
-            "last_published_at": last_at_26_minutes,
-            "next_publish_interval_minutes": 27,
-        },
+        {"last_published_at": last_at_14_minutes, "next_publish_interval_minutes": 28},
         now=now,
     ) == 60
     assert engine.publish_cooldown_remaining_seconds(
-        {
-            "last_published_at": last_at_27_minutes,
-            "next_publish_interval_minutes": 27,
-        },
+        {"last_published_at": last_at_15_minutes, "next_publish_interval_minutes": 22},
         now=now,
     ) == 0
-
-    # Both ends of the random window are respected, and legacy state defaults to 25.
-    last_at_21_minutes = (now - timedelta(minutes=21)).isoformat()
-    last_at_27_minutes = (now - timedelta(minutes=27)).isoformat()
     assert engine.publish_cooldown_remaining_seconds(
-        {
-            "last_published_at": last_at_21_minutes,
-            "next_publish_interval_minutes": 22,
-        },
+        {"last_published_at": last_at_15_minutes},
         now=now,
-    ) == 60
-    assert engine.publish_cooldown_remaining_seconds(
-        {
-            "last_published_at": last_at_27_minutes,
-            "next_publish_interval_minutes": 28,
-        },
-        now=now,
-    ) == 60
-    assert engine.publish_cooldown_remaining_seconds(
-        {"last_published_at": last_at_24_minutes},
-        now=now,
-    ) == 60
+    ) == 0
 
 def test_price_selector_always_prefers_never_published_source_over_replay():
     from dayan_test_publisher import relay
