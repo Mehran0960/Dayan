@@ -25,6 +25,12 @@ on:
     - cron: "2-59/5 * * * *"
       timezone: "Asia/Tehran"
   workflow_dispatch:
+    inputs:
+      watchdog_dispatch:
+        description: "Allow the independent Dayan watchdog to wake a due scheduled publication cycle."
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -36,7 +42,7 @@ concurrency:
 
 jobs:
   publish-review-short:
-    if: github.actor == 'Mehran0960' && github.ref == 'refs/heads/main' && (github.event_name != 'push' || contains(github.event.head_commit.message, '[DAYAN_REFRESH_REVIEW_CAPTIONS]') || contains(github.event.head_commit.message, '[DAYAN_EDIT_SHORT:') || contains(github.event.head_commit.message, '[DAYAN_SCHEDULE_REPAIR]') || contains(github.event.head_commit.message, '[DAYAN_RUBIKA_TEST:'))
+    if: github.ref == 'refs/heads/main' && ((github.actor == 'Mehran0960' && (github.event_name != 'push' || contains(github.event.head_commit.message, '[DAYAN_REFRESH_REVIEW_CAPTIONS]') || contains(github.event.head_commit.message, '[DAYAN_EDIT_SHORT:') || contains(github.event.head_commit.message, '[DAYAN_SCHEDULE_REPAIR]') || contains(github.event.head_commit.message, '[DAYAN_RUBIKA_TEST:'))) || (github.event_name == 'workflow_dispatch' && inputs.watchdog_dispatch == true))
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
