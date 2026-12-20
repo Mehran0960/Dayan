@@ -289,7 +289,7 @@ def claim_one(state: dict) -> dict | None:
         "status": "claimed",
     }
     print(f"DAYAN_HEAL_CLAIMED destination={target['destination']} key={target['key']} attempt={target['attempt_number']}; commit before send.")
-    return claim
+    return state["delivery_repair_claim"]
 
 def arm_claim(state: dict) -> None:
     claim = state.get("delivery_repair_claim")
