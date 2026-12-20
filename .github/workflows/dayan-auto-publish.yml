@@ -4,6 +4,8 @@ name: Dayan Short Quality Review Publisher
 
 # [DAYAN_SCHEDULE_REPAIR] Validate fallback reuse after cycle reset.
 
+# [DAYAN_SCHEDULE_REPAIR] Verify product-page retry and circuit breaker in normal due publication path.
+
 on:
   push:
     branches: [main]
