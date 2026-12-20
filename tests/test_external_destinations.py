@@ -336,6 +336,103 @@ def test_rubino_profile_verification_is_read_only(tmp_path):
     assert session.methods == ["getMyProfileInfo"]
 
 
+def test_rubino_profile_verification_resolves_exact_owned_username_read_only():
+    from dayan_engine.destinations.rubino import verify_rubino_profile
+
+    class FakeResponse:
+        status_code = 200
+
+        def __init__(self, payload):
+            self.payload = payload
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return self.payload
+
+    class ReadOnlySession:
+        def __init__(self):
+            self.calls = []
+
+        def post(self, url, **kwargs):
+            payload = kwargs["json"]
+            self.calls.append(payload)
+            if payload["method"] == "getProfileList":
+                return FakeResponse({
+                    "status": "OK",
+                    "status_det": "OK",
+                    "data": {
+                        "profiles": [
+                            {"username": "other", "profile_id": "profile-other"},
+                            {"username": "@OfferChin", "profile_id": "profile-offerchin"},
+                        ]
+                    },
+                })
+            if payload["method"] == "getMyProfileInfo":
+                assert payload["data"]["profile_id"] == "profile-offerchin"
+                return FakeResponse({
+                    "status": "OK",
+                    "status_det": "OK",
+                    "data": {"name": "OfferChin"},
+                })
+            raise AssertionError(f"Unexpected Rubino method: {payload['method']}")
+
+    session = ReadOnlySession()
+    result = verify_rubino_profile(
+        "auth-test",
+        username="@OfferChin",
+        session=session,
+        env={"RUBINO_API_BASE": "https://rubino1.iranlms.ir/"},
+    )
+
+    assert result["profile_id"] == "profile-offerchin"
+    assert result["profile_verified"] is True
+    assert result["display_name"] == "OfferChin"
+    assert [call["method"] for call in session.calls] == [
+        "getProfileList",
+        "getMyProfileInfo",
+    ]
+
+
+def test_rubino_profile_username_resolution_rejects_ambiguous_owned_profiles():
+    import pytest
+    from dayan_engine.destinations.rubino import RubinoDeliveryError, verify_rubino_profile
+
+    class FakeResponse:
+        status_code = 200
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {
+                "status": "OK",
+                "status_det": "OK",
+                "data": {
+                    "profiles": [
+                        {"username": "OfferChin", "profile_id": "profile-1"},
+                        {"username": "@offerchin", "profile_id": "profile-2"},
+                    ]
+                },
+            }
+
+    class ReadOnlySession:
+        def post(self, _url, **_kwargs):
+            return FakeResponse()
+
+    with pytest.raises(RubinoDeliveryError) as exc:
+        verify_rubino_profile(
+            "auth-test",
+            username="OfferChin",
+            session=ReadOnlySession(),
+            env={"RUBINO_API_BASE": "https://rubino1.iranlms.ir/"},
+        )
+
+    assert exc.value.code == "rubino_profile_username_ambiguous"
+    assert exc.value.submission_started is False
+
+
 def test_rubino_video_adapter_is_opt_in_and_does_not_send_without_enablement(tmp_path):
     from dayan_engine.destinations.rubino import RubinoDeliveryError, upload_rubino_video
 
