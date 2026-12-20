@@ -1481,6 +1481,7 @@ def test_filo_batch_verification_uses_one_login_for_multiple_videos(monkeypatch)
     from dayan_engine.destinations import filo
     import playwright.sync_api
 
+    monkeypatch.setattr(filo.time, "sleep", lambda _seconds: None)
     login_calls = []
     listing_calls = []
 
