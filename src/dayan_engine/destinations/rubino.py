@@ -214,10 +214,10 @@ def _plain_caption(value: object) -> str:
     def replace_anchor(match: re.Match) -> str:
         url = html.unescape(match.group(1).strip())
         label = html.unescape(re.sub(r"<[^>]+>", "", match.group(2))).strip()
-        return f"{label}\\n{url}" if url else label
+        return f"{label}\n{url}" if url else label
 
     text = re.sub(
-        r'<a\\s+href="([^"]+)"\\s*>(.*?)</a>',
+        r'<a\s+href="([^"]+)"\s*>(.*?)</a>',
         replace_anchor,
         str(value or ""),
         flags=re.IGNORECASE | re.DOTALL,
