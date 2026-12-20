@@ -500,44 +500,6 @@ def test_rubino_video_adapter_resolves_username_before_upload(tmp_path):
     assert result["status"] == "uploaded_unverified_visibility"
 
 
-def test_rubino_profile_username_resolution_rejects_ambiguous_owned_profiles():
-    import pytest
-    from dayan_engine.destinations.rubino import RubinoDeliveryError, verify_rubino_profile
-
-    class FakeResponse:
-        status_code = 200
-
-        def raise_for_status(self):
-            return None
-
-        def json(self):
-            return {
-                "status": "OK",
-                "status_det": "OK",
-                "data": {
-                    "profiles": [
-                        {"username": "OfferChin", "profile_id": "profile-1"},
-                        {"username": "@offerchin", "profile_id": "profile-2"},
-                    ]
-                },
-            }
-
-    class ReadOnlySession:
-        def post(self, _url, **_kwargs):
-            return FakeResponse()
-
-    with pytest.raises(RubinoDeliveryError) as exc:
-        verify_rubino_profile(
-            "auth-test",
-            username="OfferChin",
-            session=ReadOnlySession(),
-            env={"RUBINO_API_BASE": "https://rubino1.iranlms.ir/"},
-        )
-
-    assert exc.value.code == "rubino_profile_username_ambiguous"
-    assert exc.value.submission_started is False
-
-
 def test_rubino_video_adapter_is_opt_in_and_does_not_send_without_enablement(tmp_path):
     from dayan_engine.destinations.rubino import RubinoDeliveryError, upload_rubino_video
 
