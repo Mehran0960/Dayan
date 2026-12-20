@@ -1,6 +1,13 @@
 name: Dayan Delivery Self-Heal
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/dayan-delivery-self-heal.yml"
+      - "scripts/dayan_delivery_self_heal.py"
+      - "scripts/persist_dayan_state.sh"
+      - "src/dayan_engine/destinations/filo.py"
   schedule:
     - cron: "7,22,37,52 * * * *"
       timezone: "Asia/Tehran"
