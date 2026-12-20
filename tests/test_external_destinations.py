@@ -268,8 +268,7 @@ def test_rubino_video_adapter_uses_private_profile_session_and_returns_receipt(t
     result = upload_rubino_video(
         video,
         "عنوان ویدئو",
-        'عنوان
-<a href="https://dayan.example/buy">لینک اختصاصی خرید</a>',
+        'عنوان\n<a href="https://dayan.example/buy">لینک اختصاصی خرید</a>',
         session=session,
         env={
             "RUBINO_ENABLE_PUBLISHING": "true",
@@ -289,7 +288,7 @@ def test_rubino_video_adapter_uses_private_profile_session_and_returns_receipt(t
     assert add_post["profile_id"] == "profile-test"
     assert add_post["post_type"] == "Video"
     assert add_post["hash_file_receive"] == "receive-hash"
-    assert add_post["caption"] == "عنوان\\nلینک اختصاصی خرید\\nhttps://dayan.example/buy"
+    assert add_post["caption"] == "عنوان\nلینک اختصاصی خرید\nhttps://dayan.example/buy"
     assert result == {
         "message_id": "rubino-post-1",
         "url": "",
