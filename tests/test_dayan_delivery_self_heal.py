@@ -288,3 +288,18 @@ def test_verify_existing_skips_filo_during_account_login_backoff(monkeypatch):
     monkeypatch.setattr(heal, "verify_existing_filo_videos", lambda *args, **kwargs: calls.append(args))
     assert heal.verify_existing(state) == 0
     assert calls == []
+
+def test_self_heal_workflow_ignores_non_publishing_push_events():
+    from pathlib import Path
+
+    workflow = Path(".github/workflows/dayan-delivery-self-heal.yml").read_text(
+        encoding="utf-8"
+    )
+    assert "github.event.workflow_run.event == 'workflow_dispatch'" in workflow
+    assert "github.event.workflow_run.event == 'schedule'" in workflow
+    assert "github.event.workflow_run.event == 'push'" in workflow
+    assert "DAYAN_SCHEDULE_REPAIR" in workflow
+    assert "DAYAN_ONE_SHOT_REVIEW_" in workflow
+    assert "DAYAN_ONE_SHOT_PRODUCT:" in workflow
+    assert "DAYAN_RUBIKA_TEST:" in workflow
+

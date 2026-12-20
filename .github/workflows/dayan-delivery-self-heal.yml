@@ -22,7 +22,27 @@ concurrency:
 
 jobs:
   self-heal:
-    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.head_branch == 'main')
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (
+        github.event_name != 'workflow_run' ||
+        (
+          github.event.workflow_run.head_branch == 'main' &&
+          (
+            github.event.workflow_run.event == 'workflow_dispatch' ||
+            github.event.workflow_run.event == 'schedule' ||
+            (
+              github.event.workflow_run.event == 'push' &&
+              (
+                contains(github.event.workflow_run.head_commit.message, '[DAYAN_SCHEDULE_REPAIR]') ||
+                contains(github.event.workflow_run.head_commit.message, '[DAYAN_ONE_SHOT_REVIEW_') ||
+                contains(github.event.workflow_run.head_commit.message, '[DAYAN_ONE_SHOT_PRODUCT:') ||
+                contains(github.event.workflow_run.head_commit.message, '[DAYAN_RUBIKA_TEST:')
+              )
+            )
+          )
+        )
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
