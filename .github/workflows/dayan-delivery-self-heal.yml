@@ -71,7 +71,8 @@ jobs:
 
       - name: Persist verification results
         if: always()
-        run: bash scripts/persist_dayan_state.sh "chore(dayan): persist destination verification"
+        run: |
+          bash scripts/persist_dayan_state.sh "chore(dayan): persist destination verification"
 
       - name: Claim one safe destination retry
         if: success()
@@ -79,7 +80,8 @@ jobs:
 
       - name: Persist repair claim before any upload
         if: success()
-        run: bash scripts/persist_dayan_state.sh "chore(dayan): claim one safe destination repair"
+        run: |
+          bash scripts/persist_dayan_state.sh "chore(dayan): claim one safe destination repair"
 
       - name: Arm claimed delivery with a durable send boundary
         if: success()
@@ -87,7 +89,8 @@ jobs:
 
       - name: Persist send boundary before provider request
         if: success()
-        run: bash scripts/persist_dayan_state.sh "chore(dayan): arm safe destination repair"
+        run: |
+          bash scripts/persist_dayan_state.sh "chore(dayan): arm safe destination repair"
 
       - name: Retry only the claimed destination
         if: success()
@@ -116,7 +119,8 @@ jobs:
 
       - name: Persist repaired delivery outcome
         if: always()
-        run: bash scripts/persist_dayan_state.sh "chore(dayan): save destination repair outcome"
+        run: |
+          bash scripts/persist_dayan_state.sh "chore(dayan): save destination repair outcome"
 
       - name: Publish destination health summary
         if: always()
