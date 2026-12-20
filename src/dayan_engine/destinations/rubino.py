@@ -53,7 +53,10 @@ def rubino_credentials_available(env: Mapping[str, str] | None = None) -> bool:
     return bool(
         rubino_enabled(source)
         and str(source.get("RUBINO_AUTH", "")).strip()
-        and str(source.get("RUBINO_PROFILE_ID", "")).strip()
+        and (
+            str(source.get("RUBINO_PROFILE_ID", "")).strip()
+            or str(source.get("RUBINO_USERNAME", "")).strip()
+        )
     )
 
 
@@ -244,22 +247,80 @@ def _find_post_id(value: object) -> str:
     return ""
 
 
+def _iter_profile_records(value: object):
+    """Yield candidate profile records from a getProfileList response."""
+    if isinstance(value, dict):
+        if any(key in value for key in ("username", "user_name", "profile_username")):
+            yield value
+        for nested in value.values():
+            yield from _iter_profile_records(nested)
+    elif isinstance(value, list):
+        for nested in value:
+            yield from _iter_profile_records(nested)
+
+
+def _resolve_profile_id(
+    auth: str,
+    username: str,
+    *,
+    base_url: str,
+    session,
+) -> str:
+    """Resolve an exact username only from the authenticated account's own profile list."""
+    target = str(username or "").strip().lstrip("@").casefold()
+    if not target:
+        raise RubinoDeliveryError("rubino_profile_username_missing")
+
+    data = _api_call(
+        session,
+        base_url=base_url,
+        auth=auth,
+        method="getProfileList",
+        data={"limit": 100, "sort": "FromMax", "equal": False},
+    )
+    candidates = set()
+    for profile in _iter_profile_records(data):
+        candidate = str(
+            profile.get("username")
+            or profile.get("user_name")
+            or profile.get("profile_username")
+            or ""
+        ).strip().lstrip("@").casefold()
+        if candidate != target:
+            continue
+        profile_id = str(profile.get("profile_id") or profile.get("id") or "").strip()
+        if profile_id:
+            candidates.add(profile_id)
+
+    if not candidates:
+        raise RubinoDeliveryError("rubino_profile_username_not_found_in_owned_profiles")
+    if len(candidates) != 1:
+        raise RubinoDeliveryError("rubino_profile_username_ambiguous")
+    return next(iter(candidates))
+
+
 def verify_rubino_profile(
     auth: str,
-    profile_id: str,
+    profile_id: str | None = None,
     *,
+    username: str | None = None,
     session=None,
     env: Mapping[str, str] | None = None,
 ) -> dict:
-    """Read-only check that the supplied Rubino auth can access the selected profile."""
+    """Read-only profile check; an owned profile ID or exact username is required."""
     token = str(auth or "").strip()
     selected_profile = str(profile_id or "").strip()
+    selected_username = str(username or "").strip()
     if not token:
         raise RubinoDeliveryError("rubino_auth_missing")
-    if not selected_profile:
-        raise RubinoDeliveryError("rubino_profile_id_missing")
+    if not selected_profile and not selected_username:
+        raise RubinoDeliveryError("rubino_profile_id_or_username_missing")
     base = _api_base(_environment(env))
     http = session or requests.Session()
+    if not selected_profile:
+        selected_profile = _resolve_profile_id(
+            token, selected_username, base_url=base, session=http
+        )
     data = _api_call(
         http,
         base_url=base,
@@ -288,7 +349,8 @@ def upload_rubino_video(
         raise RubinoDeliveryError("rubino_publishing_disabled")
     auth = str(source.get("RUBINO_AUTH", "")).strip()
     profile_id = str(source.get("RUBINO_PROFILE_ID", "")).strip()
-    if not auth or not profile_id:
+    username = str(source.get("RUBINO_USERNAME", "")).strip()
+    if not auth or not (profile_id or username):
         raise RubinoDeliveryError("rubino_credentials_missing")
 
     path = Path(video_path)
@@ -304,6 +366,10 @@ def upload_rubino_video(
 
     base = _api_base(source)
     http = session or requests.Session()
+    if not profile_id:
+        profile_id = _resolve_profile_id(
+            auth, username, base_url=base, session=http
+        )
     reservation = _api_call(
         http,
         base_url=base,
