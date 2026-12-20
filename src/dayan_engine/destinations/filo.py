@@ -15,6 +15,7 @@ import subprocess
 import tempfile
 import time
 import unicodedata
+from datetime import datetime, timezone
 from dayan_engine.destinations.common import normalize_brand_display_name
 from pathlib import Path
 from typing import Mapping
@@ -1065,7 +1066,7 @@ def classify_existing_filo_video(
     href, (item, text_value, card_text) = next(iter(unique.items()))
     status_text = card_text or text_value
     pending = any(marker in status_text for marker in FILO_PENDING_MARKERS)
-    active = bool(re.search(r"(?:^|\\s)فعال(?:\\s|$)", status_text)) and not pending
+    active = bool(re.search(r"(?:^|\s)فعال(?:\s|$)", status_text)) and not pending
     return {
         "status": "published" if active else (
             "submitted_pending_approval" if pending else "submitted_unconfirmed"
@@ -1093,7 +1094,7 @@ def verify_existing_filo_video(
     if not username or not password:
         raise FiloUploadError("filo_credentials_missing")
     clean_title = normalize_brand_display_name(
-        re.sub(r"\\s+", " ", str(expected_title or "").strip())
+        re.sub(r"\s+", " ", str(expected_title or "").strip())
     )[:180]
     if not clean_title:
         raise FiloUploadError("filo_verification_title_missing")
