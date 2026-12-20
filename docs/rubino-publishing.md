@@ -6,6 +6,17 @@ Rubino is a profile-based publishing destination, separate from a Rubika Bot API
 
 The adapter uses the profile session stored as `RUBINO_AUTH` and the target profile identifier stored as `RUBINO_PROFILE_ID`. It requests an upload slot, uploads the MP4 in bounded binary chunks, then publishes a Video post on the selected profile. It does not use `RUBIKA_BOT_TOKEN` as a Rubino session.
 
+## Where the two values come from
+
+These are not values shown together in the normal Rubino profile settings:
+
+- `RUBINO_AUTH` is the current authenticated session value used in the top-level `auth` field of Rubino mobile-API requests. It is not your phone number, password, SMS code, Rubika bot token, or public username.
+- `RUBINO_PROFILE_ID` is the internal ID of the exact profile/page that should publish. It is the `profile_id` associated with that profile in an authenticated profile-list/profile-info API response. A public `@username` or profile URL is not a safe substitute unless the API itself explicitly returns it as the `profile_id`.
+
+There is no verified official in-app export or public developer-console workflow for obtaining `RUBINO_AUTH`. The current integration relies on a private mobile-app API described by community-maintained clients, so we cannot guarantee a stable self-service extraction method. Do not enter your Rubika phone number, password, SMS code, or session data into third-party “token extractor” sites or unknown apps.
+
+A local HTTPS debugging proxy may also fail: an independent security assessment of Rubika Android v3.7.5 (October 2024) reported SSL certificate pinning that initially blocked interception by an ordinary proxy. This finding may not describe every current app version, but it means generic proxy instructions are not reliable. Do not install modified Rubika APKs, disable app protections, root the phone, or use unknown Frida scripts just to obtain this value. If you do not already have a trusted way to inspect your own session, leave Rubino disabled and ask Rubika support whether they provide a supported publishing/API credential.
+
 ## Required configuration
 
 Add these only to the Dayan repository `Mehran0960/Dayan`:
@@ -17,10 +28,10 @@ Add these only to the Dayan repository `Mehran0960/Dayan`:
 
 ## Safe activation sequence
 
-1. Obtain the Rubino session and profile ID from the account’s own signed-in session. Do not send either value in this conversation.
+1. Obtain the Rubino session and exact profile ID through a trusted method for your own signed-in account. Do not send either value in this conversation.
 2. Save them as GitHub Secrets in `Mehran0960/Dayan`.
 3. Run **Dayan Rubino Read-only Profile Verification** from GitHub Actions. It calls only the profile-information endpoint and does not publish.
-4. Review the workflow result and confirm that the verified profile is the intended Dayan profile.
+4. Confirm from the workflow result and your Rubino account that the intended profile was verified.
 5. Keep publishing disabled until a separate one-off test has been approved. The regular publisher will not call Rubino while the repository variable is false or either credential is missing.
 
 ## Reliability and limitations
