@@ -37,6 +37,14 @@ MIN_SOURCE_DURATION_SECONDS = 10.0  # Reject micro-clips; accepted source videos
 class ShortSourceVideoError(RuntimeError):
     """The downloaded file is a playable video, but is too short for publication."""
 
+    def __init__(self, duration_seconds: float, minimum_seconds: float) -> None:
+        self.duration_seconds = float(duration_seconds)
+        self.minimum_seconds = float(minimum_seconds)
+        super().__init__(
+            f"Source video is {self.duration_seconds:.2f} seconds, "
+            f"below the {self.minimum_seconds:g}-second minimum."
+        )
+
 # Owner-requested one-shot QA run with unchanged shared cooldown.
 # One owner-requested visual sample for the SMS-only blinking CTA.
 # One owner-requested visual QA sample uses the standard product/SMS checks and Telegram-only review path.
@@ -545,9 +553,7 @@ def _validate_source_duration(duration: float) -> float:
     if not (0 < value < float("inf")):
         raise RuntimeError("Downloaded source video has no positive finite duration.")
     if value < MIN_SOURCE_DURATION_SECONDS:
-        raise ShortSourceVideoError(
-            f"Source video is shorter than the {MIN_SOURCE_DURATION_SECONDS:g}-second minimum."
-        )
+        raise ShortSourceVideoError(value, MIN_SOURCE_DURATION_SECONDS)
     return value
 
 
@@ -1470,10 +1476,39 @@ def _select_reusable_video_candidate(candidates, overrides, sent_codes, store_ba
 
 
 def _rank_candidates_for_publication_cycle(posts, overrides, state, now):
-    """Rank the current video cycle; start a fresh cycle when its eligible pool is exhausted."""
+    """Rank only source videos whose Telegram message has never been published.
+
+    Product codes may repeat on a genuinely new source post, but a source message
+    ID is permanent publication identity and must never be replayed.
+    """
+    def _valid_ids(values):
+        if not isinstance(values, (list, tuple, set)):
+            return []
+        result = []
+        for value in values:
+            try:
+                source_id = int(value)
+            except (TypeError, ValueError, OverflowError):
+                continue
+            if source_id > 0:
+                result.append(source_id)
+        return result
+
+    permanently_published_ids = set(_valid_ids(state.get("sent_source_ids", [])))
+    review_records = state.get("review_shorts", [])
+    if isinstance(review_records, list):
+        permanently_published_ids.update(
+            _valid_ids([
+                record.get("source_message_id")
+                for record in review_records
+                if isinstance(record, dict)
+            ])
+        )
+
     rejected_source_ids = [
         *state.get("price_rejected_source_ids", []),
         *state.get("short_rejected_source_ids", []),
+        *permanently_published_ids,
     ]
     rejected_product_codes = state.get("price_rejected_product_codes", [])
 
@@ -1489,57 +1524,16 @@ def _rank_candidates_for_publication_cycle(posts, overrides, state, now):
     if ranked:
         return ranked, False
 
-    # All currently eligible videos have been used once. Rebuild the same recent
-    # archive without the cycle history; price/short-clip rejections still apply.
-    replay_candidates = engine.rank_video_cycle_candidates(
-        posts,
-        overrides,
-        cycle_seen_source_ids=[],
-        cycle_seen_product_codes=[],
-        rejected_source_ids=rejected_source_ids,
-        rejected_product_codes=rejected_product_codes,
-        now=now,
-    )
-    if not replay_candidates:
-        return [], False
-
-    try:
-        current_cycle = max(1, int(state.get("video_cycle_number", 1) or 1))
-    except (TypeError, ValueError, OverflowError):
-        current_cycle = 1
-    state["video_cycle_number"] = current_cycle + 1
-    state["video_cycle_seen_source_ids"] = []
-    state["video_cycle_seen_product_codes"] = []
-
-    # Avoid immediately replaying the very last source when another video exists.
-    review_records = state.get("review_shorts", [])
-    last_source_id = 0
-    if isinstance(review_records, list) and review_records and isinstance(review_records[-1], dict):
-        try:
-            last_source_id = int(review_records[-1].get("source_message_id", 0) or 0)
-        except (TypeError, ValueError, OverflowError):
-            last_source_id = 0
-    if last_source_id and len(replay_candidates) > 1:
-        earlier = [
-            item for item in replay_candidates
-            if int(item.get("source_message_id", 0) or 0) != last_source_id
-        ]
-        last_item = next(
-            (
-                item for item in replay_candidates
-                if int(item.get("source_message_id", 0) or 0) == last_source_id
-            ),
-            None,
-        )
-        replay_candidates = earlier + ([last_item] if last_item else [])
-
+    # Exhaustion is a genuine no-new-content condition. Never recycle old media
+    # to satisfy the cadence; wait for another eligible source post instead.
     print(
-        f"DAYAN_VIDEO_CYCLE_RESET cycle={state['video_cycle_number']} "
-        f"reusable_recent_videos={len(replay_candidates)} "
-        "live_price_and_availability_checks=required"
+        "DAYAN_NO_NEW_SOURCE_VIDEO "
+        f"published_source_ids_excluded={len(permanently_published_ids)} "
+        f"short_rejected={len(_valid_ids(state.get('short_rejected_source_ids', [])))} "
+        f"price_rejected={len(_valid_ids(state.get('price_rejected_source_ids', [])))} "
+        "replay_disabled=true"
     )
-    return replay_candidates, True
-
+    return [], False
 
 def _safe_publish_error_summary(exc: Exception) -> str:
     summary = str(exc or type(exc).__name__)
@@ -2060,6 +2054,7 @@ def publish_best_review_short() -> bool:
                     engine.write_state(state)
                     print(
                         f"DAYAN_SHORT_SOURCE_RECORDED source={source_id_to_check} "
+                        f"duration_seconds={exc.duration_seconds:.2f} "
                         f"minimum_seconds={MIN_SOURCE_DURATION_SECONDS:g}; "
                         "this source post will not be downloaded again."
                     )
