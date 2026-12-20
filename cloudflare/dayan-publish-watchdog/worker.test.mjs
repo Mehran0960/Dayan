@@ -24,7 +24,7 @@ function stateResponse(lastPublishedAt, interval = 15) {
 async function invokeScheduled(env) {
   let pending;
   await worker.scheduled(
-    { cron: "*/5 * * * *", scheduledTime: FIXED_NOW },
+    { cron: "* * * * *", scheduledTime: FIXED_NOW },
     env,
     { waitUntil(promise) { pending = promise; } }
   );
@@ -38,7 +38,7 @@ test("health endpoint exposes only non-secret readiness information", async () =
   assert.deepEqual(await response.json(), {
     ok: true,
     worker: "dayan-publish-watchdog",
-    schedule: "*/5 * * * *"
+    schedule: "* * * * *"
   });
 });
 
