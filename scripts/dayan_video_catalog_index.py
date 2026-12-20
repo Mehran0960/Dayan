@@ -62,7 +62,7 @@ def _read_catalog(path: Path) -> dict[str, Any]:
 
 
 def _valid_product_refs(raw_refs: Any, caption: str) -> list[dict[str, str]]:
-    refs = raw_refs if isinstance(raw_refs, list) else engine.extract_product_refs(caption)
+    refs = raw_refs if isinstance(raw_refs, list) and raw_refs else engine.extract_product_refs(caption)
     result: list[dict[str, str]] = []
     seen: set[tuple[str, str]] = set()
     for ref in refs:
@@ -207,6 +207,7 @@ def run(
     records = catalog["posts"]
     backfill = catalog["backfill"]
     indexed_at = _now_iso()
+    backfill_before = dict(backfill)
     added = 0
     updated = 0
     scanned_posts = 0
@@ -272,7 +273,7 @@ def run(
         else:
             mode = "latest_refresh"
 
-    if added or updated or scanned_posts or scanned_pages:
+    if added or updated or backfill != backfill_before:
         catalog["updated_at"] = indexed_at
     catalog["posts"] = records
     catalog_path.parent.mkdir(parents=True, exist_ok=True)
