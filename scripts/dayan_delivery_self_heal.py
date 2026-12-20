@@ -1,0 +1,481 @@
+#!/usr/bin/env python3
+"""Safe Dayan delivery verification, retry and schedule watchdog."""
+from __future__ import annotations
+
+import argparse
+import html
+import json
+import os
+import re
+import sys
+import tempfile
+import uuid
+from collections import Counter
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from urllib.parse import urlparse
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from dayan_engine.destinations.dispatcher import publish_to_destinations  # noqa: E402
+from dayan_engine.destinations.filo import verify_existing_filo_video  # noqa: E402
+from scripts.dayan_filo_retry import MAX_MEDIA_BYTES, _read_qa_message, _read_url  # noqa: E402
+
+STATE_PATH = ROOT / "scripts" / "dayan_test_publisher" / "state.json"
+MAX_AGE_HOURS = 72
+MAX_ATTEMPTS = 4
+CLAIM_TTL_MINUTES = 30
+VERIFY_LIMIT = 4
+RUBIKA_SAFE_ERRORS = {
+    "rubika_video_upload_network_failure_before_publication",
+    "rubika_video_upload_http_429",
+    "rubika_video_upload_http_500",
+    "rubika_video_upload_http_502",
+    "rubika_video_upload_http_503",
+    "rubika_video_upload_http_504",
+}
+SUCCESS = {"uploaded", "published", "submitted_pending_approval"}
+
+def now() -> datetime:
+    return datetime.now(timezone.utc)
+
+def stamp() -> str:
+    return now().isoformat()
+
+def parse_time(value) -> datetime | None:
+    try:
+        dt = datetime.fromisoformat(str(value or "").replace("Z", "+00:00"))
+        return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt.astimezone(timezone.utc)
+    except (ValueError, TypeError, OverflowError):
+        return None
+
+def read_state() -> dict:
+    try:
+        data = json.loads(STATE_PATH.read_text(encoding="utf-8"))
+        if isinstance(data, dict):
+            return data
+    except (OSError, ValueError):
+        pass
+    return {"review_shorts": [], "external_delivery_ledger": {}}
+
+def save_state(state: dict) -> None:
+    STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    temp = STATE_PATH.with_suffix(".json.tmp")
+    temp.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temp.replace(STATE_PATH)
+
+def key_for(source_id, product_code) -> str:
+    return f"{int(source_id)}:{str(product_code).strip()}"
+
+def find_review(state: dict, key: str) -> dict | None:
+    source_id, product_code = key.split(":", 1)
+    for row in state.get("review_shorts", []):
+        if not isinstance(row, dict):
+            continue
+        if str(row.get("source_message_id") or "") == source_id and str(row.get("product_code") or "") == product_code:
+            return row
+    return None
+
+def ledger_entry(state: dict, key: str) -> dict:
+    ledger = state.setdefault("external_delivery_ledger", {})
+    if not isinstance(ledger, dict):
+        ledger = {}
+        state["external_delivery_ledger"] = ledger
+    entry = ledger.setdefault(key, {})
+    if not isinstance(entry, dict):
+        entry = {}
+        ledger[key] = entry
+    if not isinstance(entry.get("destinations"), dict):
+        entry["destinations"] = {}
+    return entry
+
+def set_delivery(state: dict, key: str, dest: str, outcome: dict) -> None:
+    entry = ledger_entry(state, key)
+    entry["destinations"][dest] = dict(outcome)
+    entry["updated_at"] = stamp()
+    review = find_review(state, key)
+    if review is not None:
+        review.setdefault("external_deliveries", {})[dest] = dict(outcome)
+
+def configured(dest: str) -> bool:
+    e = os.environ
+    if dest == "aparat":
+        return "AuthV1=" in e.get("APARAT_COOKIE_HEADER", "")
+    if dest == "filo":
+        return bool(e.get("FILO_USER", "").strip() and e.get("FILO_PASS", "").strip())
+    if dest == "youtube":
+        return all(e.get(x, "").strip() for x in ("YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET", "YOUTUBE_REFRESH_TOKEN"))
+    if dest == "telegram":
+        return bool(e.get("OFFERCHIN_TELEGRAM_BOT_TOKEN", "").strip() and e.get("OFFERCHIN_TELEGRAM_CHAT_ID", "@OfferChin").strip())
+    if dest == "bale":
+        return bool(e.get("BALE_BOT_TOKEN", "").strip() and e.get("BALE_CHANNEL_ID", "").strip())
+    if dest == "rubika":
+        return bool(e.get("RUBIKA_BOT_TOKEN", "").strip() and (e.get("RUBIKA_CHANNEL_ID", "").strip() or e.get("RUBIKA_CHANNEL_USERNAME", "offerchin").strip()))
+    if dest == "eitaa":
+        enabled = e.get("EITAA_ENABLE_PUBLISHING", "false").strip().lower() in {"1", "true", "yes", "on"}
+        return enabled and bool(e.get("EITAA_BOT_TOKEN", "").strip() and e.get("EITAA_CHANNEL_ID", "").strip())
+    return False
+
+def qa_context(review: dict) -> tuple[str, str, str, str]:
+    message_id = int(review.get("destination_message_id") or 0)
+    if message_id <= 0:
+        raise RuntimeError("qa_message_id_missing")
+    media_url, caption = _read_qa_message(message_id)
+    plain = html.unescape(re.sub(r"<[^>]+>", "", caption or "")).replace("\xa0", " ").strip()
+    first = next((x.strip() for x in plain.splitlines() if x.strip()), "")
+    title = re.sub(r"^[🛍\s]+", "", first).strip()
+    if len(title) < 4:
+        raise RuntimeError("qa_caption_title_missing")
+    return media_url, caption, title, plain
+
+def repair_history(state: dict, key: str, dest: str) -> list:
+    history = state.setdefault("delivery_repair_history", {})
+    if not isinstance(history, dict):
+        history = {}
+        state["delivery_repair_history"] = history
+    record_key = f"{key}:{dest}"
+    if not isinstance(history.get(record_key), list):
+        history[record_key] = []
+    return history[record_key]
+
+def safe_retry(dest: str, row: dict) -> bool:
+    status = str(row.get("status") or "")
+    if status == "pending_credentials":
+        return row.get("attempt_started") is False and configured(dest)
+    if status != "retry":
+        return False
+    if row.get("submission_started") is False:
+        return True
+    code = str(row.get("error_code") or "")
+    return dest == "rubika" and code in RUBIKA_SAFE_ERRORS
+
+def expire_claim(state: dict) -> None:
+    claim = state.get("delivery_repair_claim")
+    if not isinstance(claim, dict) or claim.get("status") not in {"claimed", "attempting"}:
+        return
+    created = parse_time(claim.get("claimed_at"))
+    if created and now() - created < timedelta(minutes=CLAIM_TTL_MINUTES):
+        return
+    key, dest = str(claim.get("key") or ""), str(claim.get("destination") or "")
+    if claim.get("status") == "attempting":
+        old = ledger_entry(state, key)["destinations"].get(dest, {})
+        old = dict(old) if isinstance(old, dict) else {}
+        old.update({
+            "status": "upload_result_unknown",
+            "visibility": "unknown",
+            "submission_started": None,
+            "error_code": "self_heal_attempt_interrupted_after_send_boundary",
+        })
+        set_delivery(state, key, dest, old)
+    state["delivery_repair_claim"] = None
+    state["delivery_repair_last_expired"] = {"key": key, "destination": dest, "at": stamp()}
+
+def verify_existing(state: dict) -> int:
+    """Read-only checks only. No public post is created or edited."""
+    ledger = state.get("external_delivery_ledger", {})
+    tasks = []
+    if not isinstance(ledger, dict):
+        return 0
+    for key, entry in ledger.items():
+        review = find_review(state, str(key))
+        if review is None:
+            continue
+        for dest, row in (entry.get("destinations") or {}).items():
+            if not isinstance(row, dict):
+                continue
+            status = row.get("status")
+            if dest == "aparat" and status == "uploaded_unverified_visibility" and row.get("video_hash"):
+                tasks.append((str(key), dest, row, review))
+            elif dest == "filo" and status in {"rejected_by_filo", "submitted_unconfirmed", "submitted_pending_approval"}:
+                tasks.append((str(key), dest, row, review))
+    checked = 0
+    for key, dest, row, review in tasks[:VERIFY_LIMIT]:
+        try:
+            _media, _caption, title, _plain = qa_context(review)
+            if dest == "aparat":
+                from dayan_engine.destinations.aparat import APARAT_ORIGIN, verify_uploaded_aparat_video_with_retries
+                result = verify_uploaded_aparat_video_with_retries(
+                    str(row["video_hash"]), title, env=os.environ,
+                    max_attempts=3, retry_delay_seconds=1,
+                )
+                updated = dict(row)
+                updated["verification"] = result
+                updated["last_verified_at"] = stamp()
+                if result.get("verified"):
+                    updated.update({
+                        "status": "uploaded", "visibility": "public",
+                        "url": f"{APARAT_ORIGIN}/v/{row['video_hash']}", "error_code": "",
+                    })
+                set_delivery(state, key, dest, updated)
+            else:
+                result = verify_existing_filo_video(
+                    title, expected_url=str(row.get("url") or ""), env=os.environ
+                )
+                updated = dict(row)
+                updated["verification"] = result
+                updated["last_verified_at"] = stamp()
+                if result.get("found"):
+                    updated.update({
+                        "status": result["status"],
+                        "visibility": result["visibility"],
+                        "url": result["public_url"],
+                        "error_code": "",
+                        "submission_started": True,
+                    })
+                set_delivery(state, key, dest, updated)
+            checked += 1
+        except Exception as exc:
+            print(f"DAYAN_HEAL_VERIFY_FAILED key={key} destination={dest} error_type={type(exc).__name__}; no resend.")
+    state["delivery_self_heal_last_verify_at"] = stamp()
+    state["delivery_self_heal_last_verify_count"] = checked
+    print(f"DAYAN_HEAL_VERIFY_COMPLETE checked={checked}; read-only only.")
+    return checked
+
+def candidates(state: dict) -> list[dict]:
+    expire_claim(state)
+    if isinstance(state.get("delivery_repair_claim"), dict):
+        return []
+    ledger = state.get("external_delivery_ledger", {})
+    if not isinstance(ledger, dict):
+        return []
+    choices = []
+    current = now()
+    for key, entry in ledger.items():
+        review = find_review(state, str(key))
+        if review is None:
+            continue
+        posted = parse_time(review.get("published_at"))
+        if posted is None or current - posted > timedelta(hours=MAX_AGE_HOURS):
+            continue
+        for dest, row in (entry.get("destinations") or {}).items():
+            if not isinstance(row, dict) or not safe_retry(dest, row):
+                continue
+            history = repair_history(state, str(key), dest)
+            count = len(history)
+            if count >= MAX_ATTEMPTS:
+                continue
+            last = parse_time(history[-1].get("at")) if history else None
+            cooldown = 15 * (2 ** max(0, min(count - 1, 3)))
+            if last and current - last < timedelta(minutes=cooldown):
+                continue
+            choices.append({
+                "key": str(key),
+                "destination": dest,
+                "source_message_id": int(review.get("source_message_id") or 0),
+                "product_code": str(review.get("product_code") or ""),
+                "qa_message_id": int(review.get("destination_message_id") or 0),
+                "published_at": posted,
+                "attempt_number": count + 1,
+                "previous_status": row.get("status"),
+            })
+    choices.sort(key=lambda x: (x["published_at"], x["destination"]))
+    return choices
+
+def claim_one(state: dict) -> None:
+    choices = candidates(state)
+    if not choices:
+        print("DAYAN_HEAL_NO_SAFE_RETRY; ambiguous and post-submit results remain blocked.")
+        return
+    target = choices[0]
+    state["delivery_repair_claim"] = {
+        **{k: target[k] for k in ("key", "destination", "source_message_id", "product_code", "qa_message_id", "attempt_number", "previous_status")},
+        "claim_id": str(uuid.uuid4()),
+        "claimed_at": stamp(),
+        "status": "claimed",
+    }
+    print(f"DAYAN_HEAL_CLAIMED destination={target['destination']} key={target['key']} attempt={target['attempt_number']}; commit before send.")
+
+def arm_claim(state: dict) -> None:
+    claim = state.get("delivery_repair_claim")
+    if not isinstance(claim, dict) or claim.get("status") != "claimed":
+        print("DAYAN_HEAL_NO_CLAIM_TO_ARM")
+        return
+    key, dest = str(claim["key"]), str(claim["destination"])
+    row = ledger_entry(state, key)["destinations"].get(dest, {})
+    if not isinstance(row, dict) or not safe_retry(dest, row):
+        state["delivery_repair_claim"] = None
+        print("DAYAN_HEAL_CLAIM_CANCELLED; no longer safe to retry.")
+        return
+    claim["status"] = "attempting"
+    claim["armed_at"] = stamp()
+    armed = dict(row)
+    armed.update({
+        "status": "repair_in_progress",
+        "repair_attempt_number": claim["attempt_number"],
+        "repair_claimed_at": claim["claimed_at"],
+    })
+    set_delivery(state, key, dest, armed)
+    print(f"DAYAN_HEAL_ARMED destination={dest} key={key}; commit lease before provider call.")
+
+def record_result(state: dict, claim: dict, result: dict) -> None:
+    key, dest = str(claim["key"]), str(claim["destination"])
+    history = repair_history(state, key, dest)
+    history.append({
+        "at": stamp(),
+        "attempt_number": claim["attempt_number"],
+        "status": result.get("status"),
+        "error_code": str(result.get("error_code") or "")[:120],
+        "submission_started": result.get("submission_started"),
+    })
+    history[:] = history[-MAX_ATTEMPTS:]
+    updated = dict(result)
+    updated["repair_attempt_count"] = len(history)
+    updated["repair_history"] = history[-MAX_ATTEMPTS:]
+    if updated.get("status") == "retry":
+        if updated.get("submission_started") is not False and not (
+            dest == "rubika" and "network_failure_before_publication" in str(updated.get("error_code") or "")
+        ):
+            updated["status"] = "upload_result_unknown"
+            updated["error_code"] = updated.get("error_code") or "repair_submission_boundary_unknown"
+        elif len(history) >= MAX_ATTEMPTS:
+            updated["status"] = "manual_attention"
+            updated["error_code"] = updated.get("error_code") or "delivery_retry_limit_reached"
+    set_delivery(state, key, dest, updated)
+    state["delivery_repair_claim"] = None
+    state["delivery_self_heal_last_attempt_at"] = stamp()
+    state["delivery_self_heal_last_attempt"] = {
+        "key": key, "destination": dest, "status": updated.get("status"),
+        "error_code": updated.get("error_code", ""),
+    }
+
+def attempt_claim(state: dict) -> None:
+    claim = state.get("delivery_repair_claim")
+    if not isinstance(claim, dict) or claim.get("status") != "attempting":
+        print("DAYAN_HEAL_NO_ARMED_CLAIM; no public upload attempted.")
+        return
+    key, dest = str(claim["key"]), str(claim["destination"])
+    review = find_review(state, key)
+    if review is None or not configured(dest):
+        result = {
+            "status": "retry", "error_code": "repair_review_or_credentials_missing",
+            "submission_started": False, "attempt_started": False,
+            "attempted_at": stamp(), "completed_at": stamp(),
+        }
+        record_result(state, claim, result)
+        return
+    try:
+        media_url, caption, title, description = qa_context(review)
+        data = _read_url(media_url, max_bytes=MAX_MEDIA_BYTES, timeout=120)
+        if len(data) < 1024 or len(data) < 8 or data[4:8] != b"ftyp":
+            raise RuntimeError("qa_media_not_valid_mp4")
+        with tempfile.TemporaryDirectory(prefix="dayan-delivery-heal-") as directory:
+            video = Path(directory) / f"dayan-{claim['source_message_id']}.mp4"
+            video.write_bytes(data)
+            env = dict(os.environ)
+            env["DAYAN_DESTINATION_ALLOWLIST"] = dest
+            outcome = publish_to_destinations(
+                video, title, description, env=env, messenger_caption=caption
+            ).get(dest)
+        if not isinstance(outcome, dict):
+            outcome = {
+                "status": "retry", "error_code": "repair_destination_result_missing",
+                "submission_started": False, "attempt_started": False,
+                "attempted_at": stamp(), "completed_at": stamp(),
+            }
+        record_result(state, claim, dict(outcome))
+        print(f"DAYAN_HEAL_RESULT destination={dest} key={key} status={outcome.get('status')} error_code={outcome.get('error_code') or 'none'}")
+    except Exception as exc:
+        # Failure occurred while retrieving or validating the QA media, before the provider call.
+        record_result(state, claim, {
+            "status": "retry", "error_code": f"repair_preparation_{type(exc).__name__}",
+            "submission_started": False, "attempt_started": False,
+            "attempted_at": stamp(), "completed_at": stamp(),
+        })
+        print(f"DAYAN_HEAL_PREPARATION_FAILED destination={dest} error_type={type(exc).__name__}; no provider send.")
+
+def report(state: dict) -> None:
+    counts = {}
+    unresolved = []
+    ledger = state.get("external_delivery_ledger", {})
+    if isinstance(ledger, dict):
+        for key, entry in ledger.items():
+            for dest, row in (entry.get("destinations") or {}).items():
+                status = str((row or {}).get("status") or "unknown")
+                counts.setdefault(dest, Counter())[status] += 1
+                if status not in SUCCESS:
+                    unresolved.append((key, dest, status, (row or {}).get("error_code", "")))
+    lines = ["## Dayan delivery self-heal", f"Checked: {stamp()}", "", "| Destination | Delivery states |", "|---|---|"]
+    for dest in ("aparat", "filo", "youtube", "telegram", "bale", "rubika", "eitaa"):
+        parts = counts.get(dest, {})
+        lines.append(f"| {dest} | {', '.join(f'{k}: {v}' for k, v in sorted(parts.items())) or 'no records'} |")
+    lines += ["", f"Unresolved records: {len(unresolved)}", ""]
+    lines += [f"- {key} / {dest}: {status} ({err or 'no error code'})" for key, dest, status, err in unresolved[:20]]
+    summary = os.environ.get("GITHUB_STEP_SUMMARY", "")
+    if summary:
+        with open(summary, "a", encoding="utf-8") as file:
+            file.write("\n".join(lines) + "\n")
+    print("DAYAN_HEALTH_SUMMARY " + json.dumps({k: dict(v) for k, v in counts.items()}, ensure_ascii=False, sort_keys=True))
+
+def run_watchdog(state: dict) -> None:
+    import requests
+    token = os.environ.get("GITHUB_TOKEN", "").strip()
+    repo = os.environ.get("GITHUB_REPOSITORY", "").strip()
+    last = parse_time(state.get("last_published_at"))
+    try:
+        interval = int(state.get("next_publish_interval_minutes", 25))
+    except (TypeError, ValueError, OverflowError):
+        interval = 25
+    interval = max(22, min(28, interval))
+    if last and now() < last + timedelta(minutes=interval):
+        print("DAYAN_WATCHDOG_NOT_DUE")
+        return
+    if not token or not repo:
+        print("DAYAN_WATCHDOG_NOT_CONFIGURED")
+        return
+    base = f"https://api.github.com/repos/{repo}/actions/workflows/dayan-auto-publish.yml"
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "Authorization": f"Bearer {token}",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "DayanDeliveryWatchdog/1.0",
+    }
+    try:
+        response = requests.get(base + "/runs?per_page=20&branch=main", headers=headers, timeout=20)
+        response.raise_for_status()
+        runs = response.json().get("workflow_runs", [])
+        if any(x.get("status") in {"queued", "in_progress"} for x in runs):
+            print("DAYAN_WATCHDOG_MAIN_ACTIVE; no duplicate dispatch.")
+            return
+        recent = [parse_time(x.get("created_at")) for x in runs]
+        recent = [x for x in recent if x]
+        if recent and now() - max(recent) < timedelta(minutes=15):
+            print("DAYAN_WATCHDOG_RECENT_RUN; wait for next poll.")
+            return
+        dispatched = requests.post(
+            base + "/dispatches",
+            headers=headers,
+            json={"ref": "main", "inputs": {"watchdog_dispatch": "true"}},
+            timeout=20,
+        )
+        if dispatched.status_code == 204:
+            print("DAYAN_WATCHDOG_DISPATCH_ACCEPTED")
+        else:
+            print(f"DAYAN_WATCHDOG_DISPATCH_FAILED http_status={dispatched.status_code}")
+    except Exception as exc:
+        print(f"DAYAN_WATCHDOG_CHECK_FAILED error_type={type(exc).__name__}")
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("mode", choices=("verify", "claim", "arm", "attempt", "report", "watchdog"))
+    mode = parser.parse_args().mode
+    state = read_state()
+    if mode == "verify":
+        checked = verify_existing(state)
+        print(f"DAYAN_HEAL_VERIFY_COMPLETE checked={checked}; read-only.")
+    elif mode == "claim":
+        claim_one(state)
+    elif mode == "arm":
+        arm_claim(state)
+    elif mode == "attempt":
+        attempt_claim(state)
+    elif mode == "report":
+        report(state)
+    elif mode == "watchdog":
+        run_watchdog(state)
+    save_state(state)
+    return 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())
