@@ -6,6 +6,7 @@ by default and treats uncertain addPost results as unknown to prevent repeats.
 """
 from __future__ import annotations
 
+import html
 import os
 import re
 import secrets
@@ -24,7 +25,7 @@ CLIENT = {
     "platform": "Android",
 }
 CHUNK_SIZE = 131_072
-MAX_VIDEO_BYTES = 48_000_000
+MAX_VIDEO_BYTES = 49 * 1024 * 1024
 REQUEST_TIMEOUT = (20, 240)
 TRUTHY = {"1", "true", "yes", "on"}
 
@@ -207,6 +208,24 @@ def _upload_video_file(
     return file_id, received_hash
 
 
+def _plain_caption(value: object) -> str:
+    """Convert the publisher's HTML caption into safe visible Rubino text."""
+
+    def replace_anchor(match: re.Match) -> str:
+        url = html.unescape(match.group(1).strip())
+        label = html.unescape(re.sub(r"<[^>]+>", "", match.group(2))).strip()
+        return f"{label}\\n{url}" if url else label
+
+    text = re.sub(
+        r'<a\\s+href="([^"]+)"\\s*>(.*?)</a>',
+        replace_anchor,
+        str(value or ""),
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    text = re.sub(r"<[^>]+>", "", text)
+    return html.unescape(text).strip()
+
+
 def _find_post_id(value: object) -> str:
     if isinstance(value, dict):
         for key in ("post_id", "id", "record_id"):
@@ -263,7 +282,7 @@ def upload_rubino_video(
     session=None,
     env: Mapping[str, str] | None = None,
 ) -> dict:
-    """Upload a rendered Dayan MP4 and publish it as a Rubino Reel."""
+    """Upload a rendered Dayan MP4 and publish it as a Rubino video post."""
     source = _environment(env)
     if not rubino_enabled(source):
         raise RubinoDeliveryError("rubino_publishing_disabled")
@@ -279,7 +298,8 @@ def upload_rubino_video(
         raise RubinoDeliveryError("video_must_be_mp4")
     if path.stat().st_size > MAX_VIDEO_BYTES:
         raise RubinoDeliveryError("rubino_video_exceeds_safe_upload_limit")
-    if len(str(caption or "")) > 2200:
+    caption = _plain_caption(caption)
+    if len(caption) > 2200:
         raise RubinoDeliveryError("rubino_caption_exceeds_safe_limit")
 
     base = _api_base(source)
@@ -306,7 +326,7 @@ def upload_rubino_video(
         "rnd": secrets.randbelow(999_999) + 1,
         "width": 1080,
         "height": 1920,
-        "caption": str(caption or ""),
+        "caption": caption,
         "file_id": file_id,
         "post_type": "Video",
         "profile_id": profile_id,
