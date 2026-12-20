@@ -557,7 +557,7 @@ def run_watchdog(state: dict) -> None:
         recent = [parse_time(x.get("created_at")) for x in runs if isinstance(x, dict)]
         recent = [x for x in recent if x]
         # The primary publisher polls every 5 minutes. A 6-minute grace lets
-        # the watchdog recover after one missed poll instead of waiting 15 minutes.
+        # the watchdog recover after one missed poll instead of waiting 37 minutes.
         if recent and now() - max(recent) < timedelta(minutes=WATCHDOG_RECENT_RUN_GRACE_MINUTES):
             print("DAYAN_WATCHDOG_RECENT_RUN; wait for next poll.")
             return
