@@ -253,7 +253,9 @@ def test_recent_source_window_accepts_videos_only_and_rejects_photos():
         "video_url": "https://telesco.pe/old.mp4",
         "source_date": "2026-11-05T14:05:33+00:00",
     }
-    assert _recent_video_posts([video, photo, old_video], now) == [video]
+    # The normal source pool includes older archived videos; an age limit is opt-in.
+    assert _recent_video_posts([video, photo, old_video], now) == [video, old_video]
+    assert _recent_video_posts([video, photo, old_video], now, max_age_days=30) == [video]
     assert _recent_video_posts([old_video], now, max_age_days=180) == [old_video]
 
 
