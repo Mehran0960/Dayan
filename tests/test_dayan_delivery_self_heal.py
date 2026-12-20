@@ -174,3 +174,117 @@ def test_watchdog_dispatches_after_one_missed_five_minute_publisher_poll(monkeyp
     assert requests[1][1].endswith("/actions/workflows/dayan-auto-publish.yml/dispatches")
     assert "DAYAN_WATCHDOG_DISPATCH_ACCEPTED" in capsys.readouterr().out
 
+
+
+
+def test_filo_login_guard_blocks_repeated_account_logins_and_retries():
+    now = datetime.now(timezone.utc)
+    state = {
+        "filo_account_login_attempted_at": (now - timedelta(minutes=5)).isoformat(),
+        "filo_login_backoff_until": (now + timedelta(minutes=55)).isoformat(),
+        "review_shorts": [{
+            "source_message_id": 21731,
+            "product_code": "49741",
+            "destination_message_id": 16,
+            "published_at": (now - timedelta(hours=1)).isoformat(),
+        }],
+        "external_delivery_ledger": {
+            "21731:49741": {
+                "destinations": {
+                    "filo": {
+                        "status": "retry",
+                        "error_code": "filo_login_api_rejected",
+                        "submission_started": False,
+                    }
+                }
+            }
+        },
+    }
+
+    assert heal.filo_login_backoff_active(state, now)
+    assert heal.filo_account_login_guard_active(state, now)
+    assert heal.candidates(state) == []
+
+
+def test_verify_existing_batches_multiple_filo_records_into_one_login(monkeypatch):
+    now = datetime.now(timezone.utc)
+    reviews = []
+    ledger = {}
+    for i, code in enumerate(("49741", "51808", "48502"), start=1):
+        key = f"{21730 + i}:{code}"
+        reviews.append({
+            "source_message_id": 21730 + i,
+            "product_code": code,
+            "destination_message_id": 100 + i,
+            "published_at": (now - timedelta(hours=2)).isoformat(),
+        })
+        ledger[key] = {
+            "destinations": {
+                "filo": {
+                    "status": "submitted_pending_approval",
+                    "url": f"https://ifilo.net/v/test{i}",
+                    "visibility": "pending_review",
+                }
+            }
+        }
+    state = {
+        "review_shorts": reviews,
+        "external_delivery_ledger": ledger,
+    }
+    observed = []
+
+    monkeypatch.setattr(
+        heal,
+        "qa_context",
+        lambda review: (None, None, f"عنوان محصول {review['product_code']}", None),
+    )
+    def batch(expectations, *, env=None):
+        observed.append((expectations, env))
+        return [
+            {
+                "status": "submitted_pending_approval",
+                "found": True,
+                "public_url": item["expected_url"],
+                "visibility": "pending_review",
+                "checked_at": now.isoformat(),
+                "account_listing_checked": True,
+            }
+            for item in expectations
+        ]
+    monkeypatch.setattr(heal, "verify_existing_filo_videos", batch)
+
+    checked = heal.verify_existing(state)
+
+    assert checked == 3
+    assert len(observed) == 1
+    assert len(observed[0][0]) == 3
+    assert state["filo_account_login_attempted_at"]
+    assert state["filo_account_login_last_success_at"]
+    assert not state.get("filo_login_backoff_until")
+
+
+def test_verify_existing_skips_filo_during_account_login_backoff(monkeypatch):
+    now = datetime.now(timezone.utc)
+    state = {
+        "filo_login_backoff_until": (now + timedelta(minutes=20)).isoformat(),
+        "review_shorts": [{
+            "source_message_id": 21731,
+            "product_code": "49741",
+            "destination_message_id": 16,
+            "published_at": (now - timedelta(hours=1)).isoformat(),
+        }],
+        "external_delivery_ledger": {
+            "21731:49741": {
+                "destinations": {
+                    "filo": {
+                        "status": "submitted_pending_approval",
+                        "url": "https://ifilo.net/v/test",
+                    }
+                }
+            }
+        },
+    }
+    calls = []
+    monkeypatch.setattr(heal, "verify_existing_filo_videos", lambda *args, **kwargs: calls.append(args))
+    assert heal.verify_existing(state) == 0
+    assert calls == []
