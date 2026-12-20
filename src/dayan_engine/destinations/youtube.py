@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import os
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Mapping
+from zoneinfo import ZoneInfo
 
 import requests
 from dayan_engine.destinations.common import normalize_brand_display_name
@@ -17,7 +19,10 @@ class YouTubeDailyUploadLimitError(requests.HTTPError):
     """The channel or videos.insert daily quota has been reached."""
 
     code = "youtube_daily_upload_limit_reached"
-    retry_after_hours = 24
+
+    def __init__(self, message, *, response=None, retry_after_seconds=86400):
+        super().__init__(message, response=response)
+        self.retry_after_seconds = max(60, min(86400, int(retry_after_seconds)))
 
 
 def _raise_for_youtube_http_error(response, operation: str) -> None:
@@ -72,9 +77,20 @@ def _raise_for_youtube_http_error(response, operation: str) -> None:
         normalized_reason in {"uploadlimitexceeded", "dailylimitexceeded", "quotaexceeded"}
         or "daily upload limit" in normalized_message
     ):
+        # Channel-level daily upload limits should be retried after 24 hours.
+        # The API project's videos.insert quota resets at midnight Pacific Time.
+        retry_after_seconds = 86400
+        if normalized_reason == "quotaexceeded":
+            pacific = ZoneInfo("America/Los_Angeles")
+            now_pacific = datetime.now(pacific)
+            next_reset = (now_pacific + timedelta(days=1)).replace(
+                hour=0, minute=0, second=0, microsecond=0
+            )
+            retry_after_seconds = max(60, int((next_reset - now_pacific).total_seconds()))
         raise YouTubeDailyUploadLimitError(
-            detail + " (destination-only 24-hour hold)",
+            detail + " (destination-only upload hold)",
             response=response,
+            retry_after_seconds=retry_after_seconds,
         )
     raise requests.HTTPError(detail, response=response)
 
