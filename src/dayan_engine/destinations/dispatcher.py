@@ -128,6 +128,17 @@ def publish_to_destinations(
             "attempt_started": False,
         }
         try:
+            if (
+                destination == "youtube"
+                and str(source.get("DAYAN_YOUTUBE_UPLOAD_PAUSED", "false")).strip().lower()
+                in {"1", "true", "yes", "on"}
+            ):
+                outcome["status"] = "daily_limit_hold"
+                outcome["error_code"] = "youtube_daily_upload_limit_hold_active"
+                outcome["attempt_started"] = False
+                outcome["completed_at"] = datetime.now(timezone.utc).isoformat()
+                return outcome
+
             if adapters is not None and destination in adapters:
                 adapter = adapters[destination]
                 available = bool(adapter.get("available", True))
@@ -293,7 +304,13 @@ def publish_to_destinations(
             outcome["submission_started"] = (
                 submission_boundary if isinstance(submission_boundary, bool) else None
             )
-            if submission_boundary is True:
+            if destination == "youtube" and getattr(exc, "code", "") == "youtube_daily_upload_limit_reached":
+                outcome["status"] = "daily_limit_reached"
+                try:
+                    outcome["retry_after_hours"] = int(getattr(exc, "retry_after_hours", 24))
+                except (TypeError, ValueError, OverflowError):
+                    outcome["retry_after_hours"] = 24
+            elif submission_boundary is True:
                 outcome["status"] = "upload_result_unknown"
             else:
                 outcome["status"] = "retry"
