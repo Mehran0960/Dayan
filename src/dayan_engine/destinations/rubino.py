@@ -53,7 +53,10 @@ def rubino_credentials_available(env: Mapping[str, str] | None = None) -> bool:
     return bool(
         rubino_enabled(source)
         and str(source.get("RUBINO_AUTH", "")).strip()
-        and str(source.get("RUBINO_PROFILE_ID", "")).strip()
+        and (
+            str(source.get("RUBINO_PROFILE_ID", "")).strip()
+            or str(source.get("RUBINO_USERNAME", "")).strip()
+        )
     )
 
 
