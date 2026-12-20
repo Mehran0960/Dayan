@@ -11,6 +11,36 @@ def _video(tmp_path: Path) -> Path:
     return path
 
 
+
+def test_filo_login_rejection_classifier_reads_abbreviated_message_fields_without_leaking_them():
+    from dayan_engine.destinations.filo import _classify_filo_login_rejection
+
+    cases = [
+        (
+            {"s": False, "m": "نام کاربری یا رمز عبور اشتباه است؛ شماره 09123456789"},
+            200,
+            "credentials_rejected",
+        ),
+        ({"s": False, "e": "کد تأیید لازم است"}, 200, "otp_required"),
+        ({"s": False, "m": "تعداد درخواست بیش از حد مجاز است"}, 200, "rate_limited"),
+        ({"s": False, "m": "کپچا الزامی است"}, 200, "captcha_required"),
+        ({"s": False, "e": "حساب کاربری مسدود شده است"}, 200, "account_restricted"),
+        ({"s": False}, 502, "service_error"),
+        ({"s": False}, 200, "api_rejected"),
+    ]
+
+    for payload, status, expected in cases:
+        diagnostic = _classify_filo_login_rejection(payload, status)
+        assert diagnostic["message_category"] == expected
+        assert "message" not in diagnostic
+        assert "09123456789" not in str(diagnostic)
+
+    captcha = _classify_filo_login_rejection(
+        {"s": False, "data": {"loginFailCount": 3}}, 200
+    )
+    assert captcha["message_category"] == "captcha_required"
+
+
 def test_one_provider_failure_does_not_skip_other_destinations(tmp_path):
     attempted = []
     video = _video(tmp_path)

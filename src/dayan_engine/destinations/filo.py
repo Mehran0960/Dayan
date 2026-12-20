@@ -89,6 +89,93 @@ def _response_payload(response) -> dict:
     return data
 
 
+
+def _classify_filo_login_rejection(payload: dict, http_status: int) -> dict:
+    """Classify Filo's login rejection without returning or logging raw message text."""
+    message_parts: list[str] = []
+    hint_keys = {
+        "message", "error", "detail", "reason", "description", "msg", "code",
+        "m", "e", "err", "error_message", "status_message", "error_description",
+    }
+
+    def collect_safe_hints(value, depth: int = 0) -> None:
+        if depth > 3 or len(message_parts) >= 12:
+            return
+        if isinstance(value, dict):
+            for key, nested in value.items():
+                if str(key).casefold() in hint_keys and isinstance(nested, str):
+                    message_parts.append(nested[:300])
+                elif isinstance(nested, (dict, list)):
+                    collect_safe_hints(nested, depth + 1)
+        elif isinstance(value, list):
+            for nested in value[:8]:
+                collect_safe_hints(nested, depth + 1)
+
+    collect_safe_hints(payload)
+    hint = " ".join(message_parts).casefold()
+    status_code_value = payload.get("status_code")
+    status_code_hint = re.sub(
+        r"[^a-zA-Z0-9_.-]", "", str(status_code_value or "")
+    )[:48]
+
+    login_data = payload.get("data")
+    if not isinstance(login_data, dict):
+        login_data = payload.get("d")
+    fail_count = None
+    if isinstance(login_data, dict):
+        fail_count = login_data.get(
+            "loginFailCount", login_data.get("login_failed_count")
+        )
+    try:
+        numeric_fail_count = int(fail_count or 0)
+    except (TypeError, ValueError, OverflowError):
+        numeric_fail_count = 0
+    safe_fail_count = numeric_fail_count if fail_count is not None else None
+
+    code_suggests_bad_credentials = bool(re.search(
+        r"invalid|incorrect|wrong|credential|password|username|unauthor|not.?found|auth",
+        status_code_hint, re.I
+    ))
+    if numeric_fail_count >= 3 or re.search(
+        r"captcha|کپچا|تایید هویت|تأیید هویت", hint
+    ):
+        category = "captcha_required"
+    elif code_suggests_bad_credentials or re.search(
+        r"نام کاربری.{0,30}(اشتباه|نادرست|نامعتبر|صحیح)|"
+        r"شماره موبایل.{0,30}(اشتباه|نادرست|نامعتبر)|"
+        r"رمز.{0,30}(اشتباه|نادرست|نامعتبر|صحیح)|"
+        r"گذرواژه.{0,30}(اشتباه|نادرست|نامعتبر)|"
+        r"اطلاعات.{0,30}(اشتباه|نادرست|نامعتبر|صحیح)|"
+        r"اعتبارنامه|invalid credentials|incorrect password|wrong password|invalid username",
+        hint
+    ) or http_status == 401:
+        category = "credentials_rejected"
+    elif re.search(
+        r"کد.?تایید|کد.?تأیید|رمز یکبار مصرف|one.?time.?password|otp", hint
+    ):
+        category = "otp_required"
+    elif (
+        re.search(r"too many|rate.?limit|تعداد درخواست|محدودیت درخواست", hint)
+        or http_status == 429
+    ):
+        category = "rate_limited"
+    elif re.search(r"مسدود|تعلیق|غیرفعال|غیر فعال|suspend|disabled|locked", hint):
+        category = "account_restricted"
+    elif http_status >= 500:
+        category = "service_error"
+    elif http_status == 403:
+        category = "access_forbidden"
+    elif http_status >= 400:
+        category = "request_rejected"
+    else:
+        category = "api_rejected"
+
+    return {
+        "message_category": category,
+        "login_fail_count": safe_fail_count,
+        "status_code_hint": status_code_hint or None,
+    }
+
 def _normalize_text(value: object) -> str:
     text = unicodedata.normalize("NFKC", str(value or "")).casefold()
     text = "".join(ch for ch in unicodedata.normalize("NFD", text)
@@ -848,65 +935,9 @@ def _login(page, username: str, password: str) -> None:
             success_present and not _success_flag(success_value)
         )
         if rejected:
-            # Log only an allowlisted category and HTTP status. Never log the
-            # response body: it may contain account identifiers or session data.
-            message_parts = []
-            hint_keys = {"message", "error", "detail", "reason", "description", "msg", "code"}
-            def collect_safe_hints(value, depth=0):
-                if depth > 3:
-                    return
-                if isinstance(value, dict):
-                    for key, nested in value.items():
-                        if str(key).casefold() in hint_keys and isinstance(nested, str):
-                            message_parts.append(nested[:300])
-                        elif isinstance(nested, (dict, list)):
-                            collect_safe_hints(nested, depth + 1)
-                elif isinstance(value, list):
-                    for nested in value[:8]:
-                        collect_safe_hints(nested, depth + 1)
-            collect_safe_hints(payload)
-            hint = " ".join(message_parts).casefold()
-            status_code_value = payload.get("status_code")
-            status_code_hint = re.sub(r"[^a-zA-Z0-9_.-]", "", str(status_code_value or ""))[:48]
-            code_suggests_bad_credentials = bool(re.search(
-                r"invalid|incorrect|wrong|credential|password|username|unauthor|not.?found|auth",
-                status_code_hint, re.I
-            ))
-            login_data = payload.get("data")
-            fail_count = None
-            if isinstance(login_data, dict):
-                fail_count = login_data.get("loginFailCount", login_data.get("login_failed_count"))
-            try:
-                captcha_required = int(fail_count or 0) >= 3
-            except (TypeError, ValueError):
-                captcha_required = False
-            if captcha_required:
-                category = "captcha_required"
-            elif code_suggests_bad_credentials or re.search(
-                r"نام کاربری.{0,20}(اشتباه|نادرست|نامعتبر|صحیح)|شماره موبایل.{0,20}(اشتباه|نادرست|نامعتبر)|"
-                r"رمز.{0,20}(اشتباه|نادرست|نامعتبر|صحیح)|گذرواژه.{0,20}(اشتباه|نادرست|نامعتبر)|"
-                r"اطلاعات.{0,20}(اشتباه|نادرست|نامعتبر|صحیح)|اعتبارنامه|invalid credentials|incorrect password|wrong password",
-                hint
-            ):
-                category = "credentials_rejected"
-            elif re.search(r"captcha|کپچا|تایید هویت|تأیید هویت", hint):
-                category = "captcha_required"
-            elif re.search(r"کد.?تایید|کد.?تأیید|رمز یکبار مصرف|one.?time.?password|otp", hint):
-                category = "otp_required"
-            elif re.search(r"too many|rate.?limit|تعداد درخواست|محدودیت درخواست", hint) or login_response.status == 429:
-                category = "rate_limited"
-            elif re.search(r"مسدود|تعلیق|غیرفعال|غیر فعال|suspend|disabled|locked", hint):
-                category = "account_restricted"
-            elif login_response.status >= 500:
-                category = "service_error"
-            elif login_response.status == 403:
-                category = "access_forbidden"
-            elif login_response.status == 401:
-                category = "credentials_rejected"
-            elif login_response.status >= 400:
-                category = "request_rejected"
-            else:
-                category = "api_rejected"
+            diagnostic = _classify_filo_login_rejection(
+                payload, int(login_response.status)
+            )
             print(
                 "FILO_LOGIN_API_DIAGNOSTIC "
                 + json.dumps({
@@ -914,12 +945,14 @@ def _login(page, username: str, password: str) -> None:
                     "response_keys": sorted(str(key) for key in payload.keys())[:20],
                     "success_flag_present": success_present,
                     "success_flag": _success_flag(success_value) if success_present else None,
-                    "status_code_hint": status_code_hint or None,
-                    "login_fail_count": fail_count,
-                    "message_category": category,
+                    "status_code_hint": diagnostic["status_code_hint"],
+                    "login_fail_count": diagnostic["login_fail_count"],
+                    "message_category": diagnostic["message_category"],
                 }, ensure_ascii=False, sort_keys=True)
             )
-            raise FiloUploadError("filo_login_" + category)
+            raise FiloUploadError(
+                "filo_login_" + diagnostic["message_category"]
+            )
 
     time.sleep(1.5)
     body = page.locator("body").inner_text(timeout=5_000)
