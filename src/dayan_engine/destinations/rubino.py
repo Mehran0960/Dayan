@@ -1,0 +1,332 @@
+"""Opt-in Rubino video publishing through its profile-based mobile API.
+
+Rubino is not a Rubika Bot API channel. This adapter implements the observed
+profile/upload flow documented by community-maintained clients. It is disabled
+by default and treats uncertain addPost results as unknown to prevent repeats.
+"""
+from __future__ import annotations
+
+import os
+import re
+import secrets
+from pathlib import Path
+from typing import Mapping
+from urllib.parse import urlparse
+
+import requests
+
+DEFAULT_API_BASE = "https://rubino1.iranlms.ir/"
+CLIENT = {
+    "app_name": "Main",
+    "app_version": "3.0.1",
+    "lang_code": "en",
+    "package": "app.rubino.main",
+    "platform": "Android",
+}
+CHUNK_SIZE = 131_072
+MAX_VIDEO_BYTES = 48_000_000
+REQUEST_TIMEOUT = (20, 240)
+TRUTHY = {"1", "true", "yes", "on"}
+
+
+class RubinoDeliveryError(RuntimeError):
+    """Provider error with a safe code and explicit public-submission boundary."""
+
+    def __init__(self, code: str, *, submission_started: bool = False):
+        self.code = re.sub(r"[^a-zA-Z0-9_.-]+", "_", str(code or "unknown"))[:100]
+        self.submission_started = bool(submission_started)
+        super().__init__(self.code)
+
+
+def _environment(env: Mapping[str, str] | None = None) -> Mapping[str, str]:
+    return env if env is not None else os.environ
+
+
+def rubino_enabled(env: Mapping[str, str] | None = None) -> bool:
+    source = _environment(env)
+    return str(source.get("RUBINO_ENABLE_PUBLISHING", "false")).strip().lower() in TRUTHY
+
+
+def rubino_credentials_available(env: Mapping[str, str] | None = None) -> bool:
+    source = _environment(env)
+    return bool(
+        rubino_enabled(source)
+        and str(source.get("RUBINO_AUTH", "")).strip()
+        and str(source.get("RUBINO_PROFILE_ID", "")).strip()
+    )
+
+
+def _api_base(env: Mapping[str, str]) -> str:
+    raw = str(env.get("RUBINO_API_BASE", DEFAULT_API_BASE)).strip() or DEFAULT_API_BASE
+    parsed = urlparse(raw)
+    if parsed.scheme != "https" or not parsed.hostname:
+        raise RubinoDeliveryError("rubino_api_base_invalid")
+    if not re.fullmatch(r"rubino(?:[1-9]|1[0-9]|20)\.iranlms\.ir", parsed.hostname, re.I):
+        raise RubinoDeliveryError("rubino_api_host_not_allowed")
+    if parsed.username or parsed.password or parsed.query or parsed.fragment:
+        raise RubinoDeliveryError("rubino_api_base_invalid")
+    return raw.rstrip("/") + "/"
+
+
+def _provider_data(payload: object, provider: str, *, submission_started: bool) -> dict:
+    if not isinstance(payload, dict):
+        raise RubinoDeliveryError(f"{provider}_unexpected_response", submission_started=submission_started)
+    status = str(payload.get("status") or "").upper()
+    status_det = str(payload.get("status_det") or "").strip()
+    if status != "OK" or (status_det and status_det.upper() != "OK"):
+        code = status_det or status or "api_rejected"
+        raise RubinoDeliveryError(f"{provider}_{code}", submission_started=False)
+    data = payload.get("data")
+    if not isinstance(data, dict):
+        raise RubinoDeliveryError(f"{provider}_missing_data", submission_started=submission_started)
+    return data
+
+
+def _api_call(
+    session,
+    *,
+    base_url: str,
+    auth: str,
+    method: str,
+    data: dict,
+    submission_started: bool = False,
+) -> dict:
+    payload = {
+        "api_version": "0",
+        "auth": auth,
+        "client": dict(CLIENT),
+        "data": data,
+        "method": method,
+    }
+    try:
+        response = session.post(base_url, json=payload, timeout=REQUEST_TIMEOUT)
+    except requests.RequestException:
+        raise RubinoDeliveryError(
+            f"rubino_{method}_network_failure",
+            submission_started=submission_started,
+        ) from None
+    try:
+        response.raise_for_status()
+    except requests.HTTPError:
+        status = getattr(response, "status_code", None)
+        raise RubinoDeliveryError(
+            f"rubino_{method}_http_{status or 'error'}",
+            submission_started=bool(submission_started and (status is None or status >= 500)),
+        ) from None
+    try:
+        result = response.json()
+    except (ValueError, TypeError):
+        raise RubinoDeliveryError(
+            f"rubino_{method}_invalid_json",
+            submission_started=submission_started,
+        ) from None
+    return _provider_data(
+        result,
+        f"rubino_{method}",
+        submission_started=submission_started,
+    )
+
+
+def _upload_url(value: object) -> str:
+    url = str(value or "").strip()
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    if (
+        parsed.scheme != "https"
+        or not host
+        or not (host == "iranlms.ir" or host.endswith(".iranlms.ir"))
+        or parsed.username
+        or parsed.password
+        or parsed.fragment
+    ):
+        raise RubinoDeliveryError("rubino_upload_url_not_allowed")
+    return url
+
+
+def _upload_video_file(
+    session,
+    *,
+    path: Path,
+    auth: str,
+    upload_info: dict,
+) -> tuple[str, str]:
+    file_id = str(upload_info.get("file_id") or "").strip()
+    hash_request = str(upload_info.get("hash_file_request") or "").strip()
+    server_url = _upload_url(upload_info.get("server_url"))
+    if not file_id or not hash_request:
+        raise RubinoDeliveryError("rubino_upload_reservation_incomplete")
+
+    total_parts = max(1, (path.stat().st_size + CHUNK_SIZE - 1) // CHUNK_SIZE)
+    received_hash = ""
+    with path.open("rb") as handle:
+        for part_number in range(1, total_parts + 1):
+            chunk = handle.read(CHUNK_SIZE)
+            if not chunk:
+                break
+            headers = {
+                "auth": auth,
+                "file-id": file_id,
+                "total-part": str(total_parts),
+                "part-number": str(part_number),
+                "chunk-size": str(len(chunk)),
+                "hash-file-request": hash_request,
+                "content-type": "application/octet-stream",
+            }
+            try:
+                response = session.post(
+                    server_url,
+                    data=chunk,
+                    headers=headers,
+                    timeout=REQUEST_TIMEOUT,
+                )
+            except requests.RequestException:
+                raise RubinoDeliveryError(
+                    "rubino_video_upload_network_failure_before_publication",
+                    submission_started=False,
+                ) from None
+            try:
+                response.raise_for_status()
+            except requests.HTTPError:
+                status = getattr(response, "status_code", None)
+                raise RubinoDeliveryError(
+                    f"rubino_video_upload_http_{status or 'error'}",
+                    submission_started=False,
+                ) from None
+            try:
+                payload = response.json()
+            except (ValueError, TypeError):
+                raise RubinoDeliveryError(
+                    "rubino_video_upload_invalid_json",
+                    submission_started=False,
+                ) from None
+            result = _provider_data(payload, "rubino_video_upload", submission_started=False)
+            received_hash = str(result.get("hash_file_receive") or received_hash).strip()
+
+    if not received_hash:
+        raise RubinoDeliveryError("rubino_video_upload_receipt_missing")
+    return file_id, received_hash
+
+
+def _find_post_id(value: object) -> str:
+    if isinstance(value, dict):
+        for key in ("post_id", "id", "record_id"):
+            item = str(value.get(key) or "").strip()
+            if item:
+                return item
+        for nested in value.values():
+            found = _find_post_id(nested)
+            if found:
+                return found
+    elif isinstance(value, list):
+        for nested in value:
+            found = _find_post_id(nested)
+            if found:
+                return found
+    return ""
+
+
+def verify_rubino_profile(
+    auth: str,
+    profile_id: str,
+    *,
+    session=None,
+    env: Mapping[str, str] | None = None,
+) -> dict:
+    """Read-only check that the supplied Rubino auth can access the selected profile."""
+    token = str(auth or "").strip()
+    selected_profile = str(profile_id or "").strip()
+    if not token:
+        raise RubinoDeliveryError("rubino_auth_missing")
+    if not selected_profile:
+        raise RubinoDeliveryError("rubino_profile_id_missing")
+    base = _api_base(_environment(env))
+    http = session or requests.Session()
+    data = _api_call(
+        http,
+        base_url=base,
+        auth=token,
+        method="getMyProfileInfo",
+        data={"profile_id": selected_profile},
+    )
+    return {
+        "profile_id": selected_profile,
+        "profile_verified": True,
+        "display_name": str(data.get("name") or data.get("title") or "")[:120],
+    }
+
+
+def upload_rubino_video(
+    video_path: str | Path,
+    title: str,
+    caption: str,
+    *,
+    session=None,
+    env: Mapping[str, str] | None = None,
+) -> dict:
+    """Upload a rendered Dayan MP4 and publish it as a Rubino Reel."""
+    source = _environment(env)
+    if not rubino_enabled(source):
+        raise RubinoDeliveryError("rubino_publishing_disabled")
+    auth = str(source.get("RUBINO_AUTH", "")).strip()
+    profile_id = str(source.get("RUBINO_PROFILE_ID", "")).strip()
+    if not auth or not profile_id:
+        raise RubinoDeliveryError("rubino_credentials_missing")
+
+    path = Path(video_path)
+    if not path.is_file() or path.stat().st_size <= 0:
+        raise RubinoDeliveryError("video_file_missing_or_empty")
+    if path.suffix.lower() != ".mp4":
+        raise RubinoDeliveryError("video_must_be_mp4")
+    if path.stat().st_size > MAX_VIDEO_BYTES:
+        raise RubinoDeliveryError("rubino_video_exceeds_safe_upload_limit")
+    if len(str(caption or "")) > 2200:
+        raise RubinoDeliveryError("rubino_caption_exceeds_safe_limit")
+
+    base = _api_base(source)
+    http = session or requests.Session()
+    reservation = _api_call(
+        http,
+        base_url=base,
+        auth=auth,
+        method="requestUploadFile",
+        data={
+            "file_name": path.name,
+            "file_size": path.stat().st_size,
+            "file_type": "Video",
+            "profile_id": profile_id,
+        },
+    )
+    file_id, receive_hash = _upload_video_file(
+        http,
+        path=path,
+        auth=auth,
+        upload_info=reservation,
+    )
+    post_data = {
+        "rnd": secrets.randbelow(999_999_999) + 1,
+        "width": 1080,
+        "height": 1920,
+        "caption": str(caption or ""),
+        "file_id": file_id,
+        "post_type": "Reels",
+        "profile_id": profile_id,
+        "hash_file_receive": receive_hash,
+        "thumbnail_file_id": file_id,
+        "thumbnail_hash_file_receive": receive_hash,
+        "is_multi_file": False,
+    }
+    published = _api_call(
+        http,
+        base_url=base,
+        auth=auth,
+        method="addPost",
+        data=post_data,
+        submission_started=True,
+    )
+    post_id = _find_post_id(published)
+    return {
+        "message_id": post_id,
+        "url": "",
+        "visibility": "public" if post_id else "unknown",
+        "status": "uploaded" if post_id else "uploaded_unverified_receipt",
+    }
