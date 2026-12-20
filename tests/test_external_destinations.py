@@ -1887,3 +1887,60 @@ def test_filo_safe_value_diagnostic_includes_numeric_status_without_raw_message(
     assert message["type"] == "str"
     assert message["length"] == len("Unexpected login response with account details")
     assert "Unexpected login response" not in repr(message)
+
+def test_rubino_profile_verification_awaits_async_api_v1_methods():
+    from dayan_engine.destinations.rubino import verify_rubino_profile
+
+    calls = []
+
+    class AsyncFakeRubino:
+        def __init__(self, **kwargs):
+            assert kwargs["api_version"] == 1
+            assert kwargs["as_dict"] is True
+            assert kwargs["verify_ssl"] is True
+            assert kwargs["auth"] == "auth-test"
+
+        async def __aenter__(self):
+            calls.append("async_enter")
+            return self
+
+        async def __aexit__(self, *_args):
+            calls.append("async_exit")
+
+        async def get_me(self):
+            calls.append("get_me")
+            return {
+                "profiles": [
+                    {"id": "profile-main", "owner_type": "Main"},
+                    {"id": "profile-offerchin", "owner_type": "Page"},
+                ]
+            }
+
+        async def get_profile_id(self, username):
+            calls.append(("get_profile_id", username))
+            return "profile-offerchin"
+
+        async def get_profile_info(self, profile_id):
+            calls.append(("get_profile_info", profile_id))
+            return {"profile": {"id": profile_id, "name": "OfferChin"}}
+
+    result = verify_rubino_profile(
+        "auth-test",
+        username="@OfferChin",
+        client_factory=AsyncFakeRubino,
+    )
+
+    assert result == {
+        "profile_id": "profile-offerchin",
+        "profile_verified": True,
+        "display_name": "OfferChin",
+        "api_version": 1,
+    }
+    assert calls == [
+        "async_enter",
+        "get_me",
+        ("get_profile_id", "OfferChin"),
+        ("get_profile_info", "profile-offerchin"),
+        "async_exit",
+    ]
+
