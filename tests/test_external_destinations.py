@@ -45,7 +45,7 @@ def test_one_provider_failure_does_not_skip_other_destinations(tmp_path):
         },
     )
 
-    assert attempted == ["aparat", "filo", "youtube"]
+    assert set(attempted) == {"aparat", "filo", "youtube"}
     assert results["aparat"]["status"] == "retry"
     assert results["filo"]["status"] == "published"
     assert results["youtube"]["status"] == "uploaded"
@@ -83,7 +83,7 @@ def test_ambiguous_filo_submission_is_not_automatically_retried(tmp_path):
         },
     )
 
-    assert attempted == ["filo", "youtube"]
+    assert set(attempted) == {"filo", "youtube"}
     assert results["filo"]["status"] == "upload_result_unknown"
     assert results["youtube"]["status"] == "uploaded"
 
@@ -115,6 +115,53 @@ def test_callback_failure_does_not_block_sibling_uploads(tmp_path):
     )
 
     assert attempted == ["aparat", "filo", "youtube"]
+
+
+def test_destinations_upload_concurrently_and_state_callbacks_stay_serialized(tmp_path):
+    import threading
+
+    start_barrier = threading.Barrier(3)
+    attempted = set()
+    callback_threads = []
+    caller_thread = threading.get_ident()
+    lock = threading.Lock()
+
+    def upload(name):
+        def _send(*args):
+            with lock:
+                attempted.add(name)
+            # A sequential dispatcher cannot pass this barrier; all three
+            # providers must have started before any of them can finish.
+            start_barrier.wait(timeout=5)
+            return {
+                "status": "published",
+                "public_url": f"https://ifilo.example/{name}",
+                "url": f"https://example.test/{name}",
+                "video_id": name,
+                "message_id": name,
+                "visibility": "public",
+            }
+        return _send
+
+    def callback(_destination, _outcome):
+        callback_threads.append(threading.get_ident())
+
+    results = publish_to_destinations(
+        _video(tmp_path),
+        "عنوان",
+        "کپشن",
+        adapters={
+            name: {"available": True, "publish": upload(name)}
+            for name in ("filo", "youtube", "telegram")
+        },
+        on_result=callback,
+    )
+
+    assert attempted == {"filo", "youtube", "telegram"}
+    assert all(results[name]["status"] in {"published", "uploaded"} for name in attempted)
+    assert len(callback_threads) == 3
+    assert set(callback_threads) == {caller_thread}
+
 
 def test_all_provider_adapters_import_without_provider_credentials():
     from dayan_engine.destinations.aparat import upload_aparat_video
@@ -313,7 +360,7 @@ def test_telegram_and_bale_are_independent_dispatch_destinations(tmp_path):
         },
     )
 
-    assert attempted == ["aparat", "filo", "youtube", "telegram", "bale"]
+    assert set(attempted) == {"aparat", "filo", "youtube", "telegram", "bale"}
     assert results["telegram"]["status"] == "retry"
     assert results["bale"]["status"] == "uploaded"
     assert results["bale"]["message_id"] == "9"
@@ -871,7 +918,7 @@ def test_rubika_failure_does_not_block_other_destinations(tmp_path):
         },
     )
 
-    assert attempted == list(destination_names)
+    assert set(attempted) == set(destination_names)
     assert results["rubika"]["status"] == "retry"
     assert results["aparat"]["status"] == "uploaded"
     assert results["filo"]["status"] == "submitted_pending_approval"
