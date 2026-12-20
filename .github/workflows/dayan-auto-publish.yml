@@ -1,5 +1,7 @@
 name: Dayan Short Quality Review Publisher
 
+# [DAYAN_SCHEDULE_REPAIR] Validate regular publishing after safe video-cycle restart.
+
 on:
   push:
     branches: [main]
