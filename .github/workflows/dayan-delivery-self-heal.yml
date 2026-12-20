@@ -1,12 +1,8 @@
 name: Dayan Delivery Self-Heal
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "scripts/dayan_delivery_self_heal.py"
-      - "scripts/persist_dayan_state.sh"
-      - "src/dayan_engine/destinations/filo.py"
+  # Recovery is scheduled only after a regular publisher run finishes, or on
+  # explicit manual dispatch. Code pushes must never take the publisher lock.
   workflow_run:
     workflows:
       - Dayan Short Quality Review Publisher
