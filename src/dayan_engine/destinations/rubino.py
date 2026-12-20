@@ -347,6 +347,6 @@ def upload_rubino_video(
     return {
         "message_id": post_id,
         "url": "",
-        "visibility": "public" if post_id else "unknown",
-        "status": "uploaded" if post_id else "uploaded_unverified_receipt",
+        "visibility": "unknown",
+        "status": "uploaded_unverified_visibility" if post_id else "uploaded_unverified_receipt",
     }
