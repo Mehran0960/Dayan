@@ -114,7 +114,7 @@ def test_callback_failure_does_not_block_sibling_uploads(tmp_path):
         on_result=callback,
     )
 
-    assert attempted == ["aparat", "filo", "youtube"]
+    assert set(attempted) == {"aparat", "filo", "youtube"}
 
 
 def test_destinations_upload_concurrently_and_state_callbacks_stay_serialized(tmp_path):
