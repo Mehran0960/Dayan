@@ -395,6 +395,85 @@ def test_rubino_profile_verification_resolves_exact_owned_username_read_only():
     ]
 
 
+def test_rubino_video_adapter_resolves_username_before_upload(tmp_path):
+    from dayan_engine.destinations.rubino import upload_rubino_video
+
+    class FakeResponse:
+        status_code = 200
+
+        def __init__(self, payload):
+            self.payload = payload
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return self.payload
+
+    class FakeSession:
+        def __init__(self):
+            self.methods = []
+            self.upload_headers = None
+
+        def post(self, url, **kwargs):
+            if url.endswith("/UploadFile.ashx"):
+                self.upload_headers = kwargs["headers"]
+                return FakeResponse({
+                    "status": "OK",
+                    "status_det": "OK",
+                    "data": {"hash_file_receive": "receive-hash"},
+                })
+            method = kwargs["json"]["method"]
+            self.methods.append(method)
+            if method == "getProfileList":
+                return FakeResponse({
+                    "status": "OK",
+                    "status_det": "OK",
+                    "data": {
+                        "profiles": [
+                            {"username": "OfferChin", "profile_id": "profile-offerchin"},
+                        ]
+                    },
+                })
+            if method == "requestUploadFile":
+                return FakeResponse({
+                    "status": "OK",
+                    "status_det": "OK",
+                    "data": {
+                        "file_id": "rubino-file-1",
+                        "server_url": "https://rubino1.iranlms.ir/UploadFile.ashx",
+                        "hash_file_request": "request-hash",
+                    },
+                })
+            if method == "addPost":
+                assert kwargs["json"]["data"]["profile_id"] == "profile-offerchin"
+                return FakeResponse({
+                    "status": "OK",
+                    "status_det": "OK",
+                    "data": {"post_id": "rubino-post-username"},
+                })
+            raise AssertionError(f"Unexpected Rubino method: {method}")
+
+    session = FakeSession()
+    result = upload_rubino_video(
+        _video(tmp_path),
+        "عنوان ویدئو",
+        "کپشن",
+        session=session,
+        env={
+            "RUBINO_ENABLE_PUBLISHING": "true",
+            "RUBINO_AUTH": "auth-test",
+            "RUBINO_USERNAME": "@OfferChin",
+            "RUBINO_API_BASE": "https://rubino1.iranlms.ir/",
+        },
+    )
+
+    assert session.methods == ["getProfileList", "requestUploadFile", "addPost"]
+    assert session.upload_headers["auth"] == "auth-test"
+    assert result["message_id"] == "rubino-post-username"
+    assert result["status"] == "uploaded_unverified_visibility"
+
+
 def test_rubino_profile_username_resolution_rejects_ambiguous_owned_profiles():
     import pytest
     from dayan_engine.destinations.rubino import RubinoDeliveryError, verify_rubino_profile
