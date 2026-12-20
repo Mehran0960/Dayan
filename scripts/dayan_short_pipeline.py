@@ -2324,11 +2324,11 @@ def publish_best_review_short() -> bool:
                     record.setdefault("destinations", {})[destination] = outcome
                     if destination == "youtube" and outcome.get("status") == "daily_limit_reached":
                         try:
-                            hold_hours = max(1, min(24, int(outcome.get("retry_after_hours", 24))))
+                            hold_seconds = max(60, min(86400, int(outcome.get("retry_after_seconds", 86400))))
                         except (TypeError, ValueError, OverflowError):
-                            hold_hours = 24
+                            hold_seconds = 86400
                         state["youtube_upload_hold_until"] = (
-                            datetime.now(timezone.utc) + timedelta(hours=hold_hours)
+                            datetime.now(timezone.utc) + timedelta(seconds=hold_seconds)
                         ).isoformat()
                         state["youtube_upload_hold_reason"] = "daily_upload_limit_reached"
                     record["updated_at"] = datetime.now(timezone.utc).isoformat()
