@@ -1178,3 +1178,62 @@ def test_filo_response_payload_unwraps_r_envelope_before_success_check():
 
     payload = _response_payload(FakeResponse())
     assert payload == {"s": "success", "video_code": "abc123"}
+
+
+
+def test_filo_existing_video_verification_classifies_one_exact_account_match():
+    from dayan_engine.destinations.filo import classify_existing_filo_video
+
+    links = [{
+        "href": "https://ifilo.net/v/abc123",
+        "text": "چسب همه کاره پلی اورتان آرازیم",
+        "cardText": "چسب همه کاره پلی اورتان آرازیم\nفعال",
+    }]
+    result = classify_existing_filo_video(
+        "چسب همه کاره پلی اورتان آرازیم",
+        links,
+    )
+    assert result["status"] == "published"
+    assert result["found"] is True
+    assert result["public_url"] == "https://ifilo.net/v/abc123"
+
+
+def test_filo_existing_video_verification_distinguishes_pending_and_unknown():
+    from dayan_engine.destinations.filo import classify_existing_filo_video
+
+    pending = classify_existing_filo_video(
+        "عنوان ویدئو",
+        [{
+            "href": "https://ifilo.net/v/pending1",
+            "text": "عنوان ویدئو",
+            "cardText": "عنوان ویدئو\nدر انتظار تایید",
+        }],
+    )
+    assert pending["status"] == "submitted_pending_approval"
+    assert pending["visibility"] == "pending_review"
+
+    unknown = classify_existing_filo_video(
+        "عنوان ویدئو",
+        [{
+            "href": "https://ifilo.net/v/unknown1",
+            "text": "عنوان ویدئو",
+            "cardText": "عنوان ویدئو",
+        }],
+    )
+    assert unknown["status"] == "submitted_unconfirmed"
+    assert unknown["visibility"] == "unknown"
+
+
+def test_filo_existing_video_verification_refuses_multiple_title_matches():
+    from dayan_engine.destinations.filo import classify_existing_filo_video
+
+    result = classify_existing_filo_video(
+        "عنوان مشابه",
+        [
+            {"href": "https://ifilo.net/v/one", "text": "عنوان مشابه", "cardText": ""},
+            {"href": "https://ifilo.net/v/two", "text": "عنوان مشابه", "cardText": ""},
+        ],
+    )
+    assert result["status"] == "ambiguous"
+    assert result["found"] is False
+    assert result["match_count"] == 2
