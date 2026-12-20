@@ -149,8 +149,9 @@ def _merge_video_posts(
             key=lambda key: int(records[key].get("source_message_id", key) or 0),
             reverse=True,
         )[:MAX_CATALOG_VIDEO_POSTS]
+        retained = {key: records[key] for key in keep}
         records.clear()
-        records.update({key: value for key, value in records.items() if key in keep})
+        records.update(retained)
     return added, updated
 
 
@@ -224,6 +225,8 @@ def run(
             max_pages=latest_pages,
             max_posts=latest_pages * 20,
         )
+        scanned_posts += len(latest)
+        scanned_pages += latest_count
         added_now, updated_now = _merge_video_posts(
             records, latest, indexed_at=indexed_at
         )
@@ -256,8 +259,7 @@ def run(
             )
             mode = "backfill_and_latest_refresh"
         else:
-            scanned_posts = len(latest)
-            scanned_pages = latest_count
+            mode = "latest_refresh"
 
     catalog["updated_at"] = indexed_at
     catalog["posts"] = records
