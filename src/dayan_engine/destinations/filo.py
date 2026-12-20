@@ -122,10 +122,18 @@ def _classify_filo_login_rejection(payload: dict, http_status: int) -> dict:
     if not isinstance(login_data, dict):
         login_data = payload.get("d")
     fail_count = None
-    if isinstance(login_data, dict):
-        fail_count = login_data.get(
-            "loginFailCount", login_data.get("login_failed_count")
-        )
+    fail_count_keys = (
+        "loginFailCount", "login_fail_count", "login_failed_count",
+        "loginFailedCount", "failedCount", "failed_count", "failCount",
+    )
+    for source in (login_data, payload):
+        if isinstance(source, dict):
+            fail_count = next(
+                (source[key] for key in fail_count_keys if key in source),
+                fail_count,
+            )
+        if fail_count is not None:
+            break
     try:
         numeric_fail_count = int(fail_count or 0)
     except (TypeError, ValueError, OverflowError):
@@ -175,6 +183,42 @@ def _classify_filo_login_rejection(payload: dict, http_status: int) -> dict:
         "login_fail_count": safe_fail_count,
         "status_code_hint": status_code_hint or None,
     }
+
+def _safe_filo_value_diagnostic(value: object) -> dict:
+    """Describe abbreviated Filo error fields without exposing message contents."""
+    result = {"type": type(value).__name__}
+    if value is None:
+        return result
+    if isinstance(value, bool):
+        result["boolean_value"] = value
+    elif isinstance(value, (int, float)):
+        if abs(value) <= 100_000_000:
+            result["numeric_code"] = value
+    elif isinstance(value, str):
+        text = value.strip()
+        result["length"] = len(value)
+        if re.fullmatch(r"-?\d{1,8}", text):
+            try:
+                result["numeric_code"] = int(text)
+            except ValueError:
+                pass
+        normalized = text.casefold()
+        for name, pattern in (
+            ("credentials", r"invalid|incorrect|wrong|credential|password|username|نامعتبر|اشتباه|نادرست"),
+            ("captcha", r"captcha|کپچا|تایید هویت|تأیید هویت"),
+            ("otp", r"otp|one.?time|کد.?تایید|کد.?تأیید|رمز یکبار مصرف"),
+            ("rate_limit", r"rate.?limit|too many|محدودیت درخواست|تعداد درخواست"),
+            ("account_restricted", r"suspend|locked|blocked|مسدود|تعلیق"),
+        ):
+            if re.search(pattern, normalized, re.I):
+                result["semantic_hint"] = name
+                break
+    elif isinstance(value, dict):
+        result["keys"] = sorted(str(key) for key in value.keys())[:12]
+    elif isinstance(value, (list, tuple)):
+        result["item_count"] = len(value)
+    return result
+
 
 def _normalize_text(value: object) -> str:
     text = unicodedata.normalize("NFKC", str(value or "")).casefold()
@@ -802,7 +846,21 @@ def _login(page, username: str, password: str) -> None:
     if login_bind_data_responses:
         bind_payload = _response_payload(login_bind_data_responses[-1])
         bind_data = bind_payload.get("data")
-        fail_count = bind_data.get("login_failed_count") if isinstance(bind_data, dict) else None
+        if not isinstance(bind_data, dict):
+            bind_data = bind_payload.get("d")
+        fail_count = None
+        fail_count_keys = (
+            "loginFailCount", "login_fail_count", "login_failed_count",
+            "loginFailedCount", "failedCount", "failed_count", "failCount",
+        )
+        for source_payload in (bind_data, bind_payload):
+            if isinstance(source_payload, dict):
+                fail_count = next(
+                    (source_payload[key] for key in fail_count_keys if key in source_payload),
+                    fail_count,
+                )
+            if fail_count is not None:
+                break
         try:
             if int(fail_count or 0) >= 3:
                 raise FiloUploadError("filo_login_challenge_required")
@@ -948,6 +1006,12 @@ def _login(page, username: str, password: str) -> None:
                     "status_code_hint": diagnostic["status_code_hint"],
                     "login_fail_count": diagnostic["login_fail_count"],
                     "message_category": diagnostic["message_category"],
+                    "message_fields": {
+                        "m": _safe_filo_value_diagnostic(payload.get("m")),
+                        "e": _safe_filo_value_diagnostic(payload.get("e")),
+                    },
+                    "status_field_type": type(payload.get("s")).__name__,
+                    "error_code_field_type": type(payload.get("code")).__name__,
                 }, ensure_ascii=False, sort_keys=True)
             )
             raise FiloUploadError(
@@ -1123,23 +1187,51 @@ def classify_existing_filo_video(
     }
 
 
-def verify_existing_filo_video(
-    expected_title: str,
+def verify_existing_filo_videos(
+    expectations: list[dict],
     *,
-    expected_url: str = "",
     env: Mapping[str, str] | None = None,
-) -> dict:
-    """Read-only check of one existing Filo account video; never uploads or edits."""
+) -> list[dict]:
+    """Read-only verify multiple account videos after one Filo login/session.
+
+    Each expectation supplies expected_title and optional expected_url.
+    One browser login loads the account listing once; all matching checks then
+    operate on the same captured list. This prevents repeated login attempts for
+    every pending video and never creates, edits or resubmits content.
+    """
+    if not isinstance(expectations, list):
+        raise FiloUploadError("filo_verification_batch_invalid")
+
     source = env if env is not None else os.environ
     username = str(source.get("FILO_USER", "")).strip()
     password = str(source.get("FILO_PASS", "")).strip()
     if not username or not password:
         raise FiloUploadError("filo_credentials_missing")
-    clean_title = normalize_brand_display_name(
-        re.sub(r"\s+", " ", str(expected_title or "").strip())
-    )[:180]
-    if not clean_title:
-        raise FiloUploadError("filo_verification_title_missing")
+
+    prepared: list[tuple[int, str, str]] = []
+    results: list[dict | None] = [None] * len(expectations)
+    for index, item in enumerate(expectations):
+        item = item if isinstance(item, dict) else {}
+        clean_title = normalize_brand_display_name(
+            re.sub(r"\s+", " ", str(item.get("expected_title") or "").strip())
+        )[:180]
+        expected_url = str(item.get("expected_url") or "").split("?", 1)[0].rstrip("/")
+        if not clean_title:
+            results[index] = {
+                "status": "not_found",
+                "found": False,
+                "match_count": 0,
+                "public_url": "",
+                "visibility": "unknown",
+                "checked_at": datetime.now(timezone.utc).isoformat(),
+                "account_listing_checked": False,
+                "error_code": "filo_verification_title_missing",
+            }
+            continue
+        prepared.append((index, clean_title, expected_url))
+
+    if not prepared:
+        return [item or {} for item in results]
 
     from playwright.sync_api import sync_playwright
 
@@ -1162,12 +1254,15 @@ def verify_existing_filo_video(
             )
             time.sleep(1.0)
             links = _safe_video_links(page)
-            result = classify_existing_filo_video(
-                clean_title, links, expected_url=expected_url
-            )
-            result["checked_at"] = datetime.now(timezone.utc).isoformat()
-            result["account_listing_checked"] = True
-            return result
+            checked_at = datetime.now(timezone.utc).isoformat()
+            for index, clean_title, expected_url in prepared:
+                result = classify_existing_filo_video(
+                    clean_title, links, expected_url=expected_url
+                )
+                result["checked_at"] = checked_at
+                result["account_listing_checked"] = True
+                results[index] = result
+            return [item or {} for item in results]
     except FiloUploadError:
         raise
     except Exception as exc:
@@ -1183,6 +1278,19 @@ def verify_existing_filo_video(
                 browser.close()
             except Exception:
                 pass
+
+
+def verify_existing_filo_video(
+    expected_title: str,
+    *,
+    expected_url: str = "",
+    env: Mapping[str, str] | None = None,
+) -> dict:
+    """Compatibility wrapper for callers verifying a single video."""
+    return verify_existing_filo_videos(
+        [{"expected_title": expected_title, "expected_url": expected_url}],
+        env=env,
+    )
 
 
 def upload_filo_video(

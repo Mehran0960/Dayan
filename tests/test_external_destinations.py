@@ -1424,3 +1424,140 @@ def test_youtube_daily_limit_hold_skips_only_youtube(tmp_path):
     assert attempted == ["bale"]
     assert results["youtube"]["status"] == "daily_limit_hold"
     assert results["bale"]["status"] == "uploaded"
+
+
+
+def test_filo_account_login_cooldown_skips_only_filo(tmp_path):
+    attempted = []
+    video = _video(tmp_path)
+
+    def filo(*args):
+        attempted.append("filo")
+        return {"status": "uploaded", "url": "https://ifilo.net/v/should-not-run"}
+
+    def telegram(*args):
+        attempted.append("telegram")
+        return {"message_id": "789", "url": "https://t.me/Dayan/789"}
+
+    results = publish_to_destinations(
+        video,
+        "عنوان محصول",
+        "متن کپشن",
+        env={
+            "DAYAN_DESTINATION_ALLOWLIST": "filo,telegram",
+            "DAYAN_FILO_LOGIN_PAUSED": "true",
+        },
+        adapters={
+            "filo": {"available": True, "publish": filo},
+            "telegram": {"available": True, "publish": telegram},
+        },
+    )
+
+    assert attempted == ["telegram"]
+    assert results["filo"]["status"] == "login_cooldown_hold"
+    assert results["filo"]["attempt_started"] is False
+    assert results["telegram"]["status"] == "uploaded"
+
+
+def test_filo_login_diagnostic_reports_only_safe_field_shapes():
+    from dayan_engine.destinations.filo import _safe_filo_value_diagnostic
+
+    message = _safe_filo_value_diagnostic("نام کاربری یا رمز اشتباه؛ 09123456789")
+    code = _safe_filo_value_diagnostic("3007")
+    nested = _safe_filo_value_diagnostic({"code": 3007, "token": "do-not-log"})
+
+    assert message["type"] == "str"
+    assert message["length"] > 10
+    assert message["semantic_hint"] == "credentials"
+    assert "09123456789" not in repr(message)
+    assert code["numeric_code"] == 3007
+    assert nested["keys"] == ["code", "token"]
+    assert "do-not-log" not in repr(nested)
+
+
+
+def test_filo_batch_verification_uses_one_login_for_multiple_videos(monkeypatch):
+    from types import SimpleNamespace
+    from dayan_engine.destinations import filo
+    import playwright.sync_api
+
+    monkeypatch.setattr(filo.time, "sleep", lambda _seconds: None)
+    login_calls = []
+    listing_calls = []
+
+    class FakePage:
+        def set_default_timeout(self, _timeout):
+            return None
+
+        def goto(self, _url, **_kwargs):
+            listing_calls.append(_url)
+            return None
+
+    page = FakePage()
+
+    class FakeContext:
+        def new_page(self):
+            return page
+
+        def clear_cookies(self):
+            return None
+
+    context = FakeContext()
+
+    class FakeBrowser:
+        def new_context(self, **_kwargs):
+            return context
+
+        def close(self):
+            return None
+
+    browser = FakeBrowser()
+
+    class FakePlaywrightContext:
+        def __enter__(self):
+            return SimpleNamespace(
+                chromium=SimpleNamespace(launch=lambda **_kwargs: browser)
+            )
+
+        def __exit__(self, *_args):
+            return False
+
+    monkeypatch.setattr(
+        playwright.sync_api,
+        "sync_playwright",
+        lambda: FakePlaywrightContext(),
+    )
+    monkeypatch.setattr(
+        filo,
+        "_login",
+        lambda _page, _username, _password: login_calls.append("login"),
+    )
+    monkeypatch.setattr(
+        filo,
+        "_safe_video_links",
+        lambda _page: [{"href": "https://ifilo.net/v/shared", "text": "title"}],
+    )
+    monkeypatch.setattr(
+        filo,
+        "classify_existing_filo_video",
+        lambda title, links, expected_url="": {
+            "status": "submitted_pending_approval",
+            "found": True,
+            "public_url": expected_url or links[0]["href"],
+            "visibility": "pending_review",
+        },
+    )
+
+    results = filo.verify_existing_filo_videos(
+        [
+            {"expected_title": "ویدئوی اول", "expected_url": "https://ifilo.net/v/1"},
+            {"expected_title": "ویدئوی دوم", "expected_url": "https://ifilo.net/v/2"},
+            {"expected_title": "ویدئوی سوم", "expected_url": "https://ifilo.net/v/3"},
+        ],
+        env={"FILO_USER": "test-user", "FILO_PASS": "test-password"},
+    )
+
+    assert login_calls == ["login"]
+    assert listing_calls == ["https://ifilo.net/my/videos"]
+    assert len(results) == 3
+    assert all(item["account_listing_checked"] for item in results)

@@ -22,7 +22,7 @@ on:
   # Poll every 5 minutes in Tehran time, away from GitHub's high-load minute 0/30.
 # Manual recovery marker [DAYAN_SCHEDULE_REPAIR] permits a controlled owner-requested retry after a verified fix.
 # [DAYAN_RUBIKA_TEST:48671:21724] is an owner-approved replay of the exact prior video to Rubika only.
-  # Heavy publishing starts when the persisted randomized interval has expired.
+  # All destination adapters share one fixed 37-minute publication interval.
   schedule:
     - cron: "2-59/5 * * * *"
       timezone: "Asia/Tehran"
@@ -68,12 +68,12 @@ jobs:
           state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.exists() else {}
           raw = str(state.get("last_published_at") or "").strip()
           remaining = 0
-          interval = state.get("next_publish_interval_minutes", 15)
+          interval = state.get("next_publish_interval_minutes", 37)
           try:
               interval = int(interval)
           except (TypeError, ValueError, OverflowError):
-              interval = 15
-          interval = max(15, min(15, interval))
+              interval = 37
+          interval = max(37, min(37, interval))
           if raw:
               previous = datetime.fromisoformat(raw.replace("Z", "+00:00"))
               if previous.tzinfo is None:
@@ -88,7 +88,7 @@ jobs:
           print(
               "DAYAN_CADENCE "
               + ("due" if due else f"waiting remaining_seconds={remaining}")
-              + f" target_interval_minutes={interval} fixed_target_interval_minutes=15"
+              + f" target_interval_minutes={interval} fixed_target_interval_minutes=37"
           )
           PY
 

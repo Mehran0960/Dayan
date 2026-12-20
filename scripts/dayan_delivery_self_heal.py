@@ -22,7 +22,7 @@ if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 
 from dayan_engine.destinations.dispatcher import publish_to_destinations  # noqa: E402
-from dayan_engine.destinations.filo import verify_existing_filo_video  # noqa: E402
+from dayan_engine.destinations.filo import verify_existing_filo_videos  # noqa: E402
 from scripts.dayan_filo_retry import MAX_MEDIA_BYTES, _read_qa_message, _read_url  # noqa: E402
 
 STATE_PATH = ROOT / "scripts" / "dayan_test_publisher" / "state.json"
@@ -30,6 +30,8 @@ MAX_AGE_HOURS = 72
 MAX_ATTEMPTS = 4
 CLAIM_TTL_MINUTES = 30
 VERIFY_LIMIT = 4
+FILO_LOGIN_BACKOFF_MINUTES = 60
+FILO_ACCOUNT_LOGIN_GUARD_MINUTES = 35
 WATCHDOG_RECENT_RUN_GRACE_MINUTES = 6
 RUBIKA_SAFE_ERRORS = {
     "rubika_video_upload_network_failure_before_publication",
@@ -189,10 +191,26 @@ def expire_claim(state: dict) -> None:
     state["delivery_repair_claim"] = None
     state["delivery_repair_last_expired"] = {"key": key, "destination": dest, "at": stamp()}
 
+def filo_login_backoff_active(state: dict, current: datetime | None = None) -> bool:
+    current = current or now()
+    until = parse_time(state.get("filo_login_backoff_until"))
+    return bool(until and current < until)
+
+
+def filo_account_login_guard_active(state: dict, current: datetime | None = None) -> bool:
+    current = current or now()
+    attempted = parse_time(state.get("filo_account_login_attempted_at"))
+    return bool(
+        attempted
+        and current - attempted < timedelta(minutes=FILO_ACCOUNT_LOGIN_GUARD_MINUTES)
+    )
+
+
 def verify_existing(state: dict) -> int:
-    """Read-only checks only. No public post is created or edited."""
+    """Read-only checks; batch Filo items through one authenticated browser session."""
     ledger = state.get("external_delivery_ledger", {})
-    tasks = []
+    aparat_tasks = []
+    filo_tasks = []
     if not isinstance(ledger, dict):
         return 0
     for key, entry in ledger.items():
@@ -207,50 +225,101 @@ def verify_existing(state: dict) -> int:
             if last_checked and now() - last_checked < timedelta(hours=4):
                 continue
             if dest == "aparat" and status == "uploaded_unverified_visibility" and row.get("video_hash"):
-                tasks.append((str(key), dest, row, review))
+                aparat_tasks.append((str(key), dest, row, review))
             elif dest == "filo" and status in {"rejected_by_filo", "submitted_unconfirmed", "submitted_pending_approval"}:
-                tasks.append((str(key), dest, row, review))
+                filo_tasks.append((str(key), dest, row, review))
+
     checked = 0
-    for key, dest, row, review in tasks[:VERIFY_LIMIT]:
+    for key, dest, row, review in aparat_tasks[:VERIFY_LIMIT]:
         try:
             _media, _caption, title, _plain = qa_context(review)
-            if dest == "aparat":
-                from dayan_engine.destinations.aparat import APARAT_ORIGIN, verify_uploaded_aparat_video_with_retries
-                result = verify_uploaded_aparat_video_with_retries(
-                    str(row["video_hash"]), title, env=os.environ,
-                    max_attempts=3, retry_delay_seconds=1,
-                )
-                updated = dict(row)
-                updated["verification"] = result
-                updated["last_verified_at"] = stamp()
-                if result.get("verified"):
-                    updated.update({
-                        "status": "uploaded", "visibility": "public",
-                        "url": f"{APARAT_ORIGIN}/v/{row['video_hash']}", "error_code": "",
-                    })
-                set_delivery(state, key, dest, updated)
-            else:
-                result = verify_existing_filo_video(
-                    title, expected_url=str(row.get("url") or ""), env=os.environ
-                )
-                updated = dict(row)
-                updated["verification"] = result
-                updated["last_verified_at"] = stamp()
-                if result.get("found"):
-                    updated.update({
-                        "status": result["status"],
-                        "visibility": result["visibility"],
-                        "url": result["public_url"],
-                        "error_code": "",
-                        "submission_started": True,
-                    })
-                set_delivery(state, key, dest, updated)
+            from dayan_engine.destinations.aparat import APARAT_ORIGIN, verify_uploaded_aparat_video_with_retries
+            result = verify_uploaded_aparat_video_with_retries(
+                str(row["video_hash"]), title, env=os.environ,
+                max_attempts=3, retry_delay_seconds=1,
+            )
+            updated = dict(row)
+            updated["verification"] = result
+            updated["last_verified_at"] = stamp()
+            if result.get("verified"):
+                updated.update({
+                    "status": "uploaded", "visibility": "public",
+                    "url": f"{APARAT_ORIGIN}/v/{row['video_hash']}", "error_code": "",
+                })
+            set_delivery(state, key, dest, updated)
             checked += 1
         except Exception as exc:
             print(f"DAYAN_HEAL_VERIFY_FAILED key={key} destination={dest} error_type={type(exc).__name__}; no resend.")
+
+    current = now()
+    if filo_tasks and filo_login_backoff_active(state, current):
+        print(
+            "DAYAN_FILO_VERIFY_SKIPPED reason=account_login_backoff "
+            f"until={state.get('filo_login_backoff_until')}; other checks continue."
+        )
+    elif filo_tasks and filo_account_login_guard_active(state, current):
+        print(
+            "DAYAN_FILO_VERIFY_SKIPPED reason=recent_account_login "
+            f"guard_minutes={FILO_ACCOUNT_LOGIN_GUARD_MINUTES}; one Filo login per cycle."
+        )
+    elif filo_tasks:
+        prepared = []
+        prepared_tasks = []
+        for key, dest, row, review in filo_tasks[:VERIFY_LIMIT]:
+            try:
+                _media, _caption, title, _plain = qa_context(review)
+                prepared.append({
+                    "expected_title": title,
+                    "expected_url": str(row.get("url") or ""),
+                })
+                prepared_tasks.append((key, dest, row, review))
+            except Exception as exc:
+                print(
+                    f"DAYAN_HEAL_VERIFY_PREP_FAILED key={key} destination=filo "
+                    f"error_type={type(exc).__name__}; no login attempted."
+                )
+
+        if prepared:
+            # One account authentication and one /my/videos listing for up to
+            # four records. This prevents a separate login for every pending video.
+            state["filo_account_login_attempted_at"] = stamp()
+            try:
+                results = verify_existing_filo_videos(prepared, env=os.environ)
+                state["filo_account_login_last_success_at"] = stamp()
+                state.pop("filo_login_backoff_until", None)
+                state.pop("filo_login_backoff_reason", None)
+                for (key, dest, row, review), result in zip(prepared_tasks, results):
+                    updated = dict(row)
+                    updated["verification"] = result
+                    updated["last_verified_at"] = result.get("checked_at") or stamp()
+                    if result.get("found"):
+                        updated.update({
+                            "status": result["status"],
+                            "visibility": result["visibility"],
+                            "url": result["public_url"],
+                            "error_code": "",
+                            "submission_started": True,
+                        })
+                    set_delivery(state, key, dest, updated)
+                    checked += 1
+            except Exception as exc:
+                backoff_until = now() + timedelta(minutes=FILO_LOGIN_BACKOFF_MINUTES)
+                state["filo_login_backoff_until"] = backoff_until.isoformat()
+                state["filo_login_backoff_reason"] = type(exc).__name__
+                state["filo_login_last_failure_at"] = stamp()
+                print(
+                    "DAYAN_FILO_ACCOUNT_LOGIN_FAILED "
+                    f"error_type={type(exc).__name__} "
+                    f"backoff_minutes={FILO_LOGIN_BACKOFF_MINUTES}; "
+                    "no per-video login retries will run in this recovery cycle."
+                )
+
     state["delivery_self_heal_last_verify_at"] = stamp()
     state["delivery_self_heal_last_verify_count"] = checked
-    print(f"DAYAN_HEAL_VERIFY_COMPLETE checked={checked}; read-only only.")
+    print(
+        f"DAYAN_HEAL_VERIFY_COMPLETE checked={checked} "
+        f"filo_records_batched={min(len(filo_tasks), VERIFY_LIMIT)}; read-only only."
+    )
     return checked
 
 def candidates(state: dict) -> list[dict]:
@@ -271,6 +340,11 @@ def candidates(state: dict) -> list[dict]:
             continue
         for dest, row in (entry.get("destinations") or {}).items():
             if not isinstance(row, dict) or not safe_retry(dest, row):
+                continue
+            if dest == "filo" and (
+                filo_login_backoff_active(state, current)
+                or filo_account_login_guard_active(state, current)
+            ):
                 continue
             history = repair_history(state, str(key), dest)
             count = len(history)
@@ -438,10 +512,10 @@ def run_watchdog(state: dict) -> None:
     repo = os.environ.get("GITHUB_REPOSITORY", "").strip()
     last = parse_time(state.get("last_published_at"))
     try:
-        interval = int(state.get("next_publish_interval_minutes", 25))
+        interval = int(state.get("next_publish_interval_minutes", 37))
     except (TypeError, ValueError, OverflowError):
-        interval = 25
-    interval = max(22, min(28, interval))
+        interval = 37
+    interval = max(37, min(37, interval))
     if last and now() < last + timedelta(minutes=interval):
         print("DAYAN_WATCHDOG_NOT_DUE")
         return
@@ -483,7 +557,7 @@ def run_watchdog(state: dict) -> None:
         recent = [parse_time(x.get("created_at")) for x in runs if isinstance(x, dict)]
         recent = [x for x in recent if x]
         # The primary publisher polls every 5 minutes. A 6-minute grace lets
-        # the watchdog recover after one missed poll instead of waiting 15 minutes.
+        # the watchdog recover after one missed poll instead of waiting 37 minutes.
         if recent and now() - max(recent) < timedelta(minutes=WATCHDOG_RECENT_RUN_GRACE_MINUTES):
             print("DAYAN_WATCHDOG_RECENT_RUN; wait for next poll.")
             return
