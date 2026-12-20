@@ -1186,5 +1186,22 @@
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
   "delivery_self_heal_last_verify_at": "2026-12-20T08:17:54.401423+00:00",
-  "delivery_self_heal_last_verify_count": 1
+  "delivery_self_heal_last_verify_count": 1,
+  "delivery_repair_history": {
+    "21731:49741:rubika": [],
+    "21729:51808:rubika": [],
+    "21724:48671:rubika": []
+  },
+  "delivery_repair_claim": {
+    "key": "21731:49741",
+    "destination": "rubika",
+    "source_message_id": 21731,
+    "product_code": "49741",
+    "qa_message_id": 10,
+    "attempt_number": 1,
+    "previous_status": "retry",
+    "claim_id": "6d5ead25-4c7b-422d-8113-ba5b6cea7351",
+    "claimed_at": "2026-12-20T08:17:55.757478+00:00",
+    "status": "claimed"
+  }
 }
