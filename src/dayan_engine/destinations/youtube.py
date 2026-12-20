@@ -13,6 +13,13 @@ YOUTUBE_UPLOAD_URL = "https://www.googleapis.com/upload/youtube/v3/videos"
 YOUTUBE_UPLOAD_SCOPE = "https://www.googleapis.com/auth/youtube.force-ssl"
 
 
+class YouTubeDailyUploadLimitError(requests.HTTPError):
+    """The channel or videos.insert daily quota has been reached."""
+
+    code = "youtube_daily_upload_limit_reached"
+    retry_after_hours = 24
+
+
 def _raise_for_youtube_http_error(response, operation: str) -> None:
     """Raise an HTTP error with Google's safe, concise reason/message for diagnostics.
 
@@ -59,6 +66,16 @@ def _raise_for_youtube_http_error(response, operation: str) -> None:
         detail += f" reason={reason[:80]}"
     if message:
         detail += f" message={message}"
+    normalized_reason = reason.lower()
+    normalized_message = message.lower()
+    if status_code == 403 and (
+        normalized_reason in {"uploadlimitexceeded", "dailylimitexceeded", "quotaexceeded"}
+        or "daily upload limit" in normalized_message
+    ):
+        raise YouTubeDailyUploadLimitError(
+            detail + " (destination-only 24-hour hold)",
+            response=response,
+        )
     raise requests.HTTPError(detail, response=response)
 
 
