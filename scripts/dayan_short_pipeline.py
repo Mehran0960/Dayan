@@ -2377,7 +2377,7 @@ def publish_best_review_short() -> bool:
         if not isinstance(replay_counts, dict):
             replay_counts = {}
             state["source_republish_counts"] = replay_counts
-        replay_counts[str(source_id)] = max(0, int(replay_counts.get(str(source_id), 0) or 0)) + 1
+        replay_counts[str(source_id)] = max(0, int(replay_counts.get(str(source_id), 0) or 0)) + (1 if previous_source_publish else 0)
         if len(replay_counts) > engine.MAX_SENT_IDS:
             state["source_republish_counts"] = dict(
                 list(replay_counts.items())[-engine.MAX_SENT_IDS:]
