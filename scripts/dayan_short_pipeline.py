@@ -469,6 +469,59 @@ def _select_key_product_features(
     return selected
 
 
+_TITLE_MATCH_STOPWORDS = {
+    "مدل", "کد", "محصول", "محصولی", "جدید", "با", "برای", "از", "به", "و",
+    "در", "این", "یک", "است", "مناسب", "کاربردی", "حرفه", "ای", "دارای",
+    "دارا", "قیمت", "تومان", "اصل", "اصلی", "شماره", "فروش", "ویژه",
+}
+
+
+def _product_title_tokens(value: object) -> set[str]:
+    """Normalize Persian/English product names into comparable identity tokens."""
+    raw = html.unescape(str(value or ""))
+    raw = engine.normalize_digits(raw).translate(str.maketrans({
+        "ي": "ی", "ك": "ک", "ۀ": "ه", "ة": "ه",
+    }))
+    raw = re.sub(r"[\u064b-\u065f\u0670]", "", raw)
+    raw = re.sub(r"[\u200c\u200e\u200f]", " ", raw).lower()
+    tokens = re.findall(r"[a-z0-9]+|[\u0600-\u06ff]+", raw)
+    return {
+        token for token in tokens
+        if len(token) > 1 and not token.isdigit() and token not in _TITLE_MATCH_STOPWORDS
+    }
+
+
+def _validate_source_product_alignment(
+    source_caption: object,
+    product_details: dict | None,
+    product_code: object,
+) -> tuple[bool, str]:
+    """Fail closed unless the selected source caption identifies the exact product."""
+    caption = html.unescape(str(source_caption or "")).strip()
+    details = product_details if isinstance(product_details, dict) else {}
+    verified_title = str(details.get("title") or "").strip()
+    code = str(product_code or "").strip()
+    if not caption:
+        return False, "source_caption_missing"
+    if not verified_title:
+        return False, "verified_product_title_missing"
+    if not re.fullmatch(r"\d{4,8}", code):
+        return False, "product_code_missing_or_invalid"
+    normalized_caption = engine.normalize_digits(caption)
+    if not re.search(rf"(?<!\d){re.escape(code)}(?!\d)", normalized_caption):
+        return False, "product_code_not_present_in_source_caption"
+
+    title_tokens = _product_title_tokens(verified_title)
+    source_tokens = _product_title_tokens(caption)
+    if not title_tokens:
+        return False, "verified_product_title_has_no_identity_tokens"
+    overlap = title_tokens.intersection(source_tokens)
+    required_matches = max(1, (len(title_tokens) * 40 + 99) // 100)
+    if len(overlap) < required_matches:
+        return False, "source_caption_title_mismatch"
+    return True, "verified_source_product_match"
+
+
 def build_short_caption(
     product_title: str,
     source_caption: str,
@@ -479,12 +532,19 @@ def build_short_caption(
     banner_caption: str | None = None,
 ) -> str:
     """Build the exact Dayan title/price/SMS/purchase-terms caption layout."""
-    banner_title, _, _ = _extract_banner_copy(banner_caption)
-    title = html.escape(build_video_title(banner_title or product_title, 90))
+    details = product_details if isinstance(product_details, dict) else {}
+    # The live product page for the exact product code is the title authority.
+    # A banner headline is untrusted promotional copy and must never override it.
+    verified_title = str(details.get("title") or product_title or "").strip()
+    title = html.escape(build_video_title(verified_title, 90))
+    source_description = engine.summarize_source_description(
+        source_caption, max_chars=170
+    )
+    source_description = html.escape(str(source_description or "").strip())
 
     current_price = (
-        (product_details or {}).get("discounted_price")
-        or (product_details or {}).get("original_price")
+        details.get("discounted_price")
+        or details.get("original_price")
     )
     full_price = _format_full_price_toman(current_price)
     if not full_price:
@@ -500,8 +560,12 @@ def build_short_caption(
 
     safe_url = html.escape(affiliate_url, quote=True)
     divider = "────────────"
+    source_description_block = (
+        f"{source_description}\n\n" if source_description else ""
+    )
     caption = (
         f"🛍 {title}\n\n"
+        f"{source_description_block}"
         f"{divider}\n\n"
         f"💰 قیمت: {full_price}\n\n"
         f"{divider}\n\n"
@@ -1663,15 +1727,47 @@ def _remaining_video_candidates(candidates, chosen):
 
 
 def _select_reusable_video_candidate(candidates, overrides, sent_codes, store_base, state):
-    """Select a video while allowing a previously promoted product in a new source cycle."""
-    return engine.select_next_price_verified_candidate(
-        candidates,
-        overrides,
-        sent_codes,
-        store_base,
-        state,
-        allow_published_product_repeats=True,
-    )
+    """Select only a price-verified source whose caption identifies its live product page."""
+    remaining = list(candidates or [])
+    rejected_ids = {
+        int(value) for value in state.get("content_rejected_source_ids", [])
+        if str(value).isdigit()
+    }
+    remaining = [
+        item for item in remaining
+        if int(item.get("source_message_id", 0) or 0) not in rejected_ids
+    ]
+    while remaining:
+        chosen, product_ref, product_details, sanitized_photo_path = (
+            engine.select_next_price_verified_candidate(
+                remaining,
+                overrides,
+                sent_codes,
+                store_base,
+                state,
+                allow_published_product_repeats=True,
+            )
+        )
+        if not chosen or not product_ref or not product_details:
+            return None, None, None, None
+        source_id = int(chosen.get("source_message_id", 0) or 0)
+        code = str(product_ref.get("code") or "")
+        aligned, reason = _validate_source_product_alignment(
+            chosen.get("source_caption", ""), product_details, code
+        )
+        if aligned:
+            return chosen, product_ref, product_details, sanitized_photo_path
+
+        rejected_ids.add(source_id)
+        state["content_rejected_source_ids"] = sorted(rejected_ids)[-engine.MAX_SENT_IDS:]
+        print(
+            f"DAYAN_CONTENT_ALIGNMENT_SKIPPED source={source_id} "
+            f"product_code={code} reason={reason}; no destination upload will be attempted."
+        )
+        remaining = _remaining_video_candidates(remaining, chosen)
+
+    state["content_rejected_source_ids"] = sorted(rejected_ids)[-engine.MAX_SENT_IDS:]
+    return None, None, None, None
 
 
 def _without_unavailable_sms_products(candidates, overrides, unavailable_product_codes):
@@ -1977,15 +2073,14 @@ def refresh_existing_review_captions(
 
             affiliate_url = engine.make_affiliate_url(store_base, verified_ref)
             banner_caption = sms_order.get("banner_caption")
-            banner_title, _, _ = _extract_banner_copy(banner_caption)
-            product_title = (
-                banner_title
-                or product_details.get("title")
-                or engine.summarize_source_description(
-                    chosen.get("source_caption", ""), max_chars=80
-                )
-                or f"محصول کد {product_code}"
+            aligned, alignment_reason = _validate_source_product_alignment(
+                chosen.get("source_caption", ""), product_details, product_code
             )
+            if not aligned:
+                raise RuntimeError(
+                    f"Existing review caption blocked by content alignment: {alignment_reason}"
+                )
+            product_title = str(product_details.get("title") or "").strip()
             caption = build_short_caption(
                 product_title,
                 chosen.get("source_caption", ""),
@@ -2441,13 +2536,15 @@ def publish_best_review_short() -> bool:
                         print("DAYAN_NO_SMS_AND_MEDIA_VERIFIED_CANDIDATE; next scheduled cycle will retry.")
                         return False
                     continue
-        banner_title, _, _ = _extract_banner_copy(sms_order.get("banner_caption"))
-        product_title = (
-            banner_title
-            or product_details.get("title")
-            or engine.summarize_source_description(chosen.get("source_caption", ""), max_chars=70)
-            or f"محصول کد {code}"
+        aligned, alignment_reason = _validate_source_product_alignment(
+            chosen.get("source_caption", ""), product_details, code
         )
+        if not aligned:
+            raise RuntimeError(
+                f"Publication blocked by source/product content alignment: {alignment_reason}"
+            )
+        # Never construct a title from an unrelated banner headline or a guess.
+        product_title = str(product_details.get("title") or "").strip()
         title = build_video_title(product_title)
         caption = build_short_caption(
             product_title, chosen.get("source_caption", ""), affiliate_url,
