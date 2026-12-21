@@ -284,6 +284,81 @@ def _first_profile_label(value: object) -> str:
     return ""
 
 
+def _verify_rubino_profile_v0(
+    auth: str,
+    profile_id: str | None,
+    *,
+    username: str | None,
+    env: Mapping[str, str],
+    session_factory=None,
+) -> dict:
+    """Fallback ownership check using legacy read-only profile-list methods.
+
+    This path only calls getProfileList and getMyProfileInfo. It never uploads
+    or publishes content.
+    """
+    base = _api_base(env)
+    owns_session = session_factory is None
+    http = session_factory() if session_factory is not None else requests.Session()
+    selected_profile = str(profile_id or "").strip()
+    selected_username = str(username or "").strip().lstrip("@").casefold()
+    try:
+        listed = _api_call(
+            http,
+            base_url=base,
+            auth=auth,
+            method="getProfileList",
+            data={"limit": 100, "sort": "FromMax", "equal": False},
+        )
+        records = list(_iter_profile_records(listed))
+        matches = []
+        for record in records:
+            record_id = _profile_id_from_record(record)
+            record_username = str(
+                record.get("username")
+                or record.get("user_name")
+                or record.get("profile_username")
+                or ""
+            ).strip().lstrip("@").casefold()
+            if selected_username and record_username == selected_username:
+                matches.append(record_id)
+            elif not selected_username and selected_profile and record_id == selected_profile:
+                matches.append(record_id)
+
+        matches = sorted({item for item in matches if item})
+        if not matches:
+            raise RubinoDeliveryError("rubino_api_v0_profile_not_found_in_owned_list")
+        if len(matches) != 1:
+            raise RubinoDeliveryError("rubino_api_v0_profile_match_ambiguous")
+        resolved_id = matches[0]
+        if selected_profile and selected_profile != resolved_id:
+            raise RubinoDeliveryError("rubino_profile_id_username_mismatch")
+
+        details = _api_call(
+            http,
+            base_url=base,
+            auth=auth,
+            method="getMyProfileInfo",
+            data={"profile_id": resolved_id},
+        )
+        if not isinstance(details, dict) or not details:
+            raise RubinoDeliveryError("rubino_api_v0_profile_details_empty")
+
+        return {
+            "profile_id": resolved_id,
+            "profile_verified": True,
+            "display_name": _first_profile_label(details),
+            "api_version": 0,
+            "verification_method": "getProfileList+getMyProfileInfo",
+        }
+    finally:
+        if owns_session:
+            try:
+                http.close()
+            except Exception:
+                pass
+
+
 def verify_rubino_profile(
     auth: str,
     profile_id: str | None = None,
@@ -291,11 +366,13 @@ def verify_rubino_profile(
     username: str | None = None,
     env: Mapping[str, str] | None = None,
     client_factory=None,
+    session_factory=None,
 ) -> dict:
-    """Read-only profile ownership check using MAXRubika's current Rubino API v1."""
+    """Read-only ownership check, preferring API v1 and falling back to v0 reads."""
     token = str(auth or "").strip()
     selected_profile = str(profile_id or "").strip()
     selected_username = str(username or "").strip().lstrip("@")
+    source = _environment(env)
     if not token:
         raise RubinoDeliveryError("rubino_auth_missing")
     if not selected_profile and not selected_username:
@@ -348,12 +425,32 @@ def verify_rubino_profile(
             "profile_verified": True,
             "display_name": _first_profile_label(details),
             "api_version": 1,
+            "verification_method": "maxrubika_api_v1",
         }
+    except RubinoDeliveryError as exc:
+        # Only a provider ServerError qualifies for this read-only fallback.
+        # Ownership mismatches and invalid credentials remain definitive.
+        if exc.code != "rubino_api_v1_ServerError":
+            raise
+    except Exception as exc:
+        error_name = re.sub(r"[^a-zA-Z0-9_.-]+", "_", type(exc).__name__)[:60]
+        if error_name != "ServerError":
+            raise RubinoDeliveryError(f"rubino_api_v1_{error_name}") from None
+
+    try:
+        return _verify_rubino_profile_v0(
+            token,
+            selected_profile or None,
+            username=selected_username or None,
+            env=source,
+            session_factory=session_factory,
+        )
     except RubinoDeliveryError:
         raise
     except Exception as exc:
         error_name = re.sub(r"[^a-zA-Z0-9_.-]+", "_", type(exc).__name__)[:60]
-        raise RubinoDeliveryError(f"rubino_api_v1_{error_name}") from None
+        raise RubinoDeliveryError(f"rubino_api_v0_{error_name}") from None
+
 
 
 def _iter_profile_records(value: object):
