@@ -32,6 +32,11 @@ SMS_OVERLAY_TEMPLATE_REVISION = 24  # Verified source title and source-derived c
 SMS_ORDER_CACHE_MAX_AGE = timedelta(hours=24)
 CAPTION_TEMPLATE_VERSION = "verified_product_title_source_description_v5"
 MIN_SOURCE_DURATION_SECONDS = 10.0  # Reject micro-clips; accepted source videos retain their full duration.
+SMS_ORDER_BACKOFF_BASE_MINUTES = 45
+SMS_ORDER_BACKOFF_MAX_MINUTES = 360
+SMS_ORDER_BACKOFF_ENTRY_TTL_DAYS = 7
+SMS_ORDER_BACKOFF_MAX_ENTRIES = 500
+
 # [DAYAN_SCHEDULE_REPAIR] retry the due publisher once with the validated frame-probe fallback.
 SOURCE_REPLAY_COOLDOWN_DAYS = 30  # A source video may be reused after a full month.
 PRODUCT_REPEAT_COOLDOWN_HOURS = 24  # Different source videos for one product must not publish back-to-back.
@@ -1892,6 +1897,83 @@ def _without_unavailable_sms_products(candidates, overrides, unavailable_product
         if str((engine.resolve_product_ref(item, overrides) or {}).get("code", "")) not in blocked
     ]
 
+def _sms_order_backoff_entries(state):
+    entries = state.get("sms_order_backoff")
+    if not isinstance(entries, dict):
+        entries = {}
+        state["sms_order_backoff"] = entries
+    return entries
+
+
+def _active_sms_order_backoff_codes(state, *, now=None):
+    """Return codes in a temporary SMS lookup cooldown; old entries expire after seven days."""
+    current = now or datetime.now(timezone.utc)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=timezone.utc)
+    current_utc = current.astimezone(timezone.utc)
+    entries = _sms_order_backoff_entries(state)
+    active = set()
+    for code, entry in list(entries.items()):
+        if not isinstance(entry, dict):
+            entries.pop(code, None)
+            continue
+        failed_at = _parse_publication_timestamp(entry.get("failed_at"), current)
+        if current_utc - failed_at > timedelta(days=SMS_ORDER_BACKOFF_ENTRY_TTL_DAYS):
+            entries.pop(code, None)
+            continue
+        retry_at = _parse_publication_timestamp(entry.get("retry_after"), current)
+        if retry_at > current_utc:
+            active.add(str(code))
+    return active
+
+
+def _record_sms_order_failure(state, product_code, exc, *, now=None):
+    """Persist a bounded exponential cooldown so repeated SMS API failures do not stall later cycles."""
+    code = str(product_code or "").strip()
+    if not code:
+        return None
+    current = now or datetime.now(timezone.utc)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=timezone.utc)
+    current = current.astimezone(timezone.utc)
+    entries = _sms_order_backoff_entries(state)
+    previous = entries.get(code) if isinstance(entries.get(code), dict) else {}
+    last_failed = _parse_publication_timestamp(previous.get("failed_at"), current)
+    if current - last_failed > timedelta(days=SMS_ORDER_BACKOFF_ENTRY_TTL_DAYS):
+        attempts = 0
+    else:
+        try:
+            attempts = max(0, int(previous.get("attempts", 0) or 0))
+        except (TypeError, ValueError, OverflowError):
+            attempts = 0
+    attempts = min(attempts + 1, 16)
+    delay_minutes = min(
+        SMS_ORDER_BACKOFF_BASE_MINUTES * (2 ** (attempts - 1)),
+        SMS_ORDER_BACKOFF_MAX_MINUTES,
+    )
+    retry_at = current + timedelta(minutes=delay_minutes)
+    entries[code] = {
+        "attempts": attempts,
+        "failed_at": current.isoformat(),
+        "retry_after": retry_at.isoformat(),
+        "error_type": type(exc).__name__[:80],
+    }
+    if len(entries) > SMS_ORDER_BACKOFF_MAX_ENTRIES:
+        ranked = sorted(
+            entries.items(),
+            key=lambda item: _parse_publication_timestamp(item[1].get("failed_at"), current),
+            reverse=True,
+        )
+        state["sms_order_backoff"] = dict(ranked[:SMS_ORDER_BACKOFF_MAX_ENTRIES])
+    return retry_at
+
+
+def _clear_sms_order_failure(state, product_code):
+    entries = state.get("sms_order_backoff")
+    if isinstance(entries, dict):
+        entries.pop(str(product_code or "").strip(), None)
+
+
 
 def _select_next_sms_eligible_candidate(
     candidates, overrides, sent_codes, store_base, state, unavailable_product_codes
@@ -2433,6 +2515,17 @@ def publish_best_review_short() -> bool:
     )
     sent_codes = {str(value) for value in state.get("sent_product_codes", [])}
     fallback_candidates = []
+    unavailable_sms_product_codes = (
+        set()
+        if edit_message_id or rubika_only_test
+        else _active_sms_order_backoff_codes(state, now=now)
+    )
+    if unavailable_sms_product_codes:
+        print(
+            "DAYAN_SMS_ORDER_BACKOFF_HOLD "
+            f"products={len(unavailable_sms_product_codes)} "
+            "reason=recent_unverified_lookup_failures; retry_after_expiry=true"
+        )
     chosen = product_ref = product_details = None
     if edit_message_id or rubika_only_test:
         edit_candidates = []
@@ -2472,7 +2565,10 @@ def publish_best_review_short() -> bool:
         )
         candidates = [
             item for item in ranked
-            if engine.resolve_product_ref(item, overrides)
+            if (
+                (ref := engine.resolve_product_ref(item, overrides))
+                and str(ref.get("code") or "") not in unavailable_sms_product_codes
+            )
         ]
 
         if required_product_code and required_source_id:
@@ -2580,22 +2676,28 @@ def publish_best_review_short() -> bool:
             print("No recent Dayan source video passed product, price and media checks; nothing was sent.")
             return False
 
-        unavailable_sms_product_codes: set[str] = set()
         while chosen and product_ref and product_details:
             affiliate_url = engine.make_affiliate_url(store_base, product_ref)
             code = str(product_ref["code"])
             try:
                 sms_order = fetch_sms_order_details(code, store_base)
+                _clear_sms_order_failure(state, code)
+                unavailable_sms_product_codes.discard(code)
                 break
             except Exception as exc:
                 if edit_message_id or rubika_only_test:
                     # Explicit edits and one-shot tests are source/product locked.
                     raise
                 unavailable_sms_product_codes.add(code)
-                reason = type(exc).__name__
+                retry_at = _record_sms_order_failure(state, code, exc)
+                delay_minutes = max(
+                    1,
+                    int((retry_at - datetime.now(timezone.utc)).total_seconds() // 60),
+                ) if retry_at else SMS_ORDER_BACKOFF_BASE_MINUTES
                 print(
                     f"DAYAN_SMS_ORDER_CANDIDATE_SKIPPED source={chosen.get('source_message_id')} "
-                    f"product_code={code} error_type={type(exc).__name__}; "
+                    f"product_code={code} error_type={type(exc).__name__} "
+                    f"retry_after_minutes={delay_minutes}; "
                     "trying another product without reusing guessed SMS data."
                 )
                 chosen, product_ref, product_details, _, fallback_candidates = (
