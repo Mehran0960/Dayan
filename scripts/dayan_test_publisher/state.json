@@ -2147,7 +2147,7 @@
             "video_id": "74903376"
           },
           "completed_at": "2026-12-20T18:34:22.950711+00:00",
-          "last_verified_at": "2026-12-20T23:01:58.650892+00:00"
+          "last_verified_at": "2026-12-21T03:38:08.292184+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -2745,7 +2745,7 @@
             "video_id": "74907921"
           },
           "completed_at": "2026-12-20T22:59:52.020871+00:00",
-          "last_verified_at": "2026-12-20T23:02:03.562716+00:00"
+          "last_verified_at": "2026-12-21T03:38:13.207281+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -3363,11 +3363,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "مینی واش شارژی قابل حمل dsp",
             "process": "done",
             "is_hidden": null,
             "video_id": "74909032"
           },
-          "completed_at": "2026-12-21T03:36:35.258907+00:00"
+          "completed_at": "2026-12-21T03:36:35.258907+00:00",
+          "last_verified_at": "2026-12-21T03:38:17.938711+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -4554,7 +4556,7 @@
             "video_id": "74903376"
           },
           "completed_at": "2026-12-20T18:34:22.950711+00:00",
-          "last_verified_at": "2026-12-20T23:01:58.650892+00:00"
+          "last_verified_at": "2026-12-21T03:38:08.292184+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -4577,7 +4579,7 @@
           ]
         }
       },
-      "updated_at": "2026-12-21T02:49:16.748256+00:00"
+      "updated_at": "2026-12-21T03:38:08.292204+00:00"
     },
     "21581:47454": {
       "source_message_id": 21581,
@@ -5113,7 +5115,7 @@
             "video_id": "74907921"
           },
           "completed_at": "2026-12-20T22:59:52.020871+00:00",
-          "last_verified_at": "2026-12-20T23:02:03.562716+00:00"
+          "last_verified_at": "2026-12-21T03:38:13.207281+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -5126,7 +5128,7 @@
           "completed_at": "2026-12-20T23:00:13.676858+00:00"
         }
       },
-      "updated_at": "2026-12-20T23:02:03.562734+00:00"
+      "updated_at": "2026-12-21T03:38:13.207302+00:00"
     },
     "21484:50898": {
       "source_message_id": 21484,
@@ -5683,11 +5685,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "مینی واش شارژی قابل حمل dsp",
             "process": "done",
             "is_hidden": null,
             "video_id": "74909032"
           },
-          "completed_at": "2026-12-21T03:36:35.258907+00:00"
+          "completed_at": "2026-12-21T03:36:35.258907+00:00",
+          "last_verified_at": "2026-12-21T03:38:17.938711+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -5700,7 +5704,7 @@
           "completed_at": "2026-12-21T03:36:39.588535+00:00"
         }
       },
-      "updated_at": "2026-12-21T03:36:39.588638+00:00"
+      "updated_at": "2026-12-21T03:38:17.938732+00:00"
     }
   },
   "last_published_at": "2026-12-21T07:06:39.597616+03:30",
@@ -5732,8 +5736,8 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-21T02:47:39.415842+00:00",
-  "delivery_self_heal_last_verify_count": 2,
+  "delivery_self_heal_last_verify_at": "2026-12-21T03:38:17.938804+00:00",
+  "delivery_self_heal_last_verify_count": 3,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
