@@ -9874,9 +9874,21 @@
     "20376:48736:rubika": [],
     "20348:48279:rubika": [],
     "20326:48664:rubika": [],
-    "20280:48675:rubika": []
+    "20280:48675:rubika": [],
+    "21481:47454:rubika": []
   },
-  "delivery_repair_claim": null,
+  "delivery_repair_claim": {
+    "key": "21548:39223",
+    "destination": "rubika",
+    "source_message_id": 21548,
+    "product_code": "39223",
+    "qa_message_id": 28,
+    "attempt_number": 3,
+    "previous_status": "retry",
+    "claim_id": "90f211a6-9218-4195-b7a3-4bbcce928f35",
+    "claimed_at": "2026-12-21T20:02:46.754368+00:00",
+    "status": "claimed"
+  },
   "delivery_self_heal_last_attempt_at": "2026-12-21T19:31:41.223370+00:00",
   "delivery_self_heal_last_attempt": {
     "key": "21548:39223",
