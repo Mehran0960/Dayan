@@ -2026,7 +2026,13 @@ def _rank_candidates_for_publication_cycle(
         *state.get("price_rejected_source_ids", []),
         *state.get("short_rejected_source_ids", []),
     ]
-    rejected_product_codes = state.get("price_rejected_product_codes", [])
+    unresolved_rubino_codes = state.get("rubino_unresolved_product_codes", [])
+    if not isinstance(unresolved_rubino_codes, (list, tuple, set)):
+        unresolved_rubino_codes = []
+    rejected_product_codes = [
+        *state.get("price_rejected_product_codes", []),
+        *unresolved_rubino_codes,
+    ]
 
     ranked = engine.rank_video_cycle_candidates(
         posts,
@@ -2856,6 +2862,32 @@ def publish_best_review_short() -> bool:
                             datetime.now(timezone.utc) + timedelta(seconds=hold_seconds)
                         ).isoformat()
                         state["youtube_upload_hold_reason"] = "daily_upload_limit_reached"
+                    if (
+                        destination == "rubino"
+                        and outcome.get("status") == "upload_result_unknown"
+                        and outcome.get("submission_started") is True
+                    ):
+                        # An addPost request may have been accepted even if its receipt
+                        # was lost. Quarantine this product permanently until a human
+                        # checks the Rubino profile; never auto-publish it again.
+                        unresolved = state.get("rubino_unresolved_product_codes", [])
+                        if not isinstance(unresolved, list):
+                            unresolved = []
+                        if code not in unresolved:
+                            unresolved.append(code)
+                        state["rubino_unresolved_product_codes"] = unresolved[-engine.MAX_SENT_IDS:]
+                        unresolved_records = state.get("rubino_unresolved_submissions", {})
+                        if not isinstance(unresolved_records, dict):
+                            unresolved_records = {}
+                        unresolved_records[f"{int(chosen['source_message_id'])}:{code}"] = {
+                            "source_message_id": int(chosen["source_message_id"]),
+                            "product_code": code,
+                            "detected_at": datetime.now(timezone.utc).isoformat(),
+                            "error_code": str(outcome.get("error_code") or "")[:120],
+                        }
+                        if len(unresolved_records) > engine.MAX_SENT_IDS:
+                            unresolved_records = dict(list(unresolved_records.items())[-engine.MAX_SENT_IDS:])
+                        state["rubino_unresolved_submissions"] = unresolved_records
                     record["updated_at"] = datetime.now(timezone.utc).isoformat()
                     if rubika_only_test and destination == "rubika":
                         for review in state.get("review_shorts", []):
