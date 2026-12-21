@@ -224,7 +224,8 @@ def test_caption_uses_banner_features_without_rewriting_the_sms_instruction():
             "1- 💌 عدد 1127912 را به شماره 100081 اس ام اس کنید."
         ),
     )
-    assert "چراغ قوه چند کاره انزو" in caption
+    assert "چراغ قوه چند کاره مدل 41669" in caption
+    assert "چراغ قوه چند کاره انزو" not in caption
     assert "طراحی ضد آب" not in caption
     assert "۴ حالت نوردهی" not in caption
     assert "✅ ثبت سفارش :" in caption
@@ -235,6 +236,67 @@ def test_caption_uses_banner_features_without_rewriting_the_sms_instruction():
     assert "موجودی نهایی را در صفحهٔ خرید بررسی کنید." not in caption
     assert "برای بررسی موجودی و قیمت لحظه‌ای، لینک خرید را باز کنید." not in caption
 
+
+
+
+def test_source_product_alignment_requires_product_code_and_title_overlap():
+    from scripts.dayan_short_pipeline import _validate_source_product_alignment
+
+    shower_caption = (
+        "با یک سردوش، چند تجربه متفاوت از حمام رو امتحان کن! "
+        "۴ حالت پاشش آب و شانه سیلیکونی. لینک کد 41183 را وارد کنید"
+    )
+    shower_details = {"title": "سردوش حرفه ای چند حالته"}
+    assert _validate_source_product_alignment(
+        shower_caption, shower_details, "41183"
+    ) == (True, "verified_source_product_match")
+
+    fan_caption = (
+        "پنکه شارژی تلسکوپی نیکا (Nika) مدل 50289، "
+        "دارای تنظیم باد سه سرعته و قابلیت تنظیم ارتفاع"
+    )
+    fan_details = {"title": "پنکه شارژی تلسکوپی مدل 50289"}
+    assert _validate_source_product_alignment(
+        fan_caption, fan_details, "50289"
+    ) == (True, "verified_source_product_match")
+
+    mismatch, reason = _validate_source_product_alignment(
+        fan_caption, {"title": "سردوش حرفه ای چند حالته"}, "50289"
+    )
+    assert mismatch is False
+    assert reason == "source_caption_title_mismatch"
+
+    missing_code, reason = _validate_source_product_alignment(
+        fan_caption, fan_details, "41183"
+    )
+    assert missing_code is False
+    assert reason == "product_code_not_present_in_source_caption"
+
+
+def test_short_caption_uses_verified_product_title_and_source_description():
+    from scripts.dayan_short_pipeline import build_short_caption
+
+    source_caption = (
+        "پنکه شارژی تلسکوپی نیکا مدل 50289 برای خانه و سفر. "
+        "دارای تنظیم باد سه سرعته و قابلیت تنظیم ارتفاع. کد 50289"
+    )
+    caption = build_short_caption(
+        "عنوان تبلیغاتی اشتباه",
+        source_caption,
+        "https://irangajet.affdn.ir/fastcart/50289",
+        product_details={
+            "title": "پنکه شارژی تلسکوپی مدل 50289",
+            "discounted_price": 1589000,
+        },
+        product_code="50289",
+        sms_instruction="ثبت سفارش : ارسال عدد ۱۱۸۹۸۳۰ به شماره ۱۰۰۰۸۱",
+        banner_caption="🔺سردوش استارک<br>♦️عنوان نامرتبط",
+    )
+    assert caption.startswith("🛍 پنکه شارژی تلسکوپی مدل 50289")
+    assert "عنوان تبلیغاتی اشتباه" not in caption
+    assert "سردوش استارک" not in caption
+    assert "پنکه شارژی تلسکوپی نیکا مدل 50289" in caption
+    assert "کد 50289" not in caption.split("قیمت:")[0]
 
 def test_recent_source_window_accepts_videos_only_and_rejects_photos():
     from datetime import datetime, timezone
