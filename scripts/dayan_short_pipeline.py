@@ -2517,7 +2517,7 @@ def publish_best_review_short() -> bool:
     fallback_candidates = []
     unavailable_sms_product_codes = (
         set()
-        if edit_message_id or rubika_only_test
+        if edit_message_id or rubika_only_test or required_product_code
         else _active_sms_order_backoff_codes(state, now=now)
     )
     if unavailable_sms_product_codes:
