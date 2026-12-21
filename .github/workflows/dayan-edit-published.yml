@@ -1,0 +1,76 @@
+name: Dayan Existing Shorts Metadata Correction
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/dayan-edit-published.yml"
+      - "scripts/dayan_edit_published_shorts.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dayan-published-metadata-edit
+  cancel-in-progress: false
+
+jobs:
+  correct-existing-publications:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (
+        (github.event_name == 'push' &&
+         github.actor == 'Mehran0960' &&
+         contains(github.event.head_commit.message, '[DAYAN_EDIT_PUBLISHED_SHORTS]')) ||
+        github.event_name == 'workflow_dispatch'
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            scripts/dayan_test_publisher/requirements.txt
+            scripts/dayan_short_pipeline_requirements.txt
+
+      - name: Install media rendering support
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get install -y ffmpeg fontconfig fonts-noto-core fonts-noto-color-emoji fonts-dejavu-core
+          fc-cache -f
+
+      - name: Install Dayan dependencies
+        run: |
+          python -m pip install --upgrade pip --retries 3 --timeout 60
+          python -m pip install . --retries 3 --timeout 60
+          python -m pip install -r scripts/dayan_test_publisher/requirements.txt --retries 3 --timeout 60
+          python -m pip install -r scripts/dayan_short_pipeline_requirements.txt --retries 3 --timeout 60
+
+      - name: Correct existing metadata and internal review copies only
+        env:
+          DAYAN_STORE_HOST: ${ secrets.DAYAN_STORE_HOST }
+          DAYAN_DASHBOARD: ${ secrets.DAYAN_DASHBOARD }
+          USERNAME: ${ secrets.USERNAME }
+          PASSWORD: ${ secrets.PASSWORD }
+          TELEGRAM_BOT_TOKEN: ${ secrets.TELEGRAM_BOT_TOKEN }
+          OFFERCHIN_TELEGRAM_BOT_TOKEN: ${ secrets.OFFERCHIN_TELEGRAM_BOT_TOKEN }
+          OFFERCHIN_TELEGRAM_CHAT_ID: "@OfferChin"
+          BALE_BOT_TOKEN: ${ secrets.BALE_BOT_TOKEN }
+          BALE_CHANNEL_ID: ${ secrets.BALE_CHANNEL_ID }
+          APARAT_COOKIE_HEADER: ${ secrets.APARAT_COOKIE_HEADER }
+          YOUTUBE_CLIENT_ID: ${ secrets.YOUTUBE_CLIENT_ID }
+          YOUTUBE_CLIENT_SECRET: ${ secrets.YOUTUBE_CLIENT_SECRET }
+          YOUTUBE_REFRESH_TOKEN: ${ secrets.YOUTUBE_REFRESH_TOKEN }
+          PYTHONUNBUFFERED: "1"
+        run: python scripts/dayan_edit_published_shorts.py
