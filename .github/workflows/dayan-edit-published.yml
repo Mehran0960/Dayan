@@ -74,3 +74,5 @@ jobs:
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           PYTHONUNBUFFERED: "1"
         run: python scripts/dayan_edit_published_shorts.py
+
+# [DAYAN_EDIT_PUBLISHED_SHORTS] execute the approved one-time metadata correction.
