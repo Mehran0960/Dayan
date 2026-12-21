@@ -1,0 +1,131 @@
+name: Dayan Rubino One-time Public Test
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_public_post:
+        description: "Publish exactly one product-checked Dayan Short publicly to Rubino."
+        required: true
+        type: boolean
+        default: false
+      confirm_profile:
+        description: "Type OfferChin exactly to confirm the public destination."
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dayan-affiliate-publication
+  cancel-in-progress: false
+
+jobs:
+  publish-one-rubino-test:
+    if: github.actor == 'Mehran0960' && github.ref == 'refs/heads/main' && inputs.confirm_public_post == true && inputs.confirm_profile == 'OfferChin'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check out trusted main branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            scripts/dayan_test_publisher/requirements.txt
+            scripts/dayan_short_pipeline_requirements.txt
+
+      - name: Install system tools for media validation and rendering
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-fas tesseract-ocr-eng ffmpeg fontconfig fonts-noto-core fonts-noto-color-emoji fonts-dejavu-core
+          fc-cache -f
+
+      - name: Install Dayan and pinned publisher dependencies
+        run: |
+          python -m pip install --upgrade pip --retries 3 --timeout 60
+          python -m pip install . --retries 3 --timeout 60
+          python -m pip install -r scripts/dayan_test_publisher/requirements.txt --retries 3 --timeout 60
+          python -m pip install -r scripts/dayan_short_pipeline_requirements.txt --retries 3 --timeout 60
+
+      - name: Verify OfferChin profile before any upload
+        env:
+          RUBINO_AUTH: ${{ secrets.RUBINO_AUTH }}
+          RUBINO_PROFILE_ID: ${{ secrets.RUBINO_PROFILE_ID }}
+          RUBINO_USERNAME: ${{ vars.RUBINO_USERNAME || 'OfferChin' }}
+        run: python scripts/dayan_rubino_verify.py
+
+      - name: Generate one approved Dayan Short and send it to Rubino only
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          DAYAN_STORE_HOST: ${{ secrets.DAYAN_STORE_HOST }}
+          DAYAN_DASHBOARD: ${{ secrets.DAYAN_DASHBOARD }}
+          USERNAME: ${{ secrets.USERNAME }}
+          PASSWORD: ${{ secrets.PASSWORD }}
+          RUBINO_ENABLE_PUBLISHING: "true"
+          RUBINO_AUTH: ${{ secrets.RUBINO_AUTH }}
+          RUBINO_PROFILE_ID: ${{ secrets.RUBINO_PROFILE_ID }}
+          RUBINO_USERNAME: ${{ vars.RUBINO_USERNAME || 'OfferChin' }}
+          DAYAN_DESTINATION_ALLOWLIST: "rubino"
+          PYTHONUNBUFFERED: "1"
+        run: python scripts/dayan_short_pipeline.py
+
+      - name: Confirm the pipeline recorded a Rubino post receipt
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          path = Path("scripts/dayan_test_publisher/state.json")
+          if not path.is_file():
+              raise SystemExit("No Dayan state file was produced; check the pipeline logs.")
+
+          state = json.loads(path.read_text(encoding="utf-8"))
+          records = state.get("review_shorts", [])
+          for record in reversed(records if isinstance(records, list) else []):
+              deliveries = record.get("external_deliveries", {})
+              rubino = deliveries.get("rubino") if isinstance(deliveries, dict) else None
+              if not isinstance(rubino, dict):
+                  continue
+              status = str(rubino.get("status") or "")
+              message_id = str(rubino.get("message_id") or "")
+              if status == "uploaded_unverified_visibility" and message_id:
+                  print(
+                      "DAYAN_RUBINO_TEST_RECEIPT_OK "
+                      f"post_id_present=yes api_version={rubino.get('api_version', 'unknown')} "
+                      f"visibility={rubino.get('visibility', 'unknown')}; "
+                      "manual profile check is still required."
+                  )
+                  raise SystemExit(0)
+              print(
+                  "DAYAN_RUBINO_TEST_NOT_CONFIRMED "
+                  f"status={status or 'missing'} "
+                  f"error_code={rubino.get('error_code', '')}; "
+                  "do not enable scheduled publishing."
+              )
+              raise SystemExit(1)
+          raise SystemExit("No Rubino delivery result was recorded; do not enable scheduled publishing.")
+          PY
+
+      - name: Save Rubino test result and duplicate-prevention state
+        if: always()
+        run: |
+          if [ ! -f scripts/dayan_test_publisher/state.json ]; then
+            echo "No state file to save."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add scripts/dayan_test_publisher/state.json scripts/dayan_test_publisher/sms_order_cache.json
+          if git diff --cached --quiet; then
+            echo "No publication state changes to save."
+          else
+            git commit -m "Save one-time Rubino test publication state"
+            git push origin HEAD:main
+          fi
