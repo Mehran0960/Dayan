@@ -1713,7 +1713,7 @@
             "video_id": "74900941"
           },
           "completed_at": "2026-12-20T16:35:19.131130+00:00",
-          "last_verified_at": "2026-12-20T20:59:28.644326+00:00"
+          "last_verified_at": "2026-12-21T01:26:41.508679+00:00"
         },
         "filo": {
           "status": "retry",
@@ -2355,7 +2355,7 @@
             "video_id": "74906209"
           },
           "completed_at": "2026-12-20T20:58:20.500442+00:00",
-          "last_verified_at": "2026-12-20T20:59:33.084437+00:00"
+          "last_verified_at": "2026-12-21T01:26:46.695048+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -2964,11 +2964,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "کمربند و شکم بند ماساژور دار حرارتی قاعدگی",
             "process": "done",
             "is_hidden": null,
             "video_id": "74908592"
           },
-          "completed_at": "2026-12-21T01:24:45.629543+00:00"
+          "completed_at": "2026-12-21T01:24:45.629543+00:00",
+          "last_verified_at": "2026-12-21T01:26:51.379732+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -3806,7 +3808,7 @@
             "video_id": "74900941"
           },
           "completed_at": "2026-12-20T16:35:19.131130+00:00",
-          "last_verified_at": "2026-12-20T20:59:28.644326+00:00"
+          "last_verified_at": "2026-12-21T01:26:41.508679+00:00"
         },
         "rubika": {
           "status": "manual_attention",
@@ -3850,7 +3852,7 @@
           ]
         }
       },
-      "updated_at": "2026-12-20T23:03:40.007981+00:00"
+      "updated_at": "2026-12-21T01:26:41.508698+00:00"
     },
     "21650:51366": {
       "source_message_id": 21650,
@@ -4400,7 +4402,7 @@
             "video_id": "74906209"
           },
           "completed_at": "2026-12-20T20:58:20.500442+00:00",
-          "last_verified_at": "2026-12-20T20:59:33.084437+00:00"
+          "last_verified_at": "2026-12-21T01:26:46.695048+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -4413,7 +4415,7 @@
           "completed_at": "2026-12-20T20:58:38.389310+00:00"
         }
       },
-      "updated_at": "2026-12-20T20:59:33.084463+00:00"
+      "updated_at": "2026-12-21T01:26:46.695068+00:00"
     },
     "21511:48457": {
       "source_message_id": 21511,
@@ -4970,11 +4972,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "کمربند و شکم بند ماساژور دار حرارتی قاعدگی",
             "process": "done",
             "is_hidden": null,
             "video_id": "74908592"
           },
-          "completed_at": "2026-12-21T01:24:45.629543+00:00"
+          "completed_at": "2026-12-21T01:24:45.629543+00:00",
+          "last_verified_at": "2026-12-21T01:26:51.379732+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -4987,7 +4991,7 @@
           "completed_at": "2026-12-21T01:25:12.382656+00:00"
         }
       },
-      "updated_at": "2026-12-21T01:25:12.382793+00:00"
+      "updated_at": "2026-12-21T01:26:51.379752+00:00"
     }
   },
   "last_published_at": "2026-12-21T04:55:12.401744+03:30",
@@ -5019,7 +5023,7 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-21T00:33:31.834552+00:00",
+  "delivery_self_heal_last_verify_at": "2026-12-21T01:26:51.379823+00:00",
   "delivery_self_heal_last_verify_count": 3,
   "delivery_repair_history": {
     "21731:49741:rubika": [
