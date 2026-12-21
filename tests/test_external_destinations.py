@@ -1890,7 +1890,8 @@ def test_filo_safe_value_diagnostic_includes_numeric_status_without_raw_message(
     assert "Unexpected login response" not in repr(message)
 
 
-def test_rubino_profile_verification_falls_back_to_read_only_api_v0_after_server_error():
+def test_rubino_profile_verification_retries_supported_api_v1_hosts_only():
+    import pytest
     from dayan_engine.destinations.rubino import verify_rubino_profile
 
     calls = []
@@ -1898,144 +1899,101 @@ def test_rubino_profile_verification_falls_back_to_read_only_api_v0_after_server
     class ServerError(Exception):
         pass
 
-    class BrokenApiV1:
+    class FakeRubino:
+        RUBINO_URLS = [
+            "https://rubinog2c0.iranlms.ir/",
+            "https://rubinog2c1.iranlms.ir/",
+        ]
+
         def __init__(self, **kwargs):
             assert kwargs["api_version"] == 1
+            assert kwargs["as_dict"] is True
+            assert kwargs["verify_ssl"] is True
+            assert kwargs["auth"] == "auth-test"
+            self.rubino_url = ""
 
         def __enter__(self):
+            calls.append(("enter", self.rubino_url))
+            if self.rubino_url == "https://rubinog2c0.iranlms.ir/":
+                raise ServerError("provider unavailable")
             return self
 
         def __exit__(self, *_args):
-            pass
+            calls.append(("exit", self.rubino_url))
 
         def get_me(self):
-            raise ServerError("provider unavailable")
+            calls.append(("get_me", self.rubino_url))
+            return {
+                "profiles": [
+                    {"id": "profile-main", "owner_type": "Main"},
+                    {"id": "profile-offerchin", "owner_type": "Page"},
+                ]
+            }
 
-    class FakeResponse:
-        status_code = 200
+        def get_profile_id(self, username):
+            calls.append(("get_profile_id", username))
+            assert username == "OfferChin"
+            return "profile-offerchin"
 
-        def __init__(self, payload):
-            self.payload = payload
+        def get_profile_info(self, profile_id):
+            calls.append(("get_profile_info", profile_id))
+            assert profile_id == "profile-offerchin"
+            return {"profile": {"id": profile_id, "name": "OfferChin"}}
 
-        def raise_for_status(self):
-            return None
-
-        def json(self):
-            return self.payload
-
-    class FakeSession:
-        def post(self, url, **kwargs):
-            payload = kwargs["json"]
-            calls.append(payload["method"])
-            assert url == "https://rubino1.iranlms.ir/"
-            assert payload["api_version"] == "0"
-            assert payload["auth"] == "auth-test"
-            if payload["method"] == "getProfileList":
-                return FakeResponse({
-                    "status": "OK",
-                    "status_det": "OK",
-                    "data": {
-                        "profiles": [
-                            {"username": "OfferChin", "profile_id": "profile-offerchin"},
-                            {"username": "another-page", "profile_id": "profile-other"},
-                        ]
-                    },
-                })
-            if payload["method"] == "getMyProfileInfo":
-                assert payload["data"]["profile_id"] == "profile-offerchin"
-                return FakeResponse({
-                    "status": "OK",
-                    "status_det": "OK",
-                    "data": {"profile": {"id": "profile-offerchin", "name": "OfferChin"}},
-                })
-            raise AssertionError(f"Unexpected read-only method: {payload['method']}")
-
-    session = FakeSession()
     result = verify_rubino_profile(
         "auth-test",
         username="@OfferChin",
-        env={"RUBINO_API_BASE": "https://rubino1.iranlms.ir/"},
-        client_factory=BrokenApiV1,
-        session_factory=lambda: session,
+        client_factory=FakeRubino,
     )
 
     assert result["profile_id"] == "profile-offerchin"
     assert result["profile_verified"] is True
-    assert result["api_version"] == 0
-    assert result["verification_method"] == "getProfileList+getMyProfileInfo"
-    assert calls == ["getProfileList", "getMyProfileInfo"]
+    assert result["api_version"] == 1
+    assert result["verification_method"] == "maxrubika_api_v1"
+    assert result["api_host"] == "rubinog2c1.iranlms.ir"
+    assert result["verification_attempts"] == 2
+    assert [item[0] for item in calls] == [
+        "enter",
+        "enter",
+        "get_me",
+        "get_profile_id",
+        "get_profile_info",
+        "exit",
+    ]
 
-def test_rubino_profile_verification_retries_alternate_read_only_api_host_after_502():
-    from dayan_engine.destinations.rubino import verify_rubino_profile
 
-    calls = []
+def test_rubino_profile_verification_fails_closed_after_api_v1_host_errors():
+    import pytest
+    from dayan_engine.destinations.rubino import (
+        RubinoDeliveryError,
+        verify_rubino_profile,
+    )
 
     class ServerError(Exception):
         pass
 
-    class BrokenApiV1:
+    class FakeRubino:
+        RUBINO_URLS = [
+            "https://rubinog2c0.iranlms.ir/",
+            "https://rubinog2c1.iranlms.ir/",
+        ]
+
         def __init__(self, **_kwargs):
-            pass
+            self.rubino_url = ""
 
         def __enter__(self):
-            return self
+            raise ServerError("provider unavailable")
 
         def __exit__(self, *_args):
             pass
 
-        def get_me(self):
-            raise ServerError("provider unavailable")
+    with pytest.raises(RubinoDeliveryError) as exc:
+        verify_rubino_profile(
+            "auth-test",
+            username="OfferChin",
+            client_factory=FakeRubino,
+        )
 
-    class FakeResponse:
-        def __init__(self, status, payload=None):
-            self.status_code = status
-            self.payload = payload or {}
+    assert exc.value.code == "rubino_api_v1_all_hosts_ServerError"
+    assert exc.value.submission_started is False
 
-        def raise_for_status(self):
-            if self.status_code >= 400:
-                import requests
-                raise requests.HTTPError(response=self)
-
-        def json(self):
-            return self.payload
-
-    class FakeSession:
-        def post(self, url, **kwargs):
-            host = url.split("/")[2]
-            method = kwargs["json"]["method"]
-            calls.append((host, method))
-            if host == "rubino1.iranlms.ir":
-                return FakeResponse(502)
-            if method == "getProfileList":
-                return FakeResponse(200, {
-                    "status": "OK",
-                    "status_det": "OK",
-                    "data": {"profiles": [
-                        {"username": "OfferChin", "profile_id": "profile-offerchin"}
-                    ]},
-                })
-            if method == "getMyProfileInfo":
-                assert kwargs["json"]["data"]["profile_id"] == "profile-offerchin"
-                return FakeResponse(200, {
-                    "status": "OK",
-                    "status_det": "OK",
-                    "data": {"profile": {"id": "profile-offerchin", "name": "OfferChin"}},
-                })
-            raise AssertionError(f"Unexpected method: {method}")
-
-    result = verify_rubino_profile(
-        "auth-test",
-        username="OfferChin",
-        env={"RUBINO_API_BASE": "https://rubino1.iranlms.ir/"},
-        client_factory=BrokenApiV1,
-        session_factory=FakeSession,
-    )
-
-    assert result["profile_verified"] is True
-    assert result["profile_id"] == "profile-offerchin"
-    assert result["api_host"] == "rubino15.iranlms.ir"
-    assert calls == [
-        ("rubino1.iranlms.ir", "getProfileList"),
-        ("rubino15.iranlms.ir", "getProfileList"),
-        ("rubino15.iranlms.ir", "getMyProfileInfo"),
-    ]
