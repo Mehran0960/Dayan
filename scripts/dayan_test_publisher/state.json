@@ -2612,7 +2612,7 @@
             "video_id": "74906956"
           },
           "completed_at": "2026-12-20T21:42:43.089519+00:00",
-          "last_verified_at": "2026-12-21T02:14:30.860163+00:00"
+          "last_verified_at": "2026-12-21T10:48:34.713955+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -2716,7 +2716,7 @@
             "video_id": "74907531"
           },
           "completed_at": "2026-12-20T22:20:39.874846+00:00",
-          "last_verified_at": "2026-12-21T02:47:34.944093+00:00"
+          "last_verified_at": "2026-12-21T10:48:39.107791+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -2820,7 +2820,7 @@
             "video_id": "74907921"
           },
           "completed_at": "2026-12-20T22:59:52.020871+00:00",
-          "last_verified_at": "2026-12-21T03:38:13.207281+00:00"
+          "last_verified_at": "2026-12-21T10:48:43.451315+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -2924,7 +2924,7 @@
             "video_id": "74908292"
           },
           "completed_at": "2026-12-20T23:49:55.722038+00:00",
-          "last_verified_at": "2026-12-20T23:51:31.956417+00:00"
+          "last_verified_at": "2026-12-21T10:48:47.977850+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -5325,7 +5325,7 @@
             "video_id": "74906956"
           },
           "completed_at": "2026-12-20T21:42:43.089519+00:00",
-          "last_verified_at": "2026-12-21T02:14:30.860163+00:00"
+          "last_verified_at": "2026-12-21T10:48:34.713955+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -5338,7 +5338,7 @@
           "completed_at": "2026-12-20T21:43:06.585010+00:00"
         }
       },
-      "updated_at": "2026-12-21T02:14:30.860192+00:00"
+      "updated_at": "2026-12-21T10:48:34.713975+00:00"
     },
     "21485:48100": {
       "source_message_id": 21485,
@@ -5421,7 +5421,7 @@
             "video_id": "74907531"
           },
           "completed_at": "2026-12-20T22:20:39.874846+00:00",
-          "last_verified_at": "2026-12-21T02:47:34.944093+00:00"
+          "last_verified_at": "2026-12-21T10:48:39.107791+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -5434,7 +5434,7 @@
           "completed_at": "2026-12-20T22:21:05.801264+00:00"
         }
       },
-      "updated_at": "2026-12-21T02:47:34.944111+00:00"
+      "updated_at": "2026-12-21T10:48:39.107812+00:00"
     },
     "21506:50821": {
       "source_message_id": 21506,
@@ -5517,7 +5517,7 @@
             "video_id": "74907921"
           },
           "completed_at": "2026-12-20T22:59:52.020871+00:00",
-          "last_verified_at": "2026-12-21T03:38:13.207281+00:00"
+          "last_verified_at": "2026-12-21T10:48:43.451315+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -5530,7 +5530,7 @@
           "completed_at": "2026-12-20T23:00:13.676858+00:00"
         }
       },
-      "updated_at": "2026-12-21T03:38:13.207302+00:00"
+      "updated_at": "2026-12-21T10:48:43.451334+00:00"
     },
     "21484:50898": {
       "source_message_id": 21484,
@@ -5623,10 +5623,10 @@
             "video_id": "74908292"
           },
           "completed_at": "2026-12-20T23:49:55.722038+00:00",
-          "last_verified_at": "2026-12-20T23:51:31.956417+00:00"
+          "last_verified_at": "2026-12-21T10:48:47.977850+00:00"
         }
       },
-      "updated_at": "2026-12-20T23:51:31.956443+00:00"
+      "updated_at": "2026-12-21T10:48:47.977873+00:00"
     },
     "21452:41183": {
       "source_message_id": 21452,
@@ -6450,7 +6450,7 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-21T10:10:49.892144+00:00",
+  "delivery_self_heal_last_verify_at": "2026-12-21T10:48:47.977951+00:00",
   "delivery_self_heal_last_verify_count": 4,
   "delivery_repair_history": {
     "21731:49741:rubika": [
