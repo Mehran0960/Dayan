@@ -1726,3 +1726,22 @@ def test_video_cycle_ranking_excludes_products_inside_the_repeat_cooldown():
 
     assert [item["source_message_id"] for item in ranked] == [21648]
 
+def test_rubino_unknown_submission_quarantines_product_from_future_cycles(monkeypatch):
+    from datetime import datetime, timezone
+
+    captured = {}
+
+    def fake_rank(_posts, _overrides, **kwargs):
+        captured.update(kwargs)
+        return []
+
+    monkeypatch.setattr(pipeline.engine, "rank_video_cycle_candidates", fake_rank)
+    state = {"rubino_unresolved_product_codes": ["SKU-UNKNOWN-POST"]}
+
+    ranked, reset = _rank_candidates_for_publication_cycle(
+        [], {}, state, datetime.now(timezone.utc), ignore_product_cooldown=True
+    )
+
+    assert ranked == []
+    assert reset is False
+    assert "SKU-UNKNOWN-POST" in captured["rejected_product_codes"]
