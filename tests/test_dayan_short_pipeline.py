@@ -1326,6 +1326,29 @@ def test_probe_duration_has_no_lower_or_upper_time_threshold(monkeypatch, tmp_pa
 
 
 
+
+def test_probe_video_dimensions_uses_structured_ffprobe_fallback(monkeypatch, tmp_path):
+    media = tmp_path / "source.mp4"
+    media.write_bytes(b"test")
+
+    calls = []
+
+    def fake_run(args, timeout=None):
+        calls.append(args)
+        output_format = args[args.index("-of") + 1]
+        if output_format == "csv=s=x:p=0":
+            return "N/A"
+        if output_format == "json":
+            return json.dumps({
+                "streams": [{"codec_type": "video", "width": 1080, "height": 1920}]
+            })
+        raise AssertionError("Decoded-frame fallback should not be required.")
+
+    monkeypatch.setattr(pipeline, "_run", fake_run)
+    assert pipeline._probe_video_dimensions(media) == (1080, 1920)
+    assert len(calls) == 2
+
+
 def test_source_duration_guard_rejects_five_second_clips_but_preserves_full_longer_video():
     import pytest
     from scripts import dayan_short_pipeline as pipeline
