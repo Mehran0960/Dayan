@@ -1843,7 +1843,7 @@
             "video_id": "74901765"
           },
           "completed_at": "2026-12-20T17:19:06.186393+00:00",
-          "last_verified_at": "2026-12-20T21:44:26.920855+00:00"
+          "last_verified_at": "2026-12-21T02:14:20.752376+00:00"
         },
         "filo": {
           "status": "retry",
@@ -1969,7 +1969,7 @@
             "video_id": "74902203"
           },
           "completed_at": "2026-12-20T17:38:51.956100+00:00",
-          "last_verified_at": "2026-12-20T21:44:32.032911+00:00"
+          "last_verified_at": "2026-12-21T02:14:25.807227+00:00"
         },
         "filo": {
           "status": "retry",
@@ -2461,7 +2461,7 @@
             "video_id": "74906956"
           },
           "completed_at": "2026-12-20T21:42:43.089519+00:00",
-          "last_verified_at": "2026-12-20T21:44:37.210945+00:00"
+          "last_verified_at": "2026-12-21T02:14:30.860163+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -3079,11 +3079,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "پنکه شارژی تلسکوپی",
             "process": "done",
             "is_hidden": null,
             "video_id": "74908720"
           },
-          "completed_at": "2026-12-21T02:12:05.876170+00:00"
+          "completed_at": "2026-12-21T02:12:05.876170+00:00",
+          "last_verified_at": "2026-12-21T02:14:36.243125+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -4041,7 +4043,7 @@
             "video_id": "74901765"
           },
           "completed_at": "2026-12-20T17:19:06.186393+00:00",
-          "last_verified_at": "2026-12-20T21:44:26.920855+00:00"
+          "last_verified_at": "2026-12-21T02:14:20.752376+00:00"
         },
         "rubika": {
           "status": "manual_attention",
@@ -4085,7 +4087,7 @@
           ]
         }
       },
-      "updated_at": "2026-12-20T23:53:08.993441+00:00"
+      "updated_at": "2026-12-21T02:14:20.752403+00:00"
     },
     "21649:51366": {
       "source_message_id": 21649,
@@ -4159,7 +4161,7 @@
             "video_id": "74902203"
           },
           "completed_at": "2026-12-20T17:38:51.956100+00:00",
-          "last_verified_at": "2026-12-20T21:44:32.032911+00:00"
+          "last_verified_at": "2026-12-21T02:14:25.807227+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -4189,7 +4191,7 @@
           ]
         }
       },
-      "updated_at": "2026-12-21T01:28:28.653578+00:00"
+      "updated_at": "2026-12-21T02:14:25.807256+00:00"
     },
     "21513:39224": {
       "source_message_id": 21513,
@@ -4620,7 +4622,7 @@
             "video_id": "74906956"
           },
           "completed_at": "2026-12-20T21:42:43.089519+00:00",
-          "last_verified_at": "2026-12-20T21:44:37.210945+00:00"
+          "last_verified_at": "2026-12-21T02:14:30.860163+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -4633,7 +4635,7 @@
           "completed_at": "2026-12-20T21:43:06.585010+00:00"
         }
       },
-      "updated_at": "2026-12-20T21:44:37.210966+00:00"
+      "updated_at": "2026-12-21T02:14:30.860192+00:00"
     },
     "21485:48100": {
       "source_message_id": 21485,
@@ -5190,11 +5192,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "پنکه شارژی تلسکوپی",
             "process": "done",
             "is_hidden": null,
             "video_id": "74908720"
           },
-          "completed_at": "2026-12-21T02:12:05.876170+00:00"
+          "completed_at": "2026-12-21T02:12:05.876170+00:00",
+          "last_verified_at": "2026-12-21T02:14:36.243125+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -5207,7 +5211,7 @@
           "completed_at": "2026-12-21T02:12:33.329158+00:00"
         }
       },
-      "updated_at": "2026-12-21T02:12:33.329318+00:00"
+      "updated_at": "2026-12-21T02:14:36.243155+00:00"
     }
   },
   "last_published_at": "2026-12-21T05:42:33.350758+03:30",
@@ -5239,8 +5243,8 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-21T01:26:51.379823+00:00",
-  "delivery_self_heal_last_verify_count": 3,
+  "delivery_self_heal_last_verify_at": "2026-12-21T02:14:36.243256+00:00",
+  "delivery_self_heal_last_verify_count": 4,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
