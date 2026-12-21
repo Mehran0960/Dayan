@@ -4,7 +4,7 @@
 
 Rubino is a profile-based publishing destination, separate from a Rubika Bot API channel. The available upload flow is described by community-maintained Rubino clients and libraries; it is not a documented public Rubika bot endpoint and is not covered by the normal Rubika channel bot token. The integration is therefore opt-in and disabled by default.
 
-The destination is selected with `RUBINO_USERNAME` (defaulted to `OfferChin` in the workflows). The read-only verifier uses MAXRubika's current Rubino API v1, resolves that username using the authenticated account, and checks that the returned internal profile ID belongs to the account's own profile list. An explicit `RUBINO_PROFILE_ID` secret remains supported as an override. The publishing adapter still uses the older v0 upload path and is not approved for activation yet. Neither path uses `RUBIKA_BOT_TOKEN` as a Rubino session.
+The destination is selected with `RUBINO_USERNAME` (defaulted to `OfferChin` in the workflows). The read-only verifier uses MAXRubika's encrypted Rubino API v1, resolves that username using the authenticated account, and checks that the returned internal profile ID belongs to the account's own profile list. It retries only transient failures across at most eight spread-out hosts from MAXRubika's `rubinog2c*.iranlms.ir` host pool. It does not send the retired API-v0 request format. An explicit `RUBINO_PROFILE_ID` secret remains supported as an override. The publishing adapter still uses the older v0 upload path and is not approved for activation yet. Neither path uses `RUBIKA_BOT_TOKEN` as a Rubino session.
 
 ## Where the required value comes from
 
@@ -24,19 +24,20 @@ Add these only to the Dayan repository `Mehran0960/Dayan`:
 - Repository variable `RUBINO_USERNAME`: set to `OfferChin`. The workflow defaults to this value if the variable is absent.
 - Optional GitHub Secret `RUBINO_PROFILE_ID`: an explicit internal profile ID override. Normally it is not needed; the workflow resolves the ID from the authenticated account's own profile list.
 - Repository variable `RUBINO_ENABLE_PUBLISHING`: keep it `false` until the read-only check succeeds and the owner approves a controlled test; change it to `true` only when ready.
-- Optional repository variable `RUBINO_API_BASE`: defaults to `https://rubino1.iranlms.ir/`; only HTTPS Rubino API hosts under `rubino1..20.iranlms.ir` are accepted.
+- `RUBINO_API_BASE` is not needed by the read-only verifier. It remains an internal setting for the disabled legacy v0 uploader only; do not use `rubino1..20.iranlms.ir` or API v0 for profile verification.
 
 ## Safe activation sequence
 
 1. Obtain only the Rubino auth value through a trusted method for your own signed-in account. Do not send it in this conversation.
 2. Save it as GitHub Secret `RUBINO_AUTH` in `Mehran0960/Dayan`. The workflow already defaults to `RUBINO_USERNAME=OfferChin`.
-3. Run **Dayan Rubino Read-only Profile Verification** from GitHub Actions. It uses API v1, resolves OfferChin, and checks that the profile belongs to the signed-in account. It does not publish.
+3. Run **Dayan Rubino Read-only Profile Verification** from GitHub Actions. It uses encrypted API v1, checks a bounded set of the hostnames supplied by the pinned MAXRubika version, resolves OfferChin, and confirms that the profile belongs to the signed-in account. It does not publish.
 4. Confirm the result corresponds to the intended OfferChin profile.
 5. Keep publishing disabled until a separate one-off test has been approved.
 
 ## Reliability and limitations
 
 - The session API is private/mobile-app infrastructure and may change without notice. It can expire or be invalidated by account security checks.
+- MAXRubika's current Rubino client documents API v1 as the usable version; the verifier therefore does not fall back to API v0 after a server error. `RUBINO_API_BASE` is not used by the verifier.
 - CAPTCHA, verification challenges, rate limits, and account restrictions are not bypassed. Refresh the session through the official app when needed.
 - The upload request may leave an orphaned unpublished file. A network failure after `addPost` starts is recorded as `upload_result_unknown` and is not automatically resent, to prevent duplicate public posts.
 - A successful GitHub Actions run is not proof of public visibility. The ledger requires a provider receipt; a manual profile check remains necessary after the first controlled test.
