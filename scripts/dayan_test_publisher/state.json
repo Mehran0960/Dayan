@@ -2202,7 +2202,7 @@
             "video_id": "74903376"
           },
           "completed_at": "2026-12-20T18:34:22.950711+00:00",
-          "last_verified_at": "2026-12-21T03:38:08.292184+00:00"
+          "last_verified_at": "2026-12-21T10:10:34.363235+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -2314,7 +2314,7 @@
             "video_id": "74904577"
           },
           "completed_at": "2026-12-20T19:32:45.871217+00:00",
-          "last_verified_at": "2026-12-20T23:51:27.522964+00:00"
+          "last_verified_at": "2026-12-21T10:10:39.271684+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -2409,7 +2409,7 @@
             "video_id": "74905448"
           },
           "completed_at": "2026-12-20T20:15:21.612431+00:00",
-          "last_verified_at": "2026-12-21T00:33:26.766414+00:00"
+          "last_verified_at": "2026-12-21T10:10:44.860535+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -2504,7 +2504,7 @@
             "video_id": "74906209"
           },
           "completed_at": "2026-12-20T20:58:20.500442+00:00",
-          "last_verified_at": "2026-12-21T01:26:46.695048+00:00"
+          "last_verified_at": "2026-12-21T10:10:49.892042+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -4829,7 +4829,7 @@
             "video_id": "74903376"
           },
           "completed_at": "2026-12-20T18:34:22.950711+00:00",
-          "last_verified_at": "2026-12-21T03:38:08.292184+00:00"
+          "last_verified_at": "2026-12-21T10:10:34.363235+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -4859,7 +4859,7 @@
           ]
         }
       },
-      "updated_at": "2026-12-21T09:39:13.939806+00:00"
+      "updated_at": "2026-12-21T10:10:34.363258+00:00"
     },
     "21581:47454": {
       "source_message_id": 21581,
@@ -4933,7 +4933,7 @@
             "video_id": "74904577"
           },
           "completed_at": "2026-12-20T19:32:45.871217+00:00",
-          "last_verified_at": "2026-12-20T23:51:27.522964+00:00"
+          "last_verified_at": "2026-12-21T10:10:39.271684+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -4946,7 +4946,7 @@
           "completed_at": "2026-12-20T19:33:09.060577+00:00"
         }
       },
-      "updated_at": "2026-12-20T23:51:27.523000+00:00"
+      "updated_at": "2026-12-21T10:10:39.271706+00:00"
     },
     "21557:41669": {
       "source_message_id": 21557,
@@ -5020,7 +5020,7 @@
             "video_id": "74905448"
           },
           "completed_at": "2026-12-20T20:15:21.612431+00:00",
-          "last_verified_at": "2026-12-21T00:33:26.766414+00:00"
+          "last_verified_at": "2026-12-21T10:10:44.860535+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -5033,7 +5033,7 @@
           "completed_at": "2026-12-20T20:15:35.771658+00:00"
         }
       },
-      "updated_at": "2026-12-21T00:33:26.766443+00:00"
+      "updated_at": "2026-12-21T10:10:44.860557+00:00"
     },
     "21548:39223": {
       "source_message_id": 21548,
@@ -5107,7 +5107,7 @@
             "video_id": "74906209"
           },
           "completed_at": "2026-12-20T20:58:20.500442+00:00",
-          "last_verified_at": "2026-12-21T01:26:46.695048+00:00"
+          "last_verified_at": "2026-12-21T10:10:49.892042+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -5120,7 +5120,7 @@
           "completed_at": "2026-12-20T20:58:38.389310+00:00"
         }
       },
-      "updated_at": "2026-12-21T01:26:46.695068+00:00"
+      "updated_at": "2026-12-21T10:10:49.892066+00:00"
     },
     "21511:48457": {
       "source_message_id": 21511,
@@ -6234,7 +6234,7 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-21T09:37:35.117619+00:00",
+  "delivery_self_heal_last_verify_at": "2026-12-21T10:10:49.892144+00:00",
   "delivery_self_heal_last_verify_count": 4,
   "delivery_repair_history": {
     "21731:49741:rubika": [
