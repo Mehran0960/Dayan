@@ -546,9 +546,17 @@ async def _upload_rubino_on_host(
             try:
                 posted = await rubino.request(method="addPost", input=post_data)
             except Exception as exc:
+                # A parsed provider rejection is definitive; a timeout/network
+                # failure after dispatch is ambiguous and must be quarantined.
+                rejected_statuses = {
+                    "INVALID_INPUT", "INVALID_AUTH", "INVALID_ACCESS",
+                    "NOT_REGISTERED", "TOO_REQUESTS", "INVALID_METHOD",
+                    "NOT_SUPPORTED_API_VERSION",
+                }
+                definitive_rejection = _provider_error_status(exc) in rejected_statuses
                 raise RubinoDeliveryError(
                     f"rubino_add_post_{_safe_exception_code(exc)}",
-                    submission_started=True,
+                    submission_started=not definitive_rejection,
                 ) from None
 
             post_id = _find_post_id(posted)
