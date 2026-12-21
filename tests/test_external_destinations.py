@@ -1887,3 +1887,79 @@ def test_filo_safe_value_diagnostic_includes_numeric_status_without_raw_message(
     assert message["type"] == "str"
     assert message["length"] == len("Unexpected login response with account details")
     assert "Unexpected login response" not in repr(message)
+
+
+def test_rubino_profile_verification_falls_back_to_read_only_api_v0_after_server_error():
+    from dayan_engine.destinations.rubino import verify_rubino_profile
+
+    calls = []
+
+    class ServerError(Exception):
+        pass
+
+    class BrokenApiV1:
+        def __init__(self, **kwargs):
+            assert kwargs["api_version"] == 1
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            pass
+
+        def get_me(self):
+            raise ServerError("provider unavailable")
+
+    class FakeResponse:
+        status_code = 200
+
+        def __init__(self, payload):
+            self.payload = payload
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return self.payload
+
+    class FakeSession:
+        def post(self, url, **kwargs):
+            payload = kwargs["json"]
+            calls.append(payload["method"])
+            assert url == "https://rubino1.iranlms.ir/"
+            assert payload["api_version"] == "0"
+            assert payload["auth"] == "auth-test"
+            if payload["method"] == "getProfileList":
+                return FakeResponse({
+                    "status": "OK",
+                    "status_det": "OK",
+                    "data": {
+                        "profiles": [
+                            {"username": "OfferChin", "profile_id": "profile-offerchin"},
+                            {"username": "another-page", "profile_id": "profile-other"},
+                        ]
+                    },
+                })
+            if payload["method"] == "getMyProfileInfo":
+                assert payload["data"]["profile_id"] == "profile-offerchin"
+                return FakeResponse({
+                    "status": "OK",
+                    "status_det": "OK",
+                    "data": {"profile": {"id": "profile-offerchin", "name": "OfferChin"}},
+                })
+            raise AssertionError(f"Unexpected read-only method: {payload['method']}")
+
+    session = FakeSession()
+    result = verify_rubino_profile(
+        "auth-test",
+        username="@OfferChin",
+        env={"RUBINO_API_BASE": "https://rubino1.iranlms.ir/"},
+        client_factory=BrokenApiV1,
+        session_factory=lambda: session,
+    )
+
+    assert result["profile_id"] == "profile-offerchin"
+    assert result["profile_verified"] is True
+    assert result["api_version"] == 0
+    assert result["verification_method"] == "getProfileList+getMyProfileInfo"
+    assert calls == ["getProfileList", "getMyProfileInfo"]
