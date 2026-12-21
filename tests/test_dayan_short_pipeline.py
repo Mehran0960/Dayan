@@ -122,6 +122,62 @@ def test_dayans_standalone_final_product_code_is_recognized_without_misreading_p
 
 
 
+def test_sms_order_backoff_expires_and_grows_without_permanent_product_bans():
+    from datetime import datetime, timedelta, timezone
+    from scripts import dayan_short_pipeline as pipeline
+
+    first_failure = datetime(2026, 12, 21, 10, 0, tzinfo=timezone.utc)
+    state = {}
+    first_retry = pipeline._record_sms_order_failure(
+        state, "51668", RuntimeError("SMS lookup unavailable"), now=first_failure
+    )
+    assert first_retry == first_failure + timedelta(minutes=45)
+    assert pipeline._active_sms_order_backoff_codes(
+        state, now=first_failure + timedelta(minutes=10)
+    ) == {"51668"}
+    assert pipeline._active_sms_order_backoff_codes(
+        state, now=first_retry + timedelta(seconds=1)
+    ) == set()
+
+    second_failure = first_retry + timedelta(minutes=1)
+    second_retry = pipeline._record_sms_order_failure(
+        state, "51668", RuntimeError("SMS lookup unavailable"), now=second_failure
+    )
+    assert second_retry == second_failure + timedelta(minutes=90)
+    assert pipeline._active_sms_order_backoff_codes(
+        state, now=second_failure + timedelta(minutes=5)
+    ) == {"51668"}
+
+    pipeline._clear_sms_order_failure(state, "51668")
+    assert pipeline._active_sms_order_backoff_codes(
+        state, now=second_failure + timedelta(minutes=5)
+    ) == set()
+
+
+def test_sms_order_backoff_stale_entries_expire_and_reset_attempt_count():
+    from datetime import datetime, timedelta, timezone
+    from scripts import dayan_short_pipeline as pipeline
+
+    old_failure = datetime(2026, 12, 1, 10, 0, tzinfo=timezone.utc)
+    now = datetime(2026, 12, 21, 10, 0, tzinfo=timezone.utc)
+    state = {
+        "sms_order_backoff": {
+            "51668": {
+                "attempts": 8,
+                "failed_at": old_failure.isoformat(),
+                "retry_after": (old_failure + timedelta(hours=6)).isoformat(),
+                "error_type": "RuntimeError",
+            }
+        }
+    }
+    assert pipeline._active_sms_order_backoff_codes(state, now=now) == set()
+    retry = pipeline._record_sms_order_failure(
+        state, "51668", RuntimeError("temporary"), now=now
+    )
+    assert retry == now + timedelta(minutes=45)
+    assert state["sms_order_backoff"]["51668"]["attempts"] == 1
+
+
 def test_video_overlays_are_only_product_title_code_and_sms_instruction():
     header, order = build_overlay_texts(
         "ایرپاد بلوتوثی Anker R50i",
