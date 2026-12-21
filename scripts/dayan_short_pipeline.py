@@ -32,6 +32,7 @@ SMS_OVERLAY_TEMPLATE_REVISION = 24  # Verified source title and source-derived c
 SMS_ORDER_CACHE_MAX_AGE = timedelta(hours=24)
 CAPTION_TEMPLATE_VERSION = "verified_product_title_source_description_v5"
 MIN_SOURCE_DURATION_SECONDS = 10.0  # Reject micro-clips; accepted source videos retain their full duration.
+# [DAYAN_SCHEDULE_REPAIR] retry the due publisher once with the validated frame-probe fallback.
 SOURCE_REPLAY_COOLDOWN_DAYS = 30  # A source video may be reused after a full month.
 PRODUCT_REPEAT_COOLDOWN_HOURS = 24  # Different source videos for one product must not publish back-to-back.
 VIDEO_CATALOG_FILE = ROOT / "data" / "dayan_video_catalog.json"
