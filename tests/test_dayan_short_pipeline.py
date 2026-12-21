@@ -1,4 +1,5 @@
 import json
+import scripts.dayan_short_pipeline as pipeline
 from scripts.dayan_short_pipeline import (
     build_overlay_texts,
     build_short_caption,
