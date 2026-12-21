@@ -1,0 +1,435 @@
+from __future__ import annotations
+
+import html
+import json
+import os
+import re
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+import requests
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from dayan_test_publisher import relay as engine  # noqa: E402
+import dayan_short_pipeline as pipeline  # noqa: E402
+from dayan_engine.destinations import aparat, youtube  # noqa: E402
+
+# Exact, state-backed targets. These IDs are independently checked against
+# state.json before any edit, preventing accidental edits to another post.
+TARGETS = (
+    {
+        "source_id": 21452,
+        "product_code": "41183",
+        "youtube_id": "YNAuX7atQRc",
+        "telegram_message_id": "2522",
+        "bale_message_id": "3512",
+        "aparat_video_id": "74908442",
+        "aparat_video_hash": "myu0pb9",
+    },
+    {
+        "source_id": 21346,
+        "product_code": "50289",
+        "youtube_id": "9TBvZdjG0-Y",
+        "telegram_message_id": "2524",
+        "bale_message_id": "3516",
+        "aparat_video_id": "74908720",
+        "aparat_video_hash": "xmn0r06",
+    },
+)
+
+YOUTUBE_VIDEOS_URL = "https://www.googleapis.com/youtube/v3/videos"
+
+
+def retry(operation, label: str, attempts: int = 3):
+    last_error = None
+    for attempt in range(attempts):
+        try:
+            return operation()
+        except Exception as exc:
+            last_error = exc
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            retryable = status is None or status == 429 or (isinstance(status, int) and status >= 500)
+            if attempt + 1 >= attempts or not retryable:
+                break
+            time.sleep(min(12, 2 ** (attempt + 1)))
+    raise RuntimeError(f"{label}:{type(last_error).__name__}") from None
+
+
+def require_response_ok(response, provider: str) -> dict:
+    response.raise_for_status()
+    try:
+        payload = response.json()
+    except (ValueError, TypeError):
+        raise RuntimeError(f"{provider}_invalid_json") from None
+    if not isinstance(payload, dict):
+        raise RuntimeError(f"{provider}_unexpected_response")
+    if payload.get("ok") is not True:
+        raise RuntimeError(f"{provider}_rejected")
+    return payload
+
+
+def plain_description(caption: str) -> str:
+    def link_text(match: re.Match) -> str:
+        label = html.unescape(re.sub(r"<[^>]+>", "", match.group(2))).strip()
+        url = html.unescape(match.group(1)).strip()
+        return f"{label}\n{url}" if url else label
+
+    value = re.sub(
+        r'<a\s+href=["\']([^"\']+)["\']\s*>(.*?)</a>',
+        link_text,
+        str(caption or ""),
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    value = html.unescape(re.sub(r"<[^>]+>", "", value))
+    value = re.sub(r"\n{3,}", "\n\n", value)
+    return value.strip()
+
+
+def update_youtube(video_id: str, title: str, description: str) -> None:
+    env = os.environ
+    http = requests.Session()
+    token = youtube._youtube_access_token(http, env)
+
+    def perform():
+        headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
+        current = http.get(
+            YOUTUBE_VIDEOS_URL,
+            params={"part": "snippet", "id": video_id},
+            headers=headers,
+            timeout=(10, 30),
+        )
+        youtube._raise_for_youtube_http_error(current, "metadata lookup")
+        items = current.json().get("items", [])
+        if len(items) != 1 or str(items[0].get("id") or "") != video_id:
+            raise RuntimeError("youtube_video_id_not_found_or_ambiguous")
+        existing = items[0].get("snippet")
+        if not isinstance(existing, dict):
+            raise RuntimeError("youtube_snippet_missing")
+
+        snippet = {"title": title[:100], "description": description[:5000]}
+        for key in ("tags", "categoryId", "defaultLanguage", "defaultAudioLanguage"):
+            if key in existing:
+                snippet[key] = existing[key]
+
+        updated = http.put(
+            YOUTUBE_VIDEOS_URL,
+            params={"part": "snippet"},
+            headers={**headers, "Content-Type": "application/json"},
+            json={"id": video_id, "snippet": snippet},
+            timeout=(10, 45),
+        )
+        youtube._raise_for_youtube_http_error(updated, "metadata update")
+        result = updated.json()
+        if str(result.get("id") or "") != video_id:
+            raise RuntimeError("youtube_update_returned_different_video_id")
+        returned = result.get("snippet") or {}
+        if str(returned.get("title") or "") != title[:100]:
+            raise RuntimeError("youtube_title_verification_failed")
+        if str(returned.get("description") or "") != description[:5000]:
+            raise RuntimeError("youtube_description_verification_failed")
+        return True
+
+    retry(perform, "youtube_metadata_update")
+
+
+def update_aparat(video_hash: str, expected_video_id: str, title: str, description: str) -> None:
+    env = os.environ
+    cookies = aparat._cookie_header(env)
+    if "AuthV1=" not in cookies:
+        raise RuntimeError("aparat_auth_cookie_missing")
+    site = aparat._site_session(cookies)
+
+    def perform():
+        details_response = site.get(
+            f"{aparat.APARAT_ORIGIN}/api/fa/v1/video/video/show/videohash/{video_hash}",
+            params={"pr": "1", "mf": "1"},
+            timeout=(10, 30),
+        )
+        details = aparat._read_json(details_response, operation="video details")
+        data = details.get("data") if isinstance(details.get("data"), dict) else {}
+        actual_id = str(data.get("id") or data.get("video_id") or "")
+        if not actual_id or actual_id != expected_video_id:
+            raise RuntimeError("aparat_video_id_does_not_match_saved_record")
+
+        # Preserve the existing visibility field exactly. If Aparat does not
+        # return it, stop rather than accidentally making a private video public.
+        if "video_pass" not in data or data.get("video_pass") is None:
+            raise RuntimeError("aparat_visibility_field_unavailable_refusing_metadata_edit")
+
+        category = data.get("category") if isinstance(data.get("category"), dict) else {}
+        playlist = data.get("playList") if isinstance(data.get("playList"), dict) else {}
+        playlist_data = playlist.get("data") if isinstance(playlist.get("data"), dict) else {}
+        tags = data.get("tags") if isinstance(data.get("tags"), list) else []
+        original_video_pass = data.get("video_pass")
+
+        payload = {
+            "title": title[:100],
+            "descr": description[:3000],
+            "kids_friendly": data.get("kids_friendly", True),
+            "new_playlist": None,
+            "playlistid": playlist_data.get("id"),
+            "publish_date": None,
+            "video_id": actual_id,
+            "video_pass": original_video_pass,
+            "comment": data.get("comment_enable", "yes"),
+            "category": category.get("id") or data.get("category_id") or 5,
+            "tags": "-".join(str(tag).strip().replace("-", " ") for tag in tags if str(tag).strip()),
+        }
+        edit_response = site.post(
+            f"{aparat.APARAT_ORIGIN}/api/fa/v1/video/video/edit/videohash/{video_hash}",
+            data=json.dumps(payload, ensure_ascii=False),
+            timeout=(10, 45),
+        )
+        aparat._read_json(edit_response, operation="video metadata update")
+
+        check_response = site.get(
+            f"{aparat.APARAT_ORIGIN}/api/fa/v1/video/video/show/videohash/{video_hash}",
+            params={"pr": "1", "mf": "1"},
+            timeout=(10, 30),
+        )
+        checked = aparat._read_json(check_response, operation="metadata verification")
+        checked_data = checked.get("data") if isinstance(checked.get("data"), dict) else {}
+        if str(checked_data.get("id") or checked_data.get("video_id") or "") != expected_video_id:
+            raise RuntimeError("aparat_verification_video_id_mismatch")
+        if str(checked_data.get("title") or "").strip() != title[:100]:
+            raise RuntimeError("aparat_title_verification_failed")
+        if checked_data.get("video_pass") != original_video_pass:
+            raise RuntimeError("aparat_visibility_changed_during_metadata_edit")
+        return True
+
+    retry(perform, "aparat_metadata_update")
+
+
+def update_telegram(message_id: str, caption: str, affiliate_url: str) -> None:
+    token = os.environ.get("OFFERCHIN_TELEGRAM_BOT_TOKEN", "").strip()
+    chat_id = os.environ.get("OFFERCHIN_TELEGRAM_CHAT_ID", "@OfferChin").strip()
+    if not token or not chat_id:
+        raise RuntimeError("telegram_credentials_missing")
+    url = f"https://api.telegram.org/bot{token}/editMessageCaption"
+    data = {
+        "chat_id": chat_id,
+        "message_id": message_id,
+        "caption": caption,
+        "parse_mode": "HTML",
+        "reply_markup": json.dumps(
+            {"inline_keyboard": [[{"text": "🛍 مشاهده محصول و خرید", "url": affiliate_url}]]},
+            ensure_ascii=False,
+        ),
+    }
+
+    def perform():
+        response = requests.post(url, data=data, timeout=(15, 45))
+        result = require_response_ok(response, "telegram")
+        edited_id = str((result.get("result") or {}).get("message_id") or "")
+        if edited_id != str(message_id):
+            raise RuntimeError("telegram_edit_message_id_mismatch")
+        return True
+
+    retry(perform, "telegram_caption_update")
+
+
+def update_bale(message_id: str, caption: str) -> None:
+    token = os.environ.get("BALE_BOT_TOKEN", "").strip()
+    chat_id = os.environ.get("BALE_CHANNEL_ID", "").strip()
+    if not token or not chat_id:
+        raise RuntimeError("bale_credentials_missing")
+    url = f"https://tapi.bale.ai/bot{token}/editMessageCaption"
+    data = {"chat_id": chat_id, "message_id": message_id, "caption": caption}
+
+    def perform():
+        response = requests.post(url, data=data, timeout=(15, 45))
+        result = require_response_ok(response, "bale")
+        edited_id = str((result.get("result") or {}).get("message_id") or "")
+        if edited_id and edited_id != str(message_id):
+            raise RuntimeError("bale_edit_message_id_mismatch")
+        return True
+
+    retry(perform, "bale_caption_update")
+
+
+def prepare_content(target: dict, state_record: dict, store_base: str):
+    source_id = target["source_id"]
+    product_code = target["product_code"]
+    posts = engine.fetch_preview(before_id=source_id + 1)
+    item = next(
+        (post for post in posts if int(post.get("source_message_id", 0) or 0) == source_id),
+        None,
+    )
+    if item is None:
+        raise RuntimeError(f"source_post_{source_id}_not_found")
+    product_ref = engine.resolve_product_ref(item, engine.read_json(engine.OVERRIDES_FILE, {}))
+    if not product_ref or str(product_ref.get("code") or "") != product_code:
+        raise RuntimeError(f"source_product_code_mismatch_{source_id}")
+    affiliate_url = engine.make_affiliate_url(store_base, product_ref)
+    details = engine.fetch_product_details(affiliate_url)
+    aligned, reason = pipeline._validate_source_product_alignment(
+        item.get("source_caption", ""), details, product_code
+    )
+    if not aligned:
+        raise RuntimeError(f"source_product_alignment_failed_{reason}")
+    product_title = pipeline._verified_publication_title(
+        item.get("source_caption", ""), details, product_code
+    )
+    if not product_title:
+        raise RuntimeError("verified_product_title_missing")
+    sms = pipeline.fetch_sms_order_details(product_code, store_base)
+    caption = pipeline.build_short_caption(
+        product_title,
+        item.get("source_caption", ""),
+        affiliate_url,
+        product_details=details,
+        product_code=product_code,
+        sms_instruction=sms["instruction"],
+        banner_caption=sms.get("banner_caption"),
+    )
+    return item, details, affiliate_url, sms, pipeline.build_video_title(product_title), caption, plain_description(caption)
+
+
+def main() -> int:
+    state = engine.read_json(engine.STATE_FILE, {})
+    records = state.get("review_shorts", []) if isinstance(state, dict) else []
+    store_base = engine.normalize_store_host(os.environ.get("DAYAN_STORE_HOST", ""))
+    if not store_base:
+        print("DAYAN_EDIT_ABORT store_host_not_configured")
+        return 2
+
+    outcomes = []
+    for target in TARGETS:
+        record = next(
+            (
+                item for item in records
+                if isinstance(item, dict)
+                and int(item.get("source_message_id", 0) or 0) == target["source_id"]
+                and str(item.get("product_code") or "") == target["product_code"]
+            ),
+            None,
+        )
+        if not record:
+            print(f"DAYAN_EDIT_ABORT source={target['source_id']} state_record_missing")
+            outcomes.append({"source_id": target["source_id"], "fatal": "state_record_missing"})
+            continue
+
+        deliveries = record.get("external_deliveries") or {}
+        expected_public_ids = {
+            "youtube": str(target["youtube_id"]),
+            "aparat": str(target["aparat_video_id"]),
+            "telegram": str(target["telegram_message_id"]),
+            "bale": str(target["bale_message_id"]),
+        }
+        mismatches = []
+        for destination, expected in expected_public_ids.items():
+            saved = deliveries.get(destination) or {}
+            actual = str(saved.get("video_id") or saved.get("message_id") or "")
+            if destination == "aparat":
+                actual = str(saved.get("video_id") or "")
+                saved_hash = str(saved.get("video_hash") or "")
+                if saved_hash != target["aparat_video_hash"]:
+                    mismatches.append(f"{destination}_hash")
+            if destination == "telegram":
+                actual = str(saved.get("message_id") or "")
+            if destination == "bale":
+                actual = str(saved.get("message_id") or "")
+            if destination == "youtube":
+                actual = str(saved.get("video_id") or "")
+            if actual != expected:
+                mismatches.append(f"{destination}_id")
+        if mismatches:
+            print(f"DAYAN_EDIT_ABORT source={target['source_id']} state_target_mismatch={','.join(mismatches)}")
+            outcomes.append({"source_id": target["source_id"], "fatal": "state_target_mismatch"})
+            continue
+
+        row = {"source_id": target["source_id"], "product_code": target["product_code"], "destinations": {}}
+        try:
+            item, details, affiliate_url, sms, title, caption, description = prepare_content(
+                target, record, store_base
+            )
+            print(
+                f"DAYAN_EDIT_CONTENT_VERIFIED source={target['source_id']} "
+                f"product_code={target['product_code']} title={title!r}"
+            )
+        except Exception as exc:
+            row["fatal"] = f"content_preparation:{type(exc).__name__}"
+            print(f"DAYAN_EDIT_CONTENT_FAILED source={target['source_id']} error={type(exc).__name__}")
+            outcomes.append(row)
+            continue
+
+        tasks = (
+            ("youtube", lambda: update_youtube(target["youtube_id"], title, description)),
+            ("aparat", lambda: update_aparat(target["aparat_video_hash"], target["aparat_video_id"], title, description)),
+            ("telegram", lambda: update_telegram(target["telegram_message_id"], caption, affiliate_url)),
+            ("bale", lambda: update_bale(target["bale_message_id"], pipeline.html.unescape(re.sub(r"<[^>]+>", "", caption)) + "\n" + affiliate_url)),
+        )
+        for destination, action in tasks:
+            try:
+                action()
+                row["destinations"][destination] = "edited_verified"
+                print(f"DAYAN_EDIT_RESULT source={target['source_id']} destination={destination} status=edited_verified")
+            except Exception as exc:
+                row["destinations"][destination] = f"failed:{type(exc).__name__}"
+                print(f"DAYAN_EDIT_RESULT source={target['source_id']} destination={destination} status=failed error={type(exc).__name__}")
+
+        # The internal Dayan review copy contains the rendered on-screen product
+        # title; replace that copy as well, but never touch the read-only source channel.
+        review_message_id = int(record.get("destination_message_id", 0) or 0)
+        qa_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+        if review_message_id and qa_token:
+            try:
+                with tempfile.TemporaryDirectory(prefix="dayan-metadata-repair-") as tmp:
+                    work = Path(tmp)
+                    source_file = work / f"source-{target['source_id']}.mp4"
+                    output_file = work / "corrected-review.mp4"
+                    pipeline._download_source(target["source_id"], source_file)
+                    duration = pipeline._validate_source_duration(pipeline._probe_duration(source_file))
+                    pipeline.render_vertical_sms_short(
+                        source_file,
+                        output_file,
+                        title,
+                        target["product_code"],
+                        sms["instruction"],
+                        duration,
+                        work,
+                        include_order_terms=False,
+                    )
+                    pipeline._edit_review_short(
+                        qa_token, output_file, review_message_id, caption, affiliate_url
+                    )
+                row["destinations"]["internal_review"] = "video_and_caption_edited"
+                print(f"DAYAN_EDIT_RESULT source={target['source_id']} destination=internal_review status=video_and_caption_edited")
+            except Exception as exc:
+                row["destinations"]["internal_review"] = f"failed:{type(exc).__name__}"
+                print(f"DAYAN_EDIT_RESULT source={target['source_id']} destination=internal_review status=failed error={type(exc).__name__}")
+        else:
+            row["destinations"]["internal_review"] = "skipped_missing_qa_token_or_message_id"
+
+        # These targets have no existing public media ID in the saved ledger.
+        # They are explicitly not re-uploaded by a metadata-only repair.
+        for destination in ("filo", "rubika", "eitaa", "rubino"):
+            saved = deliveries.get(destination) or {}
+            row["destinations"][destination] = (
+                f"not_published:{saved.get('status') or 'no_record'}"
+            )
+            print(
+                f"DAYAN_EDIT_RESULT source={target['source_id']} destination={destination} "
+                f"status={row['destinations'][destination]}"
+            )
+
+        outcomes.append(row)
+
+    flat_failures = [
+        f"{row.get('source_id')}:{destination}:{status}"
+        for row in outcomes
+        for destination, status in (row.get("destinations") or {}).items()
+        if str(status).startswith("failed:")
+    ]
+    content_failures = [row for row in outcomes if row.get("fatal")]
+    summary = {"targets": outcomes, "destination_edit_failures": flat_failures, "content_failures": len(content_failures)}
+    print("DAYAN_EDIT_SUMMARY " + json.dumps(summary, ensure_ascii=False, sort_keys=True))
+    return 1 if flat_failures or content_failures else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
