@@ -652,11 +652,12 @@ async def _upload_rubino_video_async(
                     raise
                 if exc.code.startswith("rubino_asset_upload_"):
                     raise
+                normalized_code = re.sub(r"[^a-z0-9]", "", exc.code.casefold())
                 if not any(
-                    token in exc.code.casefold()
+                    token in normalized_code
                     for token in (
                         "servererror", "networkerror", "timeouterror",
-                        "clientconnectorerror", "serverdisconnectederror",
+                        "timeout", "clientconnectorerror", "serverdisconnectederror",
                         "clientoserror", "clientresponseerror",
                     )
                 ):
