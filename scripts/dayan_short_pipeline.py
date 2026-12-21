@@ -942,15 +942,60 @@ def _foreground_fit_size(source_width: int, source_height: int) -> tuple[int, in
 
 
 def _probe_video_dimensions(path: Path) -> tuple[int, int]:
-    raw = _run([
+    """Read valid video dimensions, using decoded-frame fallback when metadata is irregular."""
+    ffprobe_csv = [
         "ffprobe", "-v", "error", "-select_streams", "v:0",
         "-show_entries", "stream=width,height", "-of", "csv=s=x:p=0",
         str(path),
-    ], timeout=30)
-    match = re.fullmatch(r"(\d+)x(\d+)", raw.strip())
-    if not match:
-        raise RuntimeError("Source video has no valid frame dimensions.")
-    return int(match.group(1)), int(match.group(2))
+    ]
+    try:
+        raw = _run(ffprobe_csv, timeout=30)
+        match = re.search(r"(?<!\\d)(\\d{1,5})x(\\d{1,5})(?!\\d)", raw.strip())
+        if match:
+            width, height = int(match.group(1)), int(match.group(2))
+            if width > 0 and height > 0:
+                return width, height
+    except RuntimeError:
+        pass
+
+    # Some Telegram CDN files expose a valid duration but produce irregular CSV
+    # output. Parse ffprobe's structured stream metadata before treating them as bad.
+    try:
+        raw_json = _run([
+            "ffprobe", "-v", "error", "-select_streams", "v:0",
+            "-show_entries", "stream=codec_type,width,height", "-of", "json",
+            str(path),
+        ], timeout=30)
+        payload = json.loads(raw_json)
+        for stream in payload.get("streams", []):
+            if str(stream.get("codec_type") or "video") != "video":
+                continue
+            width = int(stream.get("width") or 0)
+            height = int(stream.get("height") or 0)
+            if width > 0 and height > 0:
+                return width, height
+    except (RuntimeError, ValueError, TypeError, AttributeError, OverflowError):
+        pass
+
+    # Final fallback decodes one real frame; no guessed dimensions are accepted.
+    try:
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory(prefix="dayan-frame-probe-") as directory:
+            frame = Path(directory) / "first-frame.png"
+            _run([
+                "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                "-i", str(path), "-map", "0:v:0", "-frames:v", "1",
+                str(frame),
+            ], timeout=60)
+            with Image.open(frame) as image:
+                width, height = image.size
+                if width > 0 and height > 0:
+                    return int(width), int(height)
+    except Exception:
+        pass
+
+    raise RuntimeError("Source video has no valid decodable frame dimensions.")
 
 
 def _sms_cta_fade_alpha(frame_index: int, fps: int = CTA_FADE_FPS) -> float:
@@ -2490,6 +2535,7 @@ def publish_best_review_short() -> bool:
                     raise RuntimeError("Selected source-channel post is not a playable video.")
                 _download_source(source_id_to_check, source)
                 source_duration = _validate_source_duration(_probe_duration(source))
+                _probe_video_dimensions(source)
                 break
             except (RuntimeError, requests.RequestException) as exc:
                 if isinstance(exc, ShortSourceVideoError):
@@ -2578,6 +2624,7 @@ def publish_best_review_short() -> bool:
                         raise RuntimeError("Selected fallback source is not a playable video.")
                     _download_source(source_id_to_check, source)
                     source_duration = _validate_source_duration(_probe_duration(source))
+                    _probe_video_dimensions(source)
                 except (RuntimeError, requests.RequestException) as media_exc:
                     if isinstance(media_exc, ShortSourceVideoError):
                         short_rejected = {
