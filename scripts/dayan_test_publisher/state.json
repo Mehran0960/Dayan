@@ -1694,7 +1694,7 @@
             "video_id": "74900174"
           },
           "completed_at": "2026-12-20T16:01:44.098639+00:00",
-          "last_verified_at": "2026-12-21T00:33:21.699121+00:00"
+          "last_verified_at": "2026-12-21T09:37:20.269038+00:00"
         },
         "filo": {
           "status": "retry",
@@ -1820,7 +1820,7 @@
             "video_id": "74900941"
           },
           "completed_at": "2026-12-20T16:35:19.131130+00:00",
-          "last_verified_at": "2026-12-21T01:26:41.508679+00:00"
+          "last_verified_at": "2026-12-21T09:37:25.207833+00:00"
         },
         "filo": {
           "status": "retry",
@@ -1946,7 +1946,7 @@
             "video_id": "74901765"
           },
           "completed_at": "2026-12-20T17:19:06.186393+00:00",
-          "last_verified_at": "2026-12-21T02:14:20.752376+00:00"
+          "last_verified_at": "2026-12-21T09:37:30.157124+00:00"
         },
         "filo": {
           "status": "retry",
@@ -2072,7 +2072,7 @@
             "video_id": "74902203"
           },
           "completed_at": "2026-12-20T17:38:51.956100+00:00",
-          "last_verified_at": "2026-12-21T02:14:25.807227+00:00"
+          "last_verified_at": "2026-12-21T09:37:35.117502+00:00"
         },
         "filo": {
           "status": "retry",
@@ -3796,7 +3796,7 @@
             "video_id": "74900174"
           },
           "completed_at": "2026-12-20T16:01:44.098639+00:00",
-          "last_verified_at": "2026-12-21T00:33:21.699121+00:00"
+          "last_verified_at": "2026-12-21T09:37:20.269038+00:00"
         },
         "filo": {
           "status": "retry",
@@ -3889,7 +3889,7 @@
           "completed_at": "2026-12-20T16:00:32.537889+00:00"
         }
       },
-      "updated_at": "2026-12-21T00:33:21.699150+00:00"
+      "updated_at": "2026-12-21T09:37:20.269057+00:00"
     },
     "21727:50713": {
       "source_message_id": 21727,
@@ -4362,7 +4362,7 @@
             "video_id": "74900941"
           },
           "completed_at": "2026-12-20T16:35:19.131130+00:00",
-          "last_verified_at": "2026-12-21T01:26:41.508679+00:00"
+          "last_verified_at": "2026-12-21T09:37:25.207833+00:00"
         },
         "rubika": {
           "status": "manual_attention",
@@ -4406,7 +4406,7 @@
           ]
         }
       },
-      "updated_at": "2026-12-21T01:26:41.508698+00:00"
+      "updated_at": "2026-12-21T09:37:25.207853+00:00"
     },
     "21650:51366": {
       "source_message_id": 21650,
@@ -4480,7 +4480,7 @@
             "video_id": "74901765"
           },
           "completed_at": "2026-12-20T17:19:06.186393+00:00",
-          "last_verified_at": "2026-12-21T02:14:20.752376+00:00"
+          "last_verified_at": "2026-12-21T09:37:30.157124+00:00"
         },
         "rubika": {
           "status": "manual_attention",
@@ -4524,7 +4524,7 @@
           ]
         }
       },
-      "updated_at": "2026-12-21T02:14:20.752403+00:00"
+      "updated_at": "2026-12-21T09:37:30.157144+00:00"
     },
     "21649:51366": {
       "source_message_id": 21649,
@@ -4598,7 +4598,7 @@
             "video_id": "74902203"
           },
           "completed_at": "2026-12-20T17:38:51.956100+00:00",
-          "last_verified_at": "2026-12-21T02:14:25.807227+00:00"
+          "last_verified_at": "2026-12-21T09:37:35.117502+00:00"
         },
         "rubika": {
           "status": "manual_attention",
@@ -4642,7 +4642,7 @@
           ]
         }
       },
-      "updated_at": "2026-12-21T03:39:56.328122+00:00"
+      "updated_at": "2026-12-21T09:37:35.117523+00:00"
     },
     "21513:39224": {
       "source_message_id": 21513,
@@ -6020,8 +6020,8 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-21T03:38:17.938804+00:00",
-  "delivery_self_heal_last_verify_count": 3,
+  "delivery_self_heal_last_verify_at": "2026-12-21T09:37:35.117619+00:00",
+  "delivery_self_heal_last_verify_count": 4,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
