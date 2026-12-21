@@ -1,1 +1,3 @@
 # No speech synthesis is used. Original source audio is retained; only fixed title/code/SMS overlays are added.
+# Pinned Rubino API v1 client; publishing remains disabled unless the repo variable opts in.
+git+https://github.com/MEH2RAB/maxrubika.git@f870519dbadbb4b521f4719f02cf3445af96c3d3
