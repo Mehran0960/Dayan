@@ -3413,14 +3413,16 @@
           "completed_at": "2026-12-20T21:41:40.991762+00:00"
         },
         "rubika": {
-          "status": "retry",
+          "status": "repair_in_progress",
           "attempted_at": "2026-12-20T21:41:36.305719+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_video_upload_network_failure_before_publication",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2026-12-20T21:43:06.585010+00:00"
+          "completed_at": "2026-12-20T21:43:06.585010+00:00",
+          "repair_attempt_number": 1,
+          "repair_claimed_at": "2026-12-21T20:35:26.723744+00:00"
         },
         "eitaa": {
           "status": "pending_credentials",
@@ -7419,17 +7421,19 @@
           "last_verified_at": "2026-12-21T10:48:34.713955+00:00"
         },
         "rubika": {
-          "status": "retry",
+          "status": "repair_in_progress",
           "attempted_at": "2026-12-20T21:41:36.305719+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_video_upload_network_failure_before_publication",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2026-12-20T21:43:06.585010+00:00"
+          "completed_at": "2026-12-20T21:43:06.585010+00:00",
+          "repair_attempt_number": 1,
+          "repair_claimed_at": "2026-12-21T20:35:26.723744+00:00"
         }
       },
-      "updated_at": "2026-12-21T10:48:34.713975+00:00"
+      "updated_at": "2026-12-21T20:35:28.406041+00:00"
     },
     "21485:48100": {
       "source_message_id": 21485,
@@ -10107,7 +10111,8 @@
     "previous_status": "retry",
     "claim_id": "0c081089-b941-4a26-9788-920154b9bea2",
     "claimed_at": "2026-12-21T20:35:26.723744+00:00",
-    "status": "claimed"
+    "status": "attempting",
+    "armed_at": "2026-12-21T20:35:28.406023+00:00"
   },
   "delivery_self_heal_last_attempt_at": "2026-12-21T20:02:51.015891+00:00",
   "delivery_self_heal_last_attempt": {
