@@ -12,6 +12,7 @@ import html
 import json
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import tempfile
@@ -530,7 +531,7 @@ async def _upload_rubino_on_host(
                 "type": "Reels" if height > width else "Simple",
                 "width": width,
                 "height": height,
-                "rnd": __import__("secrets").randbelow(900000) + 100000,
+                "rnd": secrets.randbelow(900000) + 100000,
                 "post_settings": {
                     "hide_comment_count": False,
                     "hide_like_count": False,
@@ -576,7 +577,12 @@ async def _upload_rubino_on_host(
                 "api_host": urlparse(host).hostname if host else "",
             }
 
-    except RubinoDeliveryError:
+    except RubinoDeliveryError as exc:
+        if asset_upload_started and not submission_started and not exc.submission_started:
+            raise RubinoDeliveryError(
+                f"rubino_asset_upload_{exc.code}",
+                submission_started=False,
+            ) from None
         raise
     except Exception as exc:
         if submission_started:
@@ -637,6 +643,15 @@ async def _upload_rubino_video_async(
                 if exc.submission_started:
                     raise
                 if exc.code.startswith("rubino_asset_upload_"):
+                    raise
+                if not any(
+                    token in exc.code.casefold()
+                    for token in (
+                        "servererror", "networkerror", "timeouterror",
+                        "clientconnectorerror", "serverdisconnectederror",
+                        "clientoserror", "clientresponseerror",
+                    )
+                ):
                     raise
                 last_retryable_error = exc
                 if attempt >= len(hosts):
