@@ -281,19 +281,27 @@ def test_short_caption_uses_verified_product_title_and_source_description():
         "پنکه شارژی تلسکوپی نیکا مدل 50289 برای خانه و سفر. "
         "دارای تنظیم باد سه سرعته و قابلیت تنظیم ارتفاع. کد 50289"
     )
+    from scripts.dayan_short_pipeline import _verified_publication_title
+
+    product_details = {
+        "title": "پنکه شارژی تلسکوپی مدل 50289",
+        "discounted_price": 1589000,
+    }
+    verified_title = _verified_publication_title(
+        source_caption, product_details, "50289"
+    )
+    assert verified_title == "پنکه شارژی تلسکوپی نیکا (Nika) مدل 50289"
+
     caption = build_short_caption(
-        "عنوان تبلیغاتی اشتباه",
+        verified_title,
         source_caption,
         "https://irangajet.affdn.ir/fastcart/50289",
-        product_details={
-            "title": "پنکه شارژی تلسکوپی مدل 50289",
-            "discounted_price": 1589000,
-        },
+        product_details=product_details,
         product_code="50289",
         sms_instruction="ثبت سفارش : ارسال عدد ۱۱۸۹۸۳۰ به شماره ۱۰۰۰۸۱",
         banner_caption="🔺سردوش استارک<br>♦️عنوان نامرتبط",
     )
-    assert caption.startswith("🛍 پنکه شارژی تلسکوپی مدل 50289")
+    assert caption.startswith("🛍 پنکه شارژی تلسکوپی نیکا (Nika) مدل 50289")
     assert "عنوان تبلیغاتی اشتباه" not in caption
     assert "سردوش استارک" not in caption
     assert "پنکه شارژی تلسکوپی نیکا مدل 50289" in caption
