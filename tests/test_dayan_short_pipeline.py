@@ -110,6 +110,16 @@ def test_dayans_standalone_final_product_code_is_recognized_without_misreading_p
     assert engine.extract_product_refs(
         "محصول با لینک اختصاصی\nhttps://shop.example/fastcart/12345"
     ) == [{"route": "fastcart", "code": "12345"}]
+    assert engine.extract_product_refs(
+        "مشاهده قیمت و ثبت سفارش\\nلینکدک 51668 را در اینجا وارد کنید"
+    ) == [{"route": "fastcart", "code": "51668"}]
+    assert engine.extract_product_refs(
+        "برای اطلاعات بیشتر، لینک کد: 51669"
+    ) == [{"route": "fastcart", "code": "51669"}]
+    assert engine.extract_product_refs(
+        "قیمت محصول 51668 تومان؛ ارسال فوری"
+    ) == []
+
 
 
 def test_video_overlays_are_only_product_title_code_and_sms_instruction():
