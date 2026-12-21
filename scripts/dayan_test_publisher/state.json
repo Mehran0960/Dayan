@@ -2576,7 +2576,7 @@
             "video_id": "74907531"
           },
           "completed_at": "2026-12-20T22:20:39.874846+00:00",
-          "last_verified_at": "2026-12-20T22:22:26.432533+00:00"
+          "last_verified_at": "2026-12-21T02:47:34.944093+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -3194,11 +3194,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "چتر آفتابگیر خودرو",
             "process": "done",
             "is_hidden": null,
             "video_id": "74908818"
           },
-          "completed_at": "2026-12-21T02:45:43.751353+00:00"
+          "completed_at": "2026-12-21T02:45:43.751353+00:00",
+          "last_verified_at": "2026-12-21T02:47:39.415723+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -4838,7 +4840,7 @@
             "video_id": "74907531"
           },
           "completed_at": "2026-12-20T22:20:39.874846+00:00",
-          "last_verified_at": "2026-12-20T22:22:26.432533+00:00"
+          "last_verified_at": "2026-12-21T02:47:34.944093+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -4851,7 +4853,7 @@
           "completed_at": "2026-12-20T22:21:05.801264+00:00"
         }
       },
-      "updated_at": "2026-12-20T22:22:26.432559+00:00"
+      "updated_at": "2026-12-21T02:47:34.944111+00:00"
     },
     "21506:50821": {
       "source_message_id": 21506,
@@ -5408,11 +5410,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "چتر آفتابگیر خودرو",
             "process": "done",
             "is_hidden": null,
             "video_id": "74908818"
           },
-          "completed_at": "2026-12-21T02:45:43.751353+00:00"
+          "completed_at": "2026-12-21T02:45:43.751353+00:00",
+          "last_verified_at": "2026-12-21T02:47:39.415723+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -5425,7 +5429,7 @@
           "completed_at": "2026-12-21T02:46:00.427572+00:00"
         }
       },
-      "updated_at": "2026-12-21T02:46:00.427691+00:00"
+      "updated_at": "2026-12-21T02:47:39.415742+00:00"
     }
   },
   "last_published_at": "2026-12-21T06:16:00.435815+03:30",
@@ -5457,8 +5461,8 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-21T02:14:36.243256+00:00",
-  "delivery_self_heal_last_verify_count": 4,
+  "delivery_self_heal_last_verify_at": "2026-12-21T02:47:39.415842+00:00",
+  "delivery_self_heal_last_verify_count": 2,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
