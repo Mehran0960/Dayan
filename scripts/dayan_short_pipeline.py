@@ -556,6 +556,31 @@ def _verified_publication_title(
     return page_title
 
 
+def _summarize_publication_description(
+    source_caption: object,
+    product_title: object,
+    *,
+    max_chars: int = 170,
+) -> str:
+    """Summarize source features while avoiding a duplicated product-title line."""
+    title_tokens = _product_title_tokens(product_title)
+    source_lines = str(source_caption or "").splitlines()
+    filtered_lines = []
+    required_matches = max(1, (len(title_tokens) * 80 + 99) // 100) if title_tokens else 1
+    for raw_line in source_lines:
+        line = html.unescape(str(raw_line or "")).strip()
+        if not line:
+            continue
+        line_tokens = _product_title_tokens(line)
+        title_overlap = len(title_tokens.intersection(line_tokens))
+        if len(line) <= 100 and title_tokens and title_overlap >= required_matches:
+            continue
+        filtered_lines.append(line)
+    return engine.summarize_source_description(
+        "\n".join(filtered_lines), max_chars=max_chars
+    )
+
+
 def build_short_caption(
     product_title: str,
     source_caption: str,
@@ -580,8 +605,8 @@ def build_short_caption(
         else (page_title or requested_title)
     )
     title = html.escape(build_video_title(verified_title, 90))
-    source_description = engine.summarize_source_description(
-        source_caption, max_chars=170
+    source_description = _summarize_publication_description(
+        source_caption, verified_title, max_chars=170
     )
     source_description = html.escape(str(source_description or "").strip())
 
