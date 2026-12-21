@@ -2,6 +2,11 @@ name: Dayan Rubino Read-only Profile Verification
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/dayan-rubino-verify.yml
 
 permissions:
   contents: read
