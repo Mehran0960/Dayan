@@ -216,85 +216,179 @@ def test_all_provider_adapters_import_without_provider_credentials():
     assert callable(upload_rubino_video)
 
 
-def test_rubino_video_adapter_uses_private_profile_session_and_returns_receipt(tmp_path):
+def test_rubino_video_adapter_uses_encrypted_api_v1_and_returns_post_receipt(tmp_path):
     from dayan_engine.destinations.rubino import upload_rubino_video
 
-    video = _video(tmp_path)
+    class FakeRubino:
+        RUBINO_URLS = [
+            "https://rubinog2c0.iranlms.ir/",
+            "https://rubinog2c1.iranlms.ir/",
+        ]
+        instances = []
 
-    class FakeResponse:
-        status_code = 200
+        def __init__(self, **kwargs):
+            assert kwargs["api_version"] == 1
+            assert kwargs["as_dict"] is True
+            assert kwargs["verify_ssl"] is True
+            assert kwargs["max_retries"] == 1
+            assert kwargs["auth"] == "auth-test"
+            self.RUBINO_URLS = list(type(self).RUBINO_URLS)
+            self.rubino_url = ""
+            self.calls = []
+            type(self).instances.append(self)
 
-        def __init__(self, payload):
-            self.payload = payload
+        async def __aenter__(self):
+            return self
 
-        def raise_for_status(self):
+        async def __aexit__(self, *_args):
             return None
 
-        def json(self):
-            return self.payload
+        async def get_me(self):
+            self.calls.append(("get_me",))
+            return {"profiles": [
+                {"id": "profile-main", "owner_type": "Main"},
+                {"id": "profile-offerchin", "owner_type": "Page"},
+            ]}
 
-    class FakeSession:
-        def __init__(self):
-            self.calls = []
+        async def get_profile_id(self, username):
+            self.calls.append(("get_profile_id", username))
+            assert username == "OfferChin"
+            return "profile-offerchin"
 
-        def post(self, url, **kwargs):
-            self.calls.append((url, kwargs))
-            if url.endswith("/UploadFile.ashx"):
-                return FakeResponse({
-                    "status": "OK",
-                    "status_det": "OK",
-                    "data": {"hash_file_receive": "receive-hash"},
-                })
-            method = kwargs["json"]["method"]
-            if method == "requestUploadFile":
-                return FakeResponse({
-                    "status": "OK",
-                    "status_det": "OK",
-                    "data": {
-                        "file_id": "rubino-file-1",
-                        "server_url": "https://rubino1.iranlms.ir/UploadFile.ashx",
-                        "hash_file_request": "request-hash",
-                    },
-                })
-            if method == "addPost":
-                return FakeResponse({
-                    "status": "OK",
-                    "status_det": "OK",
-                    "data": {"post_id": "rubino-post-1"},
-                })
-            raise AssertionError(f"Unexpected Rubino method: {method}")
+        async def get_profile_info(self, profile_id):
+            self.calls.append(("get_profile_info", profile_id))
+            assert profile_id == "profile-offerchin"
+            return {"profile": {"id": profile_id, "name": "OfferChin"}}
 
-    session = FakeSession()
+        async def upload_file(self, file, *, file_type, mime, my_profile):
+            self.calls.append(("upload_file", Path(file).suffix, file_type, mime, my_profile))
+            index = sum(1 for call in self.calls if call[0] == "upload_file")
+            return {
+                "file_id": f"file-{index}",
+                "hash_file_receive": f"hash-{index}",
+            }
+
+        async def request(self, *, method, input):
+            self.calls.append(("request", method, input))
+            assert method == "addPost"
+            return {"post": {"id": "rubino-post-1"}}
+
+        async def get_post_link(self, profile_id, post_id):
+            self.calls.append(("get_post_link", profile_id, post_id))
+            return {"share_link": "https://rubika.ir/offerchin/post-1"}
+
+    def fake_probe(_path):
+        return 13, 1080, 1920
+
+    def fake_thumbnail(_video, _duration, output):
+        output.write_bytes(b"fake-jpeg" * 100)
+
     result = upload_rubino_video(
-        video,
+        _video(tmp_path),
         "عنوان ویدئو",
         'عنوان\n<a href="https://dayan.example/buy">لینک اختصاصی خرید</a>',
-        session=session,
         env={
             "RUBINO_ENABLE_PUBLISHING": "true",
             "RUBINO_AUTH": "auth-test",
-            "RUBINO_PROFILE_ID": "profile-test",
-            "RUBINO_API_BASE": "https://rubino1.iranlms.ir/",
+            "RUBINO_USERNAME": "@OfferChin",
         },
+        client_factory=FakeRubino,
+        media_probe=fake_probe,
+        thumbnail_factory=fake_thumbnail,
     )
 
-    api_calls = [call for call in session.calls if call[1].get("json")]
-    upload_calls = [call for call in session.calls if call[1].get("data") is not None]
-    assert [call[1]["json"]["method"] for call in api_calls] == ["requestUploadFile", "addPost"]
-    assert len(upload_calls) == 1
-    assert upload_calls[0][1]["headers"]["file-id"] == "rubino-file-1"
-    assert upload_calls[0][1]["data"] == b"fake-mp4-content"
-    add_post = api_calls[-1][1]["json"]["data"]
-    assert add_post["profile_id"] == "profile-test"
-    assert add_post["post_type"] == "Video"
-    assert add_post["hash_file_receive"] == "receive-hash"
+    client = FakeRubino.instances[0]
+    assert client.RUBINO_URLS == ["https://rubinog2c0.iranlms.ir/"]
+    assert client.rubino_url == "https://rubinog2c0.iranlms.ir/"
+    uploads = [call for call in client.calls if call[0] == "upload_file"]
+    assert [call[2] for call in uploads] == ["Video", "Picture", "Picture"]
+    assert all(call[3] in {"mp4", "jpg"} for call in uploads)
+    assert all(call[4] == "profile-offerchin" for call in uploads)
+
+    add_post = next(call[2] for call in client.calls if call[:2] == ("request", "addPost"))
+    assert add_post["profile_id"] == "profile-offerchin"
+    assert add_post["type"] == "Reels"
+    assert add_post["width"] == 1080
+    assert add_post["height"] == 1920
+    assert add_post["file_list"][0]["file_type"] == "Video"
+    assert add_post["file_list"][0]["video_file"]["duration"] == 13
+    assert add_post["file_list"][0]["video_file"]["main"]["file_id"] == "file-1"
     assert add_post["caption"] == "عنوان\nلینک اختصاصی خرید\nhttps://dayan.example/buy"
     assert result == {
         "message_id": "rubino-post-1",
-        "url": "",
+        "url": "https://rubika.ir/offerchin/post-1",
         "visibility": "unknown",
         "status": "uploaded_unverified_visibility",
+        "submission_started": True,
+        "api_version": 1,
+        "api_host": "rubinog2c0.iranlms.ir",
+        "preflight_attempts": 1,
     }
+
+
+def test_rubino_ambiguous_add_post_is_not_retried_on_another_host(tmp_path):
+    import pytest
+    from dayan_engine.destinations.rubino import RubinoDeliveryError, upload_rubino_video
+
+    class FakeRubino:
+        RUBINO_URLS = [
+            "https://rubinog2c0.iranlms.ir/",
+            "https://rubinog2c1.iranlms.ir/",
+        ]
+        instances = []
+
+        def __init__(self, **_kwargs):
+            self.RUBINO_URLS = list(type(self).RUBINO_URLS)
+            self.rubino_url = ""
+            self.add_post_calls = 0
+            type(self).instances.append(self)
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+        async def get_me(self):
+            return {"profiles": [
+                {"id": "profile-main", "owner_type": "Main"},
+                {"id": "profile-offerchin", "owner_type": "Page"},
+            ]}
+
+        async def get_profile_id(self, _username):
+            return "profile-offerchin"
+
+        async def get_profile_info(self, _profile_id):
+            return {}
+
+        async def upload_file(self, _file, *, file_type, mime, my_profile):
+            index = 1 if file_type == "Video" else 2
+            return {"file_id": f"file-{index}", "hash_file_receive": f"hash-{index}"}
+
+        async def request(self, *, method, input):
+            assert method == "addPost"
+            self.add_post_calls += 1
+            raise TimeoutError("response lost after server accepted request")
+
+    with pytest.raises(RubinoDeliveryError) as exc:
+        upload_rubino_video(
+            _video(tmp_path),
+            "عنوان",
+            "کپشن",
+            env={
+                "RUBINO_ENABLE_PUBLISHING": "true",
+                "RUBINO_AUTH": "auth-test",
+                "RUBINO_USERNAME": "OfferChin",
+            },
+            client_factory=FakeRubino,
+            media_probe=lambda _path: (12, 1080, 1920),
+            thumbnail_factory=lambda _video, _duration, output: output.write_bytes(b"x" * 1000),
+        )
+
+    assert exc.value.submission_started is True
+    assert exc.value.code == "rubino_add_post_TimeoutError"
+    assert len(FakeRubino.instances) == 1
+    assert FakeRubino.instances[0].add_post_calls == 1
 
 
 def test_rubino_profile_verification_is_read_only_api_v1():
@@ -424,109 +518,79 @@ def test_rubino_profile_id_override_must_match_username():
     assert exc.value.code == "rubino_profile_id_username_mismatch"
 
 
-def test_rubino_video_adapter_resolves_username_before_upload(tmp_path):
-    from dayan_engine.destinations.rubino import upload_rubino_video
+def test_rubino_dispatcher_preserves_submission_boundary(tmp_path):
+    from dayan_engine.destinations.dispatcher import publish_to_destinations
 
-    class FakeResponse:
-        status_code = 200
+    def publish(*_args):
+        return {
+            "message_id": "rubino-post-1",
+            "url": "",
+            "visibility": "unknown",
+            "status": "uploaded_unverified_visibility",
+            "submission_started": True,
+            "api_version": 1,
+            "api_host": "rubinog2c0.iranlms.ir",
+        }
 
-        def __init__(self, payload):
-            self.payload = payload
-
-        def raise_for_status(self):
-            return None
-
-        def json(self):
-            return self.payload
-
-    class FakeSession:
-        def __init__(self):
-            self.methods = []
-            self.upload_headers = None
-
-        def post(self, url, **kwargs):
-            if url.endswith("/UploadFile.ashx"):
-                self.upload_headers = kwargs["headers"]
-                return FakeResponse({
-                    "status": "OK",
-                    "status_det": "OK",
-                    "data": {"hash_file_receive": "receive-hash"},
-                })
-            method = kwargs["json"]["method"]
-            self.methods.append(method)
-            if method == "getProfileList":
-                return FakeResponse({
-                    "status": "OK",
-                    "status_det": "OK",
-                    "data": {
-                        "profiles": [
-                            {"username": "OfferChin", "profile_id": "profile-offerchin"},
-                        ]
-                    },
-                })
-            if method == "requestUploadFile":
-                return FakeResponse({
-                    "status": "OK",
-                    "status_det": "OK",
-                    "data": {
-                        "file_id": "rubino-file-1",
-                        "server_url": "https://rubino1.iranlms.ir/UploadFile.ashx",
-                        "hash_file_request": "request-hash",
-                    },
-                })
-            if method == "addPost":
-                assert kwargs["json"]["data"]["profile_id"] == "profile-offerchin"
-                return FakeResponse({
-                    "status": "OK",
-                    "status_det": "OK",
-                    "data": {"post_id": "rubino-post-username"},
-                })
-            raise AssertionError(f"Unexpected Rubino method: {method}")
-
-    session = FakeSession()
-    result = upload_rubino_video(
+    results = publish_to_destinations(
         _video(tmp_path),
-        "عنوان ویدئو",
+        "عنوان",
         "کپشن",
-        session=session,
-        env={
-            "RUBINO_ENABLE_PUBLISHING": "true",
-            "RUBINO_AUTH": "auth-test",
-            "RUBINO_USERNAME": "@OfferChin",
-            "RUBINO_API_BASE": "https://rubino1.iranlms.ir/",
-        },
+        env={"DAYAN_DESTINATION_ALLOWLIST": "rubino"},
+        adapters={"rubino": {"available": True, "publish": publish}},
     )
 
-    assert session.methods == ["getProfileList", "requestUploadFile", "addPost"]
-    assert session.upload_headers["auth"] == "auth-test"
-    assert result["message_id"] == "rubino-post-username"
-    assert result["status"] == "uploaded_unverified_visibility"
+    assert results["rubino"]["status"] == "uploaded_unverified_visibility"
+    assert results["rubino"]["submission_started"] is True
+    assert results["rubino"]["api_version"] == 1
+    assert results["rubino"]["api_host"] == "rubinog2c0.iranlms.ir"
+
+
+def test_rubino_dispatcher_marks_ambiguous_public_submission_unknown(tmp_path):
+    from dayan_engine.destinations.dispatcher import publish_to_destinations
+
+    class AmbiguousPostError(RuntimeError):
+        code = "rubino_add_post_timeout"
+        submission_started = True
+
+    def publish(*_args):
+        raise AmbiguousPostError("response lost")
+
+    results = publish_to_destinations(
+        _video(tmp_path),
+        "عنوان",
+        "کپشن",
+        env={"DAYAN_DESTINATION_ALLOWLIST": "rubino"},
+        adapters={"rubino": {"available": True, "publish": publish}},
+    )
+
+    assert results["rubino"]["status"] == "upload_result_unknown"
+    assert results["rubino"]["submission_started"] is True
+    assert results["rubino"]["error_code"] == "rubino_add_post_timeout"
 
 
 def test_rubino_video_adapter_is_opt_in_and_does_not_send_without_enablement(tmp_path):
+    import pytest
     from dayan_engine.destinations.rubino import RubinoDeliveryError, upload_rubino_video
 
-    class ForbiddenSession:
-        def post(self, *_args, **_kwargs):
-            raise AssertionError("Rubino must not be contacted while disabled.")
+    def forbidden_factory(**_kwargs):
+        raise AssertionError("Rubino must not be contacted while disabled.")
 
-    try:
+    with pytest.raises(RubinoDeliveryError) as exc:
         upload_rubino_video(
             _video(tmp_path),
             "عنوان",
             "کپشن",
-            session=ForbiddenSession(),
+            client_factory=forbidden_factory,
             env={
                 "RUBINO_AUTH": "auth-test",
-                "RUBINO_PROFILE_ID": "profile-test",
+                "RUBINO_USERNAME": "OfferChin",
                 "RUBINO_ENABLE_PUBLISHING": "false",
             },
         )
-    except RubinoDeliveryError as exc:
-        assert exc.code == "rubino_publishing_disabled"
-        assert exc.submission_started is False
-    else:
-        raise AssertionError("Rubino publishing should be disabled by default.")
+
+    assert exc.value.code == "rubino_publishing_disabled"
+    assert exc.value.submission_started is False
 
 
 def test_telegram_video_adapter_uploads_html_caption_to_offerchin(tmp_path):
