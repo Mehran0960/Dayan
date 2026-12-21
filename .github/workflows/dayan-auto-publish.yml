@@ -1,5 +1,6 @@
 # [DAYAN_SCHEDULE_REPAIR] Wake one due publication cycle after stock/SMS fallback and YouTube cadence fixes.
 # [DAYAN_SCHEDULE_REPAIR] Wake the due regular publisher after delivery self-heal deployment.
+# [DAYAN_SCHEDULE_REPAIR] Run one due cycle after parser and bounded SMS-retry recovery fixes.
 name: Dayan Short Quality Review Publisher
 
 # [DAYAN_SCHEDULE_REPAIR] Validate regular publishing after safe video-cycle restart.
@@ -17,6 +18,7 @@ on:
       - "scripts/dayan_rubika_channel_discovery.py"
       - "scripts/dayan_short_pipeline_requirements.txt"
       - "scripts/dayan_test_publisher/relay.py"
+      - "data/dayan_video_catalog.json"
       - "src/dayan_engine/destinations/dispatcher.py"
       - "src/dayan_engine/destinations/messengers.py"
       - "src/dayan_engine/destinations/rubino.py"
