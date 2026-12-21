@@ -3505,7 +3505,7 @@
             "video_id": "74909032"
           },
           "completed_at": "2026-12-21T03:36:35.258907+00:00",
-          "last_verified_at": "2026-12-21T03:38:17.938711+00:00"
+          "last_verified_at": "2026-12-21T12:07:25.688336+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -3705,11 +3705,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
-            "process": "transferring",
+            "title": "لامپ کمپینگ شارژی گیره دار T01 مدل 47256",
+            "process": "done",
             "is_hidden": null,
             "video_id": "74916816"
           },
-          "completed_at": "2026-12-21T10:08:57.938483+00:00"
+          "completed_at": "2026-12-21T10:08:57.938483+00:00",
+          "last_verified_at": "2026-12-21T12:07:32.698085+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -3807,11 +3809,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
-            "process": "transferring",
+            "title": "دستگاه پلمپ حرارتی کاتر دار مدل 47321",
+            "process": "done",
             "is_hidden": null,
             "video_id": "74917542"
           },
-          "completed_at": "2026-12-21T10:46:38.898643+00:00"
+          "completed_at": "2026-12-21T10:46:38.898643+00:00",
+          "last_verified_at": "2026-12-21T12:07:37.926742+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -6377,7 +6381,7 @@
             "video_id": "74909032"
           },
           "completed_at": "2026-12-21T03:36:35.258907+00:00",
-          "last_verified_at": "2026-12-21T03:38:17.938711+00:00"
+          "last_verified_at": "2026-12-21T12:07:25.688336+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -6390,7 +6394,7 @@
           "completed_at": "2026-12-21T03:36:39.588535+00:00"
         }
       },
-      "updated_at": "2026-12-21T03:38:17.938732+00:00"
+      "updated_at": "2026-12-21T12:07:25.688357+00:00"
     },
     "20919:49500": {
       "source_message_id": 20919,
@@ -6561,11 +6565,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
-            "process": "transferring",
+            "title": "لامپ کمپینگ شارژی گیره دار T01 مدل 47256",
+            "process": "done",
             "is_hidden": null,
             "video_id": "74916816"
           },
-          "completed_at": "2026-12-21T10:08:57.938483+00:00"
+          "completed_at": "2026-12-21T10:08:57.938483+00:00",
+          "last_verified_at": "2026-12-21T12:07:32.698085+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -6578,7 +6584,7 @@
           "completed_at": "2026-12-21T10:09:17.414086+00:00"
         }
       },
-      "updated_at": "2026-12-21T10:09:17.414205+00:00"
+      "updated_at": "2026-12-21T12:07:32.698106+00:00"
     },
     "20907:47321": {
       "source_message_id": 20907,
@@ -6655,11 +6661,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
-            "process": "transferring",
+            "title": "دستگاه پلمپ حرارتی کاتر دار مدل 47321",
+            "process": "done",
             "is_hidden": null,
             "video_id": "74917542"
           },
-          "completed_at": "2026-12-21T10:46:38.898643+00:00"
+          "completed_at": "2026-12-21T10:46:38.898643+00:00",
+          "last_verified_at": "2026-12-21T12:07:37.926742+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -6672,7 +6680,7 @@
           "completed_at": "2026-12-21T10:46:51.490193+00:00"
         }
       },
-      "updated_at": "2026-12-21T10:46:51.490303+00:00"
+      "updated_at": "2026-12-21T12:07:37.926762+00:00"
     },
     "20868:39832": {
       "source_message_id": 20868,
@@ -6922,8 +6930,8 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-21T11:28:43.658073+00:00",
-  "delivery_self_heal_last_verify_count": 4,
+  "delivery_self_heal_last_verify_at": "2026-12-21T12:07:37.926815+00:00",
+  "delivery_self_heal_last_verify_count": 3,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
