@@ -300,7 +300,7 @@ def _verification_hosts(env: Mapping[str, str]) -> list[str]:
     for candidate in candidates:
         parsed = urlparse(candidate)
         host = (parsed.hostname or "").lower()
-        if re.fullmatch(r"rubino(?:[1-9]|1[0-9]|20)\\.iranlms\\.ir", host) and candidate not in result:
+        if re.fullmatch(r"rubino(?:[1-9]|1[0-9]|20)\.iranlms\.ir", host) and candidate not in result:
             result.append(candidate)
     return result
 
