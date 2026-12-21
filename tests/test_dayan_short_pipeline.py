@@ -278,8 +278,10 @@ def test_short_caption_uses_verified_product_title_and_source_description():
     from scripts.dayan_short_pipeline import build_short_caption
 
     source_caption = (
-        "پنکه شارژی تلسکوپی نیکا مدل 50289 برای خانه و سفر. "
-        "دارای تنظیم باد سه سرعته و قابلیت تنظیم ارتفاع. کد 50289"
+        "پنکه شارژی تلسکوپی نیکا (Nika) مدل 50289\\n"
+        "برای خانه و سفر و استفاده روی میز کار.\\n"
+        "دارای تنظیم باد سه سرعته و قابلیت تنظیم ارتفاع.\\n"
+        "لینک کد 50289 را در این قسمت وارد کنید"
     )
     from scripts.dayan_short_pipeline import _verified_publication_title
 
