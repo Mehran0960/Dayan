@@ -265,7 +265,6 @@ jobs:
           RUBINO_AUTH: ${{ secrets.RUBINO_AUTH }}
           RUBINO_PROFILE_ID: ${{ secrets.RUBINO_PROFILE_ID }}
           RUBINO_USERNAME: ${{ vars.RUBINO_USERNAME || 'OfferChin' }}
-          RUBINO_API_BASE: ${{ vars.RUBINO_API_BASE || 'https://rubino1.iranlms.ir/' }}
           DAYAN_RUBIKA_ONLY_TEST: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[DAYAN_RUBIKA_TEST:') && 'true' || 'false' }}
           PYTHONUNBUFFERED: "1"
         run: python scripts/dayan_short_pipeline.py
