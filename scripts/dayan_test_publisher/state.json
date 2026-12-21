@@ -3948,11 +3948,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "سرشیر 360 درجه مدل 39832",
             "process": "done",
             "is_hidden": null,
             "video_id": "74918328"
           },
-          "completed_at": "2026-12-21T11:26:45.554210+00:00"
+          "completed_at": "2026-12-21T11:26:45.554210+00:00",
+          "last_verified_at": "2026-12-21T12:49:31.550265+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -4050,11 +4052,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "آچار بکس درایو 1.4 اینچ مجموعه 46 عددی مدل 48502",
             "process": "done",
             "is_hidden": null,
             "video_id": "74919198"
           },
-          "completed_at": "2026-12-21T12:05:54.296315+00:00"
+          "completed_at": "2026-12-21T12:05:54.296315+00:00",
+          "last_verified_at": "2026-12-21T12:49:36.283982+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -4152,11 +4156,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
-            "process": "transferring",
+            "title": "جا مسواکی آنتی باکتریال مدل 48312",
+            "process": "done",
             "is_hidden": null,
             "video_id": "74920053"
           },
-          "completed_at": "2026-12-21T12:48:14.097549+00:00"
+          "completed_at": "2026-12-21T12:48:14.097549+00:00",
+          "last_verified_at": "2026-12-21T12:49:41.024778+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -6902,11 +6908,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "سرشیر 360 درجه مدل 39832",
             "process": "done",
             "is_hidden": null,
             "video_id": "74918328"
           },
-          "completed_at": "2026-12-21T11:26:45.554210+00:00"
+          "completed_at": "2026-12-21T11:26:45.554210+00:00",
+          "last_verified_at": "2026-12-21T12:49:31.550265+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -6919,7 +6927,7 @@
           "completed_at": "2026-12-21T11:27:06.602689+00:00"
         }
       },
-      "updated_at": "2026-12-21T11:27:06.602802+00:00"
+      "updated_at": "2026-12-21T12:49:31.550284+00:00"
     },
     "20805:48502": {
       "source_message_id": 20805,
@@ -7006,14 +7014,16 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "آچار بکس درایو 1.4 اینچ مجموعه 46 عددی مدل 48502",
             "process": "done",
             "is_hidden": null,
             "video_id": "74919198"
           },
-          "completed_at": "2026-12-21T12:05:54.296315+00:00"
+          "completed_at": "2026-12-21T12:05:54.296315+00:00",
+          "last_verified_at": "2026-12-21T12:49:36.283982+00:00"
         }
       },
-      "updated_at": "2026-12-21T12:05:54.296421+00:00"
+      "updated_at": "2026-12-21T12:49:36.284000+00:00"
     },
     "20649:48312": {
       "source_message_id": 20649,
@@ -7090,11 +7100,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
-            "process": "transferring",
+            "title": "جا مسواکی آنتی باکتریال مدل 48312",
+            "process": "done",
             "is_hidden": null,
             "video_id": "74920053"
           },
-          "completed_at": "2026-12-21T12:48:14.097549+00:00"
+          "completed_at": "2026-12-21T12:48:14.097549+00:00",
+          "last_verified_at": "2026-12-21T12:49:41.024778+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -7107,7 +7119,7 @@
           "completed_at": "2026-12-21T12:48:17.091968+00:00"
         }
       },
-      "updated_at": "2026-12-21T12:48:17.092141+00:00"
+      "updated_at": "2026-12-21T12:49:41.024797+00:00"
     }
   },
   "last_published_at": "2026-12-21T16:18:17.130181+03:30",
@@ -7169,7 +7181,7 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-21T12:07:37.926815+00:00",
+  "delivery_self_heal_last_verify_at": "2026-12-21T12:49:41.024849+00:00",
   "delivery_self_heal_last_verify_count": 3,
   "delivery_repair_history": {
     "21731:49741:rubika": [
