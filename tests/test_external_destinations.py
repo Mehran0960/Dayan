@@ -347,6 +347,8 @@ def test_rubino_profile_verification_is_read_only_api_v1():
         "display_name": "OfferChin",
         "api_version": 1,
         "verification_method": "maxrubika_api_v1",
+        "api_host": "",
+        "verification_attempts": 1,
     }
     assert calls == [
         "enter",
