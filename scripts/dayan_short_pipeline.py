@@ -541,6 +541,10 @@ def _verified_publication_title(
         return page_title
     for raw_line in str(source_caption or "").splitlines():
         line = html.unescape(str(raw_line or "")).strip()
+        # A product-name candidate must be a short, dedicated caption line;
+        # never turn a full promotional paragraph into the published title.
+        if not line or len(line) > 100:
+            continue
         normalized_line = engine.normalize_digits(line)
         if not re.search(rf"(?<!\d){re.escape(code)}(?!\d)", normalized_line):
             continue
