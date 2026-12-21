@@ -297,7 +297,7 @@ def _verification_hosts(client_factory) -> list[str | None]:
         host = (parsed.hostname or "").lower()
         if (
             parsed.scheme == "https"
-            and re.fullmatch(r"rubinog2c(?:[0-9]|[1-7][0-9]|8[0-5])\\.iranlms\\.ir", host)
+            and re.fullmatch(r"rubinog2c(?:[0-9]|[1-7][0-9]|8[0-5])\.iranlms\.ir", host)
             and not parsed.username
             and not parsed.password
             and not parsed.query
