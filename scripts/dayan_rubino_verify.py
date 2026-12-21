@@ -33,7 +33,12 @@ def main() -> int:
     except Exception as exc:
         print(f"DAYAN_RUBINO_VERIFY_FAILED error_type={type(exc).__name__}; no post published.")
         return 1
-    print("DAYAN_RUBINO_PROFILE_VERIFIED read_only=true; no profile identifiers logged.")
+    host = str(result.get("api_host") or "").strip()
+    attempts = result.get("verification_attempts")
+    detail = f" api_host={host}" if host else ""
+    if attempts is not None:
+        detail += f" attempts={attempts}"
+    print(f"DAYAN_RUBINO_PROFILE_VERIFIED read_only=true{detail}; no profile identifiers logged.")
     return 0
 
 
