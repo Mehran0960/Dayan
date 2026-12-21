@@ -28,9 +28,9 @@ MAX_SOURCE_BYTES = 49 * 1024 * 1024
 MAX_OUTPUT_BYTES = 48 * 1024 * 1024
 # No source-duration filter or output-duration cap: preserve the Dayan video in full.
 SMS_ORDER_CACHE_FILE = ROOT / "scripts" / "dayan_test_publisher" / "sms_order_cache.json"
-SMS_OVERLAY_TEMPLATE_REVISION = 23  # Make the accepted deeper payment/returns row the default for new Shorts.
+SMS_OVERLAY_TEMPLATE_REVISION = 24  # Verified source title and source-derived caption description.
 SMS_ORDER_CACHE_MAX_AGE = timedelta(hours=24)
-CAPTION_TEMPLATE_VERSION = "fixed_title_price_sms_purchase_terms_v4_blank_after_order_label_deeper_cta"
+CAPTION_TEMPLATE_VERSION = "verified_product_title_source_description_v5"
 MIN_SOURCE_DURATION_SECONDS = 10.0  # Reject micro-clips; accepted source videos retain their full duration.
 SOURCE_REPLAY_COOLDOWN_DAYS = 30  # A source video may be reused after a full month.
 PRODUCT_REPEAT_COOLDOWN_HOURS = 24  # Different source videos for one product must not publish back-to-back.
