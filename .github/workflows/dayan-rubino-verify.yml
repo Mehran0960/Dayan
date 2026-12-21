@@ -8,6 +8,7 @@ on:
     paths:
       - .github/workflows/dayan-rubino-verify.yml
       - scripts/dayan_rubino_verify.py
+      - scripts/dayan_rubino_reauth.py
       - src/dayan_engine/destinations/rubino.py
 
 permissions:
