@@ -2063,3 +2063,71 @@ def test_rubino_profile_verification_fails_closed_after_api_v1_host_errors():
     assert exc.value.code == "rubino_api_v1_all_hosts_ServerError"
     assert exc.value.submission_started is False
 
+def test_rubino_preflight_server_error_retries_next_supported_host(tmp_path):
+    from dayan_engine.destinations.rubino import upload_rubino_video
+
+    class ServerError(Exception):
+        pass
+
+    class FakeRubino:
+        RUBINO_URLS = [
+            "https://rubinog2c0.iranlms.ir/",
+            "https://rubinog2c1.iranlms.ir/",
+        ]
+        instances = []
+
+        def __init__(self, **_kwargs):
+            self.RUBINO_URLS = list(type(self).RUBINO_URLS)
+            self.rubino_url = ""
+            self.index = len(type(self).instances)
+            type(self).instances.append(self)
+
+        async def __aenter__(self):
+            if self.index == 0:
+                raise ServerError("first host unavailable")
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+        async def get_me(self):
+            return {"profiles": [
+                {"id": "profile-main", "owner_type": "Main"},
+                {"id": "profile-offerchin", "owner_type": "Page"},
+            ]}
+
+        async def get_profile_id(self, _username):
+            return "profile-offerchin"
+
+        async def get_profile_info(self, _profile_id):
+            return {}
+
+        async def upload_file(self, _file, *, file_type, mime, my_profile):
+            index = 1 if file_type == "Video" else 2
+            return {"file_id": f"file-{index}", "hash_file_receive": f"hash-{index}"}
+
+        async def request(self, *, method, input):
+            assert method == "addPost"
+            return {"post": {"id": "rubino-post-after-fallback"}}
+
+        async def get_post_link(self, _profile_id, _post_id):
+            return {"share_link": "https://rubika.ir/offerchin/post-after-fallback"}
+
+    result = upload_rubino_video(
+        _video(tmp_path),
+        "عنوان",
+        "کپشن",
+        env={
+            "RUBINO_ENABLE_PUBLISHING": "true",
+            "RUBINO_AUTH": "auth-test",
+            "RUBINO_USERNAME": "OfferChin",
+        },
+        client_factory=FakeRubino,
+        media_probe=lambda _path: (15, 1080, 1920),
+        thumbnail_factory=lambda _video, _duration, output: output.write_bytes(b"x" * 1000),
+    )
+
+    assert len(FakeRubino.instances) == 2
+    assert result["preflight_attempts"] == 2
+    assert result["api_host"] == "rubinog2c1.iranlms.ir"
+    assert result["message_id"] == "rubino-post-after-fallback"
