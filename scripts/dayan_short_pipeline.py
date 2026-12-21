@@ -516,7 +516,7 @@ def _validate_source_product_alignment(
     if not title_tokens:
         return False, "verified_product_title_has_no_identity_tokens"
     overlap = title_tokens.intersection(source_tokens)
-    required_matches = max(1, (len(title_tokens) * 40 + 99) // 100)
+    required_matches = max(1, (len(title_tokens) * 30 + 99) // 100)
     if len(overlap) < required_matches:
         return False, "source_caption_title_mismatch"
     return True, "verified_source_product_match"
