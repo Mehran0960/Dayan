@@ -325,6 +325,13 @@ def publish_to_destinations(
                     outcome["url"] = str(result.get("url") or "")
                     outcome["visibility"] = str(result.get("visibility") or "public")
                     outcome["message_id"] = str(result.get("message_id") or "")
+                    if destination == "rubino" and isinstance(result.get("submission_started"), bool):
+                        outcome["submission_started"] = result["submission_started"]
+                    if destination == "rubino":
+                        outcome["api_version"] = 1
+                        api_host = str(result.get("api_host") or "").strip()
+                        if api_host:
+                            outcome["api_host"] = api_host[:120]
                     if not outcome["message_id"]:
                         outcome["status"] = "uploaded_unverified_receipt"
 
