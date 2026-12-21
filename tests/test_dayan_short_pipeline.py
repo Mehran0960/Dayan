@@ -306,7 +306,8 @@ def test_short_caption_uses_verified_product_title_and_source_description():
     assert caption.startswith("🛍 پنکه شارژی تلسکوپی نیکا (Nika) مدل 50289")
     assert "عنوان تبلیغاتی اشتباه" not in caption
     assert "سردوش استارک" not in caption
-    assert "پنکه شارژی تلسکوپی نیکا مدل 50289" in caption
+    assert "برای خانه و سفر" in caption
+    assert "پنکه شارژی تلسکوپی نیکا (Nika) مدل 50289" not in caption.split("────────────")[0].splitlines()[2]
     assert "کد 50289" not in caption.split("قیمت:")[0]
 
 def test_recent_source_window_accepts_videos_only_and_rejects_photos():
