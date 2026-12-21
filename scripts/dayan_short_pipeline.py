@@ -522,6 +522,36 @@ def _validate_source_product_alignment(
     return True, "verified_source_product_match"
 
 
+def _verified_publication_title(
+    source_caption: object,
+    product_details: dict | None,
+    product_code: object,
+) -> str:
+    """Prefer a source-post product name only when it strongly matches the live page title."""
+    details = product_details if isinstance(product_details, dict) else {}
+    page_title = str(details.get("title") or "").strip()
+    if not page_title:
+        return ""
+    page_tokens = _product_title_tokens(page_title)
+    if not page_tokens:
+        return page_title
+
+    code = str(product_code or "").strip()
+    if not re.fullmatch(r"\d{4,8}", code):
+        return page_title
+    for raw_line in str(source_caption or "").splitlines():
+        line = html.unescape(str(raw_line or "")).strip()
+        normalized_line = engine.normalize_digits(line)
+        if not re.search(rf"(?<!\d){re.escape(code)}(?!\d)", normalized_line):
+            continue
+        candidate_tokens = _product_title_tokens(line)
+        overlap = page_tokens.intersection(candidate_tokens)
+        required_matches = max(1, (len(page_tokens) * 80 + 99) // 100)
+        if len(overlap) >= required_matches:
+            return re.sub(r"\s+", " ", line).strip(" \t|،؛:")
+    return page_title
+
+
 def build_short_caption(
     product_title: str,
     source_caption: str,
@@ -535,7 +565,16 @@ def build_short_caption(
     details = product_details if isinstance(product_details, dict) else {}
     # The live product page for the exact product code is the title authority.
     # A banner headline is untrusted promotional copy and must never override it.
-    verified_title = str(details.get("title") or product_title or "").strip()
+    page_title = str(details.get("title") or "").strip()
+    requested_title = str(product_title or "").strip()
+    page_tokens = _product_title_tokens(page_title)
+    requested_tokens = _product_title_tokens(requested_title)
+    required_matches = max(1, (len(page_tokens) * 80 + 99) // 100) if page_tokens else 1
+    verified_title = (
+        requested_title
+        if page_title and len(page_tokens.intersection(requested_tokens)) >= required_matches
+        else (page_title or requested_title)
+    )
     title = html.escape(build_video_title(verified_title, 90))
     source_description = engine.summarize_source_description(
         source_caption, max_chars=170
@@ -2080,7 +2119,9 @@ def refresh_existing_review_captions(
                 raise RuntimeError(
                     f"Existing review caption blocked by content alignment: {alignment_reason}"
                 )
-            product_title = str(product_details.get("title") or "").strip()
+            product_title = _verified_publication_title(
+                chosen.get("source_caption", ""), product_details, product_code
+            )
             caption = build_short_caption(
                 product_title,
                 chosen.get("source_caption", ""),
@@ -2544,7 +2585,11 @@ def publish_best_review_short() -> bool:
                 f"Publication blocked by source/product content alignment: {alignment_reason}"
             )
         # Never construct a title from an unrelated banner headline or a guess.
-        product_title = str(product_details.get("title") or "").strip()
+        product_title = _verified_publication_title(
+            chosen.get("source_caption", ""), product_details, code
+        )
+        if not product_title:
+            raise RuntimeError("Publication blocked because no verified product title is available.")
         title = build_video_title(product_title)
         caption = build_short_caption(
             product_title, chosen.get("source_caption", ""), affiliate_url,
