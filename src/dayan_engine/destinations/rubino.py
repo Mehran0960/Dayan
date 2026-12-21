@@ -94,6 +94,7 @@ def _api_call(
     method: str,
     data: dict,
     submission_started: bool = False,
+    timeout=REQUEST_TIMEOUT,
 ) -> dict:
     payload = {
         "api_version": "0",
@@ -103,7 +104,7 @@ def _api_call(
         "method": method,
     }
     try:
-        response = session.post(base_url, json=payload, timeout=REQUEST_TIMEOUT)
+        response = session.post(base_url, json=payload, timeout=timeout)
     except requests.RequestException:
         raise RubinoDeliveryError(
             f"rubino_{method}_network_failure",
@@ -284,6 +285,35 @@ def _first_profile_label(value: object) -> str:
     return ""
 
 
+def _verification_hosts(env: Mapping[str, str]) -> list[str]:
+    """Return a short, deterministic list of supported Rubino API hosts."""
+    primary = _api_base(env)
+    candidates = [
+        primary,
+        "https://rubino15.iranlms.ir/",
+        "https://rubino2.iranlms.ir/",
+        "https://rubino5.iranlms.ir/",
+        "https://rubino10.iranlms.ir/",
+        "https://rubino20.iranlms.ir/",
+    ]
+    result = []
+    for candidate in candidates:
+        parsed = urlparse(candidate)
+        host = (parsed.hostname or "").lower()
+        if re.fullmatch(r"rubino(?:[1-9]|1[0-9]|20)\\.iranlms\\.ir", host) and candidate not in result:
+            result.append(candidate)
+    return result
+
+
+def _is_retryable_readonly_api_error(exc: RubinoDeliveryError) -> bool:
+    code = exc.code.casefold()
+    return (
+        "network_failure" in code
+        or any(code.endswith(f"http_{status}") for status in (502, 503, 504))
+        or code.endswith("_server_error")
+    )
+
+
 def _verify_rubino_profile_v0(
     auth: str,
     profile_id: str | None,
@@ -295,62 +325,85 @@ def _verify_rubino_profile_v0(
     """Fallback ownership check using legacy read-only profile-list methods.
 
     This path only calls getProfileList and getMyProfileInfo. It never uploads
-    or publishes content.
+    or publishes content. A small host rotation handles transient 502s.
     """
-    base = _api_base(env)
     owns_session = session_factory is None
     http = session_factory() if session_factory is not None else requests.Session()
     selected_profile = str(profile_id or "").strip()
     selected_username = str(username or "").strip().lstrip("@").casefold()
+    hosts = _verification_hosts(env)
+    last_error = None
     try:
-        listed = _api_call(
-            http,
-            base_url=base,
-            auth=auth,
-            method="getProfileList",
-            data={"limit": 100, "sort": "FromMax", "equal": False},
-        )
-        records = list(_iter_profile_records(listed))
-        matches = []
-        for record in records:
-            record_id = _profile_id_from_record(record)
-            record_username = str(
-                record.get("username")
-                or record.get("user_name")
-                or record.get("profile_username")
-                or ""
-            ).strip().lstrip("@").casefold()
-            if selected_username and record_username == selected_username:
-                matches.append(record_id)
-            elif not selected_username and selected_profile and record_id == selected_profile:
-                matches.append(record_id)
+        for base in hosts:
+            try:
+                listed = _api_call(
+                    http,
+                    base_url=base,
+                    auth=auth,
+                    method="getProfileList",
+                    data={"limit": 100, "sort": "FromMax", "equal": False},
+                    timeout=(8, 20),
+                )
+            except RubinoDeliveryError as exc:
+                if _is_retryable_readonly_api_error(exc):
+                    last_error = exc
+                    continue
+                raise
 
-        matches = sorted({item for item in matches if item})
-        if not matches:
-            raise RubinoDeliveryError("rubino_api_v0_profile_not_found_in_owned_list")
-        if len(matches) != 1:
-            raise RubinoDeliveryError("rubino_api_v0_profile_match_ambiguous")
-        resolved_id = matches[0]
-        if selected_profile and selected_profile != resolved_id:
-            raise RubinoDeliveryError("rubino_profile_id_username_mismatch")
+            records = list(_iter_profile_records(listed))
+            matches = []
+            for record in records:
+                record_id = _profile_id_from_record(record)
+                record_username = str(
+                    record.get("username")
+                    or record.get("user_name")
+                    or record.get("profile_username")
+                    or ""
+                ).strip().lstrip("@").casefold()
+                if selected_username and record_username == selected_username:
+                    matches.append(record_id)
+                elif not selected_username and selected_profile and record_id == selected_profile:
+                    matches.append(record_id)
 
-        details = _api_call(
-            http,
-            base_url=base,
-            auth=auth,
-            method="getMyProfileInfo",
-            data={"profile_id": resolved_id},
-        )
-        if not isinstance(details, dict) or not details:
-            raise RubinoDeliveryError("rubino_api_v0_profile_details_empty")
+            matches = sorted({item for item in matches if item})
+            if not matches:
+                raise RubinoDeliveryError("rubino_api_v0_profile_not_found_in_owned_list")
+            if len(matches) != 1:
+                raise RubinoDeliveryError("rubino_api_v0_profile_match_ambiguous")
+            resolved_id = matches[0]
+            if selected_profile and selected_profile != resolved_id:
+                raise RubinoDeliveryError("rubino_profile_id_username_mismatch")
 
-        return {
-            "profile_id": resolved_id,
-            "profile_verified": True,
-            "display_name": _first_profile_label(details),
-            "api_version": 0,
-            "verification_method": "getProfileList+getMyProfileInfo",
-        }
+            try:
+                details = _api_call(
+                    http,
+                    base_url=base,
+                    auth=auth,
+                    method="getMyProfileInfo",
+                    data={"profile_id": resolved_id},
+                    timeout=(8, 20),
+                )
+            except RubinoDeliveryError as exc:
+                if _is_retryable_readonly_api_error(exc):
+                    last_error = exc
+                    continue
+                raise
+
+            if not isinstance(details, dict) or not details:
+                raise RubinoDeliveryError("rubino_api_v0_profile_details_empty")
+
+            return {
+                "profile_id": resolved_id,
+                "profile_verified": True,
+                "display_name": _first_profile_label(details),
+                "api_version": 0,
+                "verification_method": "getProfileList+getMyProfileInfo",
+                "api_host": urlparse(base).hostname or "",
+            }
+
+        if last_error is not None:
+            raise last_error
+        raise RubinoDeliveryError("rubino_api_v0_hosts_unavailable")
     finally:
         if owns_session:
             try:
