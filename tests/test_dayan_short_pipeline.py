@@ -958,7 +958,15 @@ def test_newest_eligible_dayan_video_is_selected_and_photos_are_never_ranked():
 def test_fallback_video_selection_allows_previously_published_product_codes(monkeypatch):
     from dayan_test_publisher import relay as engine
 
-    expected = ("chosen", {"code": "48671"}, {"title": "Product"}, None)
+    expected = (
+        {
+            "source_message_id": 21724,
+            "source_caption": "چراغ قوه کاربردی مدل 48671 و کد 48671",
+        },
+        {"code": "48671"},
+        {"title": "چراغ قوه"},
+        None,
+    )
     observed = {}
 
     def fake_select(candidates, overrides, sent_codes, store_base, state, **kwargs):
@@ -969,7 +977,7 @@ def test_fallback_video_selection_allows_previously_published_product_codes(monk
 
     monkeypatch.setattr(engine, "select_next_price_verified_candidate", fake_select)
     result = _select_reusable_video_candidate(
-        [{"source_message_id": 21724}],
+        [{"source_message_id": 21724, "source_caption": expected[0]["source_caption"]}],
         {},
         {"48671"},
         "https://shop.affdn.ir",
