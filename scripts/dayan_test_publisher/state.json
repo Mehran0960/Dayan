@@ -1583,7 +1583,7 @@
             "video_id": "74900174"
           },
           "completed_at": "2026-12-20T16:01:44.098639+00:00",
-          "last_verified_at": "2026-12-20T20:16:36.887695+00:00"
+          "last_verified_at": "2026-12-21T00:33:21.699121+00:00"
         },
         "filo": {
           "status": "retry",
@@ -2246,7 +2246,7 @@
             "video_id": "74905448"
           },
           "completed_at": "2026-12-20T20:15:21.612431+00:00",
-          "last_verified_at": "2026-12-20T20:16:42.258011+00:00"
+          "last_verified_at": "2026-12-21T00:33:26.766414+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -2846,11 +2846,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "سردوش حرفه ای چند حالته استارک",
             "process": "done",
             "is_hidden": null,
             "video_id": "74908442"
           },
-          "completed_at": "2026-12-21T00:31:38.233184+00:00"
+          "completed_at": "2026-12-21T00:31:38.233184+00:00",
+          "last_verified_at": "2026-12-21T00:33:31.834368+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -3122,7 +3124,7 @@
             "video_id": "74900174"
           },
           "completed_at": "2026-12-20T16:01:44.098639+00:00",
-          "last_verified_at": "2026-12-20T20:16:36.887695+00:00"
+          "last_verified_at": "2026-12-21T00:33:21.699121+00:00"
         },
         "filo": {
           "status": "retry",
@@ -3215,7 +3217,7 @@
           "completed_at": "2026-12-20T16:00:32.537889+00:00"
         }
       },
-      "updated_at": "2026-12-20T21:01:10.777593+00:00"
+      "updated_at": "2026-12-21T00:33:21.699150+00:00"
     },
     "21727:50713": {
       "source_message_id": 21727,
@@ -4185,7 +4187,7 @@
             "video_id": "74905448"
           },
           "completed_at": "2026-12-20T20:15:21.612431+00:00",
-          "last_verified_at": "2026-12-20T20:16:42.258011+00:00"
+          "last_verified_at": "2026-12-21T00:33:26.766414+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -4198,7 +4200,7 @@
           "completed_at": "2026-12-20T20:15:35.771658+00:00"
         }
       },
-      "updated_at": "2026-12-20T20:16:42.258028+00:00"
+      "updated_at": "2026-12-21T00:33:26.766443+00:00"
     },
     "21548:39223": {
       "source_message_id": 21548,
@@ -4746,11 +4748,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "سردوش حرفه ای چند حالته استارک",
             "process": "done",
             "is_hidden": null,
             "video_id": "74908442"
           },
-          "completed_at": "2026-12-21T00:31:38.233184+00:00"
+          "completed_at": "2026-12-21T00:31:38.233184+00:00",
+          "last_verified_at": "2026-12-21T00:33:31.834368+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -4763,7 +4767,7 @@
           "completed_at": "2026-12-21T00:32:00.916260+00:00"
         }
       },
-      "updated_at": "2026-12-21T00:32:00.916360+00:00"
+      "updated_at": "2026-12-21T00:33:31.834397+00:00"
     }
   },
   "last_published_at": "2026-12-21T04:02:00.938975+03:30",
@@ -4795,8 +4799,8 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-20T23:51:31.956522+00:00",
-  "delivery_self_heal_last_verify_count": 2,
+  "delivery_self_heal_last_verify_at": "2026-12-21T00:33:31.834552+00:00",
+  "delivery_self_heal_last_verify_count": 3,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
