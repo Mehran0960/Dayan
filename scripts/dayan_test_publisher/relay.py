@@ -49,7 +49,7 @@ HTTP_TIMEOUT = 25
 DIGIT_TRANSLATION = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 # Only extract codes explicitly labeled as a product code; do not mistake
 # four-digit prices, model numbers, or sizes for product IDs.
-CODE_RE = re.compile(r"(?:کد(?:\s+محصول)?|product\s*code)\s*[:#\-]?\s*(\d{4,8})", re.IGNORECASE)
+CODE_RE = re.compile(r"(?:کد(?:\s+محصول)?|product\s*code|لینک\s*کد|لینکدک)\s*[:#\-]?\s*(\d{4,8})", re.IGNORECASE)
 PATH_CODE_RE = re.compile(r"/(lead|fastcart)/(\d{4,8})", re.IGNORECASE)
 URL_RE = re.compile(r"https?://\S+", re.IGNORECASE)
 HANDLE_RE = re.compile(r"(?<!\w)@[A-Za-z0-9_]{4,}")
