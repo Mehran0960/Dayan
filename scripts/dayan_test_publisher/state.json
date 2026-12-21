@@ -2135,14 +2135,16 @@
           "completed_at": "2026-12-20T18:33:13.622682+00:00"
         },
         "rubika": {
-          "status": "retry",
+          "status": "repair_in_progress",
           "attempted_at": "2026-12-20T18:33:03.628367+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_video_upload_network_failure_before_publication",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2026-12-20T18:34:34.849499+00:00"
+          "completed_at": "2026-12-20T18:34:34.849499+00:00",
+          "repair_attempt_number": 1,
+          "repair_claimed_at": "2026-12-21T02:47:40.951262+00:00"
         },
         "eitaa": {
           "status": "pending_credentials",
@@ -4390,17 +4392,19 @@
           "last_verified_at": "2026-12-20T23:01:58.650892+00:00"
         },
         "rubika": {
-          "status": "retry",
+          "status": "repair_in_progress",
           "attempted_at": "2026-12-20T18:33:03.628367+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_video_upload_network_failure_before_publication",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2026-12-20T18:34:34.849499+00:00"
+          "completed_at": "2026-12-20T18:34:34.849499+00:00",
+          "repair_attempt_number": 1,
+          "repair_claimed_at": "2026-12-21T02:47:40.951262+00:00"
         }
       },
-      "updated_at": "2026-12-20T23:01:58.650913+00:00"
+      "updated_at": "2026-12-21T02:47:42.526837+00:00"
     },
     "21581:47454": {
       "source_message_id": 21581,
@@ -5757,7 +5761,8 @@
     "previous_status": "retry",
     "claim_id": "2f692965-6887-4669-a6cc-dfc93d027532",
     "claimed_at": "2026-12-21T02:47:40.951262+00:00",
-    "status": "claimed"
+    "status": "attempting",
+    "armed_at": "2026-12-21T02:47:42.526818+00:00"
   },
   "delivery_self_heal_last_attempt_at": "2026-12-21T02:16:15.302805+00:00",
   "delivery_self_heal_last_attempt": {
