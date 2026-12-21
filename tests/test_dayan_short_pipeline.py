@@ -178,6 +178,39 @@ def test_sms_order_backoff_stale_entries_expire_and_reset_attempt_count():
     assert state["sms_order_backoff"]["51668"]["attempts"] == 1
 
 
+def test_sms_order_backoff_filters_only_the_recently_failed_product():
+    from datetime import datetime, timedelta, timezone
+    from scripts import dayan_short_pipeline as pipeline
+
+    now = datetime(2026, 12, 21, 12, 0, tzinfo=timezone.utc)
+    state = {}
+    pipeline._record_sms_order_failure(
+        state, "51668", RuntimeError("SMS lookup unavailable"), now=now
+    )
+    candidates = [
+        {
+            "source_message_id": 21752,
+            "product_refs": [{"route": "fastcart", "code": "51668"}],
+        },
+        {
+            "source_message_id": 21753,
+            "product_refs": [{"route": "fastcart", "code": "51808"}],
+        },
+    ]
+
+    blocked = pipeline._active_sms_order_backoff_codes(state, now=now)
+    available = pipeline._without_unavailable_sms_products(candidates, {}, blocked)
+    assert [item["source_message_id"] for item in available] == [21753]
+
+    expired = pipeline._active_sms_order_backoff_codes(
+        state, now=now + timedelta(minutes=46)
+    )
+    available_after_expiry = pipeline._without_unavailable_sms_products(
+        candidates, {}, expired
+    )
+    assert [item["source_message_id"] for item in available_after_expiry] == [21752, 21753]
+
+
 def test_video_overlays_are_only_product_title_code_and_sms_instruction():
     header, order = build_overlay_texts(
         "ایرپاد بلوتوثی Anker R50i",
