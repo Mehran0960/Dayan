@@ -950,7 +950,7 @@ def _probe_video_dimensions(path: Path) -> tuple[int, int]:
     ]
     try:
         raw = _run(ffprobe_csv, timeout=30)
-        match = re.search(r"(?<!\\d)(\\d{1,5})x(\\d{1,5})(?!\\d)", raw.strip())
+        match = re.search(r"(?<!\d)(\d{1,5})x(\d{1,5})(?!\d)", raw.strip())
         if match:
             width, height = int(match.group(1)), int(match.group(2))
             if width > 0 and height > 0:
