@@ -3505,7 +3505,7 @@
     21764,
     21765
   ],
-  "consecutive_publish_failures": 9,
+  "consecutive_publish_failures": 10,
   "pending_review_caption_refresh_ids": [],
   "last_caption_refresh_at": "2026-12-18T22:58:41.244718+03:30",
   "last_caption_refresh_attempt_at": "2026-12-18T22:58:41.245238+03:30",
@@ -5766,11 +5766,6 @@
   "last_publish_success_at": "2026-12-21T07:06:39.597551+03:30",
   "publish_error_history": [
     {
-      "at": "2026-12-20T20:33:33.834010+03:30",
-      "error_type": "RuntimeError",
-      "summary": "No readable live Instagram SMS Post banner for product 39833; no video was sent."
-    },
-    {
       "at": "2026-12-21T07:39:09.510382+03:30",
       "error_type": "RuntimeError",
       "summary": "Source video has no valid frame dimensions."
@@ -5812,6 +5807,11 @@
     },
     {
       "at": "2026-12-21T09:59:48.098823+03:30",
+      "error_type": "RuntimeError",
+      "summary": "Source video has no valid frame dimensions."
+    },
+    {
+      "at": "2026-12-21T10:09:18.575225+03:30",
       "error_type": "RuntimeError",
       "summary": "Source video has no valid frame dimensions."
     }
@@ -6201,7 +6201,7 @@
     "48909": "2026-12-21T07:06:39.597551+03:30"
   },
   "last_publish_error": {
-    "at": "2026-12-21T09:59:48.098823+03:30",
+    "at": "2026-12-21T10:09:18.575225+03:30",
     "error_type": "RuntimeError",
     "summary": "Source video has no valid frame dimensions."
   },
