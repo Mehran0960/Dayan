@@ -59,18 +59,18 @@ jobs:
 
       - name: Correct existing metadata and internal review copies only
         env:
-          DAYAN_STORE_HOST: ${ secrets.DAYAN_STORE_HOST }
-          DAYAN_DASHBOARD: ${ secrets.DAYAN_DASHBOARD }
-          USERNAME: ${ secrets.USERNAME }
-          PASSWORD: ${ secrets.PASSWORD }
-          TELEGRAM_BOT_TOKEN: ${ secrets.TELEGRAM_BOT_TOKEN }
-          OFFERCHIN_TELEGRAM_BOT_TOKEN: ${ secrets.OFFERCHIN_TELEGRAM_BOT_TOKEN }
+          DAYAN_STORE_HOST: ${{ secrets.DAYAN_STORE_HOST }}
+          DAYAN_DASHBOARD: ${{ secrets.DAYAN_DASHBOARD }}
+          USERNAME: ${{ secrets.USERNAME }}
+          PASSWORD: ${{ secrets.PASSWORD }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          OFFERCHIN_TELEGRAM_BOT_TOKEN: ${{ secrets.OFFERCHIN_TELEGRAM_BOT_TOKEN }}
           OFFERCHIN_TELEGRAM_CHAT_ID: "@OfferChin"
-          BALE_BOT_TOKEN: ${ secrets.BALE_BOT_TOKEN }
-          BALE_CHANNEL_ID: ${ secrets.BALE_CHANNEL_ID }
-          APARAT_COOKIE_HEADER: ${ secrets.APARAT_COOKIE_HEADER }
-          YOUTUBE_CLIENT_ID: ${ secrets.YOUTUBE_CLIENT_ID }
-          YOUTUBE_CLIENT_SECRET: ${ secrets.YOUTUBE_CLIENT_SECRET }
-          YOUTUBE_REFRESH_TOKEN: ${ secrets.YOUTUBE_REFRESH_TOKEN }
+          BALE_BOT_TOKEN: ${{ secrets.BALE_BOT_TOKEN }}
+          BALE_CHANNEL_ID: ${{ secrets.BALE_CHANNEL_ID }}
+          APARAT_COOKIE_HEADER: ${{ secrets.APARAT_COOKIE_HEADER }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           PYTHONUNBUFFERED: "1"
         run: python scripts/dayan_edit_published_shorts.py
