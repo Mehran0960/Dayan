@@ -285,131 +285,66 @@ def _first_profile_label(value: object) -> str:
     return ""
 
 
-def _verification_hosts(env: Mapping[str, str]) -> list[str]:
-    """Return a short, deterministic list of supported Rubino API hosts."""
-    primary = _api_base(env)
-    candidates = [
-        primary,
-        "https://rubino15.iranlms.ir/",
-        "https://rubino2.iranlms.ir/",
-        "https://rubino5.iranlms.ir/",
-        "https://rubino10.iranlms.ir/",
-        "https://rubino20.iranlms.ir/",
-    ]
-    result = []
-    for candidate in candidates:
-        parsed = urlparse(candidate)
+def _verification_hosts(client_factory) -> list[str | None]:
+    """Select a bounded, spread-out set of MAXRubika's supported API-v1 hosts."""
+    raw_hosts = getattr(client_factory, "RUBINO_URLS", None)
+    if not isinstance(raw_hosts, (list, tuple)):
+        return [None]
+
+    candidates = []
+    for candidate in raw_hosts:
+        parsed = urlparse(str(candidate or "").strip())
         host = (parsed.hostname or "").lower()
-        if re.fullmatch(r"rubino(?:[1-9]|1[0-9]|20)\.iranlms\.ir", host) and candidate not in result:
-            result.append(candidate)
-    return result
+        if (
+            parsed.scheme == "https"
+            and re.fullmatch(r"rubinog2c(?:[0-9]|[1-7][0-9]|8[0-5])\\.iranlms\\.ir", host)
+            and not parsed.username
+            and not parsed.password
+            and not parsed.query
+            and not parsed.fragment
+        ):
+            canonical = f"https://{host}/"
+            if canonical not in candidates:
+                candidates.append(canonical)
+
+    if not candidates:
+        return [None]
+    if len(candidates) <= 8:
+        return candidates
+
+    # Try at most eight hosts spread across the library's published host pool.
+    indexes = [round(index * (len(candidates) - 1) / 7) for index in range(8)]
+    return [candidates[index] for index in indexes]
 
 
-def _is_retryable_readonly_api_error(exc: RubinoDeliveryError) -> bool:
-    code = exc.code.casefold()
+def _is_retryable_api_v1_error(exc: Exception) -> bool:
+    """Retry only transient server/network failures; never retry auth/ownership errors."""
+    if isinstance(exc, RubinoDeliveryError):
+        return False
+
+    error_name = type(exc).__name__.casefold()
+    status = str(
+        getattr(exc, "status_det", None)
+        or getattr(exc, "custom_status", None)
+        or ""
+    ).upper()
+    module = type(exc).__module__.casefold()
+
     return (
-        "network_failure" in code
-        or any(code.endswith(f"http_{status}") for status in (502, 503, 504))
-        or code.endswith("_server_error")
+        error_name in {
+            "servererror",
+            "networkerror",
+            "timeouterror",
+            "timeout",
+            "clientconnectorerror",
+            "serverdisconnectederror",
+            "clientoserror",
+            "clientresponseerror",
+        }
+        or status in {"SERVER_ERROR", "NETWORK_ERROR"}
+        or module.startswith("aiohttp")
+        or isinstance(exc, OSError)
     )
-
-
-def _verify_rubino_profile_v0(
-    auth: str,
-    profile_id: str | None,
-    *,
-    username: str | None,
-    env: Mapping[str, str],
-    session_factory=None,
-) -> dict:
-    """Fallback ownership check using legacy read-only profile-list methods.
-
-    This path only calls getProfileList and getMyProfileInfo. It never uploads
-    or publishes content. A small host rotation handles transient 502s.
-    """
-    owns_session = session_factory is None
-    http = session_factory() if session_factory is not None else requests.Session()
-    selected_profile = str(profile_id or "").strip()
-    selected_username = str(username or "").strip().lstrip("@").casefold()
-    hosts = _verification_hosts(env)
-    last_error = None
-    try:
-        for base in hosts:
-            try:
-                listed = _api_call(
-                    http,
-                    base_url=base,
-                    auth=auth,
-                    method="getProfileList",
-                    data={"limit": 100, "sort": "FromMax", "equal": False},
-                    timeout=(8, 20),
-                )
-            except RubinoDeliveryError as exc:
-                if _is_retryable_readonly_api_error(exc):
-                    last_error = exc
-                    continue
-                raise
-
-            records = list(_iter_profile_records(listed))
-            matches = []
-            for record in records:
-                record_id = _profile_id_from_record(record)
-                record_username = str(
-                    record.get("username")
-                    or record.get("user_name")
-                    or record.get("profile_username")
-                    or ""
-                ).strip().lstrip("@").casefold()
-                if selected_username and record_username == selected_username:
-                    matches.append(record_id)
-                elif not selected_username and selected_profile and record_id == selected_profile:
-                    matches.append(record_id)
-
-            matches = sorted({item for item in matches if item})
-            if not matches:
-                raise RubinoDeliveryError("rubino_api_v0_profile_not_found_in_owned_list")
-            if len(matches) != 1:
-                raise RubinoDeliveryError("rubino_api_v0_profile_match_ambiguous")
-            resolved_id = matches[0]
-            if selected_profile and selected_profile != resolved_id:
-                raise RubinoDeliveryError("rubino_profile_id_username_mismatch")
-
-            try:
-                details = _api_call(
-                    http,
-                    base_url=base,
-                    auth=auth,
-                    method="getMyProfileInfo",
-                    data={"profile_id": resolved_id},
-                    timeout=(8, 20),
-                )
-            except RubinoDeliveryError as exc:
-                if _is_retryable_readonly_api_error(exc):
-                    last_error = exc
-                    continue
-                raise
-
-            if not isinstance(details, dict) or not details:
-                raise RubinoDeliveryError("rubino_api_v0_profile_details_empty")
-
-            return {
-                "profile_id": resolved_id,
-                "profile_verified": True,
-                "display_name": _first_profile_label(details),
-                "api_version": 0,
-                "verification_method": "getProfileList+getMyProfileInfo",
-                "api_host": urlparse(base).hostname or "",
-            }
-
-        if last_error is not None:
-            raise last_error
-        raise RubinoDeliveryError("rubino_api_v0_hosts_unavailable")
-    finally:
-        if owns_session:
-            try:
-                http.close()
-            except Exception:
-                pass
 
 
 def verify_rubino_profile(
@@ -419,16 +354,19 @@ def verify_rubino_profile(
     username: str | None = None,
     env: Mapping[str, str] | None = None,
     client_factory=None,
-    session_factory=None,
 ) -> dict:
-    """Read-only ownership check, preferring API v1 and falling back to v0 reads."""
+    """Verify profile ownership using MAXRubika's encrypted API v1 only.
+
+    The verifier pins each attempt to one of a bounded set of supported
+    rubinog2c*.iranlms.ir hosts. It never falls back to the retired API-v0
+    request format and performs no upload or publishing operation.
+    """
     token = str(auth or "").strip()
-    selected_profile = str(profile_id or "").strip()
+    requested_profile = str(profile_id or "").strip()
     selected_username = str(username or "").strip().lstrip("@")
-    source = _environment(env)
     if not token:
         raise RubinoDeliveryError("rubino_auth_missing")
-    if not selected_profile and not selected_username:
+    if not requested_profile and not selected_username:
         raise RubinoDeliveryError("rubino_profile_id_or_username_missing")
 
     if client_factory is None:
@@ -440,70 +378,85 @@ def verify_rubino_profile(
         except Exception:
             raise RubinoDeliveryError("rubino_api_v1_client_unavailable") from None
 
-    try:
-        client = client_factory(
-            auth=token,
-            api_version=1,
-            as_dict=True,
-            verify_ssl=True,
-            show_welcome=False,
-            max_retries=2,
-        )
-        with client as rubino:
-            own_list = rubino.get_me()
-            owned_profiles = list(_iter_owned_profiles(own_list))
-            owned_ids = {
-                _profile_id_from_record(profile)
-                for profile in owned_profiles
-                if _profile_id_from_record(profile)
+    hosts = _verification_hosts(client_factory)
+    last_retryable_error = None
+
+    for attempt_number, api_base in enumerate(hosts, start=1):
+        try:
+            client = client_factory(
+                auth=token,
+                api_version=1,
+                as_dict=True,
+                verify_ssl=True,
+                show_welcome=False,
+                max_retries=2,
+            )
+            if api_base:
+                # MAXRubika normally chooses a random host. Pin this attempt so
+                # a SERVER_ERROR can be retried against a different valid host.
+                client.RUBINO_URLS = [api_base]
+                client.rubino_url = api_base
+
+            with client as rubino:
+                own_list = rubino.get_me()
+                owned_profiles = list(_iter_owned_profiles(own_list))
+                owned_ids = {
+                    _profile_id_from_record(profile)
+                    for profile in owned_profiles
+                    if _profile_id_from_record(profile)
+                }
+                if not owned_ids:
+                    raise RubinoDeliveryError("rubino_owned_profile_list_empty")
+
+                resolved_profile = requested_profile
+                if selected_username:
+                    resolved_profile = str(
+                        rubino.get_profile_id(selected_username) or ""
+                    ).strip()
+                    if not resolved_profile:
+                        raise RubinoDeliveryError("rubino_profile_username_not_found")
+                    if requested_profile and requested_profile != resolved_profile:
+                        raise RubinoDeliveryError("rubino_profile_id_username_mismatch")
+
+                if resolved_profile not in owned_ids:
+                    raise RubinoDeliveryError(
+                        "rubino_profile_not_owned_by_authenticated_account"
+                    )
+
+                details = rubino.get_profile_info(resolved_profile)
+
+            return {
+                "profile_id": resolved_profile,
+                "profile_verified": True,
+                "display_name": _first_profile_label(details),
+                "api_version": 1,
+                "verification_method": "maxrubika_api_v1",
+                "api_host": urlparse(api_base).hostname if api_base else "",
+                "verification_attempts": attempt_number,
             }
-            if not owned_ids:
-                raise RubinoDeliveryError("rubino_owned_profile_list_empty")
 
-            if selected_username:
-                resolved_id = str(rubino.get_profile_id(selected_username) or "").strip()
-                if not resolved_id:
-                    raise RubinoDeliveryError("rubino_profile_username_not_found")
-                if selected_profile and selected_profile != resolved_id:
-                    raise RubinoDeliveryError("rubino_profile_id_username_mismatch")
-                selected_profile = resolved_id
-
-            if selected_profile not in owned_ids:
-                raise RubinoDeliveryError("rubino_profile_not_owned_by_authenticated_account")
-
-            details = rubino.get_profile_info(selected_profile)
-
-        return {
-            "profile_id": selected_profile,
-            "profile_verified": True,
-            "display_name": _first_profile_label(details),
-            "api_version": 1,
-            "verification_method": "maxrubika_api_v1",
-        }
-    except RubinoDeliveryError as exc:
-        # Only a provider ServerError qualifies for this read-only fallback.
-        # Ownership mismatches and invalid credentials remain definitive.
-        if exc.code != "rubino_api_v1_ServerError":
+        except RubinoDeliveryError:
             raise
-    except Exception as exc:
-        error_name = re.sub(r"[^a-zA-Z0-9_.-]+", "_", type(exc).__name__)[:60]
-        if error_name != "ServerError":
-            raise RubinoDeliveryError(f"rubino_api_v1_{error_name}") from None
+        except Exception as exc:
+            if _is_retryable_api_v1_error(exc):
+                last_retryable_error = exc
+                continue
+            error_name = re.sub(
+                r"[^a-zA-Z0-9_.-]+", "_", type(exc).__name__
+            )[:60]
+            raise RubinoDeliveryError(
+                f"rubino_api_v1_{error_name}"
+            ) from None
 
-    try:
-        return _verify_rubino_profile_v0(
-            token,
-            selected_profile or None,
-            username=selected_username or None,
-            env=source,
-            session_factory=session_factory,
-        )
-    except RubinoDeliveryError:
-        raise
-    except Exception as exc:
-        error_name = re.sub(r"[^a-zA-Z0-9_.-]+", "_", type(exc).__name__)[:60]
-        raise RubinoDeliveryError(f"rubino_api_v0_{error_name}") from None
+    if last_retryable_error is not None:
+        error_name = re.sub(
+            r"[^a-zA-Z0-9_.-]+", "_", type(last_retryable_error).__name__
+        )[:60]
+        raise RubinoDeliveryError(
+            f"rubino_api_v1_all_hosts_{error_name}"
+        ) from None
 
+    raise RubinoDeliveryError("rubino_api_v1_hosts_unavailable")
 
 
 def _iter_profile_records(value: object):
