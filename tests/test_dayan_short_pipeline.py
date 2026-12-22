@@ -1188,10 +1188,12 @@ def test_archive_exhaustion_fallback_restarts_oldest_archive_inside_repeat_coold
     )
 
     assert reset is True
-    assert [item["source_message_id"] for item in restarted] == [21724, 21725]
+    # Emergency recovery selects one product group, not every separate product.
+    assert [item["source_message_id"] for item in restarted] == [21724]
     assert all(item["is_source_replay"] for item in restarted)
     assert all(item["allow_same_source_fingerprint_replay"] for item in restarted)
     assert all(item["archive_cycle_replay"] for item in restarted)
+    assert all(item["product_repeat_emergency_override"] for item in restarted)
 
 
 def test_unpublished_source_still_precedes_replays_in_archive_fallback():
@@ -1230,9 +1232,10 @@ def test_unpublished_source_still_precedes_replays_in_archive_fallback():
         posts, {}, state, now, exhaustion_fallback=True
     )
 
-    assert [item["source_message_id"] for item in ranked] == [21800, 21724]
+    # A fresh product must be preferred; a recent product stays in cooldown.
+    assert [item["source_message_id"] for item in ranked] == [21800]
     assert ranked[0]["is_source_replay"] is False
-    assert ranked[1]["is_source_replay"] is True
+    assert not ranked[0].get("product_repeat_emergency_override")
 
 
 def test_archive_fallback_rechecks_transient_price_and_alignment_rejections(monkeypatch):
