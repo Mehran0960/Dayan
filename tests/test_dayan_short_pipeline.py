@@ -1747,6 +1747,20 @@ def test_source_duration_guard_rejects_five_second_clips_but_preserves_full_long
     assert pipeline._validate_source_duration(137.5) == 137.5
 
 
+def test_rendered_duration_guard_blocks_material_truncation():
+    import pytest
+    from scripts import dayan_short_pipeline as pipeline
+
+    assert pipeline._validate_rendered_duration(24.0, 24.0) == 24.0
+    assert pipeline._validate_rendered_duration(24.0, 23.5) == 23.5
+
+    with pytest.raises(RuntimeError, match="materially shorter than its source"):
+        pipeline._validate_rendered_duration(24.0, 7.0)
+
+    with pytest.raises(RuntimeError, match="positive finite duration"):
+        pipeline._validate_rendered_duration(24.0, 0.0)
+
+
 def test_publication_cadence_uses_fixed_27_minute_target(monkeypatch):
     from datetime import datetime, timedelta
     from dayan_test_publisher import relay as engine
