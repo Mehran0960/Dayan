@@ -1,36 +1,23 @@
-# Dayan Telegram automatic affiliate publishing
+# Dayan automatic publishing
 
-## Destination and cadence
+## Production flow and test-only flow
 
-- Destination: `@testeentesharedayan` (confirmed by the account owner).
-- GitHub Actions schedule: every three hours.
-- Runtime cooldown: at least 180 minutes between successful posts, including manual workflow runs.
-- The first automatic run is also triggered when the workflow is introduced; later runs follow the schedule.
+- The regular publisher prepares one short, sends an internal QA copy to `@testeentesharedayan`, and then attempts each configured public destination independently.
+- The QA channel is not a production destination. A successful QA post does not mean Telegram OfferChin, Bale, Rubika, Aparat, Filo, YouTube, Eitaa, or Rubino received the post.
+- The independent `Dayan One-time Test Video Publish` workflow is explicitly test-only. It publishes only to `@testeentesharedayan` and writes to `test_sent_source_ids`, `test_sent_product_codes`, and `test_publications`. It must not consume the production source/product history.
+- Public destination results are saved separately in `external_delivery_ledger`. `uploaded`, `submitted_pending_approval`, `retry`, `pending_credentials`, and `upload_result_unknown` are distinct states and must not be collapsed into a single "published" status.
 
-## Selection
+## Cadence and content deduplication
 
-The publisher scans the latest public feed/archive window, limits candidates to posts from the previous 30 days, deduplicates by source post and product code, and ranks candidates using product demand, affordability, discount/content signals, view velocity, and recency. Videos are preferred over photos where otherwise eligible.
+- The regular publisher targets one publication cycle every 27 minutes, with a shared persisted cadence lock.
+- The same source Telegram post is not replayed within 90 days.
+- The same product code is suppressed for at least 7 days, even when a different source video is available.
+- Production videos are fingerprinted using SHA-256 plus perceptual hashes of five normalized video frames. Exact file duplicates and strong visual near-duplicates are blocked across source post IDs and product codes.
+- Up to 2,000 production fingerprints are retained in the private publication state. Test-only sample posts are not added to this production fingerprint history.
+- When frame fingerprint extraction is unavailable, the publisher logs the condition and falls back to source-ID and product-code cooldowns. A decoder error must not stop all destination publishing.
 
-## Product and media checks
+## Recovery and reporting
 
-- Affiliate URLs are constructed from the account's `DAYAN_STORE_HOST` secret and an explicitly extracted product route/code (`fastcart` or `lead`).
-- The destination bot and administrator posting permission are checked before every publishing run.
-- Product pages must load and provide product-specific title and price information.
-- Media prices are checked against the live product page. Unverifiable or mismatched media is rejected.
-- Explicitly out-of-stock products are rejected.
-- When the page does not provide an explicit stock signal, publishing is allowed only if the page loaded successfully and a product title and live price were recognized. The caption then tells viewers to confirm current price and availability at checkout; the post does not claim stock is confirmed.
-- Source posts and product codes already published are recorded in `scripts/dayan_test_publisher/state.json` to prevent repeats.
-- Temporary Telegram CDN media links are refreshed near publication and are not written to durable public snapshots.
-
-## Required GitHub Actions secrets
-
-- `TELEGRAM_BOT_TOKEN`
-- `DAYAN_STORE_HOST`
-
-Neither secret is stored in this repository. The public workflow file only references the secret names.
-
-## Operations
-
-Workflow file: `.github/workflows/dayan-auto-publish.yml`
-
-The workflow can also be started manually from the GitHub Actions interface. The publisher safely skips a run when the three-hour cooldown has not elapsed or no candidate passes the product and media checks.
+- Each configured public destination is attempted independently. Missing credentials or a provider failure for one destination must not suppress healthy sibling destinations.
+- Safe delivery recovery retries only the destination with a persisted retry claim. Ambiguous post-submit outcomes remain quarantined for verification rather than being blindly resent.
+- The canonical state is `scripts/dayan_test_publisher/state.json`. Do not infer public delivery from the test-channel message alone.

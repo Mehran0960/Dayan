@@ -1092,7 +1092,7 @@ def test_fallback_video_selection_allows_previously_published_product_codes(monk
     assert observed["allow_published_product_repeats"] is True
 
 
-def test_publication_cycle_holds_a_previously_published_source_inside_30_day_cooldown():
+def test_publication_cycle_holds_a_previously_published_source_inside_90_day_cooldown():
     from datetime import datetime, timezone
 
     now = datetime(2026, 12, 20, tzinfo=timezone.utc)
@@ -1118,7 +1118,7 @@ def test_publication_cycle_holds_a_previously_published_source_inside_30_day_coo
     assert reset is False
 
 
-def test_publication_cycle_allows_replay_after_30_day_cooldown():
+def test_publication_cycle_allows_replay_after_90_day_cooldown():
     from datetime import datetime, timezone
 
     now = datetime(2026, 12, 20, tzinfo=timezone.utc)
@@ -1131,7 +1131,7 @@ def test_publication_cycle_allows_replay_after_30_day_cooldown():
     state = {
         "video_cycle_seen_source_ids": [21724],
         "sent_source_ids": [21724],
-        "source_last_published_at": {"21724": "2026-11-10T00:00:00+00:00"},
+        "source_last_published_at": {"21724": "2026-09-10T00:00:00+00:00"},
         "price_rejected_source_ids": [],
         "short_rejected_source_ids": [],
         "price_rejected_product_codes": [],
@@ -1165,7 +1165,7 @@ def test_never_published_source_videos_precede_eligible_replays():
     ]
     state = {
         "sent_source_ids": [21900],
-        "source_last_published_at": {"21900": "2026-11-10T00:00:00+00:00"},
+        "source_last_published_at": {"21900": "2026-09-10T00:00:00+00:00"},
         "price_rejected_source_ids": [],
         "short_rejected_source_ids": [],
         "price_rejected_product_codes": [],
@@ -1656,7 +1656,7 @@ def test_publication_cycle_allows_a_different_video_after_product_cooldown():
         "review_shorts": [{
             "source_message_id": 21650,
             "product_code": "51366",
-            "published_at": (now - timedelta(hours=25)).isoformat(),
+            "published_at": (now - timedelta(days=8)).isoformat(),
         }],
         "price_rejected_source_ids": [],
         "short_rejected_source_ids": [],
@@ -1669,7 +1669,7 @@ def test_publication_cycle_allows_a_different_video_after_product_cooldown():
     assert [item["source_message_id"] for item in ranked] == [21649]
 
 
-def test_explicit_one_shot_product_request_can_bypass_product_cooldown():
+def test_explicit_cooldown_override_parameter_remains_available_for_targeted_repair():
     from datetime import datetime, timedelta, timezone
 
     now = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
