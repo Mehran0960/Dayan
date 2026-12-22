@@ -5,7 +5,9 @@
 - The authenticated Rubino session is stored as the repository secret `RUBINO_AUTH`.
 - The local sign-in and device-registration flow completed successfully for the owner's account.
 - The read-only GitHub Actions verification succeeded on 2026-12-21: `DAYAN_RUBINO_PROFILE_VERIFIED read_only=true`, profile `OfferChin`, API v1 host `rubinog2c0.iranlms.ir`.
-- The publisher has been migrated to MAXRubika's encrypted Rubino API v1. Automated Rubino publishing remains **disabled by default** until a one-time public test is explicitly approved and succeeds.
+- The publisher has been migrated to MAXRubika's encrypted Rubino API v1. Automated Rubino publishing remains **disabled in the normal publisher** until a one-time public test is confirmed visible on the profile.
+- The latest three controlled upload attempts reached the authenticated API but timed out while sending the first media chunk to the SCS upload hosts. A read-only probe from both GitHub Actions and a separate Cloudflare Worker confirmed that the currently observed media hosts were unreachable, while the API hosts answered.
+- A fail-closed recovery gate now checks the upload route from both egress paths every 15 minutes. It does not retry Rubino while every known media host is unreachable; it resumes only the single owner-approved test item when a route answers.
 
 Rubino is a profile-based publishing destination, separate from a Rubika Bot API channel. This integration uses an unofficial, community-maintained client and private/mobile-app infrastructure; it is not an official public developer API.
 
@@ -26,6 +28,8 @@ The normal Dayan publisher polls on a five-minute GitHub Actions schedule and us
 
 When `RUBINO_ENABLE_PUBLISHING=true`, Rubino participates in that normal cycle automatically. No separate Rubino timer or VPS is required. The source video and product checks, title/caption generation, SMS overlay, and shared duplicate-prevention logic remain controlled by the existing Dayan pipeline.
 
+The independent delivery-recovery workflow also polls every 15 minutes. It checks the fixed set of known media-upload hosts from the GitHub runner and from the read-only Cloudflare probe Worker. The recovery gate is fail-closed: it will not start a Rubino upload when both paths report the media hosts unreachable. Only transient pre-submission transport errors and retryable HTTP responses can be retried; invalid/permission responses stop, and any uncertain result after `addPost` is quarantined. During the current one-time acceptance test, recovery is scoped to product key `20967:41442`; historic credential-skipped rows and superseded test attempts are not replayed.
+
 ## API v1 upload flow and safety boundaries
 
 The Rubino adapter:
@@ -44,7 +48,7 @@ Failures before `addPost` starts are retried across the bounded host list during
 
 ## Safe activation sequence
 
-1. Confirm the latest read-only check succeeds. The latest verified run is [GitHub Actions run 9](https://github.com/Mehran0960/Dayan/actions/runs/50915161358).
+1. Confirm the read-only profile verifier succeeds and the upload-route gate reports at least one reachable media host. The gate endpoint is [the Dayan Rubino network probe](https://dayan-rubino-network-probe.m-hoseyni-6966.workers.dev/probe).
 2. Run **Dayan Rubino One-time Public Test** from GitHub Actions. It requires the explicit boolean confirmation and the exact confirmation phrase `OfferChin`; it sends one selected, product-checked Dayan Short to Rubino only. The internal Telegram QA copy may also be sent as part of the existing pipeline.
 3. Open the `OfferChin` profile and confirm the test post is publicly visible, has the correct video and caption, and is not duplicated.
 4. Only then change the repository variable `RUBINO_ENABLE_PUBLISHING` to `true`.
