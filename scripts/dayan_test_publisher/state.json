@@ -4226,13 +4226,13 @@
           "completed_at": "2026-12-20T23:47:53.978952+00:00"
         },
         "rubika": {
-          "status": "repair_in_progress",
+          "status": "retry",
           "error_code": "repair_preparation_RuntimeError",
           "submission_started": false,
           "attempt_started": false,
-          "attempted_at": "2026-12-22T06:42:16.401532+00:00",
-          "completed_at": "2026-12-22T06:42:16.401556+00:00",
-          "repair_attempt_count": 2,
+          "attempted_at": "2026-12-22T07:16:42.962914+00:00",
+          "completed_at": "2026-12-22T07:16:42.962949+00:00",
+          "repair_attempt_count": 3,
           "repair_history": [
             {
               "at": "2026-12-22T05:37:08.506861+00:00",
@@ -4247,10 +4247,15 @@
               "status": "retry",
               "error_code": "repair_preparation_RuntimeError",
               "submission_started": false
+            },
+            {
+              "at": "2026-12-22T07:16:42.962966+00:00",
+              "attempt_number": 3,
+              "status": "retry",
+              "error_code": "repair_preparation_RuntimeError",
+              "submission_started": false
             }
-          ],
-          "repair_attempt_number": 3,
-          "repair_claimed_at": "2026-12-22T07:16:39.158570+00:00"
+          ]
         },
         "eitaa": {
           "status": "pending_credentials",
@@ -9960,13 +9965,13 @@
           "completed_at": "2026-12-20T23:47:53.978952+00:00"
         },
         "rubika": {
-          "status": "repair_in_progress",
+          "status": "retry",
           "error_code": "repair_preparation_RuntimeError",
           "submission_started": false,
           "attempt_started": false,
-          "attempted_at": "2026-12-22T06:42:16.401532+00:00",
-          "completed_at": "2026-12-22T06:42:16.401556+00:00",
-          "repair_attempt_count": 2,
+          "attempted_at": "2026-12-22T07:16:42.962914+00:00",
+          "completed_at": "2026-12-22T07:16:42.962949+00:00",
+          "repair_attempt_count": 3,
           "repair_history": [
             {
               "at": "2026-12-22T05:37:08.506861+00:00",
@@ -9981,10 +9986,15 @@
               "status": "retry",
               "error_code": "repair_preparation_RuntimeError",
               "submission_started": false
+            },
+            {
+              "at": "2026-12-22T07:16:42.962966+00:00",
+              "attempt_number": 3,
+              "status": "retry",
+              "error_code": "repair_preparation_RuntimeError",
+              "submission_started": false
             }
-          ],
-          "repair_attempt_number": 3,
-          "repair_claimed_at": "2026-12-22T07:16:39.158570+00:00"
+          ]
         },
         "aparat": {
           "status": "uploaded_unverified_visibility",
@@ -10007,7 +10017,7 @@
           "last_verified_at": "2026-12-21T10:48:47.977850+00:00"
         }
       },
-      "updated_at": "2026-12-22T07:16:40.666629+00:00"
+      "updated_at": "2026-12-22T07:16:42.962990+00:00"
     },
     "21452:41183": {
       "source_message_id": 21452,
@@ -13976,6 +13986,13 @@
         "status": "retry",
         "error_code": "repair_preparation_RuntimeError",
         "submission_started": false
+      },
+      {
+        "at": "2026-12-22T07:16:42.962966+00:00",
+        "attempt_number": 3,
+        "status": "retry",
+        "error_code": "repair_preparation_RuntimeError",
+        "submission_started": false
       }
     ],
     "21452:41183:rubika": [],
@@ -14010,20 +14027,8 @@
     "20965:41442:rubika": [],
     "20964:47454:rubika": []
   },
-  "delivery_repair_claim": {
-    "key": "21484:50898",
-    "destination": "rubika",
-    "source_message_id": 21484,
-    "product_code": "50898",
-    "qa_message_id": 32,
-    "attempt_number": 3,
-    "previous_status": "retry",
-    "claim_id": "31e04b68-bd2b-49a3-b858-a3bb6e80e1d9",
-    "claimed_at": "2026-12-22T07:16:39.158570+00:00",
-    "status": "attempting",
-    "armed_at": "2026-12-22T07:16:40.666597+00:00"
-  },
-  "delivery_self_heal_last_attempt_at": "2026-12-22T06:42:16.401623+00:00",
+  "delivery_repair_claim": null,
+  "delivery_self_heal_last_attempt_at": "2026-12-22T07:16:42.963055+00:00",
   "delivery_self_heal_last_attempt": {
     "key": "21484:50898",
     "destination": "rubika",
