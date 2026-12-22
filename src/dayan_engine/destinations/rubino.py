@@ -333,6 +333,145 @@ def _upload_receipt(value: object, asset_name: str) -> dict[str, str]:
     return {"file_id": file_id, "hash_file_receive": receive_hash}
 
 
+async def _upload_rubino_asset(
+    rubino,
+    file_path: Path,
+    *,
+    file_type: str,
+    mime: str,
+    profile_id: str,
+    asset_name: str,
+) -> dict[str, str]:
+    """Upload one unpublished asset while preserving the provider's HTTP diagnostics."""
+    request_send_file = getattr(rubino, "request_send_file", None)
+    if not callable(request_send_file):
+        # Compatibility for isolated adapter tests using a minimal fake client.
+        return await rubino.upload_file(
+            str(file_path), file_type=file_type, mime=mime, my_profile=profile_id
+        )
+
+    import aiohttp
+
+    try:
+        file_size = file_path.stat().st_size
+        if file_size <= 0:
+            raise RubinoDeliveryError(f"rubino_{asset_name}_file_empty")
+        session_info = await request_send_file(
+            file_path.name, file_size, file_type, mime, profile_id
+        )
+        if isinstance(session_info, dict):
+            from maxrubika.data import Data
+            session_info = Data(session_info)
+
+        upload_url = str(
+            session_info.find_keys("upload_url")
+            or session_info.find_keys("server_url")
+            or ""
+        ).strip()
+        resource_id = str(session_info.find_keys("file_id") or "").strip()
+        upload_token = str(session_info.find_keys("hash_file_request") or "").strip()
+        parsed = urlparse(upload_url)
+        if (
+            parsed.scheme != "https"
+            or not parsed.hostname
+            or parsed.username
+            or parsed.password
+            or not resource_id
+            or not upload_token
+        ):
+            raise RubinoDeliveryError(f"rubino_{asset_name}_upload_session_invalid")
+
+        upload_host = parsed.hostname.lower()
+        block_limit = 131072
+        block_count = max(1, (file_size + block_limit - 1) // block_limit)
+        timeout = aiohttp.ClientTimeout(total=120, connect=20, sock_read=60)
+        connector = aiohttp.TCPConnector(ssl=True)
+        final_packet = None
+
+        async with aiohttp.ClientSession(
+            connector=connector, timeout=timeout
+        ) as http:
+            with file_path.open("rb") as source:
+                for part_number in range(1, block_count + 1):
+                    chunk = source.read(block_limit)
+                    if not chunk:
+                        raise RubinoDeliveryError(
+                            f"rubino_{asset_name}_upload_local_read_failed"
+                        )
+                    headers = {
+                        "part-number": str(part_number),
+                        "total-part": str(block_count),
+                        "auth": rubino.auth,
+                        "hash-file-request": upload_token,
+                        "file-id": resource_id,
+                        "content-type": "application/octet-stream",
+                        "content-length": str(len(chunk)),
+                        "Host": parsed.netloc,
+                        "Connection": "Keep-Alive",
+                        "accept-encoding": "gzip",
+                        "user-agent": "okhttp/3.12.1",
+                    }
+                    try:
+                        async with http.post(
+                            upload_url, data=chunk, headers=headers
+                        ) as response:
+                            if response.status != 200:
+                                body = await response.read()
+                                status = int(response.status)
+                                print(
+                                    "DAYAN_RUBINO_UPLOAD_HTTP_ERROR "
+                                    f"asset={asset_name} upload_host={upload_host} "
+                                    f"status={status} part={part_number}/{block_count} "
+                                    f"response_bytes={len(body)}"
+                                )
+                                raise RubinoDeliveryError(
+                                    f"rubino_asset_upload_http_{status}"
+                                )
+                            final_packet = await response.json(content_type=None)
+                    except RubinoDeliveryError:
+                        raise
+                    except Exception as exc:
+                        errno = getattr(exc, "errno", None)
+                        errno_label = f" errno={errno}" if isinstance(errno, int) else ""
+                        print(
+                            "DAYAN_RUBINO_UPLOAD_TRANSPORT_ERROR "
+                            f"asset={asset_name} upload_host={upload_host} "
+                            f"error_type={type(exc).__name__}{errno_label} "
+                            f"part={part_number}/{block_count}"
+                        )
+                        raise RubinoDeliveryError(
+                            f"rubino_asset_upload_{_safe_exception_code(exc)}"
+                        ) from None
+
+        receive_hash = ""
+        if isinstance(final_packet, dict):
+            data = final_packet.get("data")
+            if isinstance(data, dict):
+                receive_hash = str(data.get("hash_file_receive") or "").strip()
+        if not receive_hash:
+            raise RubinoDeliveryError(f"rubino_{asset_name}_upload_receipt_missing")
+
+        print(
+            "DAYAN_RUBINO_UPLOAD_OK "
+            f"asset={asset_name} upload_host={upload_host} "
+            f"bytes={file_size} parts={block_count}"
+        )
+        return {
+            "file_id": resource_id,
+            "hash_file_receive": receive_hash,
+        }
+    except RubinoDeliveryError:
+        raise
+    except Exception as exc:
+        print(
+            "DAYAN_RUBINO_UPLOAD_SESSION_ERROR "
+            f"asset={asset_name} error_type={type(exc).__name__}"
+        )
+        raise RubinoDeliveryError(
+            f"rubino_asset_upload_{_safe_exception_code(exc)}"
+        ) from None
+
+
 def verify_rubino_profile(
     auth: str,
     profile_id: str | None = None,
@@ -492,29 +631,35 @@ async def _upload_rubino_on_host(
             # exists until the single addPost request below is started.
             asset_upload_started = True
             main_upload = _upload_receipt(
-                await rubino.upload_file(
-                    str(video_path),
+                await _upload_rubino_asset(
+                    rubino,
+                    video_path,
                     file_type="Video",
                     mime="mp4",
-                    my_profile=resolved_profile,
+                    profile_id=resolved_profile,
+                    asset_name="video",
                 ),
                 "video",
             )
             cover_upload = _upload_receipt(
-                await rubino.upload_file(
-                    str(thumbnail_path),
+                await _upload_rubino_asset(
+                    rubino,
+                    thumbnail_path,
                     file_type="Picture",
                     mime="jpg",
-                    my_profile=resolved_profile,
+                    profile_id=resolved_profile,
+                    asset_name="cover",
                 ),
                 "cover",
             )
             thumbnail_cover_upload = _upload_receipt(
-                await rubino.upload_file(
-                    str(thumbnail_path),
+                await _upload_rubino_asset(
+                    rubino,
+                    thumbnail_path,
                     file_type="Picture",
                     mime="jpg",
-                    my_profile=resolved_profile,
+                    profile_id=resolved_profile,
+                    asset_name="thumbnail_cover",
                 ),
                 "thumbnail_cover",
             )
