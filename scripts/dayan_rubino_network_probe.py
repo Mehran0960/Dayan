@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
 """Read-only network gate for Rubino media-upload recovery.
 
-This probes fixed, known upload hosts using two independent egress paths:
-the GitHub Actions runner and a narrowly-scoped Cloudflare diagnostic Worker.
-It never requests an upload session, sends media, or creates a public post.
+Probes fixed upload hosts from GitHub and Cloudflare. If those are all
+unreachable, it rotates through Rubino's API hosts, obtains one signed
+upload-session URL without sending any media, and tests that exact endpoint
+with HEAD. It never uploads bytes or creates a public post.
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import os
-import socket
+import re
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
 from urllib.error import HTTPError
+from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
 DEFAULT_WORKER_URL = (
@@ -23,10 +27,20 @@ UPLOAD_HOSTS = (
     "scs413.iranlms.ir",
     "scs436.iranlms.ir",
 )
+API_HOSTS = tuple(
+    f"rubinog2c{index}.iranlms.ir"
+    for index in range(86)
+    if index != 3
+)
+STATE_PATH = Path("scripts/dayan_test_publisher/state.json")
+
+
+def _valid_signed_upload_host(host: str) -> bool:
+    return bool(re.fullmatch(r"scs[0-9]+\.iranlms\.ir", host.lower()))
 
 
 def _probe_host(host: str, *, timeout: float = 5.0) -> dict:
-    """A response of any HTTP status proves the TLS/HTTP path is reachable."""
+    """Any HTTP response proves the TLS/HTTP path is reachable."""
     request = Request(
         f"https://{host}/",
         headers={
@@ -43,15 +57,16 @@ def _probe_host(host: str, *, timeout: float = 5.0) -> dict:
                 "reachable": True,
                 "http_status": int(response.status),
                 "error_type": "",
+                "source": "github_static",
             }
     except HTTPError as exc:
-        # 403/404/405 still mean the endpoint answered; this is only a
-        # transport probe, not an upload-authorization test.
+        # 403/404/405 still prove the host answered; this is transport-only.
         return {
             "host": host,
             "reachable": True,
             "http_status": int(exc.code),
             "error_type": "",
+            "source": "github_static",
         }
     except Exception as exc:
         return {
@@ -59,6 +74,7 @@ def _probe_host(host: str, *, timeout: float = 5.0) -> dict:
             "reachable": False,
             "http_status": None,
             "error_type": type(exc).__name__,
+            "source": "github_static",
         }
 
 
@@ -91,6 +107,7 @@ def _probe_cloudflare(worker_url: str, *, timeout: float = 14.0) -> dict:
                 "reachable": row.get("reachable") is True,
                 "http_status": row.get("http_status") if isinstance(row.get("http_status"), int) else None,
                 "error_type": str(row.get("error_type") or "")[:60],
+                "source": "cloudflare_static",
             })
         return {"available": True, "checks": checks, "error_type": ""}
     except Exception as exc:
@@ -101,19 +118,143 @@ def _probe_cloudflare(worker_url: str, *, timeout: float = 14.0) -> dict:
         }
 
 
-def evaluate_route(worker: dict, direct: list[dict]) -> tuple[bool, list[dict]]:
-    """Fail closed unless at least one known upload host answers on either path."""
+async def _probe_signed_session_async(api_host: str, auth: str, selector: str) -> dict:
+    """Request a one-byte upload session, then HEAD its signed URL (no upload)."""
+    import aiohttp
+    from maxrubika import Rubino
+    from maxrubika.data import Data
+
+    api_base = f"https://{api_host}/"
+    client = Rubino(
+        auth=auth,
+        api_version=1,
+        as_dict=True,
+        verify_ssl=True,
+        show_welcome=False,
+        max_retries=1,
+        timeout=8,
+    )
+    client.RUBINO_URLS = [api_base]
+    client.rubino_url = api_base
+
+    async with client as rubino:
+        profile_id = str(await rubino.get_profile_id(selector) or "").strip()
+        if not profile_id:
+            return {
+                "host": "",
+                "api_host": api_host,
+                "reachable": False,
+                "http_status": None,
+                "error_type": "profile_resolution_failed",
+                "source": "signed_upload_session",
+            }
+        session = await rubino.request_send_file(
+            "dayan-route-probe.mp4",
+            1,
+            "Video",
+            "mp4",
+            profile_id,
+        )
+
+    if isinstance(session, dict):
+        session = Data(session)
+    upload_url = str(
+        session.find_keys("upload_url")
+        or session.find_keys("server_url")
+        or ""
+    ).strip()
+    parsed = urlparse(upload_url)
+    upload_host = (parsed.hostname or "").lower()
+    if (
+        parsed.scheme != "https"
+        or not _valid_signed_upload_host(upload_host)
+        or parsed.username
+        or parsed.password
+    ):
+        return {
+            "host": upload_host,
+            "api_host": api_host,
+            "reachable": False,
+            "http_status": None,
+            "error_type": "signed_upload_host_invalid",
+            "source": "signed_upload_session",
+        }
+
+    timeout = aiohttp.ClientTimeout(total=7, connect=4, sock_read=3)
+    connector = aiohttp.TCPConnector(ssl=True)
+    async with aiohttp.ClientSession(connector=connector, timeout=timeout) as http:
+        async with http.head(upload_url, allow_redirects=False) as response:
+            return {
+                "host": upload_host,
+                "api_host": api_host,
+                "reachable": True,
+                "http_status": int(response.status),
+                "error_type": "",
+                "source": "signed_upload_session",
+            }
+
+
+def _probe_signed_upload_session(api_host: str, auth: str, selector: str) -> dict:
+    try:
+        return asyncio.run(_probe_signed_session_async(api_host, auth, selector))
+    except Exception as exc:
+        return {
+            "host": "",
+            "api_host": api_host,
+            "reachable": False,
+            "http_status": None,
+            "error_type": type(exc).__name__,
+            "source": "signed_upload_session",
+        }
+
+
+def _take_next_api_host() -> tuple[str, dict]:
+    """Rotate through every published API endpoint across recovery checks."""
+    try:
+        state = json.loads(STATE_PATH.read_text(encoding="utf-8"))
+        if not isinstance(state, dict):
+            state = {}
+    except (OSError, ValueError):
+        state = {}
+    try:
+        cursor = int(state.get("rubino_route_probe_cursor", 0))
+    except (TypeError, ValueError, OverflowError):
+        cursor = 0
+    cursor %= len(API_HOSTS)
+    host = API_HOSTS[cursor]
+    state["rubino_route_probe_cursor"] = (cursor + 1) % len(API_HOSTS)
+    state["rubino_route_probe_last_api_host"] = host
+    STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    STATE_PATH.write_text(
+        json.dumps(state, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    return host, state
+
+
+def evaluate_route(
+    worker: dict,
+    direct: list[dict],
+    signed_session: dict | None = None,
+) -> tuple[bool, list[dict]]:
+    """Fail closed unless a known or API-signed SCS host answers on either path."""
     checks = []
     if isinstance(worker, dict):
         checks.extend(worker.get("checks") or [])
     checks.extend(direct if isinstance(direct, list) else [])
-    reachable_hosts = {
-        str(row.get("host") or "").lower()
-        for row in checks
-        if isinstance(row, dict)
-        and str(row.get("host") or "").lower() in UPLOAD_HOSTS
-        and row.get("reachable") is True
-    }
+    if isinstance(signed_session, dict):
+        checks.append(signed_session)
+
+    reachable_hosts = set()
+    for row in checks:
+        if not isinstance(row, dict) or row.get("reachable") is not True:
+            continue
+        host = str(row.get("host") or "").lower()
+        if host in UPLOAD_HOSTS or (
+            row.get("source") == "signed_upload_session"
+            and _valid_signed_upload_host(host)
+        ):
+            reachable_hosts.add(host)
     return bool(reachable_hosts), checks
 
 
@@ -129,16 +270,13 @@ def main() -> int:
     with ThreadPoolExecutor(max_workers=len(UPLOAD_HOSTS) + 1) as pool:
         futures = {
             pool.submit(_probe_cloudflare, worker_url): "cloudflare",
-            **{
-                pool.submit(_probe_host, host): host
-                for host in UPLOAD_HOSTS
-            },
+            **{pool.submit(_probe_host, host): host for host in UPLOAD_HOSTS},
         }
         for future in as_completed(futures):
             label = futures[future]
             try:
                 result = future.result()
-            except Exception as exc:  # defensive: each worker is isolated
+            except Exception as exc:
                 result = {"available": False, "checks": [], "error_type": type(exc).__name__}
             if label == "cloudflare":
                 worker_result = result
@@ -146,6 +284,29 @@ def main() -> int:
                 direct_results.append(result)
 
     available, checks = evaluate_route(worker_result, direct_results)
+    signed_result: dict = {}
+    if not available:
+        auth = os.environ.get("RUBINO_AUTH", "").strip()
+        selector = (
+            os.environ.get("RUBINO_PROFILE_ID", "").strip()
+            or os.environ.get("RUBINO_USERNAME", "OfferChin").strip()
+        )
+        if auth and selector:
+            api_host, _state = _take_next_api_host()
+            signed_result = _probe_signed_upload_session(api_host, auth, selector)
+            available, checks = evaluate_route(
+                worker_result, direct_results, signed_result
+            )
+            print(
+                "DAYAN_RUBINO_SIGNED_ROUTE_PROBE "
+                f"api_host={api_host} upload_host={signed_result.get('host') or 'unknown'} "
+                f"reachable={str(signed_result.get('reachable') is True).lower()} "
+                f"http_status={signed_result.get('http_status') or 'none'} "
+                f"error_type={signed_result.get('error_type') or 'none'}"
+            )
+        else:
+            print("DAYAN_RUBINO_SIGNED_ROUTE_PROBE skipped=credentials_unavailable")
+
     value = "true" if available else "false"
     for variable in ("GITHUB_ENV", "GITHUB_OUTPUT"):
         path = os.environ.get(variable, "").strip()
@@ -164,11 +325,18 @@ def main() -> int:
         f"cloudflare_reachable={cloudflare_ok}/{len(UPLOAD_HOSTS)}"
     )
     for row in checks:
-        if isinstance(row, dict) and str(row.get("host") or "").lower() in UPLOAD_HOSTS:
+        if not isinstance(row, dict):
+            continue
+        host = str(row.get("host") or "").lower()
+        if host in UPLOAD_HOSTS or (
+            row.get("source") == "signed_upload_session"
+            and _valid_signed_upload_host(host)
+        ):
             print(
                 "DAYAN_RUBINO_ROUTE_CHECK "
-                f"host={row.get('host')} reachable={str(row.get('reachable') is True).lower()} "
+                f"host={host or 'unknown'} reachable={str(row.get('reachable') is True).lower()} "
                 f"http_status={row.get('http_status') or 'none'} "
+                f"source={row.get('source') or 'unknown'} "
                 f"error_type={str(row.get('error_type') or 'none')[:60]}"
             )
     # An unavailable route is a valid, fail-closed health result, not a workflow error.
