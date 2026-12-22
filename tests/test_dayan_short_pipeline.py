@@ -2025,3 +2025,120 @@ def test_rubino_unknown_submission_quarantines_product_from_future_cycles(monkey
     assert ranked == []
     assert reset is False
     assert "SKU-UNKNOWN-POST" in captured["rejected_product_codes"]
+
+
+def test_archive_recovery_keeps_product_group_cooldown_when_another_product_is_eligible():
+    from datetime import datetime, timedelta, timezone
+    from scripts.dayan_short_pipeline import _rank_candidates_for_publication_cycle
+
+    now = datetime(2026, 12, 22, 12, 0, tzinfo=timezone.utc)
+    posts = [
+        {
+            "source_message_id": 21901,
+            "source_date": "2026-12-10T10:00:00+00:00",
+            "video_url": "https://telesco.pe/product-a.mp4",
+            "product_refs": [{"route": "fastcart", "code": "51366"}],
+        },
+        {
+            "source_message_id": 21900,
+            "source_date": "2026-12-10T09:00:00+00:00",
+            "video_url": "https://telesco.pe/product-b.mp4",
+            "product_refs": [{"route": "fastcart", "code": "51367"}],
+        },
+    ]
+    state = {
+        "review_shorts": [
+            {
+                "source_message_id": 21890,
+                "product_code": "51366",
+                "published_at": (now - timedelta(hours=2)).isoformat(),
+            },
+            {
+                "source_message_id": 21889,
+                "product_code": "51367",
+                "published_at": (now - timedelta(days=8)).isoformat(),
+            },
+        ],
+        "price_rejected_source_ids": [],
+        "short_rejected_source_ids": [],
+        "price_rejected_product_codes": [],
+    }
+
+    ranked, _ = _rank_candidates_for_publication_cycle(
+        posts, {}, state, now, exhaustion_fallback=True
+    )
+
+    assert [
+        item["product_refs"][0]["code"] for item in ranked
+    ] == ["51367"]
+    assert all(not item.get("product_repeat_emergency_override") for item in ranked)
+
+
+def test_archive_emergency_fallback_selects_only_the_oldest_available_product_group():
+    from datetime import datetime, timedelta, timezone
+    from scripts.dayan_short_pipeline import _rank_candidates_for_publication_cycle
+
+    now = datetime(2026, 12, 22, 12, 0, tzinfo=timezone.utc)
+    posts = [
+        {
+            "source_message_id": 21911,
+            "source_date": "2026-12-10T10:00:00+00:00",
+            "video_url": "https://telesco.pe/product-a-1.mp4",
+            "product_refs": [{"route": "fastcart", "code": "51366"}],
+        },
+        {
+            "source_message_id": 21910,
+            "source_date": "2026-12-10T09:00:00+00:00",
+            "video_url": "https://telesco.pe/product-a-2.mp4",
+            "product_refs": [{"route": "fastcart", "code": "51366"}],
+        },
+        {
+            "source_message_id": 21909,
+            "source_date": "2026-12-10T08:00:00+00:00",
+            "video_url": "https://telesco.pe/product-b.mp4",
+            "product_refs": [{"route": "fastcart", "code": "51367"}],
+        },
+        {
+            "source_message_id": 21908,
+            "source_date": "2026-12-10T07:00:00+00:00",
+            "video_url": "https://telesco.pe/product-c.mp4",
+            "product_refs": [{"route": "fastcart", "code": "51368"}],
+        },
+    ]
+    state = {
+        "review_shorts": [
+            {
+                "source_message_id": 21890,
+                "product_code": "51366",
+                "published_at": (now - timedelta(hours=5)).isoformat(),
+            },
+            {
+                "source_message_id": 21889,
+                "product_code": "51367",
+                "published_at": (now - timedelta(hours=2)).isoformat(),
+            },
+            {
+                "source_message_id": 21888,
+                "product_code": "51368",
+                "published_at": (now - timedelta(minutes=20)).isoformat(),
+            },
+        ],
+        "price_rejected_source_ids": [],
+        "short_rejected_source_ids": [],
+        "price_rejected_product_codes": [],
+    }
+
+    ranked, _ = _rank_candidates_for_publication_cycle(
+        posts,
+        {},
+        state,
+        now,
+        exhaustion_fallback=True,
+        unavailable_product_codes={"51366"},
+    )
+
+    assert {
+        item["product_refs"][0]["code"] for item in ranked
+    } == {"51367"}
+    assert len(ranked) == 1
+    assert all(item.get("product_repeat_emergency_override") for item in ranked)
