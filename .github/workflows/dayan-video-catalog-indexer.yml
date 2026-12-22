@@ -40,7 +40,7 @@ jobs:
             scripts/dayan_audio_language_requirements.txt
 
       - name: Restore multilingual Whisper model cache
-        uses: actions/cache@0c45773b623bea8c8e75f6c82d208c3cf94ea4f9 # v4.2.3
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
         with:
           path: ~/.cache/huggingface/hub
           key: dayan-whisper-tiny-v1-${{ runner.os }}
