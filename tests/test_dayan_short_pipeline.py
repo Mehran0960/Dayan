@@ -1235,7 +1235,7 @@ def test_unpublished_source_still_precedes_replays_in_archive_fallback():
     assert ranked[1]["is_source_replay"] is True
 
 
-def test_archive_fallback_rechecks_transient_price_and_alignment_rejections():
+def test_archive_fallback_rechecks_transient_price_and_alignment_rejections(monkeypatch):
     from datetime import datetime, timedelta, timezone
 
     now = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
