@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from dayan_engine.destinations.common import normalize_brand_display_name
 from pathlib import Path
 from typing import Mapping
-from urllib.parse import unquote, urlparse
+from urllib.parse import urlparse
 
 FILO_ORIGIN = "https://ifilo.net"
 FILO_LOGIN_PATH = "/login?m=3&r=%2Fupload"
@@ -51,59 +51,6 @@ def filo_credentials_available(env: Mapping[str, str] | None = None) -> bool:
         str(source.get("FILO_USER", "")).strip()
         and str(source.get("FILO_PASS", "")).strip()
     )
-
-
-def _playwright_proxy_config(env: Mapping[str, str] | None = None) -> dict | None:
-    """Build a credential-safe Playwright proxy config for Filo's egress route.
-
-    A platform-specific URL takes precedence over the shared filtered-platform
-    route. Proxy credentials are split into Playwright's auth fields and are
-    never written to logs or page diagnostics.
-    """
-    source = env if env is not None else os.environ
-    raw = str(
-        source.get("DAYAN_FILO_PROXY_URL")
-        or source.get("DAYAN_FILTERED_EGRESS_PROXY_URL")
-        or ""
-    ).strip()
-    if not raw:
-        return None
-    if any(char in raw for char in (chr(10), chr(13), chr(9))):
-        raise FiloUploadError("filo_proxy_url_invalid")
-
-    try:
-        parsed = urlparse(raw)
-        scheme = parsed.scheme.lower()
-        if (
-            scheme not in {"http", "https", "socks4", "socks5"}
-            or not parsed.hostname
-            or parsed.path not in {"", "/"}
-            or parsed.query
-            or parsed.fragment
-        ):
-            raise ValueError("unsupported proxy URL shape")
-        port = parsed.port
-    except (TypeError, ValueError):
-        raise FiloUploadError("filo_proxy_url_invalid") from None
-
-    host = parsed.hostname
-    if ":" in host and not host.startswith("["):
-        host = f"[{host}]"
-    authority = f"{host}:{port}" if port else host
-    config = {"server": f"{scheme}://{authority}"}
-    if parsed.username is not None:
-        config["username"] = unquote(parsed.username)
-    if parsed.password is not None:
-        config["password"] = unquote(parsed.password)
-    return config
-
-
-def _browser_launch_options(env: Mapping[str, str] | None = None) -> dict:
-    options = {"headless": True}
-    proxy = _playwright_proxy_config(env)
-    if proxy is not None:
-        options["proxy"] = proxy
-    return options
 
 
 def _success_flag(value: object) -> bool:
@@ -1116,7 +1063,7 @@ def verify_filo_login(*, env: Mapping[str, str] | None = None) -> dict:
     context = None
     try:
         with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(**_browser_launch_options(source))
+            browser = playwright.chromium.launch(headless=True)
             context = browser.new_context(
                 locale="fa-IR",
                 viewport={"width": 1365, "height": 1000},
@@ -1294,7 +1241,7 @@ def verify_existing_filo_videos(
     context = None
     try:
         with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(**_browser_launch_options(source))
+            browser = playwright.chromium.launch(headless=True)
             context = browser.new_context(
                 locale="fa-IR",
                 viewport={"width": 1365, "height": 1000},
@@ -1385,7 +1332,7 @@ def upload_filo_video(
         cover_path = _extract_cover(path, Path(temporary_dir.name))
         stage = "browser_launch"
         with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(**_browser_launch_options(source))
+            browser = playwright.chromium.launch(headless=True)
             context = browser.new_context(
                 locale="fa-IR",
                 viewport={"width": 1365, "height": 1000},

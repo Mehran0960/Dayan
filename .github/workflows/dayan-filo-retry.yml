@@ -52,7 +52,6 @@ jobs:
         env:
           FILO_USER: ${{ secrets.FILO_USER }}
           FILO_PASS: ${{ secrets.FILO_PASS }}
-          DAYAN_FILO_PROXY_URL: ${{ secrets.DAYAN_FILO_PROXY_URL || secrets.DAYAN_FILTERED_EGRESS_PROXY_URL }}
           PYTHONUNBUFFERED: "1"
         run: python scripts/dayan_filo_retry.py
 

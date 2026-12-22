@@ -24,24 +24,15 @@
 - The canonical state is `scripts/dayan_test_publisher/state.json`. Do not infer public delivery from the test-channel message alone.
 
 
-## Filtered-platform egress
 
-Filo and Aparat use the same independent destination fan-out as the other providers.
-A network route can be selected per destination without changing the route used by
-the rest of the publisher:
+## Platform-specific delivery mechanisms
 
-- `DAYAN_FILO_PROXY_URL`: optional HTTP(S), SOCKS4, or SOCKS5 proxy URL for Filo.
-- `DAYAN_APARAT_PROXY_URL`: optional HTTP(S) proxy URL for Aparat's authenticated
-  site requests and its separate media-upload connection.
-- `DAYAN_FILTERED_EGRESS_PROXY_URL`: optional shared fallback used when a
-  destination-specific secret is absent. A destination-specific value wins.
-  Because Aparat accepts HTTP(S) proxies only, this shared fallback must be HTTP(S)
-  when used by both providers; use separate destination-specific secrets when Filo
-  needs SOCKS4/SOCKS5.
+The Dayan video adapters follow the proven platform-specific delivery patterns previously used in OfferChin. They run in Dayan's own publishing pipeline and use Dayan's own configured credentials; the old OfferChin publishing workflows remain disabled.
 
-These values must be stored as encrypted GitHub Actions repository Secrets; never
-commit proxy URLs or credentials to source code. With no proxy secret configured,
-both adapters retain their current direct-network behavior. A proxy setting does
-not prove account authentication or successful publication: Filo must still accept
-the login and submit request, and Aparat must still pass account/public-visibility
-verification. Ambiguous submissions are not uploaded again automatically.
+- **Filo:** authenticated browser upload with Playwright, including cover selection, publication-form checks, and post-submit status inspection.
+- **Aparat:** authenticated web session using the account cookie, a provider-issued upload server and upload token, chunked media transfer, then read-only account/public-visibility verification.
+- **Rubika:** Bot API v3 flow: resolve the channel, request a video upload URL, upload the media, then publish the returned file ID with `sendFile`.
+
+Each destination has its own credential gate, error boundary, persisted delivery status and recovery logic. Network-bound uploads run concurrently; one provider's failure does not block the others. Retries are limited to failures known to have occurred before publication. When the final publish request may have succeeded but its receipt was lost, the result stays unknown pending verification rather than risking a duplicate.
+
+These adapters connect directly using their existing provider-specific mechanisms. No proxy endpoint or proxy secret is required by this design.

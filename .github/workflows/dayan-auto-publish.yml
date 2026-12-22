@@ -242,13 +242,11 @@ jobs:
           # Separate destination accounts are provisioned in Dayan repo Secrets;
           # no OfferChin secret is assumed to be cross-repository accessible.
           APARAT_COOKIE_HEADER: ${{ secrets.APARAT_COOKIE_HEADER }}
-          DAYAN_APARAT_PROXY_URL: ${{ secrets.DAYAN_APARAT_PROXY_URL || secrets.DAYAN_FILTERED_EGRESS_PROXY_URL }}
           APARAT_CATEGORY_ID: ${{ vars.APARAT_CATEGORY_ID || '5' }}
           APARAT_VIDEO_PASS: "0"
           DAYAN_APARAT_UPLOAD_ENABLED: "true"
           FILO_USER: ${{ secrets.FILO_USER }}
           FILO_PASS: ${{ secrets.FILO_PASS }}
-          DAYAN_FILO_PROXY_URL: ${{ secrets.DAYAN_FILO_PROXY_URL || secrets.DAYAN_FILTERED_EGRESS_PROXY_URL }}
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
