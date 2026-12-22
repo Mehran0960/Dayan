@@ -22,3 +22,23 @@
 - Each configured public destination is attempted independently. Missing credentials or a provider failure for one destination must not suppress healthy sibling destinations.
 - Safe delivery recovery retries only the destination with a persisted retry claim. Ambiguous post-submit outcomes remain quarantined for verification rather than being blindly resent.
 - The canonical state is `scripts/dayan_test_publisher/state.json`. Do not infer public delivery from the test-channel message alone.
+
+
+## Filtered-platform egress
+
+Filo and Aparat use the same independent destination fan-out as the other providers.
+A network route can be selected per destination without changing the route used by
+the rest of the publisher:
+
+- `DAYAN_FILO_PROXY_URL`: optional HTTP(S), SOCKS4, or SOCKS5 proxy URL for Filo.
+- `DAYAN_APARAT_PROXY_URL`: optional HTTP(S) proxy URL for Aparat's authenticated
+  site requests and its separate media-upload connection.
+- `DAYAN_FILTERED_EGRESS_PROXY_URL`: optional shared fallback used when a
+  destination-specific secret is absent. A destination-specific value wins.
+
+These values must be stored as encrypted GitHub Actions repository Secrets; never
+commit proxy URLs or credentials to source code. With no proxy secret configured,
+both adapters retain their current direct-network behavior. A proxy setting does
+not prove account authentication or successful publication: Filo must still accept
+the login and submit request, and Aparat must still pass account/public-visibility
+verification. Ambiguous submissions are not uploaded again automatically.
