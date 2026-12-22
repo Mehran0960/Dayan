@@ -609,7 +609,7 @@ def source_publication_sort_key(item):
 
 
 def select_next_candidate(queue, overrides, sent_product_codes=None):
-    """Choose the newest eligible channel video before applying tie-breakers."""
+    """Select the newest product group, preferring confident Persian speech within it."""
     sent_codes = {str(code) for code in (sent_product_codes or [])}
     candidates = []
     for item in queue:
@@ -626,14 +626,47 @@ def select_next_candidate(queue, overrides, sent_product_codes=None):
     if not candidates:
         return None, None
 
-    candidates.sort(key=lambda candidate: (
-        source_publication_sort_key(candidate[0]),
-        int(candidate[0].get("cycle_product_repeat", 0) or 0),
-        str(candidate[0].get("source_last_published_at") or "9999"),
-        -int(candidate[0].get("market_demand_score", candidate[0].get("popularity_score", 0)) or 0),
-        -int(candidate[0].get("popularity_score", 0) or 0),
-    ))
-    return candidates[0][0], candidates[0][1]
+    def recency_key(candidate):
+        item = candidate[0]
+        return (
+            source_publication_sort_key(item),
+            int(item.get("cycle_product_repeat", 0) or 0),
+            str(item.get("source_last_published_at") or "9999"),
+            -int(item.get("market_demand_score", item.get("popularity_score", 0)) or 0),
+            -int(item.get("popularity_score", 0) or 0),
+        )
+
+    # Establish each product's place by its newest available Dayan_video post.
+    # This retains the newest-first evaluation order across different products.
+    candidates.sort(key=recency_key)
+    product_groups = {}
+    for candidate in candidates:
+        item, product_ref = candidate
+        code = str(product_ref.get("code") or "").strip()
+        group_key = code or f"source:{item.get('source_message_id', '')}"
+        product_groups.setdefault(group_key, []).append(candidate)
+
+    # Within one product only, a confidently detected Persian-speaking clip
+    # outranks non-Persian, silent, or unclassified alternatives. All variants
+    # remain available as fallbacks if the preferred clip fails quality checks.
+    ordered = []
+    for variants in product_groups.values():
+        def variant_key(candidate):
+            item = candidate[0]
+            try:
+                confidence = float(item.get("speech_language_confidence", 0) or 0)
+            except (TypeError, ValueError, OverflowError):
+                confidence = 0.0
+            is_confident_persian = (
+                str(item.get("speech_language") or "").lower() == "fa"
+                and confidence >= 0.60
+            )
+            return (0 if is_confident_persian else 1, recency_key(candidate))
+
+        variants.sort(key=variant_key)
+        ordered.extend(variants)
+
+    return ordered[0][0], ordered[0][1]
 def rank_archive_candidates(posts, overrides, sent_product_codes=None, sent_source_ids=None, now=None,
                             rejected_product_codes=None, rejected_source_ids=None):
     """Score recent archive posts, excluding creatives rejected by the price verifier."""

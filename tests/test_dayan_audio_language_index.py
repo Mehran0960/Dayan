@@ -59,3 +59,41 @@ def test_unknown_classification_waits_before_retry_but_known_result_is_cached():
 
     assert classifier._classification_is_due(recent_unknown, now) is False
     assert classifier._classification_is_due(known_persian, now) is False
+
+
+def test_final_selector_applies_persian_priority_without_reordering_product_groups():
+    queue = [
+        {
+            "source_message_id": 300,
+            "source_date": "2026-12-20T12:00:00+00:00",
+            "source_video_available": True,
+            "media_type": "video",
+            "product_refs": [{"route": "fastcart", "code": "51635"}],
+            "speech_language": "other",
+            "speech_language_confidence": 0.91,
+        },
+        {
+            "source_message_id": 200,
+            "source_date": "2026-12-19T12:00:00+00:00",
+            "source_video_available": True,
+            "media_type": "video",
+            "product_refs": [{"route": "fastcart", "code": "51792"}],
+            "speech_language": "other",
+            "speech_language_confidence": 0.88,
+        },
+        {
+            "source_message_id": 100,
+            "source_date": "2026-12-01T12:00:00+00:00",
+            "source_video_available": True,
+            "media_type": "video",
+            "product_refs": [{"route": "fastcart", "code": "51635"}],
+            "speech_language": "fa",
+            "speech_language_confidence": 0.86,
+        },
+    ]
+
+    chosen, product_ref = classifier.engine.select_next_candidate(queue, {})
+
+    assert chosen["source_message_id"] == 100
+    assert product_ref["code"] == "51635"
+
