@@ -40,3 +40,28 @@ def test_unknown_hosts_cannot_open_the_recovery_gate():
     direct = [{"host": "scs448.iranlms.ir", "reachable": False}]
     available, _ = probe.evaluate_route(worker, direct)
     assert available is False
+
+
+
+def test_route_available_from_a_rotated_signed_upload_session():
+    signed = {
+        "host": "scs731.iranlms.ir",
+        "api_host": "rubinog2c19.iranlms.ir",
+        "reachable": True,
+        "http_status": 405,
+        "source": "signed_upload_session",
+    }
+    available, _ = probe.evaluate_route({}, [], signed)
+    assert available is True
+
+
+def test_signed_session_cannot_open_gate_for_untrusted_host():
+    signed = {
+        "host": "attacker.example",
+        "api_host": "rubinog2c19.iranlms.ir",
+        "reachable": True,
+        "http_status": 200,
+        "source": "signed_upload_session",
+    }
+    available, _ = probe.evaluate_route({}, [], signed)
+    assert available is False
