@@ -8,6 +8,8 @@ on:
       - ".github/workflows/dayan-delivery-self-heal.yml"
       - "scripts/dayan_delivery_self_heal.py"
       - "scripts/dayan_rubino_network_probe.py"
+      - "src/dayan_engine/destinations/filo.py"
+      - "src/dayan_engine/destinations/aparat.py"
   # Recovery is also scheduled after publishing, or checked periodically.
   workflow_run:
     workflows:
@@ -118,8 +120,10 @@ jobs:
       - name: Verify existing Aparat and Filo submissions without resending
         env:
           APARAT_COOKIE_HEADER: ${{ secrets.APARAT_COOKIE_HEADER }}
+          DAYAN_APARAT_PROXY_URL: ${{ secrets.DAYAN_APARAT_PROXY_URL || secrets.DAYAN_FILTERED_EGRESS_PROXY_URL }}
           FILO_USER: ${{ secrets.FILO_USER }}
           FILO_PASS: ${{ secrets.FILO_PASS }}
+          DAYAN_FILO_PROXY_URL: ${{ secrets.DAYAN_FILO_PROXY_URL || secrets.DAYAN_FILTERED_EGRESS_PROXY_URL }}
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
@@ -177,8 +181,10 @@ jobs:
         if: success()
         env:
           APARAT_COOKIE_HEADER: ${{ secrets.APARAT_COOKIE_HEADER }}
+          DAYAN_APARAT_PROXY_URL: ${{ secrets.DAYAN_APARAT_PROXY_URL || secrets.DAYAN_FILTERED_EGRESS_PROXY_URL }}
           FILO_USER: ${{ secrets.FILO_USER }}
           FILO_PASS: ${{ secrets.FILO_PASS }}
+          DAYAN_FILO_PROXY_URL: ${{ secrets.DAYAN_FILO_PROXY_URL || secrets.DAYAN_FILTERED_EGRESS_PROXY_URL }}
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
