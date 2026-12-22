@@ -4497,14 +4497,16 @@
           "completed_at": "2026-12-21T01:23:45.108117+00:00"
         },
         "rubika": {
-          "status": "retry",
+          "status": "repair_in_progress",
           "attempted_at": "2026-12-21T01:23:42.640884+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_video_upload_network_failure_before_publication",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2026-12-21T01:25:12.382656+00:00"
+          "completed_at": "2026-12-21T01:25:12.382656+00:00",
+          "repair_attempt_number": 1,
+          "repair_claimed_at": "2026-12-22T10:44:08.437167+00:00"
         },
         "eitaa": {
           "status": "pending_credentials",
@@ -10784,17 +10786,19 @@
           "last_verified_at": "2026-12-21T11:28:34.172361+00:00"
         },
         "rubika": {
-          "status": "retry",
+          "status": "repair_in_progress",
           "attempted_at": "2026-12-21T01:23:42.640884+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_video_upload_network_failure_before_publication",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2026-12-21T01:25:12.382656+00:00"
+          "completed_at": "2026-12-21T01:25:12.382656+00:00",
+          "repair_attempt_number": 1,
+          "repair_claimed_at": "2026-12-22T10:44:08.437167+00:00"
         }
       },
-      "updated_at": "2026-12-21T11:28:34.172381+00:00"
+      "updated_at": "2026-12-22T10:44:09.863544+00:00"
     },
     "21346:50289": {
       "source_message_id": 21346,
@@ -15126,7 +15130,8 @@
     "previous_status": "retry",
     "claim_id": "68184774-bfeb-470c-a92b-4ca5ae0cbe7d",
     "claimed_at": "2026-12-22T10:44:08.437167+00:00",
-    "status": "claimed"
+    "status": "attempting",
+    "armed_at": "2026-12-22T10:44:09.863510+00:00"
   },
   "delivery_self_heal_last_attempt_at": "2026-12-22T10:04:12.346877+00:00",
   "delivery_self_heal_last_attempt": {
