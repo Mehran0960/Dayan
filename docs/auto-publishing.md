@@ -35,6 +35,9 @@ the rest of the publisher:
   site requests and its separate media-upload connection.
 - `DAYAN_FILTERED_EGRESS_PROXY_URL`: optional shared fallback used when a
   destination-specific secret is absent. A destination-specific value wins.
+  Because Aparat accepts HTTP(S) proxies only, this shared fallback must be HTTP(S)
+  when used by both providers; use separate destination-specific secrets when Filo
+  needs SOCKS4/SOCKS5.
 
 These values must be stored as encrypted GitHub Actions repository Secrets; never
 commit proxy URLs or credentials to source code. With no proxy secret configured,
