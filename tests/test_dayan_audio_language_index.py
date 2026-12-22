@@ -97,3 +97,47 @@ def test_final_selector_applies_persian_priority_without_reordering_product_grou
     assert chosen["source_message_id"] == 100
     assert product_ref["code"] == "51635"
 
+def test_source_download_refreshes_media_url_and_checks_file_signature(monkeypatch, tmp_path):
+    class FakeResponse:
+        headers = {"Content-Type": "application/octet-stream", "Content-Length": "2048"}
+
+        def __init__(self):
+            self.yielded = False
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def raise_for_status(self):
+            return None
+
+        def iter_content(self, chunk_size):
+            if not self.yielded:
+                self.yielded = True
+                yield b"0000ftyp" + b"x" * 2040
+
+    class FakeSession:
+        def __init__(self):
+            self.calls = []
+
+        def get(self, url, **kwargs):
+            self.calls.append((url, kwargs))
+            return FakeResponse()
+
+    session = FakeSession()
+    monkeypatch.setattr(
+        classifier.engine, "refresh_video_url",
+        lambda source_id: f"https://cdn.telesco.pe/{source_id}.mp4?fresh=1",
+    )
+    monkeypatch.setattr(classifier.engine, "SESSION", session)
+    destination = tmp_path / "source.mp4"
+
+    size = classifier._download_source_video(21765, destination)
+
+    assert size == 2048
+    assert destination.read_bytes().startswith(b"0000ftyp")
+    assert session.calls[0][0] == "https://cdn.telesco.pe/21765.mp4?fresh=1"
+    assert session.calls[0][1]["stream"] is True
+

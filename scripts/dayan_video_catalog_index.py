@@ -120,6 +120,7 @@ def _video_record(
         "speech_language_checked_at",
         "speech_language_retry_after",
         "speech_language_model",
+        "speech_language_error_type",
     ):
         if field in previous:
             record[field] = previous[field]

@@ -33,6 +33,7 @@ def test_video_record_preserves_cached_speech_language_metadata_on_refresh():
         "speech_language_confidence": 0.87,
         "speech_language_checked_at": "2026-12-20T00:00:00+00:00",
         "speech_language_model": "faster-whisper-tiny-v1",
+        "speech_language_error_type": "whisper:IndexError",
     }
     record = indexer._video_record(
         {
@@ -49,6 +50,7 @@ def test_video_record_preserves_cached_speech_language_metadata_on_refresh():
     assert record["speech_language_confidence"] == 0.87
     assert record["speech_language_checked_at"] == previous["speech_language_checked_at"]
     assert record["speech_language_model"] == previous["speech_language_model"]
+    assert record["speech_language_error_type"] == previous["speech_language_error_type"]
     assert "video_url" not in record
     assert "temporary-secret" not in json.dumps(record)
 

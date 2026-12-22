@@ -11,6 +11,7 @@ import json
 import math
 from pathlib import Path
 import sys
+from urllib.parse import urlparse
 import unicodedata
 import tempfile
 from typing import Any
@@ -22,7 +23,7 @@ import dayan_video_catalog_index as catalog_indexer  # noqa: E402
 
 CATALOG_PATH = ROOT / "data" / "dayan_video_catalog.json"
 MODEL_NAME = "tiny"
-MODEL_TAG = "faster-whisper-tiny-v1.1"
+MODEL_TAG = "faster-whisper-tiny-v1.2"
 MAX_RECENT_PAGES = 4
 MAX_RECENT_POSTS = 80
 MAX_VIDEOS_PER_RUN = 6
@@ -112,25 +113,52 @@ def _classification_is_due(record: dict[str, Any], now: datetime) -> bool:
     return True
 
 
-def _download_source_video(url: str, destination: Path) -> int:
-    """Download a bounded temporary copy; never log or persist the signed URL."""
+def _download_source_video(source_id: int, destination: Path) -> int:
+    """Refresh and validate a public Telegram video before a bounded temporary download."""
+    media_url = engine.refresh_video_url(int(source_id))
+    parsed = urlparse(media_url or "")
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme != "https" or not (
+        host == "telesco.pe" or host.endswith(".telesco.pe")
+    ):
+        raise RuntimeError("unexpected_source_media_host")
+
     total = 0
     with engine.SESSION.get(
-        url,
+        media_url,
         stream=True,
         timeout=(15, 60),
         allow_redirects=True,
     ) as response:
         response.raise_for_status()
+        content_type = (response.headers.get("Content-Type") or "").lower()
         content_length = response.headers.get("Content-Length")
-        if content_length:
-            try:
-                if int(content_length) > MAX_DOWNLOAD_BYTES:
-                    raise ValueError("source_video_exceeds_audio_check_limit")
-            except ValueError as exc:
-                if str(exc) == "source_video_exceeds_audio_check_limit":
-                    raise
+        try:
+            declared_length = int(content_length) if content_length else 0
+        except (TypeError, ValueError, OverflowError):
+            declared_length = 0
+        if declared_length > MAX_DOWNLOAD_BYTES:
+            raise ValueError("source_video_exceeds_audio_check_limit")
+
+        first_chunk = next(response.iter_content(chunk_size=1024 * 512), b"")
+        if not first_chunk:
+            raise ValueError("source_video_empty_response")
+        looks_like_mp4 = len(first_chunk) >= 8 and first_chunk[4:8] == b"ftyp"
+        looks_like_webm = first_chunk.startswith(b"\x1aE\xdf\xa3")
+        looks_like_mpeg_ts = first_chunk.startswith(b"\x47")
+        if not (
+            "video" in content_type
+            or "octet-stream" in content_type
+            or "application/mp4" in content_type
+            or looks_like_mp4
+            or looks_like_webm
+            or looks_like_mpeg_ts
+        ):
+            raise ValueError("source_media_response_not_video")
+
         with destination.open("wb") as target:
+            total += len(first_chunk)
+            target.write(first_chunk)
             for chunk in response.iter_content(chunk_size=1024 * 512):
                 if not chunk:
                     continue
@@ -138,6 +166,7 @@ def _download_source_video(url: str, destination: Path) -> int:
                 if total > MAX_DOWNLOAD_BYTES:
                     raise ValueError("source_video_exceeds_audio_check_limit")
                 target.write(chunk)
+
     if total < 1024:
         raise ValueError("source_video_download_too_small")
     return total
@@ -163,6 +192,32 @@ def _run_whisper(model: Any, media_path: Path) -> dict[str, Any]:
         getattr(info, "language_probability", None),
         materialized_segments,
     )
+
+
+def _due_catalog_candidates(
+    records: dict[str, Any],
+    overrides: dict[str, Any],
+    now: datetime,
+) -> list[dict[str, Any]]:
+    """Return all due product videos in newest-first order, including archive history."""
+    candidates = []
+    for key, raw in records.items():
+        if not isinstance(raw, dict) or not raw.get("source_video_available"):
+            continue
+        try:
+            source_id = int(raw.get("source_message_id", key))
+        except (TypeError, ValueError, OverflowError):
+            continue
+        if source_id <= 0:
+            continue
+        item = dict(raw)
+        item["source_message_id"] = source_id
+        if not engine.resolve_product_ref(item, overrides):
+            continue
+        if _classification_is_due(item, now):
+            candidates.append(item)
+    candidates.sort(key=engine.source_publication_sort_key)
+    return candidates
 
 
 def _save_catalog(path: Path, catalog: dict[str, Any]) -> None:
@@ -199,8 +254,9 @@ def run(
     records = catalog["posts"]
     overrides = engine.read_json(engine.OVERRIDES_FILE, {})
     now = _utc_now()
-    candidates: list[tuple[dict[str, Any], dict[str, Any]]] = []
 
+    # Refresh the newest live posts first, then classify the full durable
+    # catalog. This keeps archive coverage complete without sacrificing recency.
     for item in sorted(live_posts, key=engine.source_publication_sort_key):
         if not item.get("video_url"):
             continue
@@ -214,14 +270,16 @@ def run(
             continue
 
         key = str(source_id)
-        record = records.get(key)
-        if not isinstance(record, dict):
-            record = catalog_indexer._video_record(item, indexed_at=_iso(now))
-            if record is None:
-                continue
+        previous = records.get(key)
+        record = catalog_indexer._video_record(
+            item,
+            indexed_at=_iso(now),
+            previous=previous if isinstance(previous, dict) else None,
+        )
+        if record is not None:
             records[key] = record
-        if _classification_is_due(record, now):
-            candidates.append((item, record))
+
+    candidates = _due_catalog_candidates(records, overrides, now)
 
     if not candidates:
         result = {
@@ -244,21 +302,24 @@ def run(
     counts = {"fa": 0, "other": 0, "no_speech": 0, "unknown": 0}
     failure_types: dict[str, int] = {}
     processed = 0
-    for item, record in candidates[:max_videos]:
+    for item in candidates[:max_videos]:
+        record = records[str(item["source_message_id"])]
         source_id = int(item["source_message_id"])
         checked_at = _utc_now()
+        stage = "download"
         try:
             with tempfile.TemporaryDirectory(prefix="dayan-audio-language-") as temp_dir:
                 media_path = Path(temp_dir) / f"{source_id}.mp4"
-                _download_source_video(str(item["video_url"]), media_path)
+                _download_source_video(source_id, media_path)
+                stage = "whisper"
                 classification = _run_whisper(model, media_path)
         except Exception as exc:
-            error_type = type(exc).__name__
+            error_type = f"{stage}:{type(exc).__name__}"
             failure_types[error_type] = failure_types.get(error_type, 0) + 1
             print(
                 "DAYAN_AUDIO_LANGUAGE_ERROR "
                 f"source_id={source_id} error_type={error_type}; "
-                "no source URL or exception text logged."
+                "no source URL, response body, or exception text logged."
             )
             classification = {
                 "speech_language": "unknown",
