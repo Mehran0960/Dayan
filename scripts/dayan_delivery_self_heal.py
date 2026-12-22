@@ -499,7 +499,7 @@ def attempt_claim(state: dict) -> None:
                 state.get("rubino_route_probe_success_api_host") or ""
             ).strip().lower()
             if dest == "rubino" and re.fullmatch(
-                r"rubinog2c(?:[0-9]|[1-7][0-9]|8[0-5])\\.iranlms\\.ir",
+                r"rubinog2c(?:[0-9]|[1-7][0-9]|8[0-5])\.iranlms\.ir",
                 preferred_api_host,
             ):
                 env["RUBINO_PREFERRED_API_HOST"] = preferred_api_host
