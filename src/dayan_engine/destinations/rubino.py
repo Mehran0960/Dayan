@@ -104,7 +104,7 @@ def _is_retryable_api_v1_error(exc: Exception) -> bool:
     )
 
 
-def _verification_hosts(client_factory) -> list[str | None]:
+def _verification_hosts(client_factory, preferred_host: str | None = None) -> list[str | None]:
     """Select a bounded, spread-out set of MAXRubika's supported API-v1 hosts."""
     raw_hosts = getattr(client_factory, "RUBINO_URLS", None)
     if not isinstance(raw_hosts, (list, tuple)):
@@ -129,7 +129,7 @@ def _verification_hosts(client_factory) -> list[str | None]:
     if not candidates:
         return [None]
 
-    preferred_host = os.environ.get("RUBINO_PREFERRED_API_HOST", "").strip().lower()
+    preferred_host = str(preferred_host or os.environ.get("RUBINO_PREFERRED_API_HOST", "")).strip().lower()
     preferred_url = f"https://{preferred_host}/" if preferred_host else ""
     if preferred_url in candidates:
         candidates.remove(preferred_url)
@@ -145,8 +145,8 @@ def _verification_hosts(client_factory) -> list[str | None]:
     return [candidates[index] for index in indexes]
 
 
-def _preflight_hosts(client_factory) -> list[str | None]:
-    hosts = _verification_hosts(client_factory)
+def _preflight_hosts(client_factory, preferred_host: str | None = None) -> list[str | None]:
+    hosts = _verification_hosts(client_factory, preferred_host=preferred_host)
     if len(hosts) <= MAX_PREFLIGHT_HOSTS:
         return hosts
     indexes = [
@@ -513,7 +513,11 @@ def verify_rubino_profile(
         except Exception:
             raise RubinoDeliveryError("rubino_api_v1_client_unavailable") from None
 
-    hosts = _verification_hosts(client_factory)
+    selected_env = _environment(env)
+    hosts = _verification_hosts(
+        client_factory,
+        preferred_host=str(selected_env.get("RUBINO_PREFERRED_API_HOST") or ""),
+    )
     last_retryable_error = None
 
     for attempt_number, api_base in enumerate(hosts, start=1):
@@ -780,8 +784,9 @@ async def _upload_rubino_video_async(
     client_factory,
     media_probe: Callable[[Path], tuple[int, int, int]] | None = None,
     thumbnail_factory: Callable[[Path, int, Path], None] | None = None,
+    preferred_api_host: str | None = None,
 ) -> dict:
-    hosts = _preflight_hosts(client_factory)
+    hosts = _preflight_hosts(client_factory, preferred_host=preferred_api_host)
     probe = media_probe or _probe_video_media
     make_thumbnail = thumbnail_factory or _create_video_thumbnail
 
@@ -923,6 +928,7 @@ def upload_rubino_video(
                 client_factory=client_factory,
                 media_probe=media_probe,
                 thumbnail_factory=thumbnail_factory,
+                preferred_api_host=str(source.get("RUBINO_PREFERRED_API_HOST") or ""),
             )
         )
     except RubinoDeliveryError:
