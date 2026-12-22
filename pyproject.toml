@@ -9,6 +9,7 @@ description = "Read-only research and product intelligence engine for Dayan affi
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+  "aiohttp>=3.9,<4",
   "requests>=2.32,<3",
   "playwright==1.66.0",
   "beautifulsoup4>=4.12,<5",
