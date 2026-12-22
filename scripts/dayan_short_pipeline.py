@@ -2116,6 +2116,23 @@ def _rank_candidates_for_publication_cycle(
     product_cooldown = timedelta(days=PRODUCT_REPEAT_COOLDOWN_DAYS)
     now_utc = now.astimezone(timezone.utc)
 
+    if exhaustion_fallback:
+        # Price/page alignment can become valid again after seller listing changes.
+        # Re-run those candidates through the full live verifier on each exhausted
+        # archive pass instead of letting old transient failures become permanent bans.
+        for key in (
+            "price_rejected_source_ids",
+            "price_rejected_product_codes",
+            "content_rejected_source_ids",
+        ):
+            previous = state.get(key, [])
+            if isinstance(previous, list) and previous:
+                print(
+                    f"DAYAN_ARCHIVE_RECHECK_RESET field={key} "
+                    f"entries={len(previous)} reason=archive_cycle_restart"
+                )
+            state[key] = []
+
     cooling_down_ids = set()
     cooling_down_product_codes = set()
     eligible_replay_times = {}
