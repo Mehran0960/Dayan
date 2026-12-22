@@ -141,3 +141,84 @@ def test_source_download_refreshes_media_url_and_checks_file_signature(monkeypat
     assert session.calls[0][0] == "https://cdn.telesco.pe/21765.mp4?fresh=1"
     assert session.calls[0][1]["stream"] is True
 
+def test_audio_stream_presence_is_checked_from_container_metadata():
+    class FakeStream:
+        def __init__(self, stream_type):
+            self.type = stream_type
+
+    assert classifier._contains_audio_stream([FakeStream("video"), FakeStream("audio")])
+    assert not classifier._contains_audio_stream([FakeStream("video")])
+
+
+def test_video_without_audio_stream_is_marked_no_speech_before_whisper(monkeypatch, tmp_path):
+    monkeypatch.setattr(classifier, "_has_audio_stream", lambda _path: False)
+
+    class ModelMustNotRun:
+        def transcribe(self, *_args, **_kwargs):
+            raise AssertionError("Whisper must not decode video without an audio stream")
+
+    result = classifier._run_whisper(ModelMustNotRun(), tmp_path / "silent.mp4")
+
+    assert result == {
+        "speech_language": "no_speech",
+        "speech_language_confidence": None,
+    }
+
+
+def test_catalog_wide_candidates_include_historical_product_videos_newest_first():
+    now = datetime(2026, 12, 22, 12, 0, tzinfo=timezone.utc)
+    records = {
+        "100": {
+            "source_message_id": 100,
+            "source_date": "2026-10-01T10:00:00+00:00",
+            "source_video_available": True,
+            "product_refs": [{"route": "fastcart", "code": "51635"}],
+        },
+        "300": {
+            "source_message_id": 300,
+            "source_date": "2026-12-20T10:00:00+00:00",
+            "source_video_available": True,
+            "product_refs": [{"route": "fastcart", "code": "51635"}],
+        },
+        "200": {
+            "source_message_id": 200,
+            "source_date": "2026-11-01T10:00:00+00:00",
+            "source_video_available": True,
+            "product_refs": [{"route": "fastcart", "code": "51792"}],
+        },
+        "400": {
+            "source_message_id": 400,
+            "source_video_available": False,
+            "product_refs": [{"route": "fastcart", "code": "51999"}],
+        },
+    }
+
+    candidates = classifier._due_catalog_candidates(records, {}, now)
+
+    assert [item["source_message_id"] for item in candidates] == [300, 200, 100]
+
+
+def test_catalog_candidate_retry_window_excludes_recent_unknown_error():
+    now = datetime(2026, 12, 22, 12, 0, tzinfo=timezone.utc)
+    records = {
+        "100": {
+            "source_message_id": 100,
+            "source_date": "2026-12-01T10:00:00+00:00",
+            "source_video_available": True,
+            "product_refs": [{"route": "fastcart", "code": "51635"}],
+            "speech_language": "unknown",
+            "speech_language_model": classifier.MODEL_TAG,
+            "speech_language_retry_after": "2026-12-22T18:00:00+00:00",
+        },
+        "200": {
+            "source_message_id": 200,
+            "source_date": "2026-12-02T10:00:00+00:00",
+            "source_video_available": True,
+            "product_refs": [{"route": "fastcart", "code": "51792"}],
+        },
+    }
+
+    candidates = classifier._due_catalog_candidates(records, {}, now)
+
+    assert [item["source_message_id"] for item in candidates] == [200]
+

@@ -23,7 +23,7 @@ import dayan_video_catalog_index as catalog_indexer  # noqa: E402
 
 CATALOG_PATH = ROOT / "data" / "dayan_video_catalog.json"
 MODEL_NAME = "tiny"
-MODEL_TAG = "faster-whisper-tiny-v1.2"
+MODEL_TAG = "faster-whisper-tiny-v1.3"
 MAX_RECENT_PAGES = 4
 MAX_RECENT_POSTS = 80
 MAX_VIDEOS_PER_RUN = 6
@@ -172,7 +172,27 @@ def _download_source_video(source_id: int, destination: Path) -> int:
     return total
 
 
+def _contains_audio_stream(streams: Any) -> bool:
+    """Check container metadata without attempting to decode the audio track."""
+    return any(getattr(stream, "type", None) == "audio" for stream in streams)
+
+
+def _has_audio_stream(media_path: Path) -> bool:
+    import av
+
+    with av.open(str(media_path)) as container:
+        return _contains_audio_stream(container.streams)
+
+
 def _run_whisper(model: Any, media_path: Path) -> dict[str, Any]:
+    # Telegram clips without an audio stream make PyAV raise IndexError inside
+    # faster-whisper.decode_audio. Treat them as silent product footage instead.
+    if not _has_audio_stream(media_path):
+        return {
+            "speech_language": "no_speech",
+            "speech_language_confidence": None,
+        }
+
     segments, info = model.transcribe(
         str(media_path),
         beam_size=1,
