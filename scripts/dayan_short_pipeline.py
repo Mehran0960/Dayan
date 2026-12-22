@@ -2319,23 +2319,10 @@ def _rank_candidates_for_publication_cycle(
             item["archive_cycle_recheck"] = archive_recheck_due
             never_published.append(item)
 
-    # Never-published content always wins. Replays rotate oldest-published first.
-    never_published.sort(
-        key=lambda item: int(item.get("source_message_id", 0) or 0),
-        reverse=True,
-    )
-    eligible_replays.sort(
-        key=lambda item: (
-            eligible_replay_times.get(
-                int(item.get("source_message_id", 0) or 0),
-                now_utc,
-            ),
-            -int(item.get("market_demand_score", 0) or 0),
-            -int(item.get("popularity_score", 0) or 0),
-            -int(item.get("source_message_id", 0) or 0),
-        )
-    )
+    # Actual Dayan_video publication time is the primary ordering signal
+    # across both never-published clips and eligible archive replays.
     combined = never_published + eligible_replays
+    combined.sort(key=engine.source_publication_sort_key)
     print(
         "DAYAN_VIDEO_ROTATION "
         f"mode={'archive_exhaustion_fallback' if exhaustion_fallback else 'standard'} "
@@ -2352,7 +2339,7 @@ def _rank_candidates_for_publication_cycle(
             "DAYAN_ARCHIVE_CYCLE_RESTART "
             f"candidates={len(combined)} "
             f"previously_published={len(eligible_replays)} "
-            "order=oldest_last_published_first; quality_and_commerce_checks_unchanged=true"
+            "order=dayan_video_published_at_newest_first; quality_and_commerce_checks_unchanged=true"
         )
     if not combined:
         print(
