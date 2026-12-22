@@ -703,6 +703,26 @@ def _validate_source_duration(duration: float) -> float:
         raise ShortSourceVideoError(value, MIN_SOURCE_DURATION_SECONDS)
     return value
 
+def _validate_rendered_duration(source_duration: float, rendered_duration: float) -> float:
+    """Block a rendered file that loses a material part of its verified source duration."""
+    try:
+        source_value = float(source_duration)
+        rendered_value = float(rendered_duration)
+    except (TypeError, ValueError, OverflowError):
+        raise RuntimeError("Rendered video duration could not be verified.") from None
+    if not (0 < source_value < float("inf")):
+        raise RuntimeError("Source video duration is invalid for render verification.")
+    if not (0 < rendered_value < float("inf")):
+        raise RuntimeError("Rendered video has no positive finite duration.")
+    tolerance = max(1.0, source_value * 0.02)
+    if rendered_value < source_value - tolerance:
+        raise RuntimeError(
+            "Rendered video is materially shorter than its source "
+            f"({rendered_value:.2f}s rendered vs {source_value:.2f}s source; "
+            f"allowed difference {tolerance:.2f}s)."
+        )
+    return rendered_value
+
 
 def _has_audio(path: Path) -> bool:
     raw = _run([
@@ -3101,6 +3121,13 @@ def publish_best_review_short() -> bool:
             source, output, title, code, sms_order["instruction"],
             source_duration, work_dir,
             include_order_terms=include_order_terms_video,
+        )
+        rendered_duration = _validate_rendered_duration(
+            source_duration, _probe_duration(output)
+        )
+        print(
+            f"DAYAN_RENDER_DURATION_VERIFIED source={source_duration:.2f}s "
+            f"rendered={rendered_duration:.2f}s"
         )
         if edit_message_id:
             message_id = _edit_review_short(
