@@ -1953,8 +1953,34 @@ def _remaining_video_candidates(candidates, chosen):
     ]
 
 
-def _select_reusable_video_candidate(candidates, overrides, sent_codes, store_base, state):
-    """Select only a price-verified source whose caption identifies its live product page."""
+def _reset_retryable_archive_rejections(state):
+    """Clear prior price/alignment failures only when an archive fallback is actually selected."""
+    for key in (
+        "price_rejected_source_ids",
+        "price_rejected_product_codes",
+        "content_rejected_source_ids",
+    ):
+        previous = state.get(key, [])
+        if isinstance(previous, list) and previous:
+            print(
+                f"DAYAN_ARCHIVE_RECHECK_RESET field={key} "
+                f"entries={len(previous)} reason=archive_candidate_selected"
+            )
+        state[key] = []
+
+
+def _select_reusable_video_candidate(
+    candidates,
+    overrides,
+    sent_codes,
+    store_base,
+    state,
+    *,
+    recheck_archive_rejections: bool = False,
+):
+    """Select a verified source; defer archive-only rejection resets until used."""
+    if recheck_archive_rejections:
+        _reset_retryable_archive_rejections(state)
     remaining = list(candidates or [])
     rejected_ids = {
         int(value) for value in state.get("content_rejected_source_ids", [])
@@ -2084,7 +2110,14 @@ def _clear_sms_order_failure(state, product_code):
 
 
 def _select_next_sms_eligible_candidate(
-    candidates, overrides, sent_codes, store_base, state, unavailable_product_codes
+    candidates,
+    overrides,
+    sent_codes,
+    store_base,
+    state,
+    unavailable_product_codes,
+    *,
+    recheck_archive_rejections: bool = False,
 ):
     """Try another distinct product after a missing or ambiguous SMS order banner."""
     remaining = _without_unavailable_sms_products(
@@ -2093,7 +2126,12 @@ def _select_next_sms_eligible_candidate(
     if not remaining:
         return None, None, None, None, []
     chosen, product_ref, product_details, sanitized_photo_path = _select_reusable_video_candidate(
-        remaining, overrides, sent_codes, store_base, state
+        remaining,
+        overrides,
+        sent_codes,
+        store_base,
+        state,
+        recheck_archive_rejections=recheck_archive_rejections,
     )
     rest = _remaining_video_candidates(remaining, chosen)
     rest = _without_unavailable_sms_products(rest, overrides, unavailable_product_codes)
@@ -2116,23 +2154,6 @@ def _rank_candidates_for_publication_cycle(
     product_cooldown = timedelta(days=PRODUCT_REPEAT_COOLDOWN_DAYS)
     now_utc = now.astimezone(timezone.utc)
 
-    if exhaustion_fallback:
-        # Price/page alignment can become valid again after seller listing changes.
-        # Re-run those candidates through the full live verifier on each exhausted
-        # archive pass instead of letting old transient failures become permanent bans.
-        for key in (
-            "price_rejected_source_ids",
-            "price_rejected_product_codes",
-            "content_rejected_source_ids",
-        ):
-            previous = state.get(key, [])
-            if isinstance(previous, list) and previous:
-                print(
-                    f"DAYAN_ARCHIVE_RECHECK_RESET field={key} "
-                    f"entries={len(previous)} reason=archive_cycle_restart"
-                )
-            state[key] = []
-
     cooling_down_ids = set()
     cooling_down_product_codes = set()
     eligible_replay_times = {}
@@ -2153,15 +2174,15 @@ def _rank_candidates_for_publication_cycle(
                 cooling_down_product_codes.add(str(code))
 
     rejected_source_ids = [
-        *state.get("price_rejected_source_ids", []),
+        *([] if exhaustion_fallback else state.get("price_rejected_source_ids", [])),
         *state.get("short_rejected_source_ids", []),
-        *state.get("content_rejected_source_ids", []),
+        *([] if exhaustion_fallback else state.get("content_rejected_source_ids", [])),
     ]
     unresolved_rubino_codes = state.get("rubino_unresolved_product_codes", [])
     if not isinstance(unresolved_rubino_codes, (list, tuple, set)):
         unresolved_rubino_codes = []
     rejected_product_codes = [
-        *state.get("price_rejected_product_codes", []),
+        *([] if exhaustion_fallback else state.get("price_rejected_product_codes", [])),
         *unresolved_rubino_codes,
     ]
 
@@ -2187,6 +2208,7 @@ def _rank_candidates_for_publication_cycle(
             # source post remains a hard duplicate rejection.
             item["allow_same_source_fingerprint_replay"] = True
             item["archive_cycle_replay"] = bool(exhaustion_fallback)
+            item["archive_cycle_recheck"] = bool(exhaustion_fallback)
             eligible_replays.append(item)
         else:
             item["is_source_replay"] = False
@@ -2194,6 +2216,7 @@ def _rank_candidates_for_publication_cycle(
             item["source_last_published_at"] = None
             item["allow_same_source_fingerprint_replay"] = False
             item["archive_cycle_replay"] = False
+            item["archive_cycle_recheck"] = bool(exhaustion_fallback)
             never_published.append(item)
 
     # Never-published content always wins. Replays rotate oldest-published first.
@@ -2780,7 +2803,12 @@ def publish_best_review_short() -> bool:
                     "rechecking_oldest_published_content_first"
                 )
                 chosen, product_ref, product_details, _ = _select_reusable_video_candidate(
-                    cycle_candidates, overrides, sent_codes, store_base, state
+                    cycle_candidates,
+                    overrides,
+                    sent_codes,
+                    store_base,
+                    state,
+                    recheck_archive_rejections=True,
                 )
                 fallback_candidates = _remaining_video_candidates(cycle_candidates, chosen)
             else:
@@ -2851,7 +2879,14 @@ def publish_best_review_short() -> bool:
                     break
                 remaining_candidates = fallback_candidates
                 chosen, product_ref, product_details, _ = _select_reusable_video_candidate(
-                    remaining_candidates, overrides, sent_codes, store_base, state
+                    remaining_candidates,
+                    overrides,
+                    sent_codes,
+                    store_base,
+                    state,
+                    recheck_archive_rejections=any(
+                        item.get("archive_cycle_recheck") for item in remaining_candidates
+                    ),
                 )
                 fallback_candidates = _remaining_video_candidates(
                     remaining_candidates, chosen
@@ -2894,6 +2929,9 @@ def publish_best_review_short() -> bool:
                         store_base,
                         state,
                         unavailable_sms_product_codes,
+                    recheck_archive_rejections=any(
+                        item.get("archive_cycle_recheck") for item in fallback_candidates
+                    ),
                     )
                 )
                 if not chosen or not product_ref or not product_details:
@@ -2945,6 +2983,9 @@ def publish_best_review_short() -> bool:
                             store_base,
                             state,
                             unavailable_sms_product_codes,
+                        recheck_archive_rejections=any(
+                            item.get("archive_cycle_recheck") for item in fallback_candidates
+                        ),
                         )
                     )
                     if not chosen or not product_ref or not product_details:
