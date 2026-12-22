@@ -36,11 +36,11 @@ The Rubino adapter:
 4. Submits the `addPost` request as a vertical `Reels` post.
 5. Returns a post receipt when the API provides a post ID. Visibility is deliberately recorded as unknown until the profile itself is checked.
 
-MAXRubika is pinned to commit `f870519dbadbb4b521f4719f02cf3445af96c3d3` in `scripts/dayan_short_pipeline_requirements.txt`. TLS verification stays enabled. The adapter does not use Rubika bot tokens and does not send API v0 requests.
+MAXRubika is pinned to commit `f870519dbadbb4b521f4719f02cf3445af96c3d3` in `scripts/dayan_short_pipeline_requirements.txt`. TLS verification stays enabled. The adapter does not use Rubika bot tokens and does not send API v0 requests. For transient network, timeout, SSL, or server failures before public submission, it can restart the unpublished asset-upload sequence on another bounded, supported API host. These retries never repeat `addPost`.
 
 **Duplicate protection:** the final `addPost` request is pinned to one supported API host with one attempt. A timeout, connection loss, or missing post receipt after the request begins is recorded as `upload_result_unknown`; Dayan will not automatically repeat that product. The product code is added to `rubino_unresolved_product_codes` in the shared publication state and excluded from future candidate selection until a human checks the profile and resolves the state. This deliberately favors avoiding duplicate public posts over blind retries.
 
-Failures before `addPost` starts can be retried on a later publication cycle. A failed asset upload may leave temporary, unpublished media assets on Rubino; this does not create a public post.
+Failures before `addPost` starts are retried across the bounded host list during the same publication attempt when the error is a transient connection/server failure. Each host attempt obtains fresh upload receipts and starts the unpublished asset transfer again. A failed attempt can leave temporary, unpublished media assets on Rubino; this does not create a public post. Invalid upload receipts or other non-transient errors are not blindly retried. After `addPost` starts, the adapter never switches hosts or resubmits that post.
 
 ## Safe activation sequence
 
