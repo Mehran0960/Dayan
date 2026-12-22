@@ -2766,6 +2766,7 @@ def publish_best_review_short() -> bool:
                 chosen, product_ref, product_details, _ = _select_reusable_video_candidate(
                     cycle_candidates, overrides, sent_codes, store_base, state
                 )
+                fallback_candidates = _remaining_video_candidates(cycle_candidates, chosen)
 
     if not chosen or not product_ref or not product_details:
         engine.write_state(state)
