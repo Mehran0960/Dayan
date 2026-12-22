@@ -1,6 +1,9 @@
 name: Dayan Rubino Alternate Egress Probe
 
 on:
+  schedule:
+    - cron: "17 * * * *"
+      timezone: "Asia/Tehran"
   push:
     branches: [main]
     paths:
