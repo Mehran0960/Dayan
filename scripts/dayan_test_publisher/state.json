@@ -56,7 +56,8 @@
     20165,
     20871,
     19983,
-    19982
+    19982,
+    20967
   ],
   "sent_product_codes": [
     "48671",
@@ -153,7 +154,8 @@
     20165,
     20871,
     19983,
-    19982
+    19982,
+    20967
   ],
   "video_cycle_seen_product_codes": [
     "49741",
@@ -410,7 +412,7 @@
     "41442": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-21T06:13:54.024234+03:30",
+      "checked_at": "2026-12-22T06:21:04.931255+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -1050,7 +1052,7 @@
     "51668": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-22T06:11:53.379720+03:30",
+      "checked_at": "2026-12-22T06:21:04.264595+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -6938,6 +6940,32 @@
           "completed_at": "2026-12-22T02:45:39.109524+00:00"
         }
       }
+    },
+    {
+      "source_message_id": 20967,
+      "product_code": "41442",
+      "destination": "@testeentesharedayan",
+      "destination_message_id": 63,
+      "published_at": "2026-12-22T06:24:01.868326+03:30",
+      "source_republish_count": 0,
+      "is_source_replay": false,
+      "sms_code": "1115042",
+      "sms_number": "100081",
+      "quality_status": "awaiting_owner_review",
+      "qa_delivery_status": "sent",
+      "qa_delivery_error": "",
+      "external_deliveries": {
+        "rubino": {
+          "status": "retry",
+          "attempted_at": "2026-12-22T02:52:14.797856+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "rubino_api_v1_preflight_hosts_exhausted_rubino_asset_upload_rubino_asset_upload_networkerror_Connect",
+          "attempt_started": true,
+          "submission_started": false,
+          "completed_at": "2026-12-22T02:54:01.847308+00:00"
+        }
+      }
     }
   ],
   "short_rejected_source_ids": [
@@ -11604,11 +11632,29 @@
         }
       },
       "updated_at": "2026-12-22T02:45:39.109644+00:00"
+    },
+    "20967:41442": {
+      "source_message_id": 20967,
+      "product_code": "41442",
+      "first_attempted_at": "2026-12-22T02:54:01.847389+00:00",
+      "destinations": {
+        "rubino": {
+          "status": "retry",
+          "attempted_at": "2026-12-22T02:52:14.797856+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "rubino_api_v1_preflight_hosts_exhausted_rubino_asset_upload_rubino_asset_upload_networkerror_Connect",
+          "attempt_started": true,
+          "submission_started": false,
+          "completed_at": "2026-12-22T02:54:01.847308+00:00"
+        }
+      },
+      "updated_at": "2026-12-22T02:54:01.847400+00:00"
     }
   },
-  "last_published_at": "2026-12-22T06:15:39.121853+03:30",
-  "last_destination_message_id": "62",
-  "last_publish_success_at": "2026-12-22T06:15:39.121772+03:30",
+  "last_published_at": "2026-12-22T06:24:01.868383+03:30",
+  "last_destination_message_id": "63",
+  "last_publish_success_at": "2026-12-22T06:24:01.868326+03:30",
   "publish_error_history": [
     {
       "at": "2026-12-21T10:54:36.835984+03:30",
@@ -12206,7 +12252,8 @@
     "20165": "2026-12-22T05:05:04.204570+03:30",
     "20871": "2026-12-22T05:35:50.176134+03:30",
     "19983": "2026-12-22T06:01:25.253247+03:30",
-    "19982": "2026-12-22T06:15:39.121772+03:30"
+    "19982": "2026-12-22T06:15:39.121772+03:30",
+    "20967": "2026-12-22T06:24:01.868326+03:30"
   },
   "source_republish_counts": {
     "21649": 0,
@@ -12249,7 +12296,8 @@
     "20165": 0,
     "20871": 0,
     "19983": 0,
-    "19982": 0
+    "19982": 0,
+    "20967": 0
   },
   "filo_account_login_attempted_at": "2026-12-21T23:39:40.533516+00:00",
   "filo_login_last_failure_at": "2026-12-22T02:04:48.512120+00:00",
@@ -12273,7 +12321,7 @@
     "41183": "2026-12-22T04:14:44.598016+03:30",
     "47210": "2026-12-22T05:35:50.176134+03:30",
     "50289": "2026-12-21T05:42:33.350679+03:30",
-    "41442": "2026-12-21T06:16:00.435741+03:30",
+    "41442": "2026-12-22T06:24:01.868326+03:30",
     "48909": "2026-12-21T07:06:39.597551+03:30",
     "49500": "2026-12-21T13:05:56.998031+03:30",
     "47256": "2026-12-21T13:39:17.422335+03:30",

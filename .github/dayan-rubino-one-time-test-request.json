@@ -1,10 +1,12 @@
 {
-  "status": "pending",
+  "status": "failed",
   "request_type": "one_time_public_rubino_test",
   "confirm_public_post": true,
   "confirm_profile": "OfferChin",
   "created_by": "Mehran0960",
   "note": "Owner requested continued work until a successful Rubino public publication. Retry is authorized after instrumenting the asset upload path to expose safe HTTP status and upload-host diagnostics; exactly one public post to OfferChin.",
   "retry_attempt": 3,
-  "retry_of_run": 50955971045
+  "retry_of_run": 50955971045,
+  "completed_at": "2026-12-22T02:54:01.998184+00:00",
+  "receipt_confirmed": false
 }
