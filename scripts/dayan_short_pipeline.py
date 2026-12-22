@@ -2921,7 +2921,7 @@ def publish_best_review_short() -> bool:
                     sent_codes,
                     store_base,
                     state,
-                        recheck_archive_rejections=any(
+                    recheck_archive_rejections=any(
                         item.get("archive_cycle_recheck") for item in remaining_candidates
                     ),
                 )
@@ -3021,8 +3021,8 @@ def publish_best_review_short() -> bool:
                             state,
                             unavailable_sms_product_codes,
                             recheck_archive_rejections=any(
-                            item.get("archive_cycle_recheck") for item in fallback_candidates
-                        ),
+                                item.get("archive_cycle_recheck") for item in fallback_candidates
+                            ),
                         )
                     )
                     if not chosen or not product_ref or not product_details:
