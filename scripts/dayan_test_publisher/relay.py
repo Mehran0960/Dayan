@@ -583,8 +583,33 @@ def score_product_potential(item, now=None):
     }
 
 
+def source_publication_sort_key(item):
+    """Sort videos by their actual Dayan_video publish time, newest first.
+
+    Telegram message IDs are retained only as a deterministic fallback when
+    the public preview does not expose a parseable publication timestamp.
+    """
+    try:
+        message_id = int(item.get("source_message_id", 0) or 0)
+    except (TypeError, ValueError, OverflowError):
+        message_id = 0
+
+    raw_date = item.get("source_date")
+    try:
+        published_at = datetime.fromisoformat(
+            str(raw_date).strip().replace("Z", "+00:00")
+        )
+        if published_at.tzinfo is None:
+            published_at = published_at.replace(tzinfo=timezone.utc)
+        timestamp = published_at.astimezone(timezone.utc).timestamp()
+    except (TypeError, ValueError, OverflowError, OSError):
+        return (1, -message_id, 0)
+
+    return (0, -timestamp, -message_id)
+
+
 def select_next_candidate(queue, overrides, sent_product_codes=None):
-    """Prefer new source videos, then replay the least recently published video."""
+    """Choose the newest eligible channel video before applying tie-breakers."""
     sent_codes = {str(code) for code in (sent_product_codes or [])}
     candidates = []
     for item in queue:
@@ -594,29 +619,21 @@ def select_next_candidate(queue, overrides, sent_product_codes=None):
         media_type = item.get("media_type") or (
             "video" if item.get("video_url") or item.get("source_video_available") else "photo"
         )
-        if media_type not in ("video", "photo"):
-            continue
-        demand_score = int(item.get("market_demand_score", item.get("popularity_score", 0)) or 0)
-        total_score = int(item.get("popularity_score", 0) or 0)
-        message_id = int(item.get("source_message_id", 0) or 0)
-        # Keep the media guard explicit so photo creatives cannot enter the video pipeline.
         if media_type != "video":
             continue
-        product_repeat = int(item.get("cycle_product_repeat", 0) or 0)
-        last_published = str(item.get("source_last_published_at") or "9999")
-        candidates.append((
-            product_repeat,
-            last_published if product_repeat else "",
-            -message_id,
-            -demand_score,
-            -total_score,
-            item,
-            product_ref,
-        ))
+        candidates.append((item, product_ref))
+
     if not candidates:
         return None, None
-    candidates.sort(key=lambda candidate: candidate[:5])
-    return candidates[0][5], candidates[0][6]
+
+    candidates.sort(key=lambda candidate: (
+        source_publication_sort_key(candidate[0]),
+        int(candidate[0].get("cycle_product_repeat", 0) or 0),
+        str(candidate[0].get("source_last_published_at") or "9999"),
+        -int(candidate[0].get("market_demand_score", candidate[0].get("popularity_score", 0)) or 0),
+        -int(candidate[0].get("popularity_score", 0) or 0),
+    ))
+    return candidates[0][0], candidates[0][1]
 def rank_archive_candidates(posts, overrides, sent_product_codes=None, sent_source_ids=None, now=None,
                             rejected_product_codes=None, rejected_source_ids=None):
     """Score recent archive posts, excluding creatives rejected by the price verifier."""
@@ -695,7 +712,7 @@ def rank_video_cycle_candidates(posts, overrides, cycle_seen_source_ids=None,
         ranked.append(candidate)
 
     ranked.sort(key=lambda item: (
-        -int(item.get("source_message_id", 0) or 0),
+        source_publication_sort_key(item),
         -int(item.get("market_demand_score", 0) or 0),
         -int(item.get("popularity_score", 0) or 0),
     ))
