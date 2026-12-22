@@ -92,6 +92,11 @@ def _is_retryable_api_v1_error(exc: Exception) -> bool:
             "serverdisconnectederror",
             "clientoserror",
             "clientresponseerror",
+            "connectionerror",
+            "connectionreseterror",
+            "brokenpipeerror",
+            "proxyerror",
+            "sslerror",
         }
         or status in {"SERVER_ERROR", "NETWORK_ERROR"}
         or module.startswith("aiohttp")
@@ -647,10 +652,10 @@ async def _upload_rubino_video_async(
                 result["preflight_attempts"] = attempt
                 return result
             except RubinoDeliveryError as exc:
-                # Never move an addPost attempt to another host or repeat it.
+                # addPost is the public boundary: never move it to another host.
+                # Before that boundary, a transient API or media-transfer failure
+                # is safe to retry because it cannot have created a public post.
                 if exc.submission_started:
-                    raise
-                if exc.code.startswith("rubino_asset_upload_"):
                     raise
                 normalized_code = re.sub(r"[^a-z0-9]", "", exc.code.casefold())
                 if not any(
@@ -658,11 +663,25 @@ async def _upload_rubino_video_async(
                     for token in (
                         "servererror", "networkerror", "timeouterror",
                         "timeout", "clientconnectorerror", "serverdisconnectederror",
-                        "clientoserror", "clientresponseerror",
+                        "clientoserror", "clientresponseerror", "connectionerror",
+                        "connectionreseterror", "brokenpipeerror", "proxyerror",
+                        "sslerror",
                     )
                 ):
                     raise
                 last_retryable_error = exc
+                if attempt < len(hosts):
+                    phase = (
+                        "asset_upload"
+                        if exc.code.startswith("rubino_asset_upload_")
+                        else "preflight"
+                    )
+                    failed_host = urlparse(host).hostname if host else "default"
+                    print(
+                        "DAYAN_RUBINO_HOST_RETRY "
+                        f"phase={phase} next_attempt={attempt + 1}/{len(hosts)} "
+                        f"failed_host={failed_host} error_type={exc.code.rsplit('_', 1)[-1]}"
+                    )
                 if attempt >= len(hosts):
                     break
             except Exception as exc:
