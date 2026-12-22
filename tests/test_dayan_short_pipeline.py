@@ -1305,6 +1305,47 @@ def test_archive_fallback_rechecks_transient_price_and_alignment_rejections(monk
     assert state["price_rejected_product_codes"] == []
 
 
+def test_archive_fallback_resumes_after_24_candidate_recheck_window():
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
+    posts = [{
+        "source_message_id": 21724,
+        "video_url": "https://telesco.pe/recheck-window-video.mp4",
+        "product_refs": [{"route": "fastcart", "code": "48671"}],
+    }]
+    state = {
+        "source_last_published_at": {
+            "21724": (now - timedelta(days=3)).isoformat(),
+        },
+        "product_last_published_at": {
+            "48671": (now - timedelta(days=3)).isoformat(),
+        },
+        "archive_recheck_started_at": (now - timedelta(hours=12)).isoformat(),
+        "price_rejected_source_ids": [21724],
+        "price_rejected_product_codes": ["48671"],
+        "content_rejected_source_ids": [21724],
+        "short_rejected_source_ids": [],
+        "review_shorts": [],
+    }
+
+    current_pass, _ = _rank_candidates_for_publication_cycle(
+        posts, {}, state, now, exhaustion_fallback=True
+    )
+    assert current_pass == []
+
+    state["archive_recheck_started_at"] = (now - timedelta(hours=25)).isoformat()
+    next_pass, _ = _rank_candidates_for_publication_cycle(
+        posts, {}, state, now, exhaustion_fallback=True
+    )
+
+    assert [item["source_message_id"] for item in next_pass] == [21724]
+    assert next_pass[0]["archive_cycle_recheck"] is True
+    # Ranking a due pass must not clear state until a fallback candidate is selected.
+    assert state["price_rejected_source_ids"] == [21724]
+    assert state["price_rejected_product_codes"] == ["48671"]
+
+
 def test_archive_fallback_preserves_short_clip_and_unresolved_destination_holds():
     from datetime import datetime, timedelta, timezone
 
