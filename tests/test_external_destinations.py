@@ -326,6 +326,165 @@ def test_rubino_video_adapter_uses_encrypted_api_v1_and_returns_post_receipt(tmp
     }
 
 
+def test_rubino_asset_upload_uses_api_session_and_preserves_receipt(tmp_path, monkeypatch, capsys):
+    import asyncio
+    import aiohttp
+    from dayan_engine.destinations.rubino import _upload_rubino_asset
+
+    media = tmp_path / "sample.mp4"
+    media.write_bytes(b"a" * 140000)
+    calls = []
+
+    class SessionInfo:
+        def find_keys(self, key):
+            return {
+                "upload_url": "https://upload.example.test/path",
+                "file_id": "file-123",
+                "hash_file_request": "private-upload-token",
+            }.get(key)
+
+    class FakeResponse:
+        status = 200
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+        async def json(self, content_type=None):
+            return {"data": {"hash_file_receive": "receive-hash"}}
+
+    class FakeSession:
+        def __init__(self, **kwargs):
+            self.kwargs = kwargs
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+        def post(self, url, *, data, headers):
+            calls.append((url, bytes(data), dict(headers)))
+            return FakeResponse()
+
+    class FakeConnector:
+        def __init__(self, *, ssl):
+            assert ssl is True
+
+    monkeypatch.setattr(aiohttp, "ClientSession", FakeSession)
+    monkeypatch.setattr(aiohttp, "TCPConnector", FakeConnector)
+
+    class FakeRubino:
+        auth = "private-auth"
+
+        async def request_send_file(self, file_name, file_size, file_type, mime, profile_id):
+            assert file_name == "sample.mp4"
+            assert file_size == 140000
+            assert file_type == "Video"
+            assert mime == "mp4"
+            assert profile_id == "profile-offerchin"
+            return SessionInfo()
+
+    result = asyncio.run(
+        _upload_rubino_asset(
+            FakeRubino(),
+            media,
+            file_type="Video",
+            mime="mp4",
+            profile_id="profile-offerchin",
+            asset_name="video",
+        )
+    )
+
+    assert result == {"file_id": "file-123", "hash_file_receive": "receive-hash"}
+    assert len(calls) == 2
+    assert [len(call[1]) for call in calls] == [131072, 8928]
+    assert all(call[0] == "https://upload.example.test/path" for call in calls)
+    assert calls[0][2]["part-number"] == "1"
+    assert calls[1][2]["part-number"] == "2"
+    assert calls[0][2]["total-part"] == "2"
+    assert calls[0][2]["auth"] == "private-auth"
+    assert calls[0][2]["hash-file-request"] == "private-upload-token"
+    output = capsys.readouterr().out
+    assert "DAYAN_RUBINO_UPLOAD_OK asset=video upload_host=upload.example.test" in output
+    assert "private-upload-token" not in output
+    assert "private-auth" not in output
+
+
+def test_rubino_asset_upload_reports_http_status_without_retrying_bad_request(tmp_path, monkeypatch, capsys):
+    import asyncio
+    import aiohttp
+    import pytest
+    from dayan_engine.destinations.rubino import RubinoDeliveryError, _upload_rubino_asset
+
+    media = tmp_path / "sample.jpg"
+    media.write_bytes(b"x" * 1024)
+
+    class SessionInfo:
+        def find_keys(self, key):
+            return {
+                "upload_url": "https://upload.example.test/picture",
+                "file_id": "file-403",
+                "hash_file_request": "secret-token",
+            }.get(key)
+
+    class FakeResponse:
+        status = 403
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+        async def read(self):
+            return b"forbidden secret response"
+
+    class FakeSession:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+        def post(self, *_args, **_kwargs):
+            return FakeResponse()
+
+    class FakeConnector:
+        def __init__(self, *, ssl):
+            assert ssl is True
+
+    monkeypatch.setattr(aiohttp, "ClientSession", FakeSession)
+    monkeypatch.setattr(aiohttp, "TCPConnector", FakeConnector)
+
+    class FakeRubino:
+        auth = "secret-auth"
+
+        async def request_send_file(self, *_args):
+            return SessionInfo()
+
+    with pytest.raises(RubinoDeliveryError) as exc:
+        asyncio.run(
+            _upload_rubino_asset(
+                FakeRubino(),
+                media,
+                file_type="Picture",
+                mime="jpg",
+                profile_id="profile-offerchin",
+                asset_name="cover",
+            )
+        )
+
+    assert exc.value.code == "rubino_asset_upload_http_403"
+    output = capsys.readouterr().out
+    assert "DAYAN_RUBINO_UPLOAD_HTTP_ERROR asset=cover upload_host=upload.example.test status=403" in output
+    assert "forbidden secret response" not in output
+    assert "secret-token" not in output
+    assert "secret-auth" not in output
+
+
 def test_rubino_asset_upload_connection_error_falls_back_before_add_post(tmp_path):
     from dayan_engine.destinations.rubino import upload_rubino_video
 
