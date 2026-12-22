@@ -69,7 +69,8 @@
     20884,
     20881,
     20878,
-    20856
+    20856,
+    20804
   ],
   "sent_product_codes": [
     "48671",
@@ -174,7 +175,8 @@
     20884,
     20881,
     20878,
-    20856
+    20856,
+    20804
   ],
   "video_cycle_seen_product_codes": [
     "49741",
@@ -222,7 +224,7 @@
     "39833": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-22T08:26:37.500213+03:30",
+      "checked_at": "2026-12-22T14:46:41.439487+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -238,7 +240,7 @@
     "45638": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-22T08:25:58.203673+03:30",
+      "checked_at": "2026-12-22T14:46:15.371753+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -329,7 +331,7 @@
     "45757": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-22T08:27:43.254916+03:30",
+      "checked_at": "2026-12-22T14:47:34.774713+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -345,7 +347,7 @@
     "44273": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-22T08:27:14.565252+03:30",
+      "checked_at": "2026-12-22T14:47:05.532506+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -361,7 +363,7 @@
     "45162": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-22T08:28:23.350346+03:30",
+      "checked_at": "2026-12-22T14:47:58.000635+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -385,7 +387,7 @@
     "39844": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-22T08:28:56.111414+03:30",
+      "checked_at": "2026-12-22T14:48:27.571113+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -441,15 +443,15 @@
     "41183": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-22T14:09:15.193531+03:30",
+      "checked_at": "2026-12-22T14:49:20.319154+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
     },
     "47210": {
       "status": "unknown",
-      "source": "page_host_circuit_open",
-      "checked_at": "2026-12-22T14:05:18.824599+03:30",
+      "source": "no_reliable_stock_signal",
+      "checked_at": "2026-12-22T14:50:11.419168+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -696,24 +698,24 @@
     },
     "48648": {
       "status": "unknown",
-      "source": "page_host_circuit_open",
-      "checked_at": "2026-12-22T14:05:18.816347+03:30",
+      "source": "no_reliable_stock_signal",
+      "checked_at": "2026-12-22T14:48:51.720182+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
     },
     "46738": {
       "status": "unknown",
-      "source": "page_host_circuit_open",
-      "checked_at": "2026-12-22T14:05:18.819087+03:30",
+      "source": "no_reliable_stock_signal",
+      "checked_at": "2026-12-22T14:49:27.518774+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
     },
     "49037": {
       "status": "unknown",
-      "source": "page_host_circuit_open",
-      "checked_at": "2026-12-22T14:05:18.821766+03:30",
+      "source": "no_reliable_stock_signal",
+      "checked_at": "2026-12-22T14:49:48.508058+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -1073,7 +1075,7 @@
     "51668": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-22T14:09:14.530809+03:30",
+      "checked_at": "2026-12-22T14:50:10.459311+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -8505,6 +8507,109 @@
           "completed_at": "2026-12-22T10:40:42.001301+00:00"
         }
       }
+    },
+    {
+      "source_message_id": 20804,
+      "product_code": "47210",
+      "destination": "@testeentesharedayan",
+      "destination_message_id": 76,
+      "published_at": "2026-12-22T14:53:54.230969+03:30",
+      "source_republish_count": 0,
+      "is_source_replay": false,
+      "archive_cycle_replay": false,
+      "sms_code": "1137754",
+      "sms_number": "100081",
+      "quality_status": "awaiting_owner_review",
+      "qa_delivery_status": "sent",
+      "qa_delivery_error": "",
+      "external_deliveries": {
+        "aparat": {
+          "status": "uploaded_unverified_visibility",
+          "attempted_at": "2026-12-22T11:22:20.433021+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "title_or_public_processing_check_failed",
+          "attempt_started": true,
+          "video_id": "74935121",
+          "video_hash": "yzs6673",
+          "verification": {
+            "verified": false,
+            "reason": "title_or_public_processing_check_failed",
+            "process": "done",
+            "is_hidden": null,
+            "video_id": "74935121"
+          },
+          "completed_at": "2026-12-22T11:23:32.245303+00:00"
+        },
+        "filo": {
+          "status": "login_cooldown_hold",
+          "attempted_at": "2026-12-22T11:22:20.433185+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "filo_login_backoff_active",
+          "attempt_started": false,
+          "submission_started": false,
+          "completed_at": "2026-12-22T11:22:20.433191+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-22T11:22:20.433379+00:00",
+          "url": "https://www.youtube.com/shorts/6uVQaBz3G2k",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "6uVQaBz3G2k",
+          "completed_at": "2026-12-22T11:22:21.977154+00:00"
+        },
+        "telegram": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-22T11:22:20.433527+00:00",
+          "url": "https://t.me/OfferChin/2562",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "2562",
+          "completed_at": "2026-12-22T11:22:22.359907+00:00"
+        },
+        "bale": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-22T11:22:20.433708+00:00",
+          "url": "",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "3582",
+          "completed_at": "2026-12-22T11:22:24.938008+00:00"
+        },
+        "rubika": {
+          "status": "retry",
+          "attempted_at": "2026-12-22T11:22:20.433763+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "rubika_video_upload_network_failure_before_publication",
+          "attempt_started": true,
+          "submission_started": false,
+          "completed_at": "2026-12-22T11:23:54.204460+00:00"
+        },
+        "eitaa": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-22T11:22:20.434268+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-22T11:22:20.434275+00:00"
+        },
+        "rubino": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-22T11:22:20.439750+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-22T11:22:20.439756+00:00"
+        }
+      }
     }
   ],
   "short_rejected_source_ids": [
@@ -14445,11 +14550,105 @@
         }
       },
       "updated_at": "2026-12-22T10:42:01.160528+00:00"
+    },
+    "20804:47210": {
+      "source_message_id": 20804,
+      "product_code": "47210",
+      "first_attempted_at": "2026-12-22T11:22:20.434714+00:00",
+      "destinations": {
+        "eitaa": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-22T11:22:20.434268+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-22T11:22:20.434275+00:00"
+        },
+        "filo": {
+          "status": "login_cooldown_hold",
+          "attempted_at": "2026-12-22T11:22:20.433185+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "filo_login_backoff_active",
+          "attempt_started": false,
+          "submission_started": false,
+          "completed_at": "2026-12-22T11:22:20.433191+00:00"
+        },
+        "rubino": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-22T11:22:20.439750+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-22T11:22:20.439756+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-22T11:22:20.433379+00:00",
+          "url": "https://www.youtube.com/shorts/6uVQaBz3G2k",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "6uVQaBz3G2k",
+          "completed_at": "2026-12-22T11:22:21.977154+00:00"
+        },
+        "telegram": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-22T11:22:20.433527+00:00",
+          "url": "https://t.me/OfferChin/2562",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "2562",
+          "completed_at": "2026-12-22T11:22:22.359907+00:00"
+        },
+        "bale": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-22T11:22:20.433708+00:00",
+          "url": "",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "3582",
+          "completed_at": "2026-12-22T11:22:24.938008+00:00"
+        },
+        "aparat": {
+          "status": "uploaded_unverified_visibility",
+          "attempted_at": "2026-12-22T11:22:20.433021+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "title_or_public_processing_check_failed",
+          "attempt_started": true,
+          "video_id": "74935121",
+          "video_hash": "yzs6673",
+          "verification": {
+            "verified": false,
+            "reason": "title_or_public_processing_check_failed",
+            "process": "done",
+            "is_hidden": null,
+            "video_id": "74935121"
+          },
+          "completed_at": "2026-12-22T11:23:32.245303+00:00"
+        },
+        "rubika": {
+          "status": "retry",
+          "attempted_at": "2026-12-22T11:22:20.433763+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "rubika_video_upload_network_failure_before_publication",
+          "attempt_started": true,
+          "submission_started": false,
+          "completed_at": "2026-12-22T11:23:54.204460+00:00"
+        }
+      },
+      "updated_at": "2026-12-22T11:23:54.204579+00:00"
     }
   },
-  "last_published_at": "2026-12-22T14:12:01.191135+03:30",
-  "last_destination_message_id": "75",
-  "last_publish_success_at": "2026-12-22T14:12:01.191002+03:30",
+  "last_published_at": "2026-12-22T14:53:54.231064+03:30",
+  "last_destination_message_id": "76",
+  "last_publish_success_at": "2026-12-22T14:53:54.230969+03:30",
   "publish_error_history": [
     {
       "at": "2026-12-21T10:54:36.835984+03:30",
@@ -15209,7 +15408,8 @@
     "20884": "2026-12-22T11:57:43.395260+03:30",
     "20881": "2026-12-22T13:00:24.854224+03:30",
     "20878": "2026-12-22T13:31:51.419681+03:30",
-    "20856": "2026-12-22T14:12:01.191002+03:30"
+    "20856": "2026-12-22T14:12:01.191002+03:30",
+    "20804": "2026-12-22T14:53:54.230969+03:30"
   },
   "source_republish_counts": {
     "21649": 0,
@@ -15265,10 +15465,11 @@
     "20884": 0,
     "20881": 0,
     "20878": 0,
-    "20856": 0
+    "20856": 0,
+    "20804": 0
   },
   "filo_account_login_attempted_at": "2026-12-22T09:28:52.706214+00:00",
-  "filo_login_last_failure_at": "2026-12-22T10:40:41.996274+00:00",
+  "filo_login_last_failure_at": "2026-12-22T11:22:20.450406+00:00",
   "product_last_published_at": {
     "48671": "2026-12-22T01:04:26.411813+03:30",
     "49741": "2026-12-20T17:52:00.742458+03:30",
@@ -15287,7 +15488,7 @@
     "50821": "2026-12-21T02:30:13.696882+03:30",
     "50898": "2026-12-22T03:42:59.727900+03:30",
     "41183": "2026-12-22T14:12:01.191002+03:30",
-    "47210": "2026-12-22T05:35:50.176134+03:30",
+    "47210": "2026-12-22T14:53:54.230969+03:30",
     "50289": "2026-12-21T05:42:33.350679+03:30",
     "41442": "2026-12-22T10:10:07.206366+03:30",
     "48909": "2026-12-21T07:06:39.597551+03:30",
@@ -15331,43 +15532,44 @@
     21486,
     21582,
     21680,
-    21686
+    21686,
+    20843
   ],
   "sms_order_backoff": {
     "45638": {
-      "attempts": 5,
-      "failed_at": "2026-12-22T04:56:15.408813+00:00",
-      "retry_after": "2026-12-22T10:56:15.408813+00:00",
+      "attempts": 6,
+      "failed_at": "2026-12-22T11:16:32.535794+00:00",
+      "retry_after": "2026-12-22T17:16:32.535794+00:00",
       "error_type": "RuntimeError"
     },
     "39833": {
-      "attempts": 5,
-      "failed_at": "2026-12-22T04:56:53.305880+00:00",
-      "retry_after": "2026-12-22T10:56:53.305880+00:00",
+      "attempts": 6,
+      "failed_at": "2026-12-22T11:16:57.301291+00:00",
+      "retry_after": "2026-12-22T17:16:57.301291+00:00",
       "error_type": "RuntimeError"
     },
     "44273": {
-      "attempts": 5,
-      "failed_at": "2026-12-22T04:57:29.015781+00:00",
-      "retry_after": "2026-12-22T10:57:29.015781+00:00",
+      "attempts": 6,
+      "failed_at": "2026-12-22T11:17:19.986521+00:00",
+      "retry_after": "2026-12-22T17:17:19.986521+00:00",
       "error_type": "RuntimeError"
     },
     "45757": {
-      "attempts": 5,
-      "failed_at": "2026-12-22T04:58:20.857519+00:00",
-      "retry_after": "2026-12-22T10:58:20.857519+00:00",
+      "attempts": 6,
+      "failed_at": "2026-12-22T11:17:50.175688+00:00",
+      "retry_after": "2026-12-22T17:17:50.175688+00:00",
       "error_type": "RuntimeError"
     },
     "45162": {
-      "attempts": 5,
-      "failed_at": "2026-12-22T04:58:54.357055+00:00",
-      "retry_after": "2026-12-22T10:58:54.357055+00:00",
+      "attempts": 6,
+      "failed_at": "2026-12-22T11:18:12.962441+00:00",
+      "retry_after": "2026-12-22T17:18:12.962441+00:00",
       "error_type": "RuntimeError"
     },
     "39844": {
-      "attempts": 5,
-      "failed_at": "2026-12-22T04:59:59.870552+00:00",
-      "retry_after": "2026-12-22T10:59:59.870552+00:00",
+      "attempts": 6,
+      "failed_at": "2026-12-22T11:18:43.700327+00:00",
+      "retry_after": "2026-12-22T17:18:43.700327+00:00",
       "error_type": "RuntimeError"
     },
     "41283": {
@@ -15455,9 +15657,9 @@
       "error_type": "RuntimeError"
     },
     "48648": {
-      "attempts": 4,
-      "failed_at": "2026-12-22T01:19:17.080147+00:00",
-      "retry_after": "2026-12-22T07:19:17.080147+00:00",
+      "attempts": 5,
+      "failed_at": "2026-12-22T11:19:12.464926+00:00",
+      "retry_after": "2026-12-22T17:19:12.464926+00:00",
       "error_type": "RuntimeError"
     },
     "45641": {
@@ -15467,15 +15669,15 @@
       "error_type": "RuntimeError"
     },
     "46738": {
-      "attempts": 4,
-      "failed_at": "2026-12-22T01:20:14.354525+00:00",
-      "retry_after": "2026-12-22T07:20:14.354525+00:00",
+      "attempts": 5,
+      "failed_at": "2026-12-22T11:19:40.709208+00:00",
+      "retry_after": "2026-12-22T17:19:40.709208+00:00",
       "error_type": "RuntimeError"
     },
     "49037": {
-      "attempts": 4,
-      "failed_at": "2026-12-22T01:20:43.637865+00:00",
-      "retry_after": "2026-12-22T07:20:43.637865+00:00",
+      "attempts": 5,
+      "failed_at": "2026-12-22T11:20:02.862013+00:00",
+      "retry_after": "2026-12-22T17:20:02.862013+00:00",
       "error_type": "RuntimeError"
     },
     "41123": {
@@ -16169,6 +16371,22 @@
           "c59dbc34789a6a1e"
         ]
       }
+    },
+    {
+      "source_message_id": 20804,
+      "product_code": "47210",
+      "published_at": "2026-12-22T14:53:54.230969+03:30",
+      "fingerprint": {
+        "algorithm": "phash32x32_8x8_v1",
+        "sha256": "1395697073a9c94d52291ab09df3a3ed7b1bcc00295bcb70a72b9720333ef151",
+        "frame_hashes": [
+          "96b03134e76dcc6d",
+          "966339cb8e32396d",
+          "cfe7321cc59b2649",
+          "cf69923cc9927936",
+          "ce69323ccd933c33"
+        ]
+      }
     }
   ],
   "rubino_route_probe_batch_size": 4,
@@ -16185,8 +16403,14 @@
       "duplicate_of_source_message_id": 21409,
       "detected_at": "2026-12-22T06:05:20.259056+00:00",
       "reason": "perceptual_video_fingerprint_match"
+    },
+    {
+      "source_message_id": 20843,
+      "duplicate_of_source_message_id": 20856,
+      "detected_at": "2026-12-22T11:19:26.119891+00:00",
+      "reason": "perceptual_video_fingerprint_match"
     }
   ],
-  "filo_login_backoff_until": "2026-12-22T11:40:41.996263+00:00",
+  "filo_login_backoff_until": "2026-12-22T12:22:20.450398+00:00",
   "filo_login_backoff_reason": "filo_login_backoff_active"
 }
