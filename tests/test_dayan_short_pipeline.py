@@ -1775,11 +1775,12 @@ def test_publication_cadence_uses_fixed_27_minute_target(monkeypatch):
         now=now,
     ) == 0
 
-def test_price_selector_always_prefers_never_published_source_over_replay():
+def test_price_selector_chooses_newest_channel_video_before_replay_status():
     from dayan_test_publisher import relay
 
     new_video = {
         "source_message_id": 21000,
+        "source_date": "2026-12-21T10:00:00+00:00",
         "media_type": "video",
         "video_url": "https://telesco.pe/new.mp4",
         "product_refs": [{"route": "fastcart", "code": "48671"}],
@@ -1788,6 +1789,7 @@ def test_price_selector_always_prefers_never_published_source_over_replay():
     }
     replay = {
         "source_message_id": 22000,
+        "source_date": "2026-12-20T10:00:00+00:00",
         "media_type": "video",
         "video_url": "https://telesco.pe/replay.mp4",
         "product_refs": [{"route": "fastcart", "code": "51792"}],
@@ -1801,11 +1803,12 @@ def test_price_selector_always_prefers_never_published_source_over_replay():
     assert chosen["source_message_id"] == 21000
 
 
-def test_price_selector_rotates_oldest_replay_first_after_new_sources_exhaust():
+def test_price_selector_prioritizes_newer_channel_post_over_replay_age():
     from dayan_test_publisher import relay
 
     older_replay = {
         "source_message_id": 21000,
+        "source_date": "2026-12-20T10:00:00+00:00",
         "media_type": "video",
         "video_url": "https://telesco.pe/older.mp4",
         "product_refs": [{"route": "fastcart", "code": "48671"}],
@@ -1814,6 +1817,7 @@ def test_price_selector_rotates_oldest_replay_first_after_new_sources_exhaust():
     }
     newer_replay = {
         "source_message_id": 22000,
+        "source_date": "2026-12-21T10:00:00+00:00",
         "media_type": "video",
         "video_url": "https://telesco.pe/newer.mp4",
         "product_refs": [{"route": "fastcart", "code": "51792"}],
@@ -1823,7 +1827,7 @@ def test_price_selector_rotates_oldest_replay_first_after_new_sources_exhaust():
 
     chosen, _ = relay.select_next_candidate([newer_replay, older_replay], {})
 
-    assert chosen["source_message_id"] == 21000
+    assert chosen["source_message_id"] == 22000
 
 
 
