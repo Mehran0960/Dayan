@@ -102,7 +102,7 @@ def _video_record(
     refs = _valid_product_refs(item.get("product_refs"), caption)
     previous = previous if isinstance(previous, dict) else {}
     source_date = item.get("source_date") or previous.get("source_date")
-    return {
+    record = {
         "source_message_id": source_id,
         "source_url": str(item.get("source_url") or f"https://t.me/Dayan_video/{source_id}"),
         "source_date": source_date,
@@ -112,6 +112,18 @@ def _video_record(
         "first_indexed_at": previous.get("first_indexed_at") or indexed_at,
         "last_seen_at": indexed_at,
     }
+    # Keep independently computed speech-language metadata when public source
+    # metadata is refreshed; the short-lived CDN URL is never copied.
+    for field in (
+        "speech_language",
+        "speech_language_confidence",
+        "speech_language_checked_at",
+        "speech_language_retry_after",
+        "speech_language_model",
+    ):
+        if field in previous:
+            record[field] = previous[field]
+    return record
 
 
 def _merge_video_posts(

@@ -6,8 +6,64 @@ from scripts.dayan_short_pipeline import (
     build_video_title,
     extract_sms_order_details,
     _rank_candidates_for_publication_cycle,
+    _prioritize_persian_speech_within_product_groups,
     _select_reusable_video_candidate,
 )
+
+
+def test_persian_speaking_variant_wins_within_product_group_without_reordering_products():
+    candidates = [
+        {
+            "source_message_id": 300,
+            "source_date": "2026-12-20T12:00:00+00:00",
+            "product_refs": [{"route": "fastcart", "code": "51635"}],
+            "speech_language": "other",
+            "speech_language_confidence": 0.91,
+        },
+        {
+            "source_message_id": 200,
+            "source_date": "2026-12-19T12:00:00+00:00",
+            "product_refs": [{"route": "fastcart", "code": "51792"}],
+            "speech_language": "other",
+            "speech_language_confidence": 0.88,
+        },
+        {
+            "source_message_id": 100,
+            "source_date": "2026-12-01T12:00:00+00:00",
+            "product_refs": [{"route": "fastcart", "code": "51635"}],
+            "speech_language": "fa",
+            "speech_language_confidence": 0.86,
+        },
+    ]
+
+    ordered = _prioritize_persian_speech_within_product_groups(candidates, {})
+
+    # Product 51635 remains the first product because its newest source post is
+    # newest overall; its Persian variant is selected before its newer English one.
+    assert [item["source_message_id"] for item in ordered] == [100, 300, 200]
+
+
+def test_uncertain_persian_detection_does_not_override_source_recency():
+    candidates = [
+        {
+            "source_message_id": 300,
+            "source_date": "2026-12-20T12:00:00+00:00",
+            "product_refs": [{"route": "fastcart", "code": "51635"}],
+            "speech_language": "other",
+            "speech_language_confidence": 0.91,
+        },
+        {
+            "source_message_id": 100,
+            "source_date": "2026-12-01T12:00:00+00:00",
+            "product_refs": [{"route": "fastcart", "code": "51635"}],
+            "speech_language": "fa",
+            "speech_language_confidence": 0.42,
+        },
+    ]
+
+    ordered = _prioritize_persian_speech_within_product_groups(candidates, {})
+
+    assert [item["source_message_id"] for item in ordered] == [300, 100]
 
 
 def test_video_title_is_compact_and_not_empty():

@@ -2189,6 +2189,47 @@ def _select_next_sms_eligible_candidate(
     return chosen, product_ref, product_details, sanitized_photo_path, rest
 
 
+def _prioritize_persian_speech_within_product_groups(candidates, overrides):
+    """Keep product groups newest-first, but prefer Persian speech inside each group.
+
+    The input is already sorted by source publication time. Dict insertion order
+    therefore preserves the newest eligible post for each product as the group's
+    priority, while a known Persian-speaking variant can be selected before a
+    newer non-Persian/unknown variant of that same product.
+    """
+    groups = {}
+    ungrouped = []
+    for item in candidates:
+        product_ref = engine.resolve_product_ref(item, overrides) or {}
+        code = str(product_ref.get("code") or "").strip()
+        if not code:
+            ungrouped.append(item)
+            continue
+        groups.setdefault(code, []).append(item)
+
+    ordered = []
+    for variants in groups.values():
+        def variant_key(item):
+            try:
+                confidence = float(item.get("speech_language_confidence", 0) or 0)
+            except (TypeError, ValueError, OverflowError):
+                confidence = 0.0
+            is_confident_persian = (
+                str(item.get("speech_language") or "").lower() == "fa"
+                and confidence >= 0.60
+            )
+            return (
+                0 if is_confident_persian else 1,
+                engine.source_publication_sort_key(item),
+            )
+
+        variants.sort(key=variant_key)
+        ordered.extend(variants)
+
+    ungrouped.sort(key=engine.source_publication_sort_key)
+    return ordered + ungrouped
+
+
 def _rank_candidates_for_publication_cycle(
     posts,
     overrides,
@@ -2341,6 +2382,7 @@ def _rank_candidates_for_publication_cycle(
     # across both never-published clips and eligible archive replays.
     combined = never_published + eligible_replays
     combined.sort(key=engine.source_publication_sort_key)
+    combined = _prioritize_persian_speech_within_product_groups(combined, overrides)
     print(
         "DAYAN_VIDEO_ROTATION "
         f"mode={'archive_exhaustion_fallback' if exhaustion_fallback else 'standard'} "

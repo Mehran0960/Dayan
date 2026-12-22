@@ -8,6 +8,8 @@ on:
     branches: [main]
     paths:
       - "scripts/dayan_video_catalog_index.py"
+      - "scripts/dayan_audio_language_index.py"
+      - "scripts/dayan_audio_language_requirements.txt"
       - ".github/workflows/dayan-video-catalog-indexer.yml"
 
 permissions:
@@ -21,7 +23,7 @@ jobs:
   index-public-videos:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - name: Check out trusted main branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -32,6 +34,18 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            scripts/dayan_audio_language_requirements.txt
+
+      - name: Restore multilingual Whisper model cache
+        uses: actions/cache@0c45773b623bea8c8e75f6c82d208c3cf94ea4f9 # v4.2.3
+        with:
+          path: ~/.cache/huggingface/hub
+          key: dayan-whisper-tiny-v1-${{ runner.os }}
+          restore-keys: |
+            dayan-whisper-tiny-v1-${{ runner.os }}-
 
       - name: Install Dayan engine
         run: |
@@ -40,6 +54,16 @@ jobs:
 
       - name: Refresh new source posts and backfill the historical video archive
         run: python scripts/dayan_video_catalog_index.py
+
+      # This classifier is deliberately isolated from the 27-minute publisher.
+      # A missing model, failed download, or bad audio must never pause publication.
+      - name: Install optional CPU audio-language detector
+        continue-on-error: true
+        run: python -m pip install -r scripts/dayan_audio_language_requirements.txt --retries 2 --timeout 45
+
+      - name: Detect Persian speech in recent product videos (non-blocking)
+        continue-on-error: true
+        run: python scripts/dayan_audio_language_index.py
 
       - name: Save public video catalog
         shell: bash

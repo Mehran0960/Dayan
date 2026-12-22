@@ -26,6 +26,33 @@ def test_catalog_video_record_drops_expiring_media_url():
     assert "temporary-secret" not in json.dumps(record)
 
 
+def test_video_record_preserves_cached_speech_language_metadata_on_refresh():
+    previous = {
+        "first_indexed_at": "2026-12-01T00:00:00+00:00",
+        "speech_language": "fa",
+        "speech_language_confidence": 0.87,
+        "speech_language_checked_at": "2026-12-20T00:00:00+00:00",
+        "speech_language_model": "faster-whisper-tiny-v1",
+    }
+    record = indexer._video_record(
+        {
+            "source_message_id": 21759,
+            "source_caption": "عنوان اصلاح‌شده محصول",
+            "product_refs": [{"route": "fastcart", "code": "51635"}],
+            "video_url": "https://cdn4.telesco.pe/file/video.mp4?token=temporary-secret",
+        },
+        indexed_at="2026-12-22T00:00:00+00:00",
+        previous=previous,
+    )
+
+    assert record["speech_language"] == "fa"
+    assert record["speech_language_confidence"] == 0.87
+    assert record["speech_language_checked_at"] == previous["speech_language_checked_at"]
+    assert record["speech_language_model"] == previous["speech_language_model"]
+    assert "video_url" not in record
+    assert "temporary-secret" not in json.dumps(record)
+
+
 def test_archive_indexer_backfills_in_segments_and_refreshes_new_posts(monkeypatch, tmp_path):
     catalog_path = tmp_path / "dayan_video_catalog.json"
     calls = []
