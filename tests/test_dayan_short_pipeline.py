@@ -1263,6 +1263,42 @@ def test_archive_fallback_rechecks_transient_price_and_alignment_rejections():
     )
 
     assert [item["source_message_id"] for item in ranked] == [21724]
+    assert ranked[0]["archive_cycle_recheck"] is True
+    # Preparing a standby queue must not clear rejections while normal
+    # publication can still succeed.
+    assert state["content_rejected_source_ids"] == [21724]
+    assert state["price_rejected_source_ids"] == [21724]
+    assert state["price_rejected_product_codes"] == ["48671"]
+
+    expected = (
+        ranked[0],
+        {"code": "48671"},
+        {"title": "چراغ قوه"},
+        None,
+    )
+    observed = {}
+
+    def fake_select(candidates, overrides, sent_codes, store_base, selection_state, **kwargs):
+        observed["selection_state"] = selection_state
+        return expected
+
+    monkeypatch.setattr(pipeline.engine, "select_next_price_verified_candidate", fake_select)
+    monkeypatch.setattr(
+        pipeline,
+        "_validate_source_product_alignment",
+        lambda *_args, **_kwargs: (True, "ok"),
+    )
+    selected = pipeline._select_reusable_video_candidate(
+        ranked,
+        {},
+        {"48671"},
+        "https://shop.affdn.ir",
+        state,
+        recheck_archive_rejections=True,
+    )
+
+    assert selected == expected
+    assert observed["selection_state"] is state
     assert state["content_rejected_source_ids"] == []
     assert state["price_rejected_source_ids"] == []
     assert state["price_rejected_product_codes"] == []
