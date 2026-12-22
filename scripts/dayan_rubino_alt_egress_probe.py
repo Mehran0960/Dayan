@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import platform
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from urllib.error import HTTPError
@@ -65,9 +66,11 @@ def main() -> int:
     results.sort(key=lambda row: row["host"])
     reachable = sum(1 for row in results if row["reachable"])
     available = reachable > 0
+    system_name = platform.system().lower()
+    runner_name = "macos" if system_name == "darwin" else system_name
     print(
         "DAYAN_RUBINO_ALT_EGRESS "
-        f"runner=windows reachable={reachable}/{len(HOSTS)} "
+        f"runner={runner_name} reachable={reachable}/{len(HOSTS)} "
         f"route_available={str(available).lower()}"
     )
     for row in results:
