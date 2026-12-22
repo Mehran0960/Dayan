@@ -1,17 +1,11 @@
 name: Dayan Rubino One-time Public Test
 
 on:
-  workflow_dispatch:
-    inputs:
-      confirm_public_post:
-        description: "Publish exactly one product-checked Dayan Short publicly to Rubino."
-        required: true
-        type: boolean
-        default: false
-      confirm_profile:
-        description: "Type OfferChin exactly to confirm the public destination."
-        required: true
-        type: string
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/dayan-rubino-one-time-test-request.json"
 
 permissions:
   contents: write
@@ -22,7 +16,7 @@ concurrency:
 
 jobs:
   publish-one-rubino-test:
-    if: github.actor == 'Mehran0960' && github.ref == 'refs/heads/main' && inputs.confirm_public_post == true && inputs.confirm_profile == 'OfferChin'
+    if: github.actor == 'Mehran0960' && github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, '[DAYAN_ONE_SHOT_REVIEW_20261222_0550]')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -31,7 +25,37 @@ jobs:
         with:
           ref: main
 
+      - name: Validate the one-time owner-approved request
+        id: request
+        env:
+          GITHUB_EVENT_PATH: ${{ github.event_path }}
+        run: |
+          python - <<'PY'
+          import json, os
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          request_path = Path(".github/dayan-rubino-one-time-test-request.json")
+          request = json.loads(request_path.read_text(encoding="utf-8"))
+          event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+          commit_message = str((event.get("head_commit") or {}).get("message") or "")
+          approved = (
+              request.get("status") == "pending"
+              and request.get("confirm_public_post") is True
+              and request.get("confirm_profile") == "OfferChin"
+              and "[DAYAN_ONE_SHOT_REVIEW_20261222_0550]" in commit_message
+          )
+          if not approved:
+              raise SystemExit("One-time Rubino public test request is not valid; no media was processed.")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("approved=true\n")
+              output.write(f"run_started_at={datetime.now(timezone.utc).isoformat()}\n")
+          print("DAYAN_RUBINO_ONE_TIME_REQUEST_APPROVED profile=OfferChin; exactly one destination enabled.")
+          PY
+
       - name: Set up Python
+        if: steps.request.outputs.approved == 'true'
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.11"
@@ -42,12 +66,14 @@ jobs:
             scripts/dayan_short_pipeline_requirements.txt
 
       - name: Install system tools for media validation and rendering
+        if: steps.request.outputs.approved == 'true'
         run: |
           sudo apt-get -o Acquire::Retries=3 update
           sudo apt-get install -y tesseract-ocr tesseract-ocr-fas tesseract-ocr-eng ffmpeg fontconfig fonts-noto-core fonts-noto-color-emoji fonts-dejavu-core
           fc-cache -f
 
       - name: Install Dayan and pinned publisher dependencies
+        if: steps.request.outputs.approved == 'true'
         run: |
           python -m pip install --upgrade pip --retries 3 --timeout 60
           python -m pip install . --retries 3 --timeout 60
@@ -55,6 +81,8 @@ jobs:
           python -m pip install -r scripts/dayan_short_pipeline_requirements.txt --retries 3 --timeout 60
 
       - name: Verify OfferChin profile before any upload
+        id: verify
+        if: steps.request.outputs.approved == 'true'
         env:
           RUBINO_AUTH: ${{ secrets.RUBINO_AUTH }}
           RUBINO_PROFILE_ID: ${{ secrets.RUBINO_PROFILE_ID }}
@@ -62,6 +90,8 @@ jobs:
         run: python scripts/dayan_rubino_verify.py
 
       - name: Generate one approved Dayan Short and send it to Rubino only
+        id: publish
+        if: steps.verify.outcome == 'success'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           DAYAN_STORE_HOST: ${{ secrets.DAYAN_STORE_HOST }}
@@ -76,56 +106,110 @@ jobs:
           PYTHONUNBUFFERED: "1"
         run: python scripts/dayan_short_pipeline.py
 
-      - name: Confirm the pipeline recorded a Rubino post receipt
+      - name: Confirm a new Rubino post receipt from this run
+        id: receipt
+        if: steps.publish.outcome == 'success'
+        env:
+          RUN_STARTED_AT: ${{ steps.request.outputs.run_started_at }}
         run: |
           python - <<'PY'
-          import json
+          import json, os
+          from datetime import datetime, timezone
           from pathlib import Path
 
           path = Path("scripts/dayan_test_publisher/state.json")
           if not path.is_file():
-              raise SystemExit("No Dayan state file was produced; check the pipeline logs.")
+              raise SystemExit("No Dayan state file was produced.")
+
+          started = datetime.fromisoformat(os.environ["RUN_STARTED_AT"])
+          if started.tzinfo is None:
+              started = started.replace(tzinfo=timezone.utc)
 
           state = json.loads(path.read_text(encoding="utf-8"))
           records = state.get("review_shorts", [])
           for record in reversed(records if isinstance(records, list) else []):
+              try:
+                  published_at = datetime.fromisoformat(str(record.get("published_at") or "").replace("Z", "+00:00"))
+                  if published_at.tzinfo is None:
+                      published_at = published_at.replace(tzinfo=timezone.utc)
+              except (ValueError, TypeError):
+                  continue
+              if published_at < started:
+                  continue
+
               deliveries = record.get("external_deliveries", {})
               rubino = deliveries.get("rubino") if isinstance(deliveries, dict) else None
               if not isinstance(rubino, dict):
                   continue
+
               status = str(rubino.get("status") or "")
-              message_id = str(rubino.get("message_id") or "")
-              if status == "uploaded_unverified_visibility" and message_id:
+              post_id = str(rubino.get("message_id") or "")
+              if status == "uploaded_unverified_visibility" and post_id:
                   print(
                       "DAYAN_RUBINO_TEST_RECEIPT_OK "
                       f"post_id_present=yes api_version={rubino.get('api_version', 'unknown')} "
                       f"visibility={rubino.get('visibility', 'unknown')}; "
-                      "manual profile check is still required."
+                      "manual profile visibility is still required."
                   )
+                  with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                      output.write("receipt=success\n")
                   raise SystemExit(0)
+
               print(
                   "DAYAN_RUBINO_TEST_NOT_CONFIRMED "
                   f"status={status or 'missing'} "
                   f"error_code={rubino.get('error_code', '')}; "
-                  "do not enable scheduled publishing."
+                  "scheduled publishing must remain disabled."
               )
               raise SystemExit(1)
-          raise SystemExit("No Rubino delivery result was recorded; do not enable scheduled publishing.")
+
+          raise SystemExit("No new Rubino post receipt from this run; scheduled publishing must remain disabled.")
           PY
 
       - name: Save Rubino test result and duplicate-prevention state
-        if: always()
+        if: always() && steps.request.outputs.approved == 'true'
+        env:
+          RECEIPT_OUTCOME: ${{ steps.receipt.outcome }}
         run: |
-          if [ ! -f scripts/dayan_test_publisher/state.json ]; then
-            echo "No state file to save."
-            exit 0
-          fi
+          python - <<'PY'
+          import json, os
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          path = Path(".github/dayan-rubino-one-time-test-request.json")
+          request = json.loads(path.read_text(encoding="utf-8"))
+          request["status"] = "completed" if os.environ.get("RECEIPT_OUTCOME") == "success" else "failed"
+          request["completed_at"] = datetime.now(timezone.utc).isoformat()
+          request["receipt_confirmed"] = request["status"] == "completed"
+          path.write_text(json.dumps(request, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add scripts/dayan_test_publisher/state.json scripts/dayan_test_publisher/sms_order_cache.json
-          if git diff --cached --quiet; then
-            echo "No publication state changes to save."
-          else
-            git commit -m "Save one-time Rubino test publication state"
-            git push origin HEAD:main
+          git add .github/dayan-rubino-one-time-test-request.json
+          if [ -f scripts/dayan_test_publisher/state.json ]; then
+            git add scripts/dayan_test_publisher/state.json
           fi
+          if [ -f scripts/dayan_test_publisher/sms_order_cache.json ]; then
+            git add scripts/dayan_test_publisher/sms_order_cache.json
+          fi
+          if git diff --cached --quiet; then
+            echo "No one-time test state changes to save."
+            exit 0
+          fi
+          git commit -m "Save one-time Rubino test outcome"
+          for attempt in 1 2 3 4; do
+            git fetch origin main
+            if ! git rebase origin/main; then
+              git rebase --abort || true
+              echo "State commit conflicts with main; refusing to discard publication state."
+              exit 1
+            fi
+            if git push origin HEAD:main; then
+              echo "One-time Rubino test state saved on main."
+              exit 0
+            fi
+            echo "State push attempt $attempt failed; retrying safely."
+            sleep $((attempt * 5))
+          done
+          echo "One-time Rubino test state could not be pushed after four attempts."
+          exit 1
