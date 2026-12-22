@@ -439,8 +439,13 @@ async def _upload_rubino_asset(
                             f"error_type={type(exc).__name__}{errno_label} "
                             f"part={part_number}/{block_count}"
                         )
+                        transient_transport = (
+                            isinstance(exc, aiohttp.ClientError)
+                            or isinstance(exc, (asyncio.TimeoutError, OSError))
+                        )
+                        error_prefix = "networkerror_" if transient_transport else ""
                         raise RubinoDeliveryError(
-                            f"rubino_asset_upload_{_safe_exception_code(exc)}"
+                            f"rubino_asset_upload_{error_prefix}{_safe_exception_code(exc)}"
                         ) from None
 
         receive_hash = ""
