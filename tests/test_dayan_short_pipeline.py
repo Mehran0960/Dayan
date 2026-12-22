@@ -1165,7 +1165,7 @@ def test_never_published_source_videos_precede_eligible_replays():
     ]
     state = {
         "sent_source_ids": [21900],
-        "source_last_published_at": {"21900": "2026-11-10T00:00:00+00:00"},
+        "source_last_published_at": {"21900": "2026-09-10T00:00:00+00:00"},
         "price_rejected_source_ids": [],
         "short_rejected_source_ids": [],
         "price_rejected_product_codes": [],
