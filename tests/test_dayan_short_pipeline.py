@@ -1628,8 +1628,9 @@ def test_sms_fallback_candidate_helper_tries_next_distinct_product(monkeypatch):
     ]
     observed = {}
 
-    def fake_select(remaining, overrides, sent_codes, store_base, state):
+    def fake_select(remaining, overrides, sent_codes, store_base, state, **kwargs):
         observed["remaining"] = [item["source_message_id"] for item in remaining]
+        observed["archive_recheck"] = kwargs.get("recheck_archive_rejections", False)
         return remaining[0], {"route": "fastcart", "code": "51808"}, {"title": "Product"}, None
 
     monkeypatch.setattr(pipeline, "_select_reusable_video_candidate", fake_select)
