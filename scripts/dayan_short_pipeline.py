@@ -41,6 +41,7 @@ SMS_ORDER_BACKOFF_MAX_ENTRIES = 500
 # [DAYAN_SCHEDULE_REPAIR] retry the due publisher once with the validated frame-probe fallback.
 SOURCE_REPLAY_COOLDOWN_DAYS = 90  # A source post is not replayed within a quarter.
 PRODUCT_REPEAT_COOLDOWN_DAYS = 7  # Different creatives for one product stay separated by at least one week.
+ARCHIVE_RECHECK_INTERVAL_HOURS = 24  # Revisit prior price/alignment failures once a day during archive rotation.
 VIDEO_FINGERPRINT_HISTORY_MAX = 2000
 VIDEO_CATALOG_FILE = ROOT / "data" / "dayan_video_catalog.json"
 
@@ -1953,8 +1954,33 @@ def _remaining_video_candidates(candidates, chosen):
     ]
 
 
-def _reset_retryable_archive_rejections(state):
-    """Clear prior price/alignment failures only when an archive fallback is actually selected."""
+def _archive_recheck_due(state, now=None):
+    """Return whether transient price/alignment exclusions are due for a new archive pass."""
+    current = now or datetime.now(timezone.utc)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=timezone.utc)
+    raw = state.get("archive_recheck_started_at")
+    if not raw:
+        return True
+    try:
+        previous = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+        if previous.tzinfo is None:
+            previous = previous.replace(tzinfo=timezone.utc)
+    except (TypeError, ValueError, OverflowError):
+        return True
+    return (
+        current.astimezone(timezone.utc) - previous.astimezone(timezone.utc)
+        >= timedelta(hours=ARCHIVE_RECHECK_INTERVAL_HOURS)
+    )
+
+
+def _reset_retryable_archive_rejections(state, now=None):
+    """Clear retryable failures once per archive pass, not on every scheduled run."""
+    current = now or datetime.now(timezone.utc)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=timezone.utc)
+    if not _archive_recheck_due(state, current):
+        return False
     for key in (
         "price_rejected_source_ids",
         "price_rejected_product_codes",
@@ -1964,9 +1990,11 @@ def _reset_retryable_archive_rejections(state):
         if isinstance(previous, list) and previous:
             print(
                 f"DAYAN_ARCHIVE_RECHECK_RESET field={key} "
-                f"entries={len(previous)} reason=archive_candidate_selected"
+                f"entries={len(previous)} reason=archive_cycle_due"
             )
         state[key] = []
+    state["archive_recheck_started_at"] = current.astimezone(timezone.utc).isoformat()
+    return True
 
 
 def _select_reusable_video_candidate(
@@ -1981,8 +2009,8 @@ def _select_reusable_video_candidate(
     """Select a verified source; defer archive-only rejection resets until used."""
     if recheck_archive_rejections:
         _reset_retryable_archive_rejections(state)
-        # This is a one-time reset for this fallback queue. Preserve any new
-        # rejections produced by the live checks during later candidate attempts.
+        # Consume the due-pass marker across the queue. Subsequent scheduled runs
+        # retain new rejection results and continue with not-yet-checked content.
         for item in candidates or []:
             if isinstance(item, dict):
                 item["archive_cycle_recheck"] = False
@@ -2158,6 +2186,9 @@ def _rank_candidates_for_publication_cycle(
     cooldown = timedelta(days=SOURCE_REPLAY_COOLDOWN_DAYS)
     product_cooldown = timedelta(days=PRODUCT_REPEAT_COOLDOWN_DAYS)
     now_utc = now.astimezone(timezone.utc)
+    archive_recheck_due = bool(
+        exhaustion_fallback and _archive_recheck_due(state, now)
+    )
 
     cooling_down_ids = set()
     cooling_down_product_codes = set()
@@ -2179,15 +2210,15 @@ def _rank_candidates_for_publication_cycle(
                 cooling_down_product_codes.add(str(code))
 
     rejected_source_ids = [
-        *([] if exhaustion_fallback else state.get("price_rejected_source_ids", [])),
+        *([] if archive_recheck_due else state.get("price_rejected_source_ids", [])),
         *state.get("short_rejected_source_ids", []),
-        *([] if exhaustion_fallback else state.get("content_rejected_source_ids", [])),
+        *([] if archive_recheck_due else state.get("content_rejected_source_ids", [])),
     ]
     unresolved_rubino_codes = state.get("rubino_unresolved_product_codes", [])
     if not isinstance(unresolved_rubino_codes, (list, tuple, set)):
         unresolved_rubino_codes = []
     rejected_product_codes = [
-        *([] if exhaustion_fallback else state.get("price_rejected_product_codes", [])),
+        *([] if archive_recheck_due else state.get("price_rejected_product_codes", [])),
         *unresolved_rubino_codes,
     ]
 
@@ -2213,7 +2244,7 @@ def _rank_candidates_for_publication_cycle(
             # source post remains a hard duplicate rejection.
             item["allow_same_source_fingerprint_replay"] = True
             item["archive_cycle_replay"] = bool(exhaustion_fallback)
-            item["archive_cycle_recheck"] = bool(exhaustion_fallback)
+            item["archive_cycle_recheck"] = archive_recheck_due
             eligible_replays.append(item)
         else:
             item["is_source_replay"] = False
@@ -2221,7 +2252,7 @@ def _rank_candidates_for_publication_cycle(
             item["source_last_published_at"] = None
             item["allow_same_source_fingerprint_replay"] = False
             item["archive_cycle_replay"] = False
-            item["archive_cycle_recheck"] = bool(exhaustion_fallback)
+            item["archive_cycle_recheck"] = archive_recheck_due
             never_published.append(item)
 
     # Never-published content always wins. Replays rotate oldest-published first.
@@ -2244,6 +2275,7 @@ def _rank_candidates_for_publication_cycle(
     print(
         "DAYAN_VIDEO_ROTATION "
         f"mode={'archive_exhaustion_fallback' if exhaustion_fallback else 'standard'} "
+        f"recheck_due={archive_recheck_due} "
         f"never_published={len(never_published)} "
         f"replay_eligible={len(eligible_replays)} "
         f"cooling_down={len(cooling_down_ids)} "
