@@ -29,7 +29,7 @@ MAX_SOURCE_BYTES = 49 * 1024 * 1024
 MAX_OUTPUT_BYTES = 48 * 1024 * 1024
 # No source-duration filter or output-duration cap: preserve the Dayan video in full.
 SMS_ORDER_CACHE_FILE = ROOT / "scripts" / "dayan_test_publisher" / "sms_order_cache.json"
-SMS_OVERLAY_TEMPLATE_REVISION = 24  # Verified source title and source-derived caption description.
+SMS_OVERLAY_TEMPLATE_REVISION = 24  # Verified product title and SMS overlay layout.
 SMS_ORDER_CACHE_MAX_AGE = timedelta(hours=24)
 CAPTION_TEMPLATE_VERSION = "verified_product_title_fixed_fields_no_source_description_v6"
 MIN_SOURCE_DURATION_SECONDS = 10.0  # Reject micro-clips; accepted source videos retain their full duration.
