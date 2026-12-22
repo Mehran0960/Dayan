@@ -117,7 +117,7 @@ def _aparat_proxy_url(env: Mapping[str, str] | None = None) -> str:
     ).strip()
     if not raw:
         return ""
-    if any(char in raw for char in "\\r\\n\\t"):
+    if any(char in raw for char in (chr(10), chr(13), chr(9))):
         raise ValueError("DAYAN_APARAT_PROXY_URL is invalid")
 
     try:
@@ -624,6 +624,7 @@ def upload_aparat_video(
     site = session or _site_session(cookies, env=source)
     if session is not None:
         # Test sessions may be injected; production sessions must carry the cookie securely.
+        _apply_aparat_proxy(site, env=source)
         site.headers.setdefault("Cookie", cookies)
         site.headers.setdefault("User-Agent", USER_AGENT)
         site.headers.setdefault("Origin", APARAT_ORIGIN)
