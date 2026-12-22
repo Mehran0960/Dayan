@@ -803,7 +803,10 @@ async def _upload_rubino_video_async(
                 if exc.submission_started:
                     raise
                 normalized_code = re.sub(r"[^a-z0-9]", "", exc.code.casefold())
-                if not any(
+                retryable_upload_status = bool(
+                    re.search(r"http(?:408|425|429|500|502|503|504)", normalized_code)
+                )
+                if not retryable_upload_status and not any(
                     token in normalized_code
                     for token in (
                         "servererror", "networkerror", "timeouterror",
