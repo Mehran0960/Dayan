@@ -68,7 +68,7 @@ def _playwright_proxy_config(env: Mapping[str, str] | None = None) -> dict | Non
     ).strip()
     if not raw:
         return None
-    if any(char in raw for char in "\\r\\n\\t"):
+    if any(char in raw for char in (chr(10), chr(13), chr(9))):
         raise FiloUploadError("filo_proxy_url_invalid")
 
     try:
