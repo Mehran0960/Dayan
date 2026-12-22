@@ -90,12 +90,6 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Probe Rubino upload route before automatic recovery
-        id: rubino_route
-        env:
-          DAYAN_RUBINO_NETWORK_PROBE_URL: ${{ vars.DAYAN_RUBINO_NETWORK_PROBE_URL || 'https://dayan-rubino-network-probe.m-hoseyni-6966.workers.dev/probe' }}
-        run: python scripts/dayan_rubino_network_probe.py
-
       - name: Install video and browser support
         run: |
           sudo apt-get -o Acquire::Retries=3 update
@@ -108,6 +102,15 @@ jobs:
           python -m pip install . --retries 3 --timeout 60
           python -m pip install -r scripts/dayan_test_publisher/requirements.txt --retries 3 --timeout 60
           python -m pip install "git+https://github.com/MEH2RAB/maxrubika.git@f870519dbadbb4b521f4719f02cf3445af96c3d3" --retries 3 --timeout 60
+
+      - name: Probe Rubino upload route (two egress paths plus rotating signed sessions)
+        id: rubino_route
+        env:
+          RUBINO_AUTH: ${{ secrets.RUBINO_AUTH }}
+          RUBINO_PROFILE_ID: ${{ secrets.RUBINO_PROFILE_ID }}
+          RUBINO_USERNAME: ${{ vars.RUBINO_USERNAME || 'OfferChin' }}
+          DAYAN_RUBINO_NETWORK_PROBE_URL: ${{ vars.DAYAN_RUBINO_NETWORK_PROBE_URL || 'https://dayan-rubino-network-probe.m-hoseyni-6966.workers.dev/probe' }}
+        run: python scripts/dayan_rubino_network_probe.py
 
       - name: Install Chromium for read-only Filo checks and safe delivery repairs
         run: python -m playwright install --with-deps chromium
