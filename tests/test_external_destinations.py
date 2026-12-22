@@ -326,6 +326,85 @@ def test_rubino_video_adapter_uses_encrypted_api_v1_and_returns_post_receipt(tmp
     }
 
 
+def test_rubino_asset_upload_connection_error_falls_back_before_add_post(tmp_path):
+    from dayan_engine.destinations.rubino import upload_rubino_video
+
+    class FakeRubino:
+        RUBINO_URLS = [
+            "https://rubinog2c0.iranlms.ir/",
+            "https://rubinog2c1.iranlms.ir/",
+        ]
+        instances = []
+        add_post_calls = 0
+
+        def __init__(self, **_kwargs):
+            self.RUBINO_URLS = list(type(self).RUBINO_URLS)
+            self.rubino_url = ""
+            self.upload_calls = 0
+            type(self).instances.append(self)
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+        async def get_me(self):
+            return {"profiles": [
+                {"id": "profile-main", "owner_type": "Main"},
+                {"id": "profile-offerchin", "owner_type": "Page"},
+            ]}
+
+        async def get_profile_id(self, _username):
+            return "profile-offerchin"
+
+        async def get_profile_info(self, _profile_id):
+            return {}
+
+        async def upload_file(self, _file, *, file_type, mime, my_profile):
+            self.upload_calls += 1
+            if self.rubino_url.endswith("rubinog2c0.iranlms.ir/"):
+                raise ConnectionError("Failed to connect to upload server.")
+            return {
+                "file_id": f"{self.rubino_url}-file-{self.upload_calls}",
+                "hash_file_receive": f"hash-{self.upload_calls}",
+            }
+
+        async def request(self, *, method, input):
+            assert method == "addPost"
+            type(self).add_post_calls += 1
+            return {"post": {"id": "rubino-post-after-asset-retry"}}
+
+        async def get_post_link(self, _profile_id, _post_id):
+            return {"share_link": "https://rubika.ir/offerchin/post-after-asset-retry"}
+
+    FakeRubino.instances.clear()
+    FakeRubino.add_post_calls = 0
+    result = upload_rubino_video(
+        _video(tmp_path),
+        "عنوان",
+        "کپشن",
+        env={
+            "RUBINO_ENABLE_PUBLISHING": "true",
+            "RUBINO_AUTH": "auth-test",
+            "RUBINO_USERNAME": "OfferChin",
+        },
+        client_factory=FakeRubino,
+        media_probe=lambda _path: (15, 1080, 1920),
+        thumbnail_factory=lambda _video, _duration, output: output.write_bytes(b"x" * 1000),
+    )
+
+    assert len(FakeRubino.instances) == 2
+    assert FakeRubino.instances[0].upload_calls == 1
+    assert FakeRubino.instances[1].upload_calls == 3
+    assert FakeRubino.add_post_calls == 1
+    assert result["status"] == "uploaded_unverified_visibility"
+    assert result["message_id"] == "rubino-post-after-asset-retry"
+    assert result["api_host"] == "rubinog2c1.iranlms.ir"
+    assert result["preflight_attempts"] == 2
+    assert result["submission_started"] is True
+
+
 def test_rubino_ambiguous_add_post_is_not_retried_on_another_host(tmp_path):
     import pytest
     from dayan_engine.destinations.rubino import RubinoDeliveryError, upload_rubino_video
