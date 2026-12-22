@@ -156,6 +156,7 @@ jobs:
           RUBINO_PROFILE_ID: ${{ secrets.RUBINO_PROFILE_ID }}
           RUBINO_USERNAME: ${{ vars.RUBINO_USERNAME || 'OfferChin' }}
           DAYAN_RUBINO_RECOVERY_TARGET_KEY: "20967:41442"
+          DAYAN_SELF_HEAL_DESTINATION_FILTER: ${{ (github.event_name == 'push' || github.event_name == 'schedule') && 'rubino' || '' }}
         run: python scripts/dayan_delivery_self_heal.py claim
 
       - name: Persist repair claim before any upload
