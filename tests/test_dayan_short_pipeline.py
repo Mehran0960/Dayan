@@ -1299,6 +1299,7 @@ def test_archive_fallback_rechecks_transient_price_and_alignment_rejections(monk
 
     assert selected == expected
     assert observed["selection_state"] is state
+    assert ranked[0]["archive_cycle_recheck"] is False
     assert state["content_rejected_source_ids"] == []
     assert state["price_rejected_source_ids"] == []
     assert state["price_rejected_product_codes"] == []
