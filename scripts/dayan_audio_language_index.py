@@ -22,7 +22,7 @@ import dayan_video_catalog_index as catalog_indexer  # noqa: E402
 
 CATALOG_PATH = ROOT / "data" / "dayan_video_catalog.json"
 MODEL_NAME = "tiny"
-MODEL_TAG = "faster-whisper-tiny-v1"
+MODEL_TAG = "faster-whisper-tiny-v1.1"
 MAX_RECENT_PAGES = 4
 MAX_RECENT_POSTS = 80
 MAX_VIDEOS_PER_RUN = 6
@@ -242,6 +242,7 @@ def run(
         return result
 
     counts = {"fa": 0, "other": 0, "no_speech": 0, "unknown": 0}
+    failure_types: dict[str, int] = {}
     processed = 0
     for item, record in candidates[:max_videos]:
         source_id = int(item["source_message_id"])
@@ -252,14 +253,27 @@ def run(
                 _download_source_video(str(item["video_url"]), media_path)
                 classification = _run_whisper(model, media_path)
         except Exception as exc:
+            error_type = type(exc).__name__
+            failure_types[error_type] = failure_types.get(error_type, 0) + 1
+            print(
+                "DAYAN_AUDIO_LANGUAGE_ERROR "
+                f"source_id={source_id} error_type={error_type}; "
+                "no source URL or exception text logged."
+            )
             classification = {
                 "speech_language": "unknown",
                 "speech_language_confidence": None,
-                "speech_language_error_type": type(exc).__name__,
+                "speech_language_error_type": error_type,
             }
 
         label = str(classification.get("speech_language") or "unknown")
         record["speech_language"] = label
+        if classification.get("speech_language_error_type"):
+            record["speech_language_error_type"] = str(
+                classification["speech_language_error_type"]
+            )[:80]
+        else:
+            record.pop("speech_language_error_type", None)
         record["speech_language_confidence"] = classification.get(
             "speech_language_confidence"
         )
@@ -284,6 +298,7 @@ def run(
         "classified": processed,
         "max_per_run": max_videos,
         "results": counts,
+        "failure_types": failure_types,
         "model": MODEL_TAG,
         "transcripts_persisted": False,
         "publication_gate": False,
