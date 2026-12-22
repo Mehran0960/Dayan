@@ -12,7 +12,9 @@ import os
 import re
 import time
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.parse import urlparse
+from urllib.request import Request, urlopen
 
 CREDENTIALS = (
     Path.home() / ".config" / "dayan-rubino-auth" / "credentials.json"
@@ -79,10 +81,30 @@ def extract_profiles(payload) -> list[dict]:
     return found
 
 
+def head_signed_upload_url(url: str) -> int:
+    """Return an HTTP status using only Python's standard library.
+
+    HTTPError (including 403/404/405) still proves that the HTTPS endpoint
+    answered. Network/TLS/timeouts propagate to the caller as failures.
+    """
+    request = Request(
+        url,
+        headers={
+            "User-Agent": "DayanRubinoTermuxRouteProbe/1.0",
+            "Cache-Control": "no-store",
+        },
+        method="HEAD",
+    )
+    try:
+        with urlopen(request, timeout=18) as response:
+            return int(response.status)
+    except HTTPError as exc:
+        return int(exc.code)
+
+
 def probe_api_host(api_host: str, auth: str, selector: str) -> dict:
     from maxrubika import Rubino
     from maxrubika.data import Data
-    import requests
 
     stage = "client_initialization"
     upload_host = ""
@@ -155,22 +177,14 @@ def probe_api_host(api_host: str, auth: str, selector: str) -> dict:
             }
 
         stage = "head_signed_upload_url"
-        response = requests.head(
-            signed_url,
-            timeout=(6, 12),
-            allow_redirects=False,
-            headers={
-                "User-Agent": "DayanRubinoTermuxRouteProbe/1.0",
-                "Cache-Control": "no-store",
-            },
-        )
+        http_status = head_signed_upload_url(signed_url)
         return {
             "api_host": api_host,
             "upload_host": upload_host,
             "reachable": True,
             "stage": "complete",
             "error_type": "",
-            "http_status": int(response.status_code),
+            "http_status": http_status,
         }
     except Exception as exc:
         return {
