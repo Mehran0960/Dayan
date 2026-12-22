@@ -20,8 +20,9 @@ def test_one_byte_upload_posts_once_and_requires_provider_receipt(monkeypatch):
 
     calls = []
 
-    def fake_urlopen(request, timeout):
-        calls.append((request, timeout))
+    class FakeOpener:
+        def open(self, request, timeout):
+            calls.append((request, timeout))
         assert request.get_method() == "POST"
         assert request.data == bytes([0])
         assert request.get_header("Part-number") == "1"
@@ -29,7 +30,13 @@ def test_one_byte_upload_posts_once_and_requires_provider_receipt(monkeypatch):
         assert request.get_header("Content-length") == "1"
         return Response()
 
-    monkeypatch.setattr(smoke, "urlopen", fake_urlopen)
+    handlers = []
+
+    def fake_build_opener(handler):
+        handlers.append(handler)
+        return FakeOpener()
+
+    monkeypatch.setattr(smoke, "build_opener", fake_build_opener)
     result = smoke.post_one_byte(
         "https://scs425.iranlms.ir/signed-upload",
         "local-auth",
@@ -44,16 +51,19 @@ def test_one_byte_upload_posts_once_and_requires_provider_receipt(monkeypatch):
     }
     assert len(calls) == 1
     assert calls[0][1] == 35
+    assert len(handlers) == 1
+    assert handlers[0].redirect_request(None, None, 302, "Found", {}, "https://evil.example/") is None
 
 
 def test_ambiguous_or_failed_upload_is_never_retried(monkeypatch):
     calls = []
 
-    def fake_urlopen(request, timeout):
-        calls.append(request)
-        raise HTTPError(request.full_url, 503, "Unavailable", {}, None)
+    class FakeOpener:
+        def open(self, request, timeout):
+            calls.append(request)
+            raise HTTPError(request.full_url, 503, "Unavailable", {}, None)
 
-    monkeypatch.setattr(smoke, "urlopen", fake_urlopen)
+    monkeypatch.setattr(smoke, "build_opener", lambda handler: FakeOpener())
     result = smoke.post_one_byte(
         "https://scs425.iranlms.ir/signed-upload",
         "local-auth",
@@ -73,7 +83,7 @@ def test_upload_smoke_rejects_untrusted_host_before_network(monkeypatch):
     def should_not_run(*args, **kwargs):
         raise AssertionError("network must not be called for an untrusted host")
 
-    monkeypatch.setattr(smoke, "urlopen", should_not_run)
+    monkeypatch.setattr(smoke, "build_opener", should_not_run)
     result = smoke.post_one_byte(
         "https://evil.example/signed-upload",
         "local-auth",
