@@ -8,7 +8,6 @@ with HEAD. It never uploads bytes or creates a public post.
 """
 from __future__ import annotations
 
-import asyncio
 import json
 import os
 import re
@@ -118,11 +117,11 @@ def _probe_cloudflare(worker_url: str, *, timeout: float = 14.0) -> dict:
         }
 
 
-async def _probe_signed_session_async(api_host: str, auth: str, selector: str) -> dict:
-    """Request a one-byte upload session, then HEAD its signed URL (no upload)."""
-    import aiohttp
+def _probe_signed_upload_session(api_host: str, auth: str, selector: str) -> dict:
+    """Get a signed upload URL via the same synchronous client path as profile verification."""
     from maxrubika import Rubino
     from maxrubika.data import Data
+    import requests
 
     stage = "client_initialization"
     api_base = f"https://{api_host}/"
@@ -139,10 +138,12 @@ async def _probe_signed_session_async(api_host: str, auth: str, selector: str) -
         client.RUBINO_URLS = [api_base]
         client.rubino_url = api_base
 
+        # The read-only profile workflow succeeds through this sync context.
+        # Reuse the identical wrapper path rather than async __aenter__.
         stage = "api_session_verification"
-        async with client as rubino:
+        with client as rubino:
             stage = "profile_resolution"
-            profile_id = str(await rubino.get_profile_id(selector) or "").strip()
+            profile_id = str(rubino.get_profile_id(selector) or "").strip()
             if not profile_id:
                 return {
                     "host": "",
@@ -155,7 +156,7 @@ async def _probe_signed_session_async(api_host: str, auth: str, selector: str) -
                 }
 
             stage = "request_send_file"
-            session = await rubino.request_send_file(
+            session = rubino.request_send_file(
                 "dayan-route-probe.mp4",
                 1,
                 "Video",
@@ -190,21 +191,26 @@ async def _probe_signed_session_async(api_host: str, auth: str, selector: str) -
             }
 
         stage = "head_signed_upload_url"
-        timeout = aiohttp.ClientTimeout(total=10, connect=5, sock_read=4)
-        connector = aiohttp.TCPConnector(ssl=True)
-        async with aiohttp.ClientSession(connector=connector, timeout=timeout) as http:
-            async with http.head(upload_url, allow_redirects=False) as response:
-                return {
-                    "host": upload_host,
-                    "api_host": api_host,
-                    "reachable": True,
-                    "http_status": int(response.status),
-                    "error_type": "",
-                    "failure_stage": "",
-                    "source": "signed_upload_session",
-                }
+        response = requests.head(
+            upload_url,
+            timeout=(5, 10),
+            allow_redirects=False,
+            headers={
+                "User-Agent": "DayanRubinoRecoveryGate/1.0",
+                "Cache-Control": "no-store",
+            },
+        )
+        return {
+            "host": upload_host,
+            "api_host": api_host,
+            "reachable": True,
+            "http_status": int(response.status_code),
+            "error_type": "",
+            "failure_stage": "",
+            "source": "signed_upload_session",
+        }
     except Exception as exc:
-        # Keep the stage to distinguish API/profile timeouts from media-host timeouts.
+        # Distinguish API auth, profile lookup, session creation, and media-host failures.
         return {
             "host": "",
             "api_host": api_host,
@@ -214,20 +220,6 @@ async def _probe_signed_session_async(api_host: str, auth: str, selector: str) -
             "failure_stage": stage,
             "source": "signed_upload_session",
         }
-
-def _probe_signed_upload_session(api_host: str, auth: str, selector: str) -> dict:
-    try:
-        return asyncio.run(_probe_signed_session_async(api_host, auth, selector))
-    except Exception as exc:
-        return {
-            "host": "",
-            "api_host": api_host,
-            "reachable": False,
-            "http_status": None,
-            "error_type": type(exc).__name__,
-            "source": "signed_upload_session",
-        }
-
 
 def _take_next_api_host() -> tuple[str, dict]:
     """Rotate through every published API endpoint across recovery checks."""
