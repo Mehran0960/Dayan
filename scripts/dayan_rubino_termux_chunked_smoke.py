@@ -11,17 +11,16 @@ import asyncio
 import json
 import os
 import re
-import tempfile
 from pathlib import Path
 from urllib.parse import urlparse
 
 CREDENTIALS = Path.home() / ".config" / "dayan-rubino-auth" / "credentials.json"
 DEFAULT_API_HOST = "rubinog2c5.iranlms.ir"
 API_HOST_PATTERN = re.compile(
-    r"^rubinog2c(?:[0-9]|[1-7][0-9]|8[0-5])\\.iranlms\\.ir$",
+    r"^rubinog2c(?:[0-9]|[1-7][0-9]|8[0-5])\.iranlms\.ir$",
     re.IGNORECASE,
 )
-UPLOAD_HOST_PATTERN = re.compile(r"^scs[0-9]+\\.iranlms\\.ir$", re.IGNORECASE)
+UPLOAD_HOST_PATTERN = re.compile(r"^scs[0-9]+\.iranlms\.ir$", re.IGNORECASE)
 BLOCK_SIZE = 128 * 1024
 TEST_SIZE = BLOCK_SIZE * 2
 TEST_PAYLOAD = (b"DAYAN-RUBINO-CHUNKED-SMOKE-TEST-" * ((TEST_SIZE // 32) + 1))[:TEST_SIZE]
