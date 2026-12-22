@@ -3005,6 +3005,45 @@ def publish_best_archive_post():
 
 
 
+def test_only_seen_source_ids(state):
+    """Return source IDs already used by the isolated test-only publisher."""
+    values = state.get("test_sent_source_ids", [])
+    result = set()
+    if isinstance(values, (list, tuple, set)):
+        for value in values:
+            try:
+                parsed = int(value)
+            except (TypeError, ValueError, OverflowError):
+                continue
+            if parsed > 0:
+                result.add(parsed)
+    publications = state.get("test_publications", [])
+    if isinstance(publications, list):
+        for row in publications:
+            if isinstance(row, dict):
+                try:
+                    parsed = int(row.get("source_message_id", 0) or 0)
+                except (TypeError, ValueError, OverflowError):
+                    continue
+                if parsed > 0:
+                    result.add(parsed)
+    return result
+
+
+def test_only_seen_product_codes(state):
+    """Return product codes already used by the isolated test-only publisher."""
+    values = state.get("test_sent_product_codes", [])
+    result = {str(value).strip() for value in values if str(value).strip()} if isinstance(values, (list, tuple, set)) else set()
+    publications = state.get("test_publications", [])
+    if isinstance(publications, list):
+        for row in publications:
+            if isinstance(row, dict):
+                code = str(row.get("product_code") or "").strip()
+                if code:
+                    result.add(code)
+    return result
+
+
 def publish_best_test_video_once():
     """Publish exactly one fresh, in-stock, price-verified video to the test channel."""
     bot_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
@@ -3059,8 +3098,10 @@ def publish_best_test_video_once():
             continue
         fresh_posts.append(item)
 
-    sent_codes = {str(value) for value in state.get("sent_product_codes", [])}
-    sent_ids = {int(value) for value in state.get("sent_source_ids", [])}
+    # Test-only sampling has its own deduplication ledger. It must not consume
+    # production source IDs or product codes before a public publication occurs.
+    sent_codes = {str(value) for value in state.get("sent_product_codes", [])} | test_only_seen_product_codes(state)
+    sent_ids = {int(value) for value in state.get("sent_source_ids", [])} | test_only_seen_source_ids(state)
     candidates = rank_archive_candidates(
         fresh_posts,
         overrides,
@@ -3088,16 +3129,17 @@ def publish_best_test_video_once():
 
     source_id = int(chosen["source_message_id"])
     product_code = str(product_ref["code"])
-    state.setdefault("sent_source_ids", []).append(source_id)
-    state["sent_source_ids"] = list(dict.fromkeys(int(value) for value in state["sent_source_ids"]))[-MAX_SENT_IDS:]
-    state.setdefault("sent_product_codes", []).append(product_code)
-    state["sent_product_codes"] = list(dict.fromkeys(str(value) for value in state["sent_product_codes"]))[-MAX_SENT_IDS:]
+    state.setdefault("test_sent_source_ids", []).append(source_id)
+    state["test_sent_source_ids"] = list(dict.fromkeys(int(value) for value in state["test_sent_source_ids"]))[-MAX_SENT_IDS:]
+    state.setdefault("test_sent_product_codes", []).append(product_code)
+    state["test_sent_product_codes"] = list(dict.fromkeys(str(value) for value in state["test_sent_product_codes"]))[-MAX_SENT_IDS:]
     state.setdefault("test_publications", []).append({
         "source_message_id": source_id,
         "product_code": product_code,
         "destination_message_id": int(destination_message_id),
         "published_at": datetime.now(TIMEZONE).isoformat(),
         "target": TARGET_CHANNEL,
+        "publication_scope": "test_only",
     })
     state["test_publications"] = state["test_publications"][-100:]
     state["last_destination_message_id"] = str(destination_message_id)

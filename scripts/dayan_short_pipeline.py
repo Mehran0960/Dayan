@@ -20,6 +20,7 @@ SCRIPTS = ROOT / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 from dayan_test_publisher import relay as engine  # noqa: E402
 from dayan_engine.destinations.dispatcher import publish_to_destinations  # noqa: E402
+from dayan_engine.video_fingerprint import compute_video_fingerprint, find_near_duplicate
 
 TARGET_CHANNEL = "@testeentesharedayan"
 # Permanent boundary: @Dayan_video is read-only; only TARGET_CHANNEL is editable.
@@ -38,8 +39,9 @@ SMS_ORDER_BACKOFF_ENTRY_TTL_DAYS = 7
 SMS_ORDER_BACKOFF_MAX_ENTRIES = 500
 
 # [DAYAN_SCHEDULE_REPAIR] retry the due publisher once with the validated frame-probe fallback.
-SOURCE_REPLAY_COOLDOWN_DAYS = 30  # A source video may be reused after a full month.
-PRODUCT_REPEAT_COOLDOWN_HOURS = 24  # Different source videos for one product must not publish back-to-back.
+SOURCE_REPLAY_COOLDOWN_DAYS = 90  # A source post is not replayed within a quarter.
+PRODUCT_REPEAT_COOLDOWN_DAYS = 7  # Different creatives for one product stay separated by at least one week.
+VIDEO_FINGERPRINT_HISTORY_MAX = 2000
 VIDEO_CATALOG_FILE = ROOT / "data" / "dayan_video_catalog.json"
 
 
@@ -53,6 +55,15 @@ class ShortSourceVideoError(RuntimeError):
             f"Source video is {self.duration_seconds:.2f} seconds, "
             f"below the {self.minimum_seconds:g}-second minimum."
         )
+
+
+class DuplicateSourceVideoError(RuntimeError):
+    """A newly encountered source post contains media already published before."""
+
+    def __init__(self, source_id: int, matched_source_id: int) -> None:
+        self.source_id = int(source_id)
+        self.matched_source_id = int(matched_source_id)
+        super().__init__("source_video_matches_previously_published_content")
 
 # Owner-requested one-shot QA run with unchanged shared cooldown.
 # One owner-requested visual sample for the SMS-only blinking CTA.
@@ -1683,6 +1694,85 @@ def _parse_publication_timestamp(value, now):
         return now.astimezone(timezone.utc)
 
 
+def _fingerprint_source_video(path: Path, duration_seconds: float, state: dict, source_id: int):
+    """Create a visual fingerprint and reject a near-copy of a prior production post."""
+    try:
+        fingerprint = compute_video_fingerprint(path, duration_seconds)
+    except Exception as exc:
+        # Fingerprinting is an additional guard, not a reason to interrupt publishing
+        # when a runner lacks a decoder or a frame is damaged.
+        print(
+            f"DAYAN_VIDEO_FINGERPRINT_UNAVAILABLE source={source_id} "
+            f"error_type={type(exc).__name__}; source/product deduplication remains active."
+        )
+        return None
+
+    history = state.get("video_fingerprint_history", [])
+    if not isinstance(history, list):
+        history = []
+    match = find_near_duplicate(fingerprint, history)
+    if match:
+        try:
+            matched_source_id = int(match.get("source_message_id", 0) or 0)
+        except (TypeError, ValueError, OverflowError):
+            matched_source_id = 0
+        raise DuplicateSourceVideoError(source_id, matched_source_id)
+    return fingerprint
+
+
+def _record_duplicate_source_rejection(state: dict, exc: DuplicateSourceVideoError) -> None:
+    rejected = state.get("content_rejected_source_ids", [])
+    if not isinstance(rejected, list):
+        rejected = []
+    rejected.append(exc.source_id)
+    state["content_rejected_source_ids"] = list(dict.fromkeys(
+        int(value) for value in rejected if str(value).isdigit()
+    ))[-engine.MAX_SENT_IDS:]
+    rows = state.get("content_duplicate_rejections", [])
+    if not isinstance(rows, list):
+        rows = []
+    rows.append({
+        "source_message_id": exc.source_id,
+        "duplicate_of_source_message_id": exc.matched_source_id,
+        "detected_at": datetime.now(timezone.utc).isoformat(),
+        "reason": "perceptual_video_fingerprint_match",
+    })
+    state["content_duplicate_rejections"] = rows[-250:]
+    engine.write_state(state)
+    print(
+        f"DAYAN_DUPLICATE_VIDEO_BLOCKED source={exc.source_id} "
+        f"matches_prior_source={exc.matched_source_id}; no destination upload was attempted."
+    )
+
+
+def _record_production_video_fingerprint(
+    state: dict, source_id: int, product_code: str, published_at: str,
+    fingerprint: dict | None,
+) -> None:
+    if not isinstance(fingerprint, dict):
+        return
+    history = state.get("video_fingerprint_history", [])
+    if not isinstance(history, list):
+        history = []
+    retained = []
+    for row in history:
+        if not isinstance(row, dict):
+            continue
+        try:
+            is_same_source = int(row.get("source_message_id", 0) or 0) == int(source_id)
+        except (TypeError, ValueError, OverflowError):
+            is_same_source = False
+        if not is_same_source:
+            retained.append(row)
+    retained.append({
+        "source_message_id": int(source_id),
+        "product_code": str(product_code),
+        "published_at": str(published_at),
+        "fingerprint": fingerprint,
+    })
+    state["video_fingerprint_history"] = retained[-VIDEO_FINGERPRINT_HISTORY_MAX:]
+
+
 def _source_publication_history(state, now):
     """Return each source video's latest publication time, migrating legacy ledgers."""
     raw_history = state.get("source_last_published_at", {})
@@ -1999,7 +2089,7 @@ def _rank_candidates_for_publication_cycle(
     history = _source_publication_history(state, now)
     product_history = _product_publication_history(state, now)
     cooldown = timedelta(days=SOURCE_REPLAY_COOLDOWN_DAYS)
-    product_cooldown = timedelta(hours=PRODUCT_REPEAT_COOLDOWN_HOURS)
+    product_cooldown = timedelta(days=PRODUCT_REPEAT_COOLDOWN_DAYS)
     now_utc = now.astimezone(timezone.utc)
 
     cooling_down_ids = set()
@@ -2086,7 +2176,7 @@ def _rank_candidates_for_publication_cycle(
         f"replay_eligible={len(eligible_replays)} "
         f"cooling_down={len(cooling_down_ids)} "
         f"product_cooldown={len(cooling_down_product_codes)} "
-        f"product_repeat_cooldown_hours={PRODUCT_REPEAT_COOLDOWN_HOURS} "
+        f"product_repeat_cooldown_days={PRODUCT_REPEAT_COOLDOWN_DAYS} "
         f"replay_cooldown_days={SOURCE_REPLAY_COOLDOWN_DAYS}"
     )
     if not combined:
@@ -2567,7 +2657,9 @@ def publish_best_review_short() -> bool:
             overrides,
             state,
             now,
-            ignore_product_cooldown=bool(required_product_code and required_source_id),
+            # Only a Rubika-only repair of an already-published item may bypass
+            # the product cooldown; one-shot production posts must respect it.
+            ignore_product_cooldown=bool(rubika_only_test and required_product_code and required_source_id),
         )
         candidates = [
             item for item in ranked
@@ -2601,7 +2693,7 @@ def publish_best_review_short() -> bool:
                 f"Source-video scan: {len(candidates)} unpublished, product-linked video(s) "
                 f"found; newest-first source IDs="
                 f"{[int(item.get('source_message_id', 0) or 0) for item in candidates[:12]]}. "
-                f"Products published in the last {PRODUCT_REPEAT_COOLDOWN_HOURS}h are suppressed, even when the source video differs."
+                f"Products published in the last {PRODUCT_REPEAT_COOLDOWN_DAYS}d are suppressed, even when the source video differs."
             )
             chosen, product_ref, product_details, _ = _select_reusable_video_candidate(
                 candidates, overrides, sent_codes, store_base, state
@@ -2629,8 +2721,10 @@ def publish_best_review_short() -> bool:
         qa_error = ""
         work_dir = Path(temp)
         output = work_dir / "review-short.mp4"
+        source_fingerprint = None
 
         while chosen and product_ref and product_details:
+            source_fingerprint = None
             source_id_to_check = int(chosen["source_message_id"])
             source = work_dir / f"source-{source_id_to_check}.mp4"
             try:
@@ -2639,9 +2733,15 @@ def publish_best_review_short() -> bool:
                 _download_source(source_id_to_check, source)
                 source_duration = _validate_source_duration(_probe_duration(source))
                 _probe_video_dimensions(source)
+                if not edit_message_id and not rubika_only_test:
+                    source_fingerprint = _fingerprint_source_video(
+                        source, source_duration, state, source_id_to_check
+                    )
                 break
             except (RuntimeError, requests.RequestException) as exc:
-                if isinstance(exc, ShortSourceVideoError):
+                if isinstance(exc, DuplicateSourceVideoError):
+                    _record_duplicate_source_rejection(state, exc)
+                elif isinstance(exc, ShortSourceVideoError):
                     short_rejected = {
                         int(value) for value in state.get("short_rejected_source_ids", [])
                     }
@@ -2728,14 +2828,21 @@ def publish_best_review_short() -> bool:
                 # Refresh the selected source media and revalidate duration before rendering.
                 source_id_to_check = int(chosen["source_message_id"])
                 source = work_dir / f"source-{source_id_to_check}.mp4"
+                source_fingerprint = None
                 try:
                     if not chosen.get("video_url") and not chosen.get("source_video_available"):
                         raise RuntimeError("Selected fallback source is not a playable video.")
                     _download_source(source_id_to_check, source)
                     source_duration = _validate_source_duration(_probe_duration(source))
                     _probe_video_dimensions(source)
+                    if not edit_message_id and not rubika_only_test:
+                        source_fingerprint = _fingerprint_source_video(
+                            source, source_duration, state, source_id_to_check
+                        )
                 except (RuntimeError, requests.RequestException) as media_exc:
-                    if isinstance(media_exc, ShortSourceVideoError):
+                    if isinstance(media_exc, DuplicateSourceVideoError):
+                        _record_duplicate_source_rejection(state, media_exc)
+                    elif isinstance(media_exc, ShortSourceVideoError):
                         short_rejected = {
                             int(value) for value in state.get("short_rejected_source_ids", [])
                         }
@@ -3050,6 +3157,10 @@ def publish_best_review_short() -> bool:
                 state["caption_template_version"] = CAPTION_TEMPLATE_VERSION
                 state["last_caption_template_verification_at"] = edited_at
                 break
+    if not edit_message_id and not rubika_only_test:
+        _record_production_video_fingerprint(
+            state, source_id, code, edited_at, source_fingerprint
+        )
     state["review_shorts"] = state.get("review_shorts", [])[-100:]
     if rubika_only_test:
         state["last_rubika_test_at"] = edited_at
