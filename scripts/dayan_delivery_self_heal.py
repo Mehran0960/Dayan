@@ -137,7 +137,11 @@ def configured(dest: str) -> bool:
         return enabled and bool(e.get("EITAA_BOT_TOKEN", "").strip() and e.get("EITAA_CHANNEL_ID", "").strip())
     if dest == "rubino":
         enabled = e.get("RUBINO_ENABLE_PUBLISHING", "false").strip().lower() in {"1", "true", "yes", "on"}
-        return enabled and bool(e.get("RUBINO_AUTH", "").strip() and e.get("RUBINO_PROFILE_ID", "").strip())
+        has_profile_selector = bool(
+            e.get("RUBINO_PROFILE_ID", "").strip()
+            or e.get("RUBINO_USERNAME", "OfferChin").strip()
+        )
+        return enabled and bool(e.get("RUBINO_AUTH", "").strip() and has_profile_selector)
     return False
 
 def qa_context(review: dict) -> tuple[str, str, str, str]:
@@ -168,6 +172,22 @@ def safe_retry(dest: str, row: dict) -> bool:
         return row.get("attempt_started") is False and configured(dest)
     if status != "retry":
         return False
+    if dest == "rubino":
+        # A Rubino retry is safe only when the public addPost boundary was
+        # definitely not crossed and the failure is a transient transport or
+        # retryable HTTP status. Unknown/invalid/permission errors stop here.
+        if row.get("submission_started") is not False:
+            return False
+        code = re.sub(r"[^a-z0-9]", "", str(row.get("error_code") or "").casefold())
+        return (
+            any(token in code for token in (
+                "networkerror", "connectionerror", "connectiontimeout",
+                "timeouterror", "timeout", "servererror", "serverdisconnected",
+                "clientconnector", "clientoserror", "connectionreset",
+                "brokenpipe", "proxyerror", "sslerror",
+            ))
+            or any(f"http{status}" in code for status in (408, 425, 429, 500, 502, 503, 504))
+        )
     if row.get("submission_started") is False:
         return True
     code = str(row.get("error_code") or "")
@@ -342,7 +362,19 @@ def candidates(state: dict) -> list[dict]:
         if posted is None or current - posted > timedelta(hours=MAX_AGE_HOURS):
             continue
         for dest, row in (entry.get("destinations") or {}).items():
-            if not isinstance(row, dict) or not safe_retry(dest, row):
+            if not isinstance(row, dict):
+                continue
+            if dest == "rubino":
+                # Never turn historical credential-skips into public uploads.
+                # This one-time approval is scoped to the current test product.
+                if row.get("status") == "pending_credentials":
+                    continue
+                target_key = os.environ.get("DAYAN_RUBINO_RECOVERY_TARGET_KEY", "").strip()
+                if target_key and str(key) != target_key:
+                    continue
+                if os.environ.get("DAYAN_RUBINO_UPLOAD_ROUTE_AVAILABLE", "false").strip().lower() not in {"1", "true", "yes", "on"}:
+                    continue
+            if not safe_retry(dest, row):
                 continue
             if dest == "filo" and (
                 filo_login_backoff_active(state, current)
