@@ -2716,16 +2716,22 @@
           "last_verified_at": "2026-12-21T09:37:25.207833+00:00"
         },
         "filo": {
-          "status": "repair_in_progress",
-          "attempted_at": "2026-12-20T16:34:11.917659+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "filo_login_api_rejected",
-          "attempt_started": true,
+          "status": "retry",
+          "error_code": "repair_preparation_RuntimeError",
           "submission_started": false,
-          "completed_at": "2026-12-20T16:34:23.155547+00:00",
-          "repair_attempt_number": 1,
-          "repair_claimed_at": "2026-12-22T03:22:02.434127+00:00"
+          "attempt_started": false,
+          "attempted_at": "2026-12-22T03:22:06.287265+00:00",
+          "completed_at": "2026-12-22T03:22:06.287288+00:00",
+          "repair_attempt_count": 1,
+          "repair_history": [
+            {
+              "at": "2026-12-22T03:22:06.287302+00:00",
+              "attempt_number": 1,
+              "status": "retry",
+              "error_code": "repair_preparation_RuntimeError",
+              "submission_started": false
+            }
+          ]
         },
         "youtube": {
           "status": "uploaded",
@@ -7769,16 +7775,22 @@
           "completed_at": "2026-12-20T16:34:16.511950+00:00"
         },
         "filo": {
-          "status": "repair_in_progress",
-          "attempted_at": "2026-12-20T16:34:11.917659+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "filo_login_api_rejected",
-          "attempt_started": true,
+          "status": "retry",
+          "error_code": "repair_preparation_RuntimeError",
           "submission_started": false,
-          "completed_at": "2026-12-20T16:34:23.155547+00:00",
-          "repair_attempt_number": 1,
-          "repair_claimed_at": "2026-12-22T03:22:02.434127+00:00"
+          "attempt_started": false,
+          "attempted_at": "2026-12-22T03:22:06.287265+00:00",
+          "completed_at": "2026-12-22T03:22:06.287288+00:00",
+          "repair_attempt_count": 1,
+          "repair_history": [
+            {
+              "at": "2026-12-22T03:22:06.287302+00:00",
+              "attempt_number": 1,
+              "status": "retry",
+              "error_code": "repair_preparation_RuntimeError",
+              "submission_started": false
+            }
+          ]
         },
         "aparat": {
           "status": "uploaded_unverified_visibility",
@@ -7842,7 +7854,7 @@
           ]
         }
       },
-      "updated_at": "2026-12-22T03:22:03.878419+00:00"
+      "updated_at": "2026-12-22T03:22:06.287317+00:00"
     },
     "21650:51366": {
       "source_message_id": 21650,
@@ -11967,7 +11979,15 @@
         "submission_started": false
       }
     ],
-    "21699:49932:filo": [],
+    "21699:49932:filo": [
+      {
+        "at": "2026-12-22T03:22:06.287302+00:00",
+        "attempt_number": 1,
+        "status": "retry",
+        "error_code": "repair_preparation_RuntimeError",
+        "submission_started": false
+      }
+    ],
     "21699:49932:rubika": [
       {
         "at": "2026-12-20T19:26:37.122390+00:00",
@@ -12271,22 +12291,10 @@
     "20265:48671:filo": [],
     "20166:48068:filo": []
   },
-  "delivery_repair_claim": {
-    "key": "21699:49932",
-    "destination": "filo",
-    "source_message_id": 21699,
-    "product_code": "49932",
-    "qa_message_id": 22,
-    "attempt_number": 1,
-    "previous_status": "retry",
-    "claim_id": "45adbb76-a6f8-403a-ab92-a5c8b3e4f7f7",
-    "claimed_at": "2026-12-22T03:22:02.434127+00:00",
-    "status": "attempting",
-    "armed_at": "2026-12-22T03:22:03.878401+00:00"
-  },
-  "delivery_self_heal_last_attempt_at": "2026-12-22T03:20:33.999530+00:00",
+  "delivery_repair_claim": null,
+  "delivery_self_heal_last_attempt_at": "2026-12-22T03:22:06.287358+00:00",
   "delivery_self_heal_last_attempt": {
-    "key": "21729:51808",
+    "key": "21699:49932",
     "destination": "filo",
     "status": "retry",
     "error_code": "repair_preparation_RuntimeError"
