@@ -1981,6 +1981,11 @@ def _select_reusable_video_candidate(
     """Select a verified source; defer archive-only rejection resets until used."""
     if recheck_archive_rejections:
         _reset_retryable_archive_rejections(state)
+        # This is a one-time reset for this fallback queue. Preserve any new
+        # rejections produced by the live checks during later candidate attempts.
+        for item in candidates or []:
+            if isinstance(item, dict):
+                item["archive_cycle_recheck"] = False
     remaining = list(candidates or [])
     rejected_ids = {
         int(value) for value in state.get("content_rejected_source_ids", [])
