@@ -3005,7 +3005,7 @@ def publish_best_archive_post():
 
 
 
-def test_only_seen_source_ids(state):
+def seen_test_only_source_ids(state):
     """Return source IDs already used by the isolated test-only publisher."""
     values = state.get("test_sent_source_ids", [])
     result = set()
@@ -3030,7 +3030,7 @@ def test_only_seen_source_ids(state):
     return result
 
 
-def test_only_seen_product_codes(state):
+def seen_test_only_product_codes(state):
     """Return product codes already used by the isolated test-only publisher."""
     values = state.get("test_sent_product_codes", [])
     result = {str(value).strip() for value in values if str(value).strip()} if isinstance(values, (list, tuple, set)) else set()
@@ -3100,8 +3100,8 @@ def publish_best_test_video_once():
 
     # Test-only sampling has its own deduplication ledger. It must not consume
     # production source IDs or product codes before a public publication occurs.
-    sent_codes = {str(value) for value in state.get("sent_product_codes", [])} | test_only_seen_product_codes(state)
-    sent_ids = {int(value) for value in state.get("sent_source_ids", [])} | test_only_seen_source_ids(state)
+    sent_codes = {str(value) for value in state.get("sent_product_codes", [])} | seen_test_only_product_codes(state)
+    sent_ids = {int(value) for value in state.get("sent_source_ids", [])} | seen_test_only_source_ids(state)
     candidates = rank_archive_candidates(
         fresh_posts,
         overrides,

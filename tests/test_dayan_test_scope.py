@@ -1,5 +1,5 @@
 from scripts import dayan_short_pipeline  # adds the publisher scripts directory to sys.path
-from dayan_test_publisher.relay import test_only_seen_product_codes, test_only_seen_source_ids
+from dayan_test_publisher.relay import seen_test_only_product_codes, seen_test_only_source_ids
 
 
 def test_test_only_publisher_keeps_its_duplicate_ledger_separate():
@@ -15,7 +15,7 @@ def test_test_only_publisher_keeps_its_duplicate_ledger_separate():
         }],
     }
 
-    assert test_only_seen_source_ids(state) == {200, 201}
-    assert test_only_seen_product_codes(state) == {"50002", "50003"}
-    assert 100 not in test_only_seen_source_ids(state)
-    assert "50001" not in test_only_seen_product_codes(state)
+    assert seen_test_only_source_ids(state) == {200, 201}
+    assert seen_test_only_product_codes(state) == {"50002", "50003"}
+    assert 100 not in seen_test_only_source_ids(state)
+    assert "50001" not in seen_test_only_product_codes(state)
