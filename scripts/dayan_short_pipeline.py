@@ -2179,6 +2179,7 @@ def _rank_candidates_for_publication_cycle(
     *,
     ignore_product_cooldown: bool = False,
     exhaustion_fallback: bool = False,
+    unavailable_product_codes=None,
 ):
     """Rank new content first, then rotate the archive if ordinary cooldowns exhaust it."""
     history = _source_publication_history(state, now)
@@ -2203,7 +2204,9 @@ def _rank_candidates_for_publication_cycle(
         if not exhaustion_fallback and now_utc - published_at < cooldown:
             cooling_down_ids.add(source_id)
 
-    if not ignore_product_cooldown and not exhaustion_fallback:
+    # Product identity spans every source clip carrying the same product code.
+    # Archive recovery relaxes source replay cooldown, never the product-group cooldown.
+    if not ignore_product_cooldown:
         for code, timestamp in product_history.items():
             published_at = _parse_publication_timestamp(timestamp, now)
             if now_utc - published_at < product_cooldown:
@@ -2217,9 +2220,15 @@ def _rank_candidates_for_publication_cycle(
     unresolved_rubino_codes = state.get("rubino_unresolved_product_codes", [])
     if not isinstance(unresolved_rubino_codes, (list, tuple, set)):
         unresolved_rubino_codes = []
+    unavailable_codes = {
+        str(value).strip()
+        for value in (unavailable_product_codes or [])
+        if str(value).strip()
+    }
     rejected_product_codes = [
         *([] if archive_recheck_due else state.get("price_rejected_product_codes", [])),
         *unresolved_rubino_codes,
+        *unavailable_codes,
     ]
 
     ranked = engine.rank_video_cycle_candidates(
@@ -2231,6 +2240,61 @@ def _rank_candidates_for_publication_cycle(
         rejected_product_codes=rejected_product_codes,
         now=now,
     )
+
+    emergency_product_code = None
+    if exhaustion_fallback and not ignore_product_cooldown and not ranked:
+        # Absolute continuity safeguard: only after every other product group
+        # is unavailable do we select one group, choosing the one published
+        # longest ago. Alternate source clips stay fallbacks for this one group.
+        emergency_pool = engine.rank_video_cycle_candidates(
+            posts,
+            overrides,
+            cycle_seen_source_ids=cooling_down_ids,
+            cycle_seen_product_codes=(),
+            rejected_source_ids=rejected_source_ids,
+            rejected_product_codes=rejected_product_codes,
+            now=now,
+        )
+        emergency_groups = {}
+        for candidate in emergency_pool:
+            product_ref = engine.resolve_product_ref(candidate, overrides)
+            code = str((product_ref or {}).get("code") or "").strip()
+            if code:
+                emergency_groups.setdefault(code, []).append(candidate)
+
+        if emergency_groups:
+            def _emergency_group_key(entry):
+                code, variants = entry
+                raw_published_at = product_history.get(code)
+                published_at = (
+                    _parse_publication_timestamp(raw_published_at, now)
+                    if raw_published_at
+                    else datetime.min.replace(tzinfo=timezone.utc)
+                )
+                best_demand = max(
+                    int(item.get("market_demand_score", 0) or 0)
+                    for item in variants
+                )
+                best_popularity = max(
+                    int(item.get("popularity_score", 0) or 0)
+                    for item in variants
+                )
+                return (published_at, -best_demand, -best_popularity)
+
+            emergency_product_code, ranked = min(
+                emergency_groups.items(),
+                key=_emergency_group_key,
+            )
+            for candidate in ranked:
+                candidate["product_repeat_emergency_override"] = True
+            print(
+                "DAYAN_PRODUCT_REPEAT_EMERGENCY_OVERRIDE "
+                f"product_code={emergency_product_code} "
+                f"last_published_at={product_history.get(emergency_product_code, 'unknown')} "
+                f"cooldown_days={PRODUCT_REPEAT_COOLDOWN_DAYS} "
+                f"available_product_groups={len(emergency_groups)} "
+                "reason=no_other_eligible_product_group; continuity_priority=true"
+            )
 
     never_published = []
     eligible_replays = []
@@ -2770,6 +2834,7 @@ def publish_best_review_short() -> bool:
             # Only a Rubika-only repair of an already-published item may bypass
             # the product cooldown; one-shot production posts must respect it.
             ignore_product_cooldown=bool(rubika_only_test and required_product_code and required_source_id),
+            unavailable_product_codes=unavailable_sms_product_codes,
         )
         candidates = [
             item for item in ranked
@@ -2821,6 +2886,7 @@ def publish_best_review_short() -> bool:
                 state,
                 now,
                 exhaustion_fallback=True,
+                unavailable_product_codes=unavailable_sms_product_codes,
             )
             cycle_candidates = [
                 item for item in cycle_ranked
