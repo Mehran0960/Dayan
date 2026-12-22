@@ -65,3 +65,17 @@ def test_signed_session_cannot_open_gate_for_untrusted_host():
     }
     available, _ = probe.evaluate_route({}, [], signed)
     assert available is False
+
+
+def test_probe_rotates_through_api_hosts_and_persists_cursor(tmp_path, monkeypatch):
+    state_path = tmp_path / "state.json"
+    state_path.write_text('{"rubino_route_probe_cursor": 0}', encoding="utf-8")
+    monkeypatch.setattr(probe, "STATE_PATH", state_path)
+
+    first, _ = probe._take_next_api_host()
+    second, _ = probe._take_next_api_host()
+
+    assert first == probe.API_HOSTS[0]
+    assert second == probe.API_HOSTS[1]
+    saved = __import__("json").loads(state_path.read_text(encoding="utf-8"))
+    assert saved["rubino_route_probe_cursor"] == 2
