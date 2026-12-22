@@ -11682,7 +11682,18 @@
     "21311:41669:rubika": [],
     "20265:48671:rubika": []
   },
-  "delivery_repair_claim": null,
+  "delivery_repair_claim": {
+    "key": "21485:48100",
+    "destination": "rubika",
+    "source_message_id": 21485,
+    "product_code": "48100",
+    "qa_message_id": 30,
+    "attempt_number": 3,
+    "previous_status": "retry",
+    "claim_id": "9e4724c1-79cd-4a05-b7f1-b3deb7f5f73b",
+    "claimed_at": "2026-12-22T01:36:45.765399+00:00",
+    "status": "claimed"
+  },
   "delivery_self_heal_last_attempt_at": "2026-12-22T00:45:59.179068+00:00",
   "delivery_self_heal_last_attempt": {
     "key": "21485:48100",
