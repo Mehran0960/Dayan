@@ -1145,6 +1145,165 @@ def test_publication_cycle_allows_replay_after_90_day_cooldown():
     assert ranked[0]["is_source_replay"] is True
 
 
+def test_archive_exhaustion_fallback_restarts_oldest_archive_inside_repeat_cooldowns():
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
+    posts = [
+        {
+            "source_message_id": 21724,
+            "video_url": "https://telesco.pe/older-archive-video.mp4",
+            "product_refs": [{"route": "fastcart", "code": "48671"}],
+        },
+        {
+            "source_message_id": 21725,
+            "video_url": "https://telesco.pe/newer-archive-video.mp4",
+            "product_refs": [{"route": "fastcart", "code": "51792"}],
+        },
+    ]
+    state = {
+        "sent_source_ids": [21724, 21725],
+        "sent_product_codes": ["48671", "51792"],
+        "source_last_published_at": {
+            "21724": (now - timedelta(days=5)).isoformat(),
+            "21725": (now - timedelta(days=2)).isoformat(),
+        },
+        "product_last_published_at": {
+            "48671": (now - timedelta(days=5)).isoformat(),
+            "51792": (now - timedelta(days=2)).isoformat(),
+        },
+        "price_rejected_source_ids": [],
+        "short_rejected_source_ids": [],
+        "content_rejected_source_ids": [],
+        "price_rejected_product_codes": [],
+        "review_shorts": [],
+    }
+
+    normal, reset = _rank_candidates_for_publication_cycle(posts, {}, state, now)
+    assert normal == []
+    assert reset is False
+
+    restarted, reset = _rank_candidates_for_publication_cycle(
+        posts, {}, state, now, exhaustion_fallback=True
+    )
+
+    assert reset is True
+    assert [item["source_message_id"] for item in restarted] == [21724, 21725]
+    assert all(item["is_source_replay"] for item in restarted)
+    assert all(item["allow_same_source_fingerprint_replay"] for item in restarted)
+    assert all(item["archive_cycle_replay"] for item in restarted)
+
+
+def test_unpublished_source_still_precedes_replays_in_archive_fallback():
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
+    posts = [
+        {
+            "source_message_id": 21724,
+            "video_url": "https://telesco.pe/previously-published.mp4",
+            "product_refs": [{"route": "fastcart", "code": "48671"}],
+        },
+        {
+            "source_message_id": 21800,
+            "video_url": "https://telesco.pe/never-published.mp4",
+            "product_refs": [{"route": "fastcart", "code": "51792"}],
+        },
+    ]
+    state = {
+        "source_last_published_at": {
+            "21724": (now - timedelta(days=3)).isoformat(),
+        },
+        "product_last_published_at": {
+            "48671": (now - timedelta(days=3)).isoformat(),
+        },
+        "sent_source_ids": [21724],
+        "sent_product_codes": ["48671"],
+        "price_rejected_source_ids": [],
+        "short_rejected_source_ids": [],
+        "content_rejected_source_ids": [],
+        "price_rejected_product_codes": [],
+        "review_shorts": [],
+    }
+
+    ranked, _ = _rank_candidates_for_publication_cycle(
+        posts, {}, state, now, exhaustion_fallback=True
+    )
+
+    assert [item["source_message_id"] for item in ranked] == [21800, 21724]
+    assert ranked[0]["is_source_replay"] is False
+    assert ranked[1]["is_source_replay"] is True
+
+
+def test_archive_fallback_does_not_override_hard_content_rejections():
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
+    posts = [{
+        "source_message_id": 21724,
+        "video_url": "https://telesco.pe/rejected-archive-video.mp4",
+        "product_refs": [{"route": "fastcart", "code": "48671"}],
+    }]
+    state = {
+        "source_last_published_at": {
+            "21724": (now - timedelta(days=3)).isoformat(),
+        },
+        "content_rejected_source_ids": [21724],
+        "price_rejected_source_ids": [],
+        "short_rejected_source_ids": [],
+        "price_rejected_product_codes": [],
+        "review_shorts": [],
+    }
+
+    ranked, _ = _rank_candidates_for_publication_cycle(
+        posts, {}, state, now, exhaustion_fallback=True
+    )
+
+    assert ranked == []
+
+
+def test_archive_replay_ignores_own_fingerprint_but_not_cross_post_duplicate(monkeypatch, tmp_path):
+    import pytest
+
+    fingerprint = {
+        "algorithm": pipeline.ALGORITHM if hasattr(pipeline, "ALGORITHM") else "phash32x32_8x8_v1",
+        "sha256": "same-video-bytes",
+        "frame_hashes": ["0000000000000000"] * 5,
+    }
+    monkeypatch.setattr(pipeline, "compute_video_fingerprint", lambda *_args, **_kwargs: fingerprint)
+    same_source_state = {
+        "video_fingerprint_history": [{
+            "source_message_id": 21724,
+            "product_code": "48671",
+            "fingerprint": fingerprint,
+        }]
+    }
+
+    replay = pipeline._fingerprint_source_video(
+        tmp_path / "archive.mp4",
+        12.0,
+        same_source_state,
+        21724,
+        allow_same_source_replay=True,
+    )
+    assert replay == fingerprint
+
+    cross_post_state = {
+        "video_fingerprint_history": [
+            {"source_message_id": 21724, "fingerprint": fingerprint},
+            {"source_message_id": 21800, "fingerprint": fingerprint},
+        ]
+    }
+    with pytest.raises(pipeline.DuplicateSourceVideoError):
+        pipeline._fingerprint_source_video(
+            tmp_path / "archive.mp4",
+            12.0,
+            cross_post_state,
+            21724,
+            allow_same_source_replay=True,
+        )
+
+
 def test_never_published_source_videos_precede_eligible_replays():
     from datetime import datetime, timezone
 
