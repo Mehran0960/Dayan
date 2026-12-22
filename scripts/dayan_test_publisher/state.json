@@ -12243,7 +12243,18 @@
     "20265:48671:filo": [],
     "20166:48068:filo": []
   },
-  "delivery_repair_claim": null,
+  "delivery_repair_claim": {
+    "key": "21729:51808",
+    "destination": "filo",
+    "source_message_id": 21729,
+    "product_code": "51808",
+    "qa_message_id": 21,
+    "attempt_number": 1,
+    "previous_status": "retry",
+    "claim_id": "ebf9f201-cc54-471a-b57b-0c8883fe51d6",
+    "claimed_at": "2026-12-22T03:20:29.924428+00:00",
+    "status": "claimed"
+  },
   "delivery_self_heal_last_attempt_at": "2026-12-22T03:18:32.415459+00:00",
   "delivery_self_heal_last_attempt": {
     "key": "21731:49741",
