@@ -37,6 +37,10 @@ def test_rubino_pending_credentials_require_explicit_enablement(monkeypatch):
     monkeypatch.setenv("RUBINO_ENABLE_PUBLISHING", "true")
     assert heal.configured("rubino")
 
+    monkeypatch.delenv("RUBINO_PROFILE_ID", raising=False)
+    monkeypatch.setenv("RUBINO_USERNAME", "OfferChin")
+    assert heal.configured("rubino")
+
 
 def test_pending_credentials_become_retryable_only_when_configured(monkeypatch):
     monkeypatch.setattr(heal, "configured", lambda _destination: False)
@@ -49,6 +53,81 @@ def test_pending_credentials_become_retryable_only_when_configured(monkeypatch):
         "attempt_started": True,
     })
 
+
+
+
+
+def test_rubino_retry_requires_transient_pre_submission_failure():
+    assert heal.safe_retry("rubino", {
+        "status": "retry",
+        "submission_started": False,
+        "error_code": "rubino_asset_upload_networkerror_ConnectTimeoutError",
+    })
+    assert heal.safe_retry("rubino", {
+        "status": "retry",
+        "submission_started": False,
+        "error_code": "rubino_asset_upload_http_503",
+    })
+    assert not heal.safe_retry("rubino", {
+        "status": "retry",
+        "submission_started": False,
+        "error_code": "rubino_asset_upload_http_403",
+    })
+    assert not heal.safe_retry("rubino", {
+        "status": "retry",
+        "submission_started": True,
+        "error_code": "rubino_add_post_TimeoutError",
+    })
+    # Rows skipped before credentials existed must never become public retries.
+    assert not heal.safe_retry("rubino", {
+        "status": "pending_credentials",
+        "attempt_started": False,
+    })
+
+
+def test_rubino_candidate_waits_for_route_and_is_scoped_to_approved_test(monkeypatch):
+    current = datetime.now(timezone.utc)
+    monkeypatch.setenv("RUBINO_ENABLE_PUBLISHING", "true")
+    monkeypatch.setenv("RUBINO_AUTH", "auth-test")
+    monkeypatch.setenv("RUBINO_USERNAME", "OfferChin")
+    monkeypatch.setenv("DAYAN_RUBINO_RECOVERY_TARGET_KEY", "20967:41442")
+    monkeypatch.setenv("DAYAN_RUBINO_UPLOAD_ROUTE_AVAILABLE", "false")
+    state = {
+        "review_shorts": [
+            {
+                "source_message_id": 20967,
+                "product_code": "41442",
+                "destination_message_id": 63,
+                "published_at": (current - timedelta(hours=1)).isoformat(),
+            },
+            {
+                "source_message_id": 19982,
+                "product_code": "48527",
+                "destination_message_id": 62,
+                "published_at": (current - timedelta(hours=2)).isoformat(),
+            },
+        ],
+        "external_delivery_ledger": {
+            "20967:41442": {"destinations": {"rubino": {
+                "status": "retry",
+                "submission_started": False,
+                "error_code": "rubino_api_v1_preflight_hosts_exhausted_networkerror_Connect",
+            }}},
+            "19982:48527": {"destinations": {"rubino": {
+                "status": "retry",
+                "submission_started": False,
+                "error_code": "rubino_api_v1_preflight_hosts_exhausted_networkerror_Connect",
+            }}},
+        },
+    }
+
+    assert heal.candidates(state) == []
+
+    monkeypatch.setenv("DAYAN_RUBINO_UPLOAD_ROUTE_AVAILABLE", "true")
+    candidates = heal.candidates(state)
+    assert len(candidates) == 1
+    assert candidates[0]["key"] == "20967:41442"
+    assert candidates[0]["destination"] == "rubino"
 
 def test_claim_selects_only_one_safe_retry_and_persists_lease(monkeypatch):
     now = datetime.now(timezone.utc)
@@ -313,5 +392,10 @@ def test_self_heal_workflow_ignores_non_publishing_push_events():
     assert "DAYAN_ONE_SHOT_REVIEW_" in workflow
     assert "DAYAN_ONE_SHOT_PRODUCT:" in workflow
     assert "DAYAN_RUBIKA_TEST:" in workflow
+    assert "Dayan Rubino One-time Public Test" in workflow
+    assert 'cron: "*/15 * * * *"' in workflow
+    assert "DAYAN_RUBINO_NETWORK_PROBE_URL" in workflow
+    assert 'RUBINO_ENABLE_PUBLISHING: "true"' in workflow
+    assert "DAYAN_RUBINO_RECOVERY_TARGET_KEY" in workflow
     assert "publication-gate:" in workflow
 
