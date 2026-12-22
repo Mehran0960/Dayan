@@ -128,6 +128,16 @@ def _verification_hosts(client_factory) -> list[str | None]:
 
     if not candidates:
         return [None]
+
+    preferred_host = os.environ.get("RUBINO_PREFERRED_API_HOST", "").strip().lower()
+    preferred_url = f"https://{preferred_host}/" if preferred_host else ""
+    if preferred_url in candidates:
+        candidates.remove(preferred_url)
+        if len(candidates) <= 7:
+            return [preferred_url, *candidates]
+        indexes = [round(index * (len(candidates) - 1) / 6) for index in range(7)]
+        return [preferred_url, *(candidates[index] for index in indexes)]
+
     if len(candidates) <= 8:
         return candidates
 
