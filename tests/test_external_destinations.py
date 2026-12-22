@@ -443,6 +443,9 @@ def test_rubino_asset_upload_reports_http_status_without_retrying_bad_request(tm
             return b"forbidden secret response"
 
     class FakeSession:
+        def __init__(self, **_kwargs):
+            pass
+
         async def __aenter__(self):
             return self
 
