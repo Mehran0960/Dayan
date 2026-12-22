@@ -107,6 +107,46 @@ def aparat_credentials_available(env: Mapping[str, str] | None = None) -> bool:
     return bool(cookies and "AuthV1=" in cookies)
 
 
+def _aparat_proxy_url(env: Mapping[str, str] | None = None) -> str:
+    """Return a validated HTTP(S) proxy URL for Aparat, without logging it."""
+    source = _env(env)
+    raw = str(
+        source.get("DAYAN_APARAT_PROXY_URL")
+        or source.get("DAYAN_FILTERED_EGRESS_PROXY_URL")
+        or ""
+    ).strip()
+    if not raw:
+        return ""
+    if any(char in raw for char in "\\r\\n\\t"):
+        raise ValueError("DAYAN_APARAT_PROXY_URL is invalid")
+
+    try:
+        parsed = urlsplit(raw)
+        if (
+            parsed.scheme.lower() not in {"http", "https"}
+            or not parsed.hostname
+            or parsed.path not in {"", "/"}
+            or parsed.query
+            or parsed.fragment
+        ):
+            raise ValueError("unsupported proxy URL shape")
+        _ = parsed.port
+    except (TypeError, ValueError):
+        raise ValueError("DAYAN_APARAT_PROXY_URL must be a valid HTTP(S) proxy URL") from None
+    return raw.rstrip("/")
+
+
+def _apply_aparat_proxy(session: requests.Session, env: Mapping[str, str] | None = None) -> None:
+    proxy_url = _aparat_proxy_url(env)
+    if not proxy_url:
+        return
+    proxies = getattr(session, "proxies", None)
+    if not isinstance(proxies, dict):
+        proxies = {}
+        session.proxies = proxies
+    proxies.update({"http": proxy_url, "https": proxy_url})
+
+
 def _site_session(cookie_header: str) -> requests.Session:
     session = requests.Session()
     session.headers.update(
@@ -280,8 +320,9 @@ def find_uploaded_aparat_video(
     if "AuthV1=" not in cookies:
         raise RuntimeError("Aparat session is not configured; AuthV1 cookie is missing")
 
-    site = session or _site_session(cookies)
+    site = session or _site_session(cookies, env=source)
     if session is not None:
+        _apply_aparat_proxy(site, env=source)
         site.headers.setdefault("Cookie", cookies)
         site.headers.setdefault("User-Agent", USER_AGENT)
         site.headers.setdefault("Origin", APARAT_ORIGIN)
@@ -363,6 +404,7 @@ def verify_uploaded_aparat_video(
 
     site = session or _site_session(cookies)
     if session is not None:
+        _apply_aparat_proxy(site, env=source)
         site.headers.setdefault("Cookie", cookies)
         site.headers.setdefault("User-Agent", USER_AGENT)
         site.headers.setdefault("Origin", APARAT_ORIGIN)
@@ -463,6 +505,7 @@ def delete_aparat_video(
 
     site = session or _site_session(cookies)
     if session is not None:
+        _apply_aparat_proxy(site, env=source)
         site.headers.setdefault("Cookie", cookies)
         site.headers.setdefault("User-Agent", USER_AGENT)
         site.headers.setdefault("Origin", APARAT_ORIGIN)
@@ -605,6 +648,7 @@ def upload_aparat_video(
 
     # Do not forward authenticated-site cookies to the separate upload host.
     upload_session = requests.Session()
+    _apply_aparat_proxy(upload_session, env=source)
     upload_session.headers.update(
         {
             "User-Agent": USER_AGENT,
@@ -762,6 +806,7 @@ def set_aparat_video_private(
 
     site = session or _site_session(cookies)
     if session is not None:
+        _apply_aparat_proxy(site, env=source)
         site.headers.setdefault("Cookie", cookies)
         site.headers.setdefault("User-Agent", USER_AGENT)
         site.headers.setdefault("Origin", APARAT_ORIGIN)
