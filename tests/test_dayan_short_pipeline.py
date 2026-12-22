@@ -2145,3 +2145,51 @@ def test_archive_emergency_fallback_selects_only_the_oldest_available_product_gr
     } == {"51367"}
     assert len(ranked) == 1
     assert all(item.get("product_repeat_emergency_override") for item in ranked)
+
+def test_publication_cycle_orders_by_dayan_channel_publish_time_not_message_id():
+    from datetime import datetime, timezone
+
+    now = datetime(2026, 12, 22, 12, 0, tzinfo=timezone.utc)
+    posts = [
+        {
+            "source_message_id": 22010,
+            "source_date": "2026-12-20T10:00:00+00:00",
+            "video_url": "https://telesco.pe/older-but-higher-id.mp4",
+            "product_refs": [{"route": "fastcart", "code": "48671"}],
+        },
+        {
+            "source_message_id": 22009,
+            "source_date": "2026-12-21T10:00:00+00:00",
+            "video_url": "https://telesco.pe/newer-but-lower-id.mp4",
+            "product_refs": [{"route": "fastcart", "code": "51792"}],
+        },
+    ]
+
+    ranked, _ = _rank_candidates_for_publication_cycle(posts, {}, {}, now)
+
+    assert [item["source_message_id"] for item in ranked] == [22009, 22010]
+
+
+def test_final_candidate_selector_uses_channel_publish_time_before_message_id():
+    from scripts.dayan_test_publisher import relay
+
+    older = {
+        "source_message_id": 22010,
+        "source_date": "2026-12-20T10:00:00+00:00",
+        "media_type": "video",
+        "video_url": "https://telesco.pe/older-but-higher-id.mp4",
+        "product_refs": [{"route": "fastcart", "code": "48671"}],
+    }
+    newer = {
+        "source_message_id": 22009,
+        "source_date": "2026-12-21T10:00:00+00:00",
+        "media_type": "video",
+        "video_url": "https://telesco.pe/newer-but-lower-id.mp4",
+        "product_refs": [{"route": "fastcart", "code": "51792"}],
+    }
+
+    chosen, product_ref = relay.select_next_candidate([older, newer], {})
+
+    assert chosen["source_message_id"] == 22009
+    assert product_ref["code"] == "51792"
+
