@@ -16,7 +16,7 @@ import tempfile
 import time
 import unicodedata
 from datetime import datetime, timezone
-from dayan_engine.destinations.common import normalize_brand_display_name
+from dayan_engine.destinations.common import assert_public_content_allowed, normalize_brand_display_name
 from pathlib import Path
 from typing import Mapping
 from urllib.parse import urlparse
@@ -1307,6 +1307,7 @@ def upload_filo_video(
     A missing publish response after clicking the final button is treated as an
     unknown outcome. The caller must not automatically retry such a submission.
     """
+    assert_public_content_allowed(title=title, description=description)
     source = env if env is not None else os.environ
     username = str(source.get("FILO_USER", "")).strip()
     password = str(source.get("FILO_PASS", "")).strip()

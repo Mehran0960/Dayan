@@ -8,7 +8,7 @@ from typing import Mapping
 from zoneinfo import ZoneInfo
 
 import requests
-from dayan_engine.destinations.common import normalize_brand_display_name
+from dayan_engine.destinations.common import assert_public_content_allowed, normalize_brand_display_name
 
 YOUTUBE_TOKEN_URL = "https://oauth2.googleapis.com/token"
 YOUTUBE_UPLOAD_URL = "https://www.googleapis.com/upload/youtube/v3/videos"
@@ -133,6 +133,7 @@ def upload_youtube_video(
     env: Mapping[str, str] | None = None,
 ) -> dict:
     """Upload a short through YouTube Data API v3 with a refresh-token OAuth credential."""
+    assert_public_content_allowed(title=title, description=description or '')
     source = env if env is not None else os.environ
     http = session or requests.Session()
     token = _youtube_access_token(http, source)

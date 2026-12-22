@@ -13,6 +13,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Mapping
 
+from dayan_engine.destinations.common import assert_public_content_allowed
+
 
 DESTINATIONS = ("aparat", "filo", "youtube", "telegram", "bale", "rubika", "eitaa", "rubino")
 
@@ -110,6 +112,11 @@ def publish_to_destinations(
     messenger_caption: str | None = None,
 ) -> dict[str, dict]:
     """Attempt all selected destinations concurrently and return stable ordered outcomes."""
+    assert_public_content_allowed(
+        title=title,
+        description=description,
+        messenger_caption=messenger_caption or "",
+    )
     source = env if env is not None else os.environ
     raw_allowlist = str(source.get("DAYAN_DESTINATION_ALLOWLIST", "")).strip()
     if raw_allowlist:

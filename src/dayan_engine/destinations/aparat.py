@@ -19,7 +19,7 @@ from typing import Mapping
 from urllib.parse import urljoin, urlsplit
 
 import requests
-from dayan_engine.destinations.common import normalize_brand_display_name
+from dayan_engine.destinations.common import assert_public_content_allowed, normalize_brand_display_name
 
 APARAT_ORIGIN = "https://www.aparat.com"
 APARAT_UPLOAD_CONFIG_URL = f"{APARAT_ORIGIN}/api/fa/v1/video/upload/upload_config"
@@ -544,6 +544,7 @@ def upload_aparat_video(
     APARAT_VIDEO_PASS=1 (default) requests a non-public upload for the first test.
     Set it to 0 only after the upload flow and metadata have been verified.
     """
+    assert_public_content_allowed(title=title, description=description or '', tags=tags or [])
     source = _env(env)
     cookies = _cookie_header(source)
     if "AuthV1=" not in cookies:

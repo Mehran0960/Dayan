@@ -20,6 +20,8 @@ from pathlib import Path
 from typing import Any, Callable, Mapping
 from urllib.parse import urlparse
 
+from dayan_engine.destinations.common import assert_public_content_allowed
+
 DEFAULT_MAX_VIDEO_BYTES = 49 * 1024 * 1024
 MAX_CAPTION_CHARS = 2200
 TRUTHY = {"1", "true", "yes", "on"}
@@ -884,6 +886,7 @@ def upload_rubino_video(
     thumbnail_factory: Callable[[Path, int, Path], None] | None = None,
 ) -> dict:
     """Upload a rendered Dayan MP4 and publish one vertical Reels post through API v1."""
+    assert_public_content_allowed(title=title, caption=caption)
     source = _environment(env)
     if not rubino_enabled(source):
         raise RubinoDeliveryError("rubino_publishing_disabled")

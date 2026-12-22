@@ -20,6 +20,7 @@ SCRIPTS = ROOT / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 from dayan_test_publisher import relay as engine  # noqa: E402
 from dayan_engine.destinations.dispatcher import publish_to_destinations  # noqa: E402
+from dayan_engine.destinations.common import assert_public_content_allowed  # noqa: E402
 from dayan_engine.video_fingerprint import compute_video_fingerprint, find_near_duplicate
 
 TARGET_CHANNEL = "@testeentesharedayan"
@@ -77,6 +78,7 @@ def build_video_title(product_title: str, max_chars: int = 72) -> str:
         title = "معرفی یک محصول کاربردی"
     if len(title) > max_chars:
         title = title[: max_chars - 1].rsplit(" ", 1)[0].rstrip() + "…"
+    assert_public_content_allowed(video_title=title)
     return title
 
 
@@ -657,6 +659,7 @@ def build_short_caption(
         "🔁 ضمانت مرجوعی\n\n"
         "\u200b"  # Preserve the final visually blank line in Telegram captions.
     )
+    assert_public_content_allowed(caption=caption)
     if len(caption) > 1000:
         raise RuntimeError("The generated ad caption exceeds the safe Telegram caption length.")
     return caption
@@ -851,6 +854,7 @@ def build_overlay_texts(title: str, product_code: str, sms_instruction: str) -> 
     compact_title = build_video_title(title, title_limit)
     header = re.sub(r"\s+", " ", f"{compact_title}{suffix}").strip()
     order = re.sub(r"\s+", " ", str(sms_instruction or "")).strip()
+    assert_public_content_allowed(overlay_header=header, overlay_order=order)
     return header, order
 
 

@@ -14,6 +14,8 @@ from typing import Mapping
 
 import requests
 
+from dayan_engine.destinations.common import assert_public_content_allowed
+
 TELEGRAM_API = "https://api.telegram.org"
 BALE_API = "https://tapi.bale.ai"
 MAX_VIDEO_BYTES = 48_000_000
@@ -123,6 +125,7 @@ def upload_telegram_video(
     env: Mapping[str, str] | None = None,
 ) -> dict:
     """Upload a Dayan MP4 to the existing public OfferChin Telegram channel."""
+    assert_public_content_allowed(title=title, caption=caption)
     source = _environment(env)
     token = str(source.get("OFFERCHIN_TELEGRAM_BOT_TOKEN", "")).strip()
     chat_id = str(source.get("OFFERCHIN_TELEGRAM_CHAT_ID", "@OfferChin")).strip()
@@ -181,6 +184,7 @@ def upload_bale_video(
     env: Mapping[str, str] | None = None,
 ) -> dict:
     """Upload a Dayan MP4 to the existing OfferChin Bale channel."""
+    assert_public_content_allowed(title=title, caption=caption)
     source = _environment(env)
     token = str(source.get("BALE_BOT_TOKEN", "")).strip()
     chat_id = str(source.get("BALE_CHANNEL_ID", "")).strip()
@@ -279,6 +283,7 @@ def upload_rubika_video(
     env: Mapping[str, str] | None = None,
 ) -> dict:
     """Upload a Dayan MP4 to the OfferChin Rubika channel via Bot API v3."""
+    assert_public_content_allowed(title=title, caption=caption)
     source = _environment(env)
     token = str(source.get("RUBIKA_BOT_TOKEN", "")).strip()
     chat_id = str(source.get("RUBIKA_CHANNEL_ID", "")).strip()
@@ -451,6 +456,7 @@ def upload_eitaa_video(
     env: Mapping[str, str] | None = None,
 ) -> dict:
     """Upload a Dayan MP4 through the EitaAyar sendVideo endpoint."""
+    assert_public_content_allowed(title=title, caption=caption)
     source = _environment(env)
     enabled = str(source.get("EITAA_ENABLE_PUBLISHING", "false")).strip().lower()
     token = str(source.get("EITAA_BOT_TOKEN", "")).strip()
