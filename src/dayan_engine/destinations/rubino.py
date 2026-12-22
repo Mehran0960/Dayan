@@ -388,7 +388,7 @@ async def _upload_rubino_asset(
             upload_port = -1
         if (
             parsed.scheme != "https"
-            or not re.fullmatch(r"scs[0-9]+\\.iranlms\\.ir", upload_host)
+            or not re.fullmatch(r"scs[0-9]+\.iranlms\.ir", upload_host)
             or upload_port not in (None, 443)
             or parsed.username
             or parsed.password
