@@ -6,8 +6,13 @@ on:
   workflow_run:
     workflows:
       - Dayan Short Quality Review Publisher
+      - Dayan Rubino One-time Public Test
     types: [completed]
     branches: [main]
+  # Poll upload-route health every 15 minutes; unavailable routes are fail-closed.
+  schedule:
+    - cron: "*/15 * * * *"
+      timezone: "Asia/Tehran"
   workflow_dispatch:
 
 permissions:
@@ -79,6 +84,12 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Probe Rubino upload route before automatic recovery
+        id: rubino_route
+        env:
+          DAYAN_RUBINO_NETWORK_PROBE_URL: ${{ vars.DAYAN_RUBINO_NETWORK_PROBE_URL || 'https://dayan-rubino-network-probe.m-hoseyni-6966.workers.dev/probe' }}
+        run: python scripts/dayan_rubino_network_probe.py
+
       - name: Install video and browser support
         run: |
           sudo apt-get -o Acquire::Retries=3 update
@@ -120,7 +131,6 @@ jobs:
           RUBINO_AUTH: ${{ secrets.RUBINO_AUTH }}
           RUBINO_PROFILE_ID: ${{ secrets.RUBINO_PROFILE_ID }}
           RUBINO_USERNAME: ${{ vars.RUBINO_USERNAME || 'OfferChin' }}
-          RUBINO_API_BASE: ${{ vars.RUBINO_API_BASE || 'https://rubino1.iranlms.ir/' }}
           PYTHONUNBUFFERED: "1"
         run: python scripts/dayan_delivery_self_heal.py verify
 
@@ -131,6 +141,12 @@ jobs:
 
       - name: Claim one safe destination retry
         if: success()
+        env:
+          RUBINO_ENABLE_PUBLISHING: "true"
+          RUBINO_AUTH: ${{ secrets.RUBINO_AUTH }}
+          RUBINO_PROFILE_ID: ${{ secrets.RUBINO_PROFILE_ID }}
+          RUBINO_USERNAME: ${{ vars.RUBINO_USERNAME || 'OfferChin' }}
+          DAYAN_RUBINO_RECOVERY_TARGET_KEY: "20967:41442"
         run: python scripts/dayan_delivery_self_heal.py claim
 
       - name: Persist repair claim before any upload
@@ -169,11 +185,11 @@ jobs:
           EITAA_BOT_TOKEN: ${{ secrets.EITAA_BOT_TOKEN }}
           EITAA_CHANNEL_ID: ${{ secrets.EITAA_CHANNEL_ID }}
           EITAA_CHANNEL_URL: ${{ vars.EITAA_CHANNEL_URL || '' }}
-          RUBINO_ENABLE_PUBLISHING: ${{ vars.RUBINO_ENABLE_PUBLISHING || 'false' }}
+          # Recovery enables Rubino only for the single claimed product/destination.
+          RUBINO_ENABLE_PUBLISHING: "true"
           RUBINO_AUTH: ${{ secrets.RUBINO_AUTH }}
           RUBINO_PROFILE_ID: ${{ secrets.RUBINO_PROFILE_ID }}
           RUBINO_USERNAME: ${{ vars.RUBINO_USERNAME || 'OfferChin' }}
-          RUBINO_API_BASE: ${{ vars.RUBINO_API_BASE || 'https://rubino1.iranlms.ir/' }}
           PYTHONUNBUFFERED: "1"
         run: python scripts/dayan_delivery_self_heal.py attempt
 
