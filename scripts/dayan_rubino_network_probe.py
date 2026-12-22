@@ -243,7 +243,7 @@ def _record_successful_api_host(api_host: str) -> None:
     from datetime import datetime, timezone
     state["rubino_route_probe_success_at"] = datetime.now(timezone.utc).isoformat()
     STATE_PATH.write_text(
-        json.dumps(state, ensure_ascii=False, indent=2) + "\\n",
+        json.dumps(state, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
 
