@@ -23,12 +23,12 @@ def test_one_byte_upload_posts_once_and_requires_provider_receipt(monkeypatch):
     class FakeOpener:
         def open(self, request, timeout):
             calls.append((request, timeout))
-        assert request.get_method() == "POST"
-        assert request.data == bytes([0])
-        assert request.get_header("Part-number") == "1"
-        assert request.get_header("Total-part") == "1"
-        assert request.get_header("Content-length") == "1"
-        return Response()
+            assert request.get_method() == "POST"
+            assert request.data == bytes([0])
+            assert request.get_header("Part-number") == "1"
+            assert request.get_header("Total-part") == "1"
+            assert request.get_header("Content-length") == "1"
+            return Response()
 
     handlers = []
 
