@@ -364,6 +364,13 @@ def candidates(state: dict) -> list[dict]:
         for dest, row in (entry.get("destinations") or {}).items():
             if not isinstance(row, dict):
                 continue
+            destination_filter = {
+                item.strip().lower()
+                for item in os.environ.get("DAYAN_SELF_HEAL_DESTINATION_FILTER", "").split(",")
+                if item.strip()
+            }
+            if destination_filter and str(dest).lower() not in destination_filter:
+                continue
             if dest == "rubino":
                 # Never turn historical credential-skips into public uploads.
                 # This one-time approval is scoped to the current test product.
