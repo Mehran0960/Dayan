@@ -2372,3 +2372,18 @@ def test_rubino_preflight_server_error_retries_next_supported_host(tmp_path):
     assert result["preflight_attempts"] == 2
     assert result["api_host"] == "rubinog2c1.iranlms.ir"
     assert result["message_id"] == "rubino-post-after-fallback"
+
+
+
+def test_rubino_host_selection_prioritizes_the_route_that_passed_probe(monkeypatch):
+    from dayan_engine.destinations.rubino import _verification_hosts
+
+    class FakeClient:
+        RUBINO_URLS = [
+            "https://rubinog2c0.iranlms.ir/",
+            "https://rubinog2c1.iranlms.ir/",
+            "https://rubinog2c2.iranlms.ir/",
+        ]
+
+    monkeypatch.setenv("RUBINO_PREFERRED_API_HOST", "rubinog2c2.iranlms.ir")
+    assert _verification_hosts(FakeClient)[0] == "https://rubinog2c2.iranlms.ir/"
