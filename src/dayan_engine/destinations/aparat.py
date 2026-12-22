@@ -147,8 +147,9 @@ def _apply_aparat_proxy(session: requests.Session, env: Mapping[str, str] | None
     proxies.update({"http": proxy_url, "https": proxy_url})
 
 
-def _site_session(cookie_header: str) -> requests.Session:
+def _site_session(cookie_header: str, env: Mapping[str, str] | None = None) -> requests.Session:
     session = requests.Session()
+    _apply_aparat_proxy(session, env)
     session.headers.update(
         {
             "User-Agent": USER_AGENT,
@@ -398,11 +399,12 @@ def verify_uploaded_aparat_video(
     if not safe_hash or not safe_hash.replace("-", "").replace("_", "").isalnum():
         return {"verified": False, "reason": "invalid_video_hash"}
 
-    cookies = _cookie_header(env)
+    source = _env(env)
+    cookies = _cookie_header(source)
     if "AuthV1=" not in cookies:
         raise RuntimeError("Aparat session is not configured; AuthV1 cookie is missing")
 
-    site = session or _site_session(cookies)
+    site = session or _site_session(cookies, env=source)
     if session is not None:
         _apply_aparat_proxy(site, env=source)
         site.headers.setdefault("Cookie", cookies)
@@ -499,11 +501,12 @@ def delete_aparat_video(
     safe_hash = str(video_hash or "").strip()
     if not safe_hash or not safe_hash.replace("-", "").replace("_", "").isalnum():
         raise ValueError("invalid Aparat video hash")
-    cookies = _cookie_header(env)
+    source = _env(env)
+    cookies = _cookie_header(source)
     if "AuthV1=" not in cookies:
         raise RuntimeError("Aparat session is not configured; AuthV1 cookie is missing")
 
-    site = session or _site_session(cookies)
+    site = session or _site_session(cookies, env=source)
     if session is not None:
         _apply_aparat_proxy(site, env=source)
         site.headers.setdefault("Cookie", cookies)
@@ -618,7 +621,7 @@ def upload_aparat_video(
     clean_tags = tags or ["دایان", "پیشنهاد ویژه", "محصول کاربردی", "خرید"]
     tags_string = "-".join(str(tag).strip().replace("-", " ") for tag in clean_tags if str(tag).strip())
 
-    site = session or _site_session(cookies)
+    site = session or _site_session(cookies, env=source)
     if session is not None:
         # Test sessions may be injected; production sessions must carry the cookie securely.
         site.headers.setdefault("Cookie", cookies)
@@ -800,11 +803,12 @@ def set_aparat_video_private(
     safe_hash = str(video_hash or "").strip()
     if not safe_hash or not safe_hash.replace("-", "").replace("_", "").isalnum():
         raise ValueError("invalid Aparat video hash")
-    cookies = _cookie_header(env)
+    source = _env(env)
+    cookies = _cookie_header(source)
     if "AuthV1=" not in cookies:
         raise RuntimeError("Aparat session is not configured; AuthV1 cookie is missing")
 
-    site = session or _site_session(cookies)
+    site = session or _site_session(cookies, env=source)
     if session is not None:
         _apply_aparat_proxy(site, env=source)
         site.headers.setdefault("Cookie", cookies)
