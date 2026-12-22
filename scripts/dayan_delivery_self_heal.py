@@ -495,6 +495,15 @@ def attempt_claim(state: dict) -> None:
             video.write_bytes(data)
             env = dict(os.environ)
             env["DAYAN_DESTINATION_ALLOWLIST"] = dest
+            preferred_api_host = str(
+                state.get("rubino_route_probe_success_api_host") or ""
+            ).strip().lower()
+            if dest == "rubino" and re.fullmatch(
+                r"rubinog2c(?:[0-9]|[1-7][0-9]|8[0-5])\\.iranlms\\.ir",
+                preferred_api_host,
+            ):
+                env["RUBINO_PREFERRED_API_HOST"] = preferred_api_host
+                print(f"DAYAN_RUBINO_PREFERRED_API_HOST {preferred_api_host}")
             outcome = publish_to_destinations(
                 video, title, description, env=env, messenger_caption=caption
             ).get(dest)
