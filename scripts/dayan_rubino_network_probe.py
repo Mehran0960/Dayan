@@ -124,6 +124,7 @@ def _probe_signed_upload_session(api_host: str, auth: str, selector: str) -> dic
     import requests
 
     stage = "client_initialization"
+    upload_host = ""
     api_base = f"https://{api_host}/"
     try:
         client = Rubino(
@@ -212,7 +213,7 @@ def _probe_signed_upload_session(api_host: str, auth: str, selector: str) -> dic
     except Exception as exc:
         # Distinguish API auth, profile lookup, session creation, and media-host failures.
         return {
-            "host": "",
+            "host": upload_host,
             "api_host": api_host,
             "reachable": False,
             "http_status": None,
@@ -221,8 +222,8 @@ def _probe_signed_upload_session(api_host: str, auth: str, selector: str) -> dic
             "source": "signed_upload_session",
         }
 
-def _take_next_api_host() -> tuple[str, dict]:
-    """Rotate through every published API endpoint across recovery checks."""
+def _take_next_api_hosts(count: int = 4) -> tuple[list[str], dict]:
+    """Rotate across a bounded batch of published API endpoints per check."""
     try:
         state = json.loads(STATE_PATH.read_text(encoding="utf-8"))
         if not isinstance(state, dict):
@@ -234,16 +235,24 @@ def _take_next_api_host() -> tuple[str, dict]:
     except (TypeError, ValueError, OverflowError):
         cursor = 0
     cursor %= len(API_HOSTS)
-    host = API_HOSTS[cursor]
-    state["rubino_route_probe_cursor"] = (cursor + 1) % len(API_HOSTS)
-    state["rubino_route_probe_last_api_host"] = host
+    count = max(1, min(int(count), len(API_HOSTS)))
+    hosts = [API_HOSTS[(cursor + index) % len(API_HOSTS)] for index in range(count)]
+    next_cursor = (cursor + count) % len(API_HOSTS)
+    state["rubino_route_probe_cursor"] = next_cursor
+    state["rubino_route_probe_last_api_host"] = hosts[-1]
+    state["rubino_route_probe_batch_size"] = count
     STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
     STATE_PATH.write_text(
         json.dumps(state, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
-    return host, state
+    return hosts, state
 
+
+def _take_next_api_host() -> tuple[str, dict]:
+    """Compatibility helper used by focused tests."""
+    hosts, state = _take_next_api_hosts(1)
+    return hosts[0], state
 
 def _record_successful_api_host(api_host: str) -> None:
     try:
@@ -321,21 +330,24 @@ def main() -> int:
             or os.environ.get("RUBINO_USERNAME", "OfferChin").strip()
         )
         if auth and selector:
-            api_host, _state = _take_next_api_host()
-            signed_result = _probe_signed_upload_session(api_host, auth, selector)
-            available, checks = evaluate_route(
-                worker_result, direct_results, signed_result
-            )
-            if signed_result.get("reachable") is True:
-                _record_successful_api_host(api_host)
-            print(
-                "DAYAN_RUBINO_SIGNED_ROUTE_PROBE "
-                f"api_host={api_host} upload_host={signed_result.get('host') or 'unknown'} "
-                f"reachable={str(signed_result.get('reachable') is True).lower()} "
-                f"http_status={signed_result.get('http_status') or 'none'} "
-                f"error_type={signed_result.get('error_type') or 'none'} "
-                f"failure_stage={signed_result.get('failure_stage') or 'none'}"
-            )
+            api_hosts, _state = _take_next_api_hosts(4)
+            for api_host in api_hosts:
+                signed_result = _probe_signed_upload_session(api_host, auth, selector)
+                available, checks = evaluate_route(
+                    worker_result, direct_results, signed_result
+                )
+                if signed_result.get("reachable") is True:
+                    _record_successful_api_host(api_host)
+                print(
+                    "DAYAN_RUBINO_SIGNED_ROUTE_PROBE "
+                    f"api_host={api_host} upload_host={signed_result.get('host') or 'unknown'} "
+                    f"reachable={str(signed_result.get('reachable') is True).lower()} "
+                    f"http_status={signed_result.get('http_status') or 'none'} "
+                    f"error_type={signed_result.get('error_type') or 'none'} "
+                    f"failure_stage={signed_result.get('failure_stage') or 'none'}"
+                )
+                if available:
+                    break
         else:
             print("DAYAN_RUBINO_SIGNED_ROUTE_PROBE skipped=credentials_unavailable")
 
