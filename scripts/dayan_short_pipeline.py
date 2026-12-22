@@ -2731,16 +2731,13 @@ def publish_best_review_short() -> bool:
                 candidates, overrides, sent_codes, store_base, state
             )
             fallback_candidates = _remaining_video_candidates(candidates, chosen)
-        if not chosen and fallback_candidates:
-            print("Preferred candidates did not pass product/price/alignment checks; trying the remaining ranked videos.")
-            chosen, product_ref, product_details, _ = _select_reusable_video_candidate(
-                fallback_candidates, overrides, sent_codes, store_base, state
-            )
 
-        # Only after every normally eligible candidate has been attempted do we
-        # restart the archive cycle. This bypasses source/product repeat cooldowns,
-        # not content, stock, price, alignment, or unresolved-order rejections.
-        if not chosen and not required_product_code:
+        # Build the next archive pass as a standby queue even when a normal
+        # candidate is currently selected. If that video's media download or
+        # fingerprint check fails, the publisher can continue into the archive
+        # without waiting for another scheduled run.
+        cycle_candidates = []
+        if not required_product_code:
             cycle_ranked, _cycle_reset = _rank_candidates_for_publication_cycle(
                 posts,
                 overrides,
@@ -2756,7 +2753,9 @@ def publish_best_review_short() -> bool:
                     and str(ref.get("code") or "") not in unavailable_sms_product_codes
                 )
             ]
-            if cycle_candidates:
+
+        if cycle_candidates:
+            if not chosen:
                 print(
                     "DAYAN_ARCHIVE_CYCLE_FALLBACK "
                     f"eligible={len(cycle_candidates)} "
@@ -2767,6 +2766,10 @@ def publish_best_review_short() -> bool:
                     cycle_candidates, overrides, sent_codes, store_base, state
                 )
                 fallback_candidates = _remaining_video_candidates(cycle_candidates, chosen)
+            else:
+                # Consume every normally ranked candidate before selecting one
+                # from the relaxed archive cycle.
+                fallback_candidates.extend(cycle_candidates)
 
     if not chosen or not product_ref or not product_details:
         engine.write_state(state)
@@ -2795,7 +2798,7 @@ def publish_best_review_short() -> bool:
                         source, source_duration, state, source_id_to_check,
                         allow_same_source_replay=bool(
                             chosen.get("allow_same_source_fingerprint_replay")
-                        )
+                        ),
                     )
                 break
             except (RuntimeError, requests.RequestException) as exc:
@@ -2898,9 +2901,9 @@ def publish_best_review_short() -> bool:
                     if not edit_message_id and not rubika_only_test:
                         source_fingerprint = _fingerprint_source_video(
                             source, source_duration, state, source_id_to_check,
-                        allow_same_source_replay=bool(
-                            chosen.get("allow_same_source_fingerprint_replay")
-                        )
+                            allow_same_source_replay=bool(
+                                chosen.get("allow_same_source_fingerprint_replay")
+                            ),
                         )
                 except (RuntimeError, requests.RequestException) as media_exc:
                     if isinstance(media_exc, DuplicateSourceVideoError):
