@@ -4224,7 +4224,7 @@
           "completed_at": "2026-12-20T23:47:53.978952+00:00"
         },
         "rubika": {
-          "status": "retry",
+          "status": "repair_in_progress",
           "error_code": "repair_preparation_RuntimeError",
           "submission_started": false,
           "attempt_started": false,
@@ -4239,7 +4239,9 @@
               "error_code": "repair_preparation_RuntimeError",
               "submission_started": false
             }
-          ]
+          ],
+          "repair_attempt_number": 2,
+          "repair_claimed_at": "2026-12-22T06:42:12.003240+00:00"
         },
         "eitaa": {
           "status": "pending_credentials",
@@ -9846,7 +9848,7 @@
           "completed_at": "2026-12-20T23:47:53.978952+00:00"
         },
         "rubika": {
-          "status": "retry",
+          "status": "repair_in_progress",
           "error_code": "repair_preparation_RuntimeError",
           "submission_started": false,
           "attempt_started": false,
@@ -9861,7 +9863,9 @@
               "error_code": "repair_preparation_RuntimeError",
               "submission_started": false
             }
-          ]
+          ],
+          "repair_attempt_number": 2,
+          "repair_claimed_at": "2026-12-22T06:42:12.003240+00:00"
         },
         "aparat": {
           "status": "uploaded_unverified_visibility",
@@ -9884,7 +9888,7 @@
           "last_verified_at": "2026-12-21T10:48:47.977850+00:00"
         }
       },
-      "updated_at": "2026-12-22T05:37:08.506876+00:00"
+      "updated_at": "2026-12-22T06:42:13.719716+00:00"
     },
     "21452:41183": {
       "source_message_id": 21452,
@@ -13795,7 +13799,8 @@
     "previous_status": "retry",
     "claim_id": "1a5c4897-6467-4cbf-84bd-24b4cc65b061",
     "claimed_at": "2026-12-22T06:42:12.003240+00:00",
-    "status": "claimed"
+    "status": "attempting",
+    "armed_at": "2026-12-22T06:42:13.719700+00:00"
   },
   "delivery_self_heal_last_attempt_at": "2026-12-22T06:09:44.890118+00:00",
   "delivery_self_heal_last_attempt": {
