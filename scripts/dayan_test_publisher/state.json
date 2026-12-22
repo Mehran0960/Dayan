@@ -2440,16 +2440,22 @@
           "completed_at": "2026-12-20T14:20:37.888873+00:00"
         },
         "filo": {
-          "status": "repair_in_progress",
-          "attempted_at": "2026-12-20T14:20:30.565419+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "filo_login_api_rejected",
-          "attempt_started": true,
+          "status": "retry",
+          "error_code": "repair_preparation_RuntimeError",
           "submission_started": false,
-          "completed_at": "2026-12-20T14:20:46.782946+00:00",
-          "repair_attempt_number": 1,
-          "repair_claimed_at": "2026-12-22T03:18:28.806506+00:00"
+          "attempt_started": false,
+          "attempted_at": "2026-12-22T03:18:32.415371+00:00",
+          "completed_at": "2026-12-22T03:18:32.415391+00:00",
+          "repair_attempt_count": 1,
+          "repair_history": [
+            {
+              "at": "2026-12-22T03:18:32.415400+00:00",
+              "attempt_number": 1,
+              "status": "retry",
+              "error_code": "repair_preparation_RuntimeError",
+              "submission_started": false
+            }
+          ]
         },
         "youtube": {
           "status": "uploaded",
@@ -7068,16 +7074,22 @@
           "completed_at": "2026-12-20T14:20:37.888873+00:00"
         },
         "filo": {
-          "status": "repair_in_progress",
-          "attempted_at": "2026-12-20T14:20:30.565419+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "filo_login_api_rejected",
-          "attempt_started": true,
+          "status": "retry",
+          "error_code": "repair_preparation_RuntimeError",
           "submission_started": false,
-          "completed_at": "2026-12-20T14:20:46.782946+00:00",
-          "repair_attempt_number": 1,
-          "repair_claimed_at": "2026-12-22T03:18:28.806506+00:00"
+          "attempt_started": false,
+          "attempted_at": "2026-12-22T03:18:32.415371+00:00",
+          "completed_at": "2026-12-22T03:18:32.415391+00:00",
+          "repair_attempt_count": 1,
+          "repair_history": [
+            {
+              "at": "2026-12-22T03:18:32.415400+00:00",
+              "attempt_number": 1,
+              "status": "retry",
+              "error_code": "repair_preparation_RuntimeError",
+              "submission_started": false
+            }
+          ]
         },
         "youtube": {
           "status": "uploaded",
@@ -7170,7 +7182,7 @@
           "completed_at": "2026-12-20T14:20:30.577531+00:00"
         }
       },
-      "updated_at": "2026-12-22T03:18:30.266939+00:00"
+      "updated_at": "2026-12-22T03:18:32.415414+00:00"
     },
     "21729:51808": {
       "source_message_id": 21729,
@@ -11908,7 +11920,15 @@
         "submission_started": false
       }
     ],
-    "21731:49741:filo": [],
+    "21731:49741:filo": [
+      {
+        "at": "2026-12-22T03:18:32.415400+00:00",
+        "attempt_number": 1,
+        "status": "retry",
+        "error_code": "repair_preparation_RuntimeError",
+        "submission_started": false
+      }
+    ],
     "21731:49741:bale": [
       {
         "at": "2026-12-20T17:42:26.571807+00:00",
@@ -12223,24 +12243,12 @@
     "20265:48671:filo": [],
     "20166:48068:filo": []
   },
-  "delivery_repair_claim": {
+  "delivery_repair_claim": null,
+  "delivery_self_heal_last_attempt_at": "2026-12-22T03:18:32.415459+00:00",
+  "delivery_self_heal_last_attempt": {
     "key": "21731:49741",
     "destination": "filo",
-    "source_message_id": 21731,
-    "product_code": "49741",
-    "qa_message_id": 20,
-    "attempt_number": 1,
-    "previous_status": "retry",
-    "claim_id": "640639f1-748a-46bc-aeaf-0bb3d6847461",
-    "claimed_at": "2026-12-22T03:18:28.806506+00:00",
-    "status": "attempting",
-    "armed_at": "2026-12-22T03:18:30.266922+00:00"
-  },
-  "delivery_self_heal_last_attempt_at": "2026-12-22T03:16:43.802372+00:00",
-  "delivery_self_heal_last_attempt": {
-    "key": "21724:48671",
-    "destination": "filo",
-    "status": "manual_attention",
+    "status": "retry",
     "error_code": "repair_preparation_RuntimeError"
   },
   "source_last_published_at": {
