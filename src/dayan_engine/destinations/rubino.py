@@ -23,7 +23,7 @@ from urllib.parse import urlparse
 DEFAULT_MAX_VIDEO_BYTES = 49 * 1024 * 1024
 MAX_CAPTION_CHARS = 2200
 TRUTHY = {"1", "true", "yes", "on"}
-MAX_PREFLIGHT_HOSTS = 4
+MAX_PREFLIGHT_HOSTS = 8
 
 
 class RubinoDeliveryError(RuntimeError):
