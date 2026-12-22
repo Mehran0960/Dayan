@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from scripts import dayan_rubino_network_probe as probe
+from scripts import dayan_rubino_termux_probe as termux_probe
 
 
 def test_route_available_when_github_can_reach_any_upload_host():
@@ -92,3 +93,39 @@ def test_probe_rotates_four_api_hosts_per_recovery_check(tmp_path, monkeypatch):
     assert saved["rubino_route_probe_cursor"] == 4
     next_hosts, _ = probe._take_next_api_hosts(4)
     assert next_hosts == list(probe.API_HOSTS[4:8])
+
+
+def test_termux_probe_rotates_and_persists_api_hosts(tmp_path, monkeypatch):
+    state_path = tmp_path / "route-state.json"
+    monkeypatch.setattr(termux_probe, "STATE_PATH", state_path)
+
+    first = termux_probe.next_api_hosts()
+    second = termux_probe.next_api_hosts()
+
+    assert first == list(termux_probe.API_HOSTS[:4])
+    assert second == list(termux_probe.API_HOSTS[4:8])
+    saved = __import__("json").loads(state_path.read_text(encoding="utf-8"))
+    assert saved["cursor"] == 8
+
+
+def test_termux_profile_extraction_uses_only_profile_records():
+    payload = {
+        "data": {
+            "profiles": [
+                {"id": "owned-profile", "username": "OfferChin"},
+                {"profile_id": "other-profile"},
+            ]
+        },
+        "not_profiles": [{"id": "must-not-be-collected"}],
+    }
+    profiles = termux_probe.extract_profiles(payload)
+    assert profiles == [
+        {"id": "owned-profile", "username": "OfferChin"},
+        {"profile_id": "other-profile"},
+    ]
+
+
+def test_termux_probe_signed_media_host_validation():
+    assert termux_probe.UPLOAD_HOST_PATTERN.fullmatch("scs448.iranlms.ir")
+    assert not termux_probe.UPLOAD_HOST_PATTERN.fullmatch("evil.example")
+    assert not termux_probe.UPLOAD_HOST_PATTERN.fullmatch("rubinog2c0.iranlms.ir")
