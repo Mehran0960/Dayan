@@ -18,11 +18,11 @@ from urllib.request import Request, urlopen
 CREDENTIALS = Path.home() / ".config" / "dayan-rubino-auth" / "credentials.json"
 DEFAULT_API_HOST = "rubinog2c5.iranlms.ir"
 API_HOST_PATTERN = re.compile(
-    r"^rubinog2c(?:[0-9]|[1-7][0-9]|8[0-5])\\.iranlms\\.ir$",
+    r"^rubinog2c(?:[0-9]|[1-7][0-9]|8[0-5])\.iranlms\.ir$",
     re.IGNORECASE,
 )
-UPLOAD_HOST_PATTERN = re.compile(r"^scs[0-9]+\\.iranlms\\.ir$", re.IGNORECASE)
-TEST_PAYLOAD = b"\\x00"
+UPLOAD_HOST_PATTERN = re.compile(r"^scs[0-9]+\.iranlms\.ir$", re.IGNORECASE)
+TEST_PAYLOAD = bytes([0])
 
 
 def load_auth() -> str:
