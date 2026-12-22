@@ -79,3 +79,16 @@ def test_probe_rotates_through_api_hosts_and_persists_cursor(tmp_path, monkeypat
     assert second == probe.API_HOSTS[1]
     saved = __import__("json").loads(state_path.read_text(encoding="utf-8"))
     assert saved["rubino_route_probe_cursor"] == 2
+
+
+def test_probe_rotates_four_api_hosts_per_recovery_check(tmp_path, monkeypatch):
+    state_path = tmp_path / "state.json"
+    state_path.write_text('{"rubino_route_probe_cursor": 0}', encoding="utf-8")
+    monkeypatch.setattr(probe, "STATE_PATH", state_path)
+
+    hosts, saved = probe._take_next_api_hosts(4)
+
+    assert hosts == list(probe.API_HOSTS[:4])
+    assert saved["rubino_route_probe_cursor"] == 4
+    next_hosts, _ = probe._take_next_api_hosts(4)
+    assert next_hosts == list(probe.API_HOSTS[4:8])
