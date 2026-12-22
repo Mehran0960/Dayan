@@ -1235,22 +1235,64 @@ def test_unpublished_source_still_precedes_replays_in_archive_fallback():
     assert ranked[1]["is_source_replay"] is True
 
 
-def test_archive_fallback_does_not_override_hard_content_rejections():
+def test_archive_fallback_rechecks_transient_price_and_alignment_rejections():
     from datetime import datetime, timedelta, timezone
 
     now = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
     posts = [{
         "source_message_id": 21724,
-        "video_url": "https://telesco.pe/rejected-archive-video.mp4",
+        "video_url": "https://telesco.pe/recheckable-archive-video.mp4",
         "product_refs": [{"route": "fastcart", "code": "48671"}],
     }]
     state = {
         "source_last_published_at": {
             "21724": (now - timedelta(days=3)).isoformat(),
         },
+        "product_last_published_at": {
+            "48671": (now - timedelta(days=3)).isoformat(),
+        },
         "content_rejected_source_ids": [21724],
-        "price_rejected_source_ids": [],
+        "price_rejected_source_ids": [21724],
+        "price_rejected_product_codes": ["48671"],
         "short_rejected_source_ids": [],
+        "review_shorts": [],
+    }
+
+    ranked, _ = _rank_candidates_for_publication_cycle(
+        posts, {}, state, now, exhaustion_fallback=True
+    )
+
+    assert [item["source_message_id"] for item in ranked] == [21724]
+    assert state["content_rejected_source_ids"] == []
+    assert state["price_rejected_source_ids"] == []
+    assert state["price_rejected_product_codes"] == []
+
+
+def test_archive_fallback_preserves_short_clip_and_unresolved_destination_holds():
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
+    posts = [
+        {
+            "source_message_id": 21724,
+            "video_url": "https://telesco.pe/short-archive-video.mp4",
+            "product_refs": [{"route": "fastcart", "code": "48671"}],
+        },
+        {
+            "source_message_id": 21725,
+            "video_url": "https://telesco.pe/unresolved-archive-video.mp4",
+            "product_refs": [{"route": "fastcart", "code": "51792"}],
+        },
+    ]
+    state = {
+        "source_last_published_at": {
+            "21724": (now - timedelta(days=3)).isoformat(),
+            "21725": (now - timedelta(days=4)).isoformat(),
+        },
+        "short_rejected_source_ids": [21724],
+        "rubino_unresolved_product_codes": ["51792"],
+        "price_rejected_source_ids": [],
+        "content_rejected_source_ids": [],
         "price_rejected_product_codes": [],
         "review_shorts": [],
     }
