@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urlparse
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 CREDENTIALS = Path.home() / ".config" / "dayan-rubino-auth" / "credentials.json"
 DEFAULT_API_HOST = "rubinog2c5.iranlms.ir"
@@ -23,6 +23,11 @@ API_HOST_PATTERN = re.compile(
 )
 UPLOAD_HOST_PATTERN = re.compile(r"^scs[0-9]+\.iranlms\.ir$", re.IGNORECASE)
 TEST_PAYLOAD = bytes([0])
+
+
+class NoRedirectHandler(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
 
 
 def load_auth() -> str:
@@ -90,7 +95,7 @@ def post_one_byte(upload_url: str, auth: str, file_id: str, upload_token: str) -
         method="POST",
     )
     try:
-        with urlopen(request, timeout=35) as response:
+        with build_opener(NoRedirectHandler()).open(request, timeout=35) as response:
             status = int(response.status)
             body = response.read()
     except HTTPError as exc:
