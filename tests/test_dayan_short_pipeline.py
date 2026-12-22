@@ -375,7 +375,7 @@ def test_source_product_alignment_requires_product_code_and_title_overlap():
     assert reason == "product_code_not_present_in_source_caption"
 
 
-def test_short_caption_uses_verified_product_title_and_source_description():
+def test_short_caption_uses_verified_product_title_without_source_description_copy():
     from scripts.dayan_short_pipeline import build_short_caption
 
     source_caption = (
@@ -407,8 +407,9 @@ def test_short_caption_uses_verified_product_title_and_source_description():
     assert caption.startswith("🛍 پنکه شارژی تلسکوپی نیکا (Nika) مدل 50289")
     assert "عنوان تبلیغاتی اشتباه" not in caption
     assert "سردوش استارک" not in caption
-    assert "برای خانه و سفر" in caption
-    assert "پنکه شارژی تلسکوپی نیکا (Nika) مدل 50289" not in caption.split("────────────")[0].splitlines()[2]
+    assert "برای خانه و سفر" not in caption
+    assert "دارای تنظیم باد سه سرعته" not in caption
+    assert caption.split("────────────")[0].strip() == "🛍 پنکه شارژی تلسکوپی نیکا (Nika) مدل 50289"
     assert "کد 50289" not in caption.split("قیمت:")[0]
 
 def test_recent_source_window_accepts_videos_only_and_rejects_photos():
