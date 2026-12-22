@@ -10,11 +10,12 @@
 ## Cadence and content deduplication
 
 - The regular publisher targets one publication cycle every 27 minutes, with a shared persisted cadence lock.
-- The same source Telegram post is not replayed within 90 days.
-- The same product code is suppressed for at least 7 days, even when a different source video is available.
-- Production videos are fingerprinted using SHA-256 plus perceptual hashes of five normalized video frames. Exact file duplicates and strong visual near-duplicates are blocked across source post IDs and product codes.
-- Up to 2,000 production fingerprints are retained in the private publication state. Test-only sample posts are not added to this production fingerprint history.
-- When frame fingerprint extraction is unavailable, the publisher logs the condition and falls back to source-ID and product-code cooldowns. A decoder error must not stop all destination publishing.
+- Under normal conditions, the same source Telegram post is not replayed within 90 days and the same product code is suppressed for at least 7 days, even when a different source video is available.
+- **Archive-exhaustion fallback protects publishing continuity:** after all normally eligible candidates have been tried, the publisher starts a new archive pass. It relaxes only the source/product repeat cooldowns and rotates previously published sources from the oldest last-publication time first. Never-published sources still rank ahead of replays.
+- On an intentional replay, the visual-fingerprint comparison ignores only that exact source post's own prior fingerprint. A fingerprint match against a different source post remains a hard duplicate rejection.
+- Product-page/title/price checks, source-to-product alignment, in-stock/usable-stock checks, and minimum media duration still gate every fallback post. Earlier price or product-alignment rejections are rechecked against current data at the start of a new archive pass, at most once per 24 hours; failures found in that pass remain suppressed while later batches are scanned. The per-run price-check limit is preserved, so the next scheduled run continues with the next unreviewed candidates rather than repeating the same failed batch. Short-video rejections and unresolved destination/SMS-order holds remain quarantined. Cross-post visual duplicates remain blocked even in archive mode.
+- Production videos are fingerprinted using SHA-256 plus perceptual hashes of five normalized video frames. Up to 2,000 production fingerprints are retained in private publication state. Test-only sample posts are not added to this production fingerprint history.
+- When frame fingerprint extraction is unavailable, the publisher logs the condition and falls back to source-ID and product-code controls. A decoder error must not stop all destination publishing.
 
 ## Recovery and reporting
 

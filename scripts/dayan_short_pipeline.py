@@ -41,6 +41,7 @@ SMS_ORDER_BACKOFF_MAX_ENTRIES = 500
 # [DAYAN_SCHEDULE_REPAIR] retry the due publisher once with the validated frame-probe fallback.
 SOURCE_REPLAY_COOLDOWN_DAYS = 90  # A source post is not replayed within a quarter.
 PRODUCT_REPEAT_COOLDOWN_DAYS = 7  # Different creatives for one product stay separated by at least one week.
+ARCHIVE_RECHECK_INTERVAL_HOURS = 24  # Revisit prior price/alignment failures once a day during archive rotation.
 VIDEO_FINGERPRINT_HISTORY_MAX = 2000
 VIDEO_CATALOG_FILE = ROOT / "data" / "dayan_video_catalog.json"
 
@@ -1694,8 +1695,15 @@ def _parse_publication_timestamp(value, now):
         return now.astimezone(timezone.utc)
 
 
-def _fingerprint_source_video(path: Path, duration_seconds: float, state: dict, source_id: int):
-    """Create a visual fingerprint and reject a near-copy of a prior production post."""
+def _fingerprint_source_video(
+    path: Path,
+    duration_seconds: float,
+    state: dict,
+    source_id: int,
+    *,
+    allow_same_source_replay: bool = False,
+):
+    """Reject cross-post visual duplicates, but permit an intentional archive replay."""
     try:
         fingerprint = compute_video_fingerprint(path, duration_seconds)
     except Exception as exc:
@@ -1710,6 +1718,17 @@ def _fingerprint_source_video(path: Path, duration_seconds: float, state: dict, 
     history = state.get("video_fingerprint_history", [])
     if not isinstance(history, list):
         history = []
+    if allow_same_source_replay:
+        # An archive cycle may reuse this exact source post. Remove only its own
+        # prior fingerprint from the comparison; duplicates from other source
+        # posts remain blocked.
+        history = [
+            row for row in history
+            if not (
+                isinstance(row, dict)
+                and str(row.get("source_message_id") or "") == str(source_id)
+            )
+        ]
     match = find_near_duplicate(fingerprint, history)
     if match:
         try:
@@ -1935,8 +1954,66 @@ def _remaining_video_candidates(candidates, chosen):
     ]
 
 
-def _select_reusable_video_candidate(candidates, overrides, sent_codes, store_base, state):
-    """Select only a price-verified source whose caption identifies its live product page."""
+def _archive_recheck_due(state, now=None):
+    """Return whether transient price/alignment exclusions are due for a new archive pass."""
+    current = now or datetime.now(timezone.utc)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=timezone.utc)
+    raw = state.get("archive_recheck_started_at")
+    if not raw:
+        return True
+    try:
+        previous = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+        if previous.tzinfo is None:
+            previous = previous.replace(tzinfo=timezone.utc)
+    except (TypeError, ValueError, OverflowError):
+        return True
+    return (
+        current.astimezone(timezone.utc) - previous.astimezone(timezone.utc)
+        >= timedelta(hours=ARCHIVE_RECHECK_INTERVAL_HOURS)
+    )
+
+
+def _reset_retryable_archive_rejections(state, now=None):
+    """Clear retryable failures once per archive pass, not on every scheduled run."""
+    current = now or datetime.now(timezone.utc)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=timezone.utc)
+    if not _archive_recheck_due(state, current):
+        return False
+    for key in (
+        "price_rejected_source_ids",
+        "price_rejected_product_codes",
+        "content_rejected_source_ids",
+    ):
+        previous = state.get(key, [])
+        if isinstance(previous, list) and previous:
+            print(
+                f"DAYAN_ARCHIVE_RECHECK_RESET field={key} "
+                f"entries={len(previous)} reason=archive_cycle_due"
+            )
+        state[key] = []
+    state["archive_recheck_started_at"] = current.astimezone(timezone.utc).isoformat()
+    return True
+
+
+def _select_reusable_video_candidate(
+    candidates,
+    overrides,
+    sent_codes,
+    store_base,
+    state,
+    *,
+    recheck_archive_rejections: bool = False,
+):
+    """Select a verified source; defer archive-only rejection resets until used."""
+    if recheck_archive_rejections:
+        _reset_retryable_archive_rejections(state)
+        # Consume the due-pass marker across the queue. Subsequent scheduled runs
+        # retain new rejection results and continue with not-yet-checked content.
+        for item in candidates or []:
+            if isinstance(item, dict):
+                item["archive_cycle_recheck"] = False
     remaining = list(candidates or [])
     rejected_ids = {
         int(value) for value in state.get("content_rejected_source_ids", [])
@@ -2066,7 +2143,14 @@ def _clear_sms_order_failure(state, product_code):
 
 
 def _select_next_sms_eligible_candidate(
-    candidates, overrides, sent_codes, store_base, state, unavailable_product_codes
+    candidates,
+    overrides,
+    sent_codes,
+    store_base,
+    state,
+    unavailable_product_codes,
+    *,
+    recheck_archive_rejections: bool = False,
 ):
     """Try another distinct product after a missing or ambiguous SMS order banner."""
     remaining = _without_unavailable_sms_products(
@@ -2075,7 +2159,12 @@ def _select_next_sms_eligible_candidate(
     if not remaining:
         return None, None, None, None, []
     chosen, product_ref, product_details, sanitized_photo_path = _select_reusable_video_candidate(
-        remaining, overrides, sent_codes, store_base, state
+        remaining,
+        overrides,
+        sent_codes,
+        store_base,
+        state,
+        recheck_archive_rejections=recheck_archive_rejections,
     )
     rest = _remaining_video_candidates(remaining, chosen)
     rest = _without_unavailable_sms_products(rest, overrides, unavailable_product_codes)
@@ -2083,23 +2172,26 @@ def _select_next_sms_eligible_candidate(
 
 
 def _rank_candidates_for_publication_cycle(
-    posts, overrides, state, now, *, ignore_product_cooldown: bool = False
+    posts,
+    overrides,
+    state,
+    now,
+    *,
+    ignore_product_cooldown: bool = False,
+    exhaustion_fallback: bool = False,
 ):
-    """Rank source videos while enforcing a separate product-level repeat cooldown."""
+    """Rank new content first, then rotate the archive if ordinary cooldowns exhaust it."""
     history = _source_publication_history(state, now)
     product_history = _product_publication_history(state, now)
     cooldown = timedelta(days=SOURCE_REPLAY_COOLDOWN_DAYS)
     product_cooldown = timedelta(days=PRODUCT_REPEAT_COOLDOWN_DAYS)
     now_utc = now.astimezone(timezone.utc)
+    archive_recheck_due = bool(
+        exhaustion_fallback and _archive_recheck_due(state, now)
+    )
 
     cooling_down_ids = set()
     cooling_down_product_codes = set()
-    if not ignore_product_cooldown:
-        for code, timestamp in product_history.items():
-            published_at = _parse_publication_timestamp(timestamp, now)
-            if now_utc - published_at < product_cooldown:
-                cooling_down_product_codes.add(str(code))
-
     eligible_replay_times = {}
     for raw_id, timestamp in history.items():
         try:
@@ -2107,28 +2199,32 @@ def _rank_candidates_for_publication_cycle(
         except (TypeError, ValueError, OverflowError):
             continue
         published_at = _parse_publication_timestamp(timestamp, now)
-        if now_utc - published_at < cooldown:
+        eligible_replay_times[source_id] = published_at
+        if not exhaustion_fallback and now_utc - published_at < cooldown:
             cooling_down_ids.add(source_id)
-        else:
-            eligible_replay_times[source_id] = published_at
+
+    if not ignore_product_cooldown and not exhaustion_fallback:
+        for code, timestamp in product_history.items():
+            published_at = _parse_publication_timestamp(timestamp, now)
+            if now_utc - published_at < product_cooldown:
+                cooling_down_product_codes.add(str(code))
 
     rejected_source_ids = [
-        *state.get("price_rejected_source_ids", []),
+        *([] if archive_recheck_due else state.get("price_rejected_source_ids", [])),
         *state.get("short_rejected_source_ids", []),
+        *([] if archive_recheck_due else state.get("content_rejected_source_ids", [])),
     ]
     unresolved_rubino_codes = state.get("rubino_unresolved_product_codes", [])
     if not isinstance(unresolved_rubino_codes, (list, tuple, set)):
         unresolved_rubino_codes = []
     rejected_product_codes = [
-        *state.get("price_rejected_product_codes", []),
+        *([] if archive_recheck_due else state.get("price_rejected_product_codes", [])),
         *unresolved_rubino_codes,
     ]
 
     ranked = engine.rank_video_cycle_candidates(
         posts,
         overrides,
-        # The old cycle list is not a permanent ban. Only a source inside the
-        # 30-day cooldown is held back; eligible older sources can rotate again.
         cycle_seen_source_ids=cooling_down_ids,
         cycle_seen_product_codes=cooling_down_product_codes,
         rejected_source_ids=rejected_source_ids,
@@ -2144,16 +2240,22 @@ def _rank_candidates_for_publication_cycle(
             item["is_source_replay"] = True
             item["cycle_product_repeat"] = 1
             item["source_last_published_at"] = history[str(source_id)]
+            # Ignore only this post's own old fingerprint; a matching different
+            # source post remains a hard duplicate rejection.
+            item["allow_same_source_fingerprint_replay"] = True
+            item["archive_cycle_replay"] = bool(exhaustion_fallback)
+            item["archive_cycle_recheck"] = archive_recheck_due
             eligible_replays.append(item)
         else:
             item["is_source_replay"] = False
             item["cycle_product_repeat"] = 0
             item["source_last_published_at"] = None
+            item["allow_same_source_fingerprint_replay"] = False
+            item["archive_cycle_replay"] = False
+            item["archive_cycle_recheck"] = archive_recheck_due
             never_published.append(item)
 
-    # Exhaust all genuinely new source posts first. Once those are exhausted,
-    # use the least recently published source first, while still rechecking
-    # product price, stock and creative-price agreement on every attempt.
+    # Never-published content always wins. Replays rotate oldest-published first.
     never_published.sort(
         key=lambda item: int(item.get("source_message_id", 0) or 0),
         reverse=True,
@@ -2172,6 +2274,8 @@ def _rank_candidates_for_publication_cycle(
     combined = never_published + eligible_replays
     print(
         "DAYAN_VIDEO_ROTATION "
+        f"mode={'archive_exhaustion_fallback' if exhaustion_fallback else 'standard'} "
+        f"recheck_due={archive_recheck_due} "
         f"never_published={len(never_published)} "
         f"replay_eligible={len(eligible_replays)} "
         f"cooling_down={len(cooling_down_ids)} "
@@ -2179,15 +2283,21 @@ def _rank_candidates_for_publication_cycle(
         f"product_repeat_cooldown_days={PRODUCT_REPEAT_COOLDOWN_DAYS} "
         f"replay_cooldown_days={SOURCE_REPLAY_COOLDOWN_DAYS}"
     )
+    if exhaustion_fallback and combined:
+        print(
+            "DAYAN_ARCHIVE_CYCLE_RESTART "
+            f"candidates={len(combined)} "
+            f"previously_published={len(eligible_replays)} "
+            "order=oldest_last_published_first; quality_and_commerce_checks_unchanged=true"
+        )
     if not combined:
         print(
             "DAYAN_NO_ELIGIBLE_SOURCE_VIDEO "
             f"price_rejected={len(state.get('price_rejected_source_ids', []))} "
             f"short_rejected={len(state.get('short_rejected_source_ids', []))} "
-            "source_and_product_repeat_cooldowns_enforced=true"
+            "hard_quality_rejections_remain_enforced=true"
         )
-    return combined, False
-
+    return combined, bool(exhaustion_fallback and eligible_replays)
 
 def _safe_publish_error_summary(exc: Exception) -> str:
     summary = str(exc or type(exc).__name__)
@@ -2684,32 +2794,64 @@ def publish_best_review_short() -> bool:
             candidates = preferred_candidates
             fallback_candidates = []
 
-        if not candidates and not fallback_candidates:
-            print("No new, recent Dayan video candidate is ready for a Short; nothing was sent.")
-            return False
-
+        attempted_source_ids = {
+            int(item.get("source_message_id", 0) or 0) for item in candidates
+        }
         if candidates:
             print(
-                f"Source-video scan: {len(candidates)} unpublished, product-linked video(s) "
-                f"found; newest-first source IDs="
+                f"Source-video scan: {len(candidates)} product-linked video(s) "
+                f"found; ranked source IDs="
                 f"{[int(item.get('source_message_id', 0) or 0) for item in candidates[:12]]}. "
-                f"Products published in the last {PRODUCT_REPEAT_COOLDOWN_DAYS}d are suppressed, even when the source video differs."
+                "Normal product/source cooldowns remain active."
             )
             chosen, product_ref, product_details, _ = _select_reusable_video_candidate(
                 candidates, overrides, sent_codes, store_base, state
             )
-            # Keep the remaining ranked candidates for fallback; exact edit requests stay product/source-locked.
             fallback_candidates = _remaining_video_candidates(candidates, chosen)
-        if not chosen and fallback_candidates:
-            print("Preferred video did not pass product/price checks; trying the next eligible recent video.")
-            remaining_candidates = fallback_candidates
-            chosen, product_ref, product_details, _ = engine.select_next_price_verified_candidate(
-                remaining_candidates, overrides, sent_codes, store_base, state,
-                allow_published_product_repeats=True,
+
+        # Build the next archive pass as a standby queue even when a normal
+        # candidate is currently selected. If that video's media download or
+        # fingerprint check fails, the publisher can continue into the archive
+        # without waiting for another scheduled run.
+        cycle_candidates = []
+        if not required_product_code:
+            cycle_ranked, _cycle_reset = _rank_candidates_for_publication_cycle(
+                posts,
+                overrides,
+                state,
+                now,
+                exhaustion_fallback=True,
             )
-            fallback_candidates = _remaining_video_candidates(
-                remaining_candidates, chosen
-            )
+            cycle_candidates = [
+                item for item in cycle_ranked
+                if int(item.get("source_message_id", 0) or 0) not in attempted_source_ids
+                and (
+                    (ref := engine.resolve_product_ref(item, overrides))
+                    and str(ref.get("code") or "") not in unavailable_sms_product_codes
+                )
+            ]
+
+        if cycle_candidates:
+            if not chosen:
+                print(
+                    "DAYAN_ARCHIVE_CYCLE_FALLBACK "
+                    f"eligible={len(cycle_candidates)} "
+                    "reason=all_normal_candidates_exhausted; "
+                    "rechecking_oldest_published_content_first"
+                )
+                chosen, product_ref, product_details, _ = _select_reusable_video_candidate(
+                    cycle_candidates,
+                    overrides,
+                    sent_codes,
+                    store_base,
+                    state,
+                    recheck_archive_rejections=True,
+                )
+                fallback_candidates = _remaining_video_candidates(cycle_candidates, chosen)
+            else:
+                # Consume every normally ranked candidate before selecting one
+                # from the relaxed archive cycle.
+                fallback_candidates.extend(cycle_candidates)
 
     if not chosen or not product_ref or not product_details:
         engine.write_state(state)
@@ -2735,7 +2877,10 @@ def publish_best_review_short() -> bool:
                 _probe_video_dimensions(source)
                 if not edit_message_id and not rubika_only_test:
                     source_fingerprint = _fingerprint_source_video(
-                        source, source_duration, state, source_id_to_check
+                        source, source_duration, state, source_id_to_check,
+                        allow_same_source_replay=bool(
+                            chosen.get("allow_same_source_fingerprint_replay")
+                        ),
                     )
                 break
             except (RuntimeError, requests.RequestException) as exc:
@@ -2771,7 +2916,14 @@ def publish_best_review_short() -> bool:
                     break
                 remaining_candidates = fallback_candidates
                 chosen, product_ref, product_details, _ = _select_reusable_video_candidate(
-                    remaining_candidates, overrides, sent_codes, store_base, state
+                    remaining_candidates,
+                    overrides,
+                    sent_codes,
+                    store_base,
+                    state,
+                    recheck_archive_rejections=any(
+                        item.get("archive_cycle_recheck") for item in remaining_candidates
+                    ),
                 )
                 fallback_candidates = _remaining_video_candidates(
                     remaining_candidates, chosen
@@ -2814,6 +2966,9 @@ def publish_best_review_short() -> bool:
                         store_base,
                         state,
                         unavailable_sms_product_codes,
+                        recheck_archive_rejections=any(
+                            item.get("archive_cycle_recheck") for item in fallback_candidates
+                    ),
                     )
                 )
                 if not chosen or not product_ref or not product_details:
@@ -2837,7 +2992,10 @@ def publish_best_review_short() -> bool:
                     _probe_video_dimensions(source)
                     if not edit_message_id and not rubika_only_test:
                         source_fingerprint = _fingerprint_source_video(
-                            source, source_duration, state, source_id_to_check
+                            source, source_duration, state, source_id_to_check,
+                            allow_same_source_replay=bool(
+                                chosen.get("allow_same_source_fingerprint_replay")
+                            ),
                         )
                 except (RuntimeError, requests.RequestException) as media_exc:
                     if isinstance(media_exc, DuplicateSourceVideoError):
@@ -2862,6 +3020,9 @@ def publish_best_review_short() -> bool:
                             store_base,
                             state,
                             unavailable_sms_product_codes,
+                            recheck_archive_rejections=any(
+                                item.get("archive_cycle_recheck") for item in fallback_candidates
+                            ),
                         )
                     )
                     if not chosen or not product_ref or not product_details:
@@ -3134,6 +3295,7 @@ def publish_best_review_short() -> bool:
             "published_at": edited_at,
             "source_republish_count": replay_counts[str(source_id)],
             "is_source_replay": bool(previous_source_publish),
+            "archive_cycle_replay": bool(chosen.get("archive_cycle_replay")),
             "sms_code": sms_order["sms_code"],
             "sms_number": sms_order["sms_number"],
             "quality_status": "awaiting_owner_review" if qa_status == "sent" else "qa_delivery_failed_external_attempted",
