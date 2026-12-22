@@ -249,13 +249,12 @@ def test_caption_contains_sms_instruction_and_encoded_affiliate_url_in_fixed_lay
     assert "✅ ثبت سفارش :\n\n📩 ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱" in caption
     assert "💳 پرداخت درب منزل\n🔁 ضمانت مرجوعی" in caption
     assert 'href="https://shop.affdn.ir/fastcart/12345?a=1&amp;b=2"' in caption
-    assert "ویژگی کاربردی محصول" in caption
+    assert "ویژگی کاربردی محصول" not in caption
     assert "ضمانت تعویض و برگشت" not in caption
     assert "کد محصول:" not in caption
     assert "•" not in caption
     assert caption.splitlines() == [
         "🛍 گجت &lt;مدل ویژه&gt;", "",
-        "ویژگی کاربردی محصول", "",
         "────────────", "",
         "💰 قیمت: ۱،۲۳۴،۰۰۰ تومان", "",
         "────────────", "",
