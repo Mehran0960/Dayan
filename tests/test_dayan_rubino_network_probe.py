@@ -129,3 +129,37 @@ def test_termux_probe_signed_media_host_validation():
     assert termux_probe.UPLOAD_HOST_PATTERN.fullmatch("scs448.iranlms.ir")
     assert not termux_probe.UPLOAD_HOST_PATTERN.fullmatch("evil.example")
     assert not termux_probe.UPLOAD_HOST_PATTERN.fullmatch("rubinog2c0.iranlms.ir")
+
+
+def test_termux_head_probe_uses_stdlib_and_returns_http_status(monkeypatch):
+    class Response:
+        status = 405
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    calls = []
+
+    def fake_urlopen(request, timeout):
+        calls.append((request.get_method(), timeout, request.full_url))
+        return Response()
+
+    monkeypatch.setattr(termux_probe, "urlopen", fake_urlopen)
+    status = termux_probe.head_signed_upload_url("https://scs448.iranlms.ir/signed")
+    assert status == 405
+    assert calls == [("HEAD", 18, "https://scs448.iranlms.ir/signed")]
+
+
+def test_termux_head_probe_treats_http_error_as_reachable(monkeypatch):
+    from urllib.error import HTTPError
+
+    def fake_urlopen(request, timeout):
+        raise HTTPError(request.full_url, 403, "Forbidden", {}, None)
+
+    monkeypatch.setattr(termux_probe, "urlopen", fake_urlopen)
+    assert termux_probe.head_signed_upload_url(
+        "https://scs448.iranlms.ir/signed"
+    ) == 403
