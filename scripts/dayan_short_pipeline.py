@@ -29,9 +29,9 @@ MAX_SOURCE_BYTES = 49 * 1024 * 1024
 MAX_OUTPUT_BYTES = 48 * 1024 * 1024
 # No source-duration filter or output-duration cap: preserve the Dayan video in full.
 SMS_ORDER_CACHE_FILE = ROOT / "scripts" / "dayan_test_publisher" / "sms_order_cache.json"
-SMS_OVERLAY_TEMPLATE_REVISION = 24  # Verified source title and source-derived caption description.
+SMS_OVERLAY_TEMPLATE_REVISION = 24  # Verified product title and SMS overlay layout.
 SMS_ORDER_CACHE_MAX_AGE = timedelta(hours=24)
-CAPTION_TEMPLATE_VERSION = "verified_product_title_source_description_v5"
+CAPTION_TEMPLATE_VERSION = "verified_product_title_fixed_fields_no_source_description_v6"
 MIN_SOURCE_DURATION_SECONDS = 10.0  # Reject micro-clips; accepted source videos retain their full duration.
 SMS_ORDER_BACKOFF_BASE_MINUTES = 45
 SMS_ORDER_BACKOFF_MAX_MINUTES = 360
@@ -623,10 +623,8 @@ def build_short_caption(
         else (page_title or requested_title)
     )
     title = html.escape(build_video_title(verified_title, 90))
-    source_description = _summarize_publication_description(
-        source_caption, verified_title, max_chars=170
-    )
-    source_description = html.escape(str(source_description or "").strip())
+    # Source captions are not visual proof that their free-form copy describes
+    # the selected video. Never copy unverified source text into public captions.
 
     current_price = (
         details.get("discounted_price")
@@ -646,12 +644,8 @@ def build_short_caption(
 
     safe_url = html.escape(affiliate_url, quote=True)
     divider = "────────────"
-    source_description_block = (
-        f"{source_description}\n\n" if source_description else ""
-    )
     caption = (
         f"🛍 {title}\n\n"
-        f"{source_description_block}"
         f"{divider}\n\n"
         f"💰 قیمت: {full_price}\n\n"
         f"{divider}\n\n"
@@ -708,6 +702,26 @@ def _validate_source_duration(duration: float) -> float:
     if value < MIN_SOURCE_DURATION_SECONDS:
         raise ShortSourceVideoError(value, MIN_SOURCE_DURATION_SECONDS)
     return value
+
+def _validate_rendered_duration(source_duration: float, rendered_duration: float) -> float:
+    """Block a rendered file that loses a material part of its verified source duration."""
+    try:
+        source_value = float(source_duration)
+        rendered_value = float(rendered_duration)
+    except (TypeError, ValueError, OverflowError):
+        raise RuntimeError("Rendered video duration could not be verified.") from None
+    if not (0 < source_value < float("inf")):
+        raise RuntimeError("Source video duration is invalid for render verification.")
+    if not (0 < rendered_value < float("inf")):
+        raise RuntimeError("Rendered video has no positive finite duration.")
+    tolerance = max(1.0, source_value * 0.02)
+    if rendered_value < source_value - tolerance:
+        raise RuntimeError(
+            "Rendered video is materially shorter than its source "
+            f"({rendered_value:.2f}s rendered vs {source_value:.2f}s source; "
+            f"allowed difference {tolerance:.2f}s)."
+        )
+    return rendered_value
 
 
 def _has_audio(path: Path) -> bool:
@@ -3107,6 +3121,13 @@ def publish_best_review_short() -> bool:
             source, output, title, code, sms_order["instruction"],
             source_duration, work_dir,
             include_order_terms=include_order_terms_video,
+        )
+        rendered_duration = _validate_rendered_duration(
+            source_duration, _probe_duration(output)
+        )
+        print(
+            f"DAYAN_RENDER_DURATION_VERIFIED source={source_duration:.2f}s "
+            f"rendered={rendered_duration:.2f}s"
         )
         if edit_message_id:
             message_id = _edit_review_short(

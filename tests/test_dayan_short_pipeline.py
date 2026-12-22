@@ -249,13 +249,12 @@ def test_caption_contains_sms_instruction_and_encoded_affiliate_url_in_fixed_lay
     assert "✅ ثبت سفارش :\n\n📩 ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱" in caption
     assert "💳 پرداخت درب منزل\n🔁 ضمانت مرجوعی" in caption
     assert 'href="https://shop.affdn.ir/fastcart/12345?a=1&amp;b=2"' in caption
-    assert "ویژگی کاربردی محصول" in caption
+    assert "ویژگی کاربردی محصول" not in caption
     assert "ضمانت تعویض و برگشت" not in caption
     assert "کد محصول:" not in caption
     assert "•" not in caption
     assert caption.splitlines() == [
         "🛍 گجت &lt;مدل ویژه&gt;", "",
-        "ویژگی کاربردی محصول", "",
         "────────────", "",
         "💰 قیمت: ۱،۲۳۴،۰۰۰ تومان", "",
         "────────────", "",
@@ -375,7 +374,7 @@ def test_source_product_alignment_requires_product_code_and_title_overlap():
     assert reason == "product_code_not_present_in_source_caption"
 
 
-def test_short_caption_uses_verified_product_title_and_source_description():
+def test_short_caption_uses_verified_product_title_without_source_description_copy():
     from scripts.dayan_short_pipeline import build_short_caption
 
     source_caption = (
@@ -407,8 +406,9 @@ def test_short_caption_uses_verified_product_title_and_source_description():
     assert caption.startswith("🛍 پنکه شارژی تلسکوپی نیکا (Nika) مدل 50289")
     assert "عنوان تبلیغاتی اشتباه" not in caption
     assert "سردوش استارک" not in caption
-    assert "برای خانه و سفر" in caption
-    assert "پنکه شارژی تلسکوپی نیکا (Nika) مدل 50289" not in caption.split("────────────")[0].splitlines()[2]
+    assert "برای خانه و سفر" not in caption
+    assert "دارای تنظیم باد سه سرعته" not in caption
+    assert caption.split("────────────")[0].strip() == "🛍 پنکه شارژی تلسکوپی نیکا (Nika) مدل 50289"
     assert "کد 50289" not in caption.split("قیمت:")[0]
 
 def test_recent_source_window_accepts_videos_only_and_rejects_photos():
@@ -1745,6 +1745,20 @@ def test_source_duration_guard_rejects_five_second_clips_but_preserves_full_long
 
     assert pipeline._validate_source_duration(10.0) == 10.0
     assert pipeline._validate_source_duration(137.5) == 137.5
+
+
+def test_rendered_duration_guard_blocks_material_truncation():
+    import pytest
+    from scripts import dayan_short_pipeline as pipeline
+
+    assert pipeline._validate_rendered_duration(24.0, 24.0) == 24.0
+    assert pipeline._validate_rendered_duration(24.0, 23.5) == 23.5
+
+    with pytest.raises(RuntimeError, match="materially shorter than its source"):
+        pipeline._validate_rendered_duration(24.0, 7.0)
+
+    with pytest.raises(RuntimeError, match="positive finite duration"):
+        pipeline._validate_rendered_duration(24.0, 0.0)
 
 
 def test_publication_cadence_uses_fixed_27_minute_target(monkeypatch):
