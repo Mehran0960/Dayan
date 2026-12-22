@@ -232,6 +232,22 @@ def _take_next_api_host() -> tuple[str, dict]:
     return host, state
 
 
+def _record_successful_api_host(api_host: str) -> None:
+    try:
+        state = json.loads(STATE_PATH.read_text(encoding="utf-8"))
+        if not isinstance(state, dict):
+            state = {}
+    except (OSError, ValueError):
+        state = {}
+    state["rubino_route_probe_success_api_host"] = api_host
+    from datetime import datetime, timezone
+    state["rubino_route_probe_success_at"] = datetime.now(timezone.utc).isoformat()
+    STATE_PATH.write_text(
+        json.dumps(state, ensure_ascii=False, indent=2) + "\\n",
+        encoding="utf-8",
+    )
+
+
 def evaluate_route(
     worker: dict,
     direct: list[dict],
@@ -297,6 +313,8 @@ def main() -> int:
             available, checks = evaluate_route(
                 worker_result, direct_results, signed_result
             )
+            if signed_result.get("reachable") is True:
+                _record_successful_api_host(api_host)
             print(
                 "DAYAN_RUBINO_SIGNED_ROUTE_PROBE "
                 f"api_host={api_host} upload_host={signed_result.get('host') or 'unknown'} "
