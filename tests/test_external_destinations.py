@@ -338,7 +338,7 @@ def test_rubino_asset_upload_uses_api_session_and_preserves_receipt(tmp_path, mo
     class SessionInfo:
         def find_keys(self, key):
             return {
-                "upload_url": "https://upload.example.test/path",
+                "upload_url": "https://scs460.iranlms.ir/path",
                 "file_id": "file-123",
                 "hash_file_request": "private-upload-token",
             }.get(key)
@@ -365,7 +365,8 @@ def test_rubino_asset_upload_uses_api_session_and_preserves_receipt(tmp_path, mo
         async def __aexit__(self, *_args):
             return None
 
-        def post(self, url, *, data, headers):
+        def post(self, url, *, data, headers, allow_redirects):
+            assert allow_redirects is False
             calls.append((url, bytes(data), dict(headers)))
             return FakeResponse()
 
@@ -401,14 +402,14 @@ def test_rubino_asset_upload_uses_api_session_and_preserves_receipt(tmp_path, mo
     assert result == {"file_id": "file-123", "hash_file_receive": "receive-hash"}
     assert len(calls) == 2
     assert [len(call[1]) for call in calls] == [131072, 8928]
-    assert all(call[0] == "https://upload.example.test/path" for call in calls)
+    assert all(call[0] == "https://scs460.iranlms.ir/path" for call in calls)
     assert calls[0][2]["part-number"] == "1"
     assert calls[1][2]["part-number"] == "2"
     assert calls[0][2]["total-part"] == "2"
     assert calls[0][2]["auth"] == "private-auth"
     assert calls[0][2]["hash-file-request"] == "private-upload-token"
     output = capsys.readouterr().out
-    assert "DAYAN_RUBINO_UPLOAD_OK asset=video upload_host=upload.example.test" in output
+    assert "DAYAN_RUBINO_UPLOAD_OK asset=video upload_host=scs460.iranlms.ir" in output
     assert "private-upload-token" not in output
     assert "private-auth" not in output
 
@@ -425,7 +426,7 @@ def test_rubino_asset_upload_reports_http_status_without_retrying_bad_request(tm
     class SessionInfo:
         def find_keys(self, key):
             return {
-                "upload_url": "https://upload.example.test/picture",
+                "upload_url": "https://scs460.iranlms.ir/picture",
                 "file_id": "file-403",
                 "hash_file_request": "secret-token",
             }.get(key)
@@ -453,6 +454,7 @@ def test_rubino_asset_upload_reports_http_status_without_retrying_bad_request(tm
             return None
 
         def post(self, *_args, **_kwargs):
+            assert _kwargs.get("allow_redirects") is False
             return FakeResponse()
 
     class FakeConnector:
@@ -482,7 +484,7 @@ def test_rubino_asset_upload_reports_http_status_without_retrying_bad_request(tm
 
     assert exc.value.code == "rubino_asset_upload_http_403"
     output = capsys.readouterr().out
-    assert "DAYAN_RUBINO_UPLOAD_HTTP_ERROR asset=cover upload_host=upload.example.test status=403" in output
+    assert "DAYAN_RUBINO_UPLOAD_HTTP_ERROR asset=cover upload_host=scs460.iranlms.ir status=403" in output
     assert "forbidden secret response" not in output
     assert "secret-token" not in output
     assert "secret-auth" not in output
