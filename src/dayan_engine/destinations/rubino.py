@@ -381,17 +381,21 @@ async def _upload_rubino_asset(
         resource_id = str(session_info.find_keys("file_id") or "").strip()
         upload_token = str(session_info.find_keys("hash_file_request") or "").strip()
         parsed = urlparse(upload_url)
+        upload_host = (parsed.hostname or "").lower()
+        try:
+            upload_port = parsed.port
+        except ValueError:
+            upload_port = -1
         if (
             parsed.scheme != "https"
-            or not parsed.hostname
+            or not re.fullmatch(r"scs[0-9]+\\.iranlms\\.ir", upload_host)
+            or upload_port not in (None, 443)
             or parsed.username
             or parsed.password
             or not resource_id
             or not upload_token
         ):
             raise RubinoDeliveryError(f"rubino_{asset_name}_upload_session_invalid")
-
-        upload_host = parsed.hostname.lower()
         block_limit = 131072
         block_count = max(1, (file_size + block_limit - 1) // block_limit)
         timeout = aiohttp.ClientTimeout(total=120, connect=20, sock_read=60)
@@ -423,7 +427,10 @@ async def _upload_rubino_asset(
                     }
                     try:
                         async with http.post(
-                            upload_url, data=chunk, headers=headers
+                            upload_url,
+                            data=chunk,
+                            headers=headers,
+                            allow_redirects=False,
                         ) as response:
                             if response.status != 200:
                                 body = await response.read()
