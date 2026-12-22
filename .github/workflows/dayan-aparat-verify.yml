@@ -41,5 +41,6 @@ jobs:
       - name: Verify the expected upload in the authenticated Aparat account
         env:
           APARAT_COOKIE_HEADER: ${{ secrets.APARAT_COOKIE_HEADER }}
+          DAYAN_APARAT_PROXY_URL: ${{ secrets.DAYAN_APARAT_PROXY_URL || secrets.DAYAN_FILTERED_EGRESS_PROXY_URL }}
           APARAT_VERIFY_TITLE: ${{ inputs.title || 'آچار بکس درایو 1/4 اینچ مجموعه 46 عددی' }}
         run: python scripts/dayan_aparat_verify.py
