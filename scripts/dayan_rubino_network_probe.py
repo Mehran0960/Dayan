@@ -124,75 +124,96 @@ async def _probe_signed_session_async(api_host: str, auth: str, selector: str) -
     from maxrubika import Rubino
     from maxrubika.data import Data
 
+    stage = "client_initialization"
     api_base = f"https://{api_host}/"
-    client = Rubino(
-        auth=auth,
-        api_version=1,
-        as_dict=True,
-        verify_ssl=True,
-        show_welcome=False,
-        max_retries=1,
-        timeout=8,
-    )
-    client.RUBINO_URLS = [api_base]
-    client.rubino_url = api_base
-
-    async with client as rubino:
-        profile_id = str(await rubino.get_profile_id(selector) or "").strip()
-        if not profile_id:
-            return {
-                "host": "",
-                "api_host": api_host,
-                "reachable": False,
-                "http_status": None,
-                "error_type": "profile_resolution_failed",
-                "source": "signed_upload_session",
-            }
-        session = await rubino.request_send_file(
-            "dayan-route-probe.mp4",
-            1,
-            "Video",
-            "mp4",
-            profile_id,
+    try:
+        client = Rubino(
+            auth=auth,
+            api_version=1,
+            as_dict=True,
+            verify_ssl=True,
+            show_welcome=False,
+            max_retries=1,
+            timeout=15,
         )
+        client.RUBINO_URLS = [api_base]
+        client.rubino_url = api_base
 
-    if isinstance(session, dict):
-        session = Data(session)
-    upload_url = str(
-        session.find_keys("upload_url")
-        or session.find_keys("server_url")
-        or ""
-    ).strip()
-    parsed = urlparse(upload_url)
-    upload_host = (parsed.hostname or "").lower()
-    if (
-        parsed.scheme != "https"
-        or not _valid_signed_upload_host(upload_host)
-        or parsed.username
-        or parsed.password
-    ):
-        return {
-            "host": upload_host,
-            "api_host": api_host,
-            "reachable": False,
-            "http_status": None,
-            "error_type": "signed_upload_host_invalid",
-            "source": "signed_upload_session",
-        }
+        stage = "api_session_verification"
+        async with client as rubino:
+            stage = "profile_resolution"
+            profile_id = str(await rubino.get_profile_id(selector) or "").strip()
+            if not profile_id:
+                return {
+                    "host": "",
+                    "api_host": api_host,
+                    "reachable": False,
+                    "http_status": None,
+                    "error_type": "profile_resolution_failed",
+                    "failure_stage": stage,
+                    "source": "signed_upload_session",
+                }
 
-    timeout = aiohttp.ClientTimeout(total=7, connect=4, sock_read=3)
-    connector = aiohttp.TCPConnector(ssl=True)
-    async with aiohttp.ClientSession(connector=connector, timeout=timeout) as http:
-        async with http.head(upload_url, allow_redirects=False) as response:
+            stage = "request_send_file"
+            session = await rubino.request_send_file(
+                "dayan-route-probe.mp4",
+                1,
+                "Video",
+                "mp4",
+                profile_id,
+            )
+
+        stage = "parse_signed_upload_url"
+        if isinstance(session, dict):
+            session = Data(session)
+        upload_url = str(
+            session.find_keys("upload_url")
+            or session.find_keys("server_url")
+            or ""
+        ).strip()
+        parsed = urlparse(upload_url)
+        upload_host = (parsed.hostname or "").lower()
+        if (
+            parsed.scheme != "https"
+            or not _valid_signed_upload_host(upload_host)
+            or parsed.username
+            or parsed.password
+        ):
             return {
                 "host": upload_host,
                 "api_host": api_host,
-                "reachable": True,
-                "http_status": int(response.status),
-                "error_type": "",
+                "reachable": False,
+                "http_status": None,
+                "error_type": "signed_upload_host_invalid",
+                "failure_stage": stage,
                 "source": "signed_upload_session",
             }
 
+        stage = "head_signed_upload_url"
+        timeout = aiohttp.ClientTimeout(total=10, connect=5, sock_read=4)
+        connector = aiohttp.TCPConnector(ssl=True)
+        async with aiohttp.ClientSession(connector=connector, timeout=timeout) as http:
+            async with http.head(upload_url, allow_redirects=False) as response:
+                return {
+                    "host": upload_host,
+                    "api_host": api_host,
+                    "reachable": True,
+                    "http_status": int(response.status),
+                    "error_type": "",
+                    "failure_stage": "",
+                    "source": "signed_upload_session",
+                }
+    except Exception as exc:
+        # Keep the stage to distinguish API/profile timeouts from media-host timeouts.
+        return {
+            "host": "",
+            "api_host": api_host,
+            "reachable": False,
+            "http_status": None,
+            "error_type": type(exc).__name__,
+            "failure_stage": stage,
+            "source": "signed_upload_session",
+        }
 
 def _probe_signed_upload_session(api_host: str, auth: str, selector: str) -> dict:
     try:
@@ -320,7 +341,8 @@ def main() -> int:
                 f"api_host={api_host} upload_host={signed_result.get('host') or 'unknown'} "
                 f"reachable={str(signed_result.get('reachable') is True).lower()} "
                 f"http_status={signed_result.get('http_status') or 'none'} "
-                f"error_type={signed_result.get('error_type') or 'none'}"
+                f"error_type={signed_result.get('error_type') or 'none'} "
+                f"failure_stage={signed_result.get('failure_stage') or 'none'}"
             )
         else:
             print("DAYAN_RUBINO_SIGNED_ROUTE_PROBE skipped=credentials_unavailable")
