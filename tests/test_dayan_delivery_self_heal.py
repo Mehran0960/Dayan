@@ -129,6 +129,45 @@ def test_rubino_candidate_waits_for_route_and_is_scoped_to_approved_test(monkeyp
     assert candidates[0]["key"] == "20967:41442"
     assert candidates[0]["destination"] == "rubino"
 
+
+
+def test_candidate_destination_filter_limits_recovery_to_rubino(monkeypatch):
+    current = datetime.now(timezone.utc)
+    monkeypatch.setenv("RUBINO_ENABLE_PUBLISHING", "true")
+    monkeypatch.setenv("RUBINO_AUTH", "auth-test")
+    monkeypatch.setenv("RUBINO_USERNAME", "OfferChin")
+    monkeypatch.setenv("DAYAN_RUBINO_RECOVERY_TARGET_KEY", "20967:41442")
+    monkeypatch.setenv("DAYAN_RUBINO_UPLOAD_ROUTE_AVAILABLE", "true")
+    monkeypatch.setenv("DAYAN_SELF_HEAL_DESTINATION_FILTER", "rubino")
+    state = {
+        "review_shorts": [{
+            "source_message_id": 20967,
+            "product_code": "41442",
+            "destination_message_id": 63,
+            "published_at": (current - timedelta(hours=1)).isoformat(),
+        }],
+        "external_delivery_ledger": {
+            "20967:41442": {
+                "destinations": {
+                    "rubino": {
+                        "status": "retry",
+                        "submission_started": False,
+                        "error_code": "rubino_asset_upload_ConnectionTimeoutError",
+                    },
+                    "aparat": {
+                        "status": "retry",
+                        "submission_started": False,
+                        "error_code": "aparat_connection_timeout",
+                    },
+                }
+            }
+        },
+    }
+
+    candidates = heal.candidates(state)
+    assert len(candidates) == 1
+    assert candidates[0]["destination"] == "rubino"
+
 def test_claim_selects_only_one_safe_retry_and_persists_lease(monkeypatch):
     now = datetime.now(timezone.utc)
     state = {
