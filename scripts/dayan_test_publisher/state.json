@@ -13337,9 +13337,21 @@
     "20376:48736:filo": [],
     "20348:48279:filo": [],
     "20265:48671:filo": [],
-    "20166:48068:filo": []
+    "20166:48068:filo": [],
+    "21143:47454:rubika": []
   },
-  "delivery_repair_claim": null,
+  "delivery_repair_claim": {
+    "key": "21484:50898",
+    "destination": "rubika",
+    "source_message_id": 21484,
+    "product_code": "50898",
+    "qa_message_id": 32,
+    "attempt_number": 1,
+    "previous_status": "retry",
+    "claim_id": "9f73a1fc-59e7-4cb3-8fab-6b646b3cfdd6",
+    "claimed_at": "2026-12-22T05:37:04.654744+00:00",
+    "status": "claimed"
+  },
   "delivery_self_heal_last_attempt_at": "2026-12-22T05:04:50.332427+00:00",
   "delivery_self_heal_last_attempt": {
     "key": "21506:50821",
