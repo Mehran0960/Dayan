@@ -2389,3 +2389,73 @@ def test_rubino_host_selection_prioritizes_the_route_that_passed_probe(monkeypat
 
     monkeypatch.setenv("RUBINO_PREFERRED_API_HOST", "rubinog2c2.iranlms.ir")
     assert _verification_hosts(FakeClient)[0] == "https://rubinog2c2.iranlms.ir/"
+
+
+def test_filo_proxy_config_splits_credentials_and_supports_shared_fallback():
+    from dayan_engine.destinations.filo import (
+        FiloUploadError,
+        _browser_launch_options,
+        _playwright_proxy_config,
+    )
+
+    config = _playwright_proxy_config({
+        "DAYAN_FILO_PROXY_URL": "http://proxy%40user:secret%3Akey@egress.example:8080"
+    })
+    assert config == {
+        "server": "http://egress.example:8080",
+        "username": "proxy@user",
+        "password": "secret:key",
+    }
+    assert _browser_launch_options({
+        "DAYAN_FILTERED_EGRESS_PROXY_URL": "socks5://egress.example:1080"
+    }) == {
+        "headless": True,
+        "proxy": {"server": "socks5://egress.example:1080"},
+    }
+    assert _browser_launch_options({}) == {"headless": True}
+
+    try:
+        _playwright_proxy_config({"DAYAN_FILO_PROXY_URL": "ftp://egress.example:21"})
+    except FiloUploadError as exc:
+        assert str(exc) == "filo_proxy_url_invalid"
+    else:
+        raise AssertionError("unsupported Filo proxy schemes must be rejected")
+
+
+def test_aparat_proxy_is_applied_to_authenticated_and_upload_sessions():
+    from dayan_engine.destinations.aparat import (
+        _aparat_proxy_url,
+        _apply_aparat_proxy,
+        _site_session,
+    )
+    import requests
+
+    proxy = "http://proxy-user:proxy-pass@egress.example:3128"
+    env = {"DAYAN_APARAT_PROXY_URL": proxy}
+    site = _site_session("AuthV1=test-cookie", env=env)
+    try:
+        assert site.headers["Cookie"] == "AuthV1=test-cookie"
+        assert site.proxies == {"http": proxy, "https": proxy}
+
+        upload = requests.Session()
+        _apply_aparat_proxy(upload, env=env)
+        assert upload.proxies == {"http": proxy, "https": proxy}
+        assert "Cookie" not in upload.headers
+        upload.close()
+    finally:
+        site.close()
+
+    assert _aparat_proxy_url({
+        "DAYAN_FILTERED_EGRESS_PROXY_URL": "https://shared-egress.example:8443"
+    }) == "https://shared-egress.example:8443"
+    assert _aparat_proxy_url({
+        "DAYAN_APARAT_PROXY_URL": proxy,
+        "DAYAN_FILTERED_EGRESS_PROXY_URL": "http://ignored.example:8080",
+    }) == proxy
+
+    try:
+        _aparat_proxy_url({"DAYAN_APARAT_PROXY_URL": "socks5://egress.example:1080"})
+    except ValueError as exc:
+        assert "HTTP(S)" in str(exc)
+    else:
+        raise AssertionError("Aparat proxy must be a supported HTTP(S) URL")
