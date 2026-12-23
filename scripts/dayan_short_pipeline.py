@@ -729,13 +729,6 @@ def fetch_sms_order_details(
     unique_orders = {(entry[0]["sms_code"], entry[0]["sms_number"]) for entry in parsed}
 
     if not parsed:
-        cached = _load_verified_sms_order_cache(product_code, host)
-        if cached:
-            print(
-                f"DAYAN_SMS_ORDER_CACHE_FALLBACK product_code={product_code} "
-                "scope=exact_product_verified_state reason=live_banner_text_unparseable"
-            )
-            return cached
         detail = diagnostics[0] if diagnostics else f"matching_banners={len(matching)}"
         banner_errors = [
             str(error.get("title") or error.get("message") or "")
@@ -743,6 +736,8 @@ def fetch_sms_order_details(
             for error in (item.get("errors") if isinstance(item.get("errors"), list) else [])
             if isinstance(error, dict)
         ]
+        # A fresh historical SMS code must never override an explicit current
+        # out-of-stock answer from Dayan's product banner.
         if any("اتمام موجودی محصول درخواستی" in value for value in banner_errors):
             raise SmsOrderLookupError(
                 "Dayan reports that this product is out of stock; its SMS code remains unmodified.",
@@ -750,6 +745,13 @@ def fetch_sms_order_details(
                 failure_scope="product",
                 safe_detail="product_out_of_stock",
             )
+        cached = _load_verified_sms_order_cache(product_code, host)
+        if cached:
+            print(
+                f"DAYAN_SMS_ORDER_CACHE_FALLBACK product_code={product_code} "
+                "scope=exact_product_verified_state reason=live_banner_text_unparseable"
+            )
+            return cached
         if any("بنر عکسی ندارد" in value for value in banner_errors):
             raise SmsOrderLookupError(
                 "Dayan cannot generate this product's banner because it has no product image; the SMS code was not judged invalid.",
@@ -2796,8 +2798,21 @@ def _fresh_verified_sms_cache_product_codes(state, *, now=None):
         if verified_at.tzinfo is None:
             verified_at = verified_at.replace(tzinfo=timezone.utc)
         age = current - verified_at.astimezone(timezone.utc)
-        if timedelta(minutes=-5) <= age <= SMS_ORDER_CACHE_MAX_AGE:
-            eligible.add(code)
+        if not (timedelta(minutes=-5) <= age <= SMS_ORDER_CACHE_MAX_AGE):
+            continue
+        backoff = (state.get("sms_order_backoff", {}) or {}).get(code)
+        if isinstance(backoff, dict) and backoff.get("error_code") == "product_out_of_stock":
+            try:
+                retry_at = datetime.fromisoformat(
+                    str(backoff.get("retry_after") or "").replace("Z", "+00:00")
+                )
+                if retry_at.tzinfo is None:
+                    retry_at = retry_at.replace(tzinfo=timezone.utc)
+                if retry_at.astimezone(timezone.utc) > current:
+                    continue
+            except (TypeError, ValueError, OverflowError):
+                continue
+        eligible.add(code)
     return eligible
 
 
