@@ -2387,6 +2387,7 @@ def _select_reusable_video_candidate(
     state,
     *,
     recheck_archive_rejections: bool = False,
+    product_store_resolver=None,
 ):
     """Select a verified source; defer archive-only rejection resets until used."""
     if recheck_archive_rejections:
@@ -2414,6 +2415,7 @@ def _select_reusable_video_candidate(
                 store_base,
                 state,
                 allow_published_product_repeats=True,
+                product_store_resolver=product_store_resolver,
             )
         )
         if not chosen or not product_ref or not product_details:
@@ -2608,6 +2610,7 @@ def _select_next_sms_eligible_candidate(
     unavailable_product_codes,
     *,
     recheck_archive_rejections: bool = False,
+    product_store_resolver=None,
 ):
     """Try another distinct product after a missing or ambiguous SMS order banner."""
     remaining = _without_unavailable_sms_products(
@@ -2622,6 +2625,7 @@ def _select_next_sms_eligible_candidate(
         store_base,
         state,
         recheck_archive_rejections=recheck_archive_rejections,
+        product_store_resolver=product_store_resolver,
     )
     rest = _remaining_video_candidates(remaining, chosen)
     rest = _without_unavailable_sms_products(rest, overrides, unavailable_product_codes)
@@ -3273,17 +3277,40 @@ def publish_best_review_short() -> bool:
     )
     sent_codes = {str(value) for value in state.get("sent_product_codes", [])}
     fallback_candidates = []
-    unavailable_sms_product_codes = (
-        set()
-        if edit_message_id or rubika_only_test or required_product_code
-        else _active_sms_order_backoff_codes(state, now=now)
+
+    # Authenticate once per normal publication cycle, then resolve each exact
+    # product code to the partner shop that owns it. One-shot edits retain their
+    # original source/product lock and do not enter this resolver.
+    sms_access_token = None
+    sms_auth_error = None
+    sms_auth_cache_allowed = False
+    normal_shop_resolution = not edit_message_id and not rubika_only_test and not required_product_code
+    if normal_shop_resolution:
+        try:
+            sms_access_token = _dayan_access_token()
+            state.pop("sms_order_global_backoff_until", None)
+            state.pop("sms_order_global_error_code", None)
+            print("DAYAN_SMS_AUTH_READY scope=one_session_per_publication_cycle")
+        except Exception as auth_exc:
+            sms_auth_error = auth_exc
+            sms_auth_cache_allowed = _is_temporary_auth_failure(auth_exc)
+            print(
+                "DAYAN_SMS_AUTH_UNAVAILABLE "
+                f"error_code={_sms_order_failure_code(auth_exc)} "
+                f"verified_cache_fallback={'allowed' if sms_auth_cache_allowed else 'disallowed'}"
+            )
+    product_shop_resolver = (
+        DayanProductShopResolver(sms_access_token, store_base, state)
+        if normal_shop_resolution else None
     )
-    if unavailable_sms_product_codes:
-        print(
-            "DAYAN_SMS_ORDER_BACKOFF_HOLD "
-            f"products={len(unavailable_sms_product_codes)} "
-            "reason=recent_unverified_lookup_failures; retry_after_expiry=true"
-        )
+    product_store_resolver = (
+        product_shop_resolver.resolve if product_shop_resolver is not None else None
+    )
+
+    # Legacy product backoffs were recorded against the single default shop.
+    # The per-product resolver now verifies the exact product and banner across
+    # all connected shops before deciding whether that product is unavailable.
+    unavailable_sms_product_codes = set()
     chosen = product_ref = product_details = None
     if edit_message_id or rubika_only_test:
         edit_candidates = []
@@ -3358,7 +3385,8 @@ def publish_best_review_short() -> bool:
                 "Normal product/source cooldowns remain active."
             )
             chosen, product_ref, product_details, _ = _select_reusable_video_candidate(
-                candidates, overrides, sent_codes, store_base, state
+                candidates, overrides, sent_codes, store_base, state,
+                product_store_resolver=product_store_resolver,
             )
             fallback_candidates = _remaining_video_candidates(candidates, chosen)
 
@@ -3400,6 +3428,7 @@ def publish_best_review_short() -> bool:
                     store_base,
                     state,
                     recheck_archive_rejections=True,
+                    product_store_resolver=product_store_resolver,
                 )
                 fallback_candidates = _remaining_video_candidates(cycle_candidates, chosen)
             else:
@@ -3478,6 +3507,7 @@ def publish_best_review_short() -> bool:
                     recheck_archive_rejections=any(
                         item.get("archive_cycle_recheck") for item in remaining_candidates
                     ),
+                    product_store_resolver=product_store_resolver,
                 )
                 fallback_candidates = _remaining_video_candidates(
                     remaining_candidates, chosen
@@ -3488,23 +3518,8 @@ def publish_best_review_short() -> bool:
             print("No recent Dayan source video passed product, price and media checks; nothing was sent.")
             return False
 
-        sms_access_token = None
-        sms_auth_error = None
-        sms_auth_cache_allowed = False
-        if not edit_message_id and not rubika_only_test:
-            try:
-                sms_access_token = _dayan_access_token()
-                state.pop("sms_order_global_backoff_until", None)
-                state.pop("sms_order_global_error_code", None)
-                print("DAYAN_SMS_AUTH_READY scope=one_session_per_publication_cycle")
-            except Exception as auth_exc:
-                sms_auth_error = auth_exc
-                sms_auth_cache_allowed = _is_temporary_auth_failure(auth_exc)
-                print(
-                    "DAYAN_SMS_AUTH_UNAVAILABLE "
-                    f"error_code={_sms_order_failure_code(auth_exc)} "
-                    f"verified_cache_fallback={'allowed' if sms_auth_cache_allowed else 'disallowed'}"
-                )
+        # Authentication and exact shop resolution were established before
+        # product-page checks so every verification uses the product's own shop.
 
         sms_lookup_attempts = 0
         sms_lookup_pinned_product = bool(edit_message_id or rubika_only_test or required_product_code)
@@ -3520,16 +3535,20 @@ def publish_best_review_short() -> bool:
                 )
                 return False
             sms_lookup_attempts += 1
-            affiliate_url = engine.make_affiliate_url(store_base, product_ref)
             code = str(product_ref["code"])
+            product_store_base = engine.normalize_store_host(
+                str(product_ref.get("shop_domain") or store_base)
+            )
+            product_store_host = (urlparse(product_store_base).hostname or "").lower()
+            affiliate_url = engine.make_affiliate_url(product_store_base, product_ref)
             try:
                 if edit_message_id or rubika_only_test:
-                    sms_order = fetch_sms_order_details(code, store_base)
+                    sms_order = fetch_sms_order_details(code, product_store_base)
                 elif sms_access_token:
-                    sms_order = fetch_sms_order_details(code, store_base, access_token=sms_access_token)
+                    sms_order = fetch_sms_order_details(code, product_store_base, access_token=sms_access_token)
                 else:
                     cached = (
-                        _load_verified_sms_order_cache(code, urlparse(store_base).hostname or "")
+                        _load_verified_sms_order_cache(code, product_store_host)
                         if sms_auth_cache_allowed else None
                     )
                     if not cached:
@@ -3579,7 +3598,9 @@ def publish_best_review_short() -> bool:
                     )
                 else:
                     unavailable_sms_product_codes.add(code)
-                    retry_at = _record_sms_order_failure(state, code, exc)
+                    retry_at = _record_sms_order_failure(
+                        state, code, exc, shop_domain=product_store_host
+                    )
                     delay_minutes = max(
                         1,
                         int((retry_at - datetime.now(timezone.utc)).total_seconds() // 60),
@@ -3603,7 +3624,8 @@ def publish_best_review_short() -> bool:
                         unavailable_sms_product_codes,
                         recheck_archive_rejections=any(
                             item.get("archive_cycle_recheck") for item in fallback_candidates
-                    ),
+                        ),
+                        product_store_resolver=product_store_resolver,
                     )
                 )
                 if not chosen or not product_ref or not product_details:
@@ -3658,6 +3680,7 @@ def publish_best_review_short() -> bool:
                             recheck_archive_rejections=any(
                                 item.get("archive_cycle_recheck") for item in fallback_candidates
                             ),
+                            product_store_resolver=product_store_resolver,
                         )
                     )
                     if not chosen or not product_ref or not product_details:
@@ -3665,6 +3688,8 @@ def publish_best_review_short() -> bool:
                         print("DAYAN_NO_SMS_AND_MEDIA_VERIFIED_CANDIDATE; next scheduled cycle will retry.")
                         return False
                     continue
+        if product_shop_resolver is not None:
+            product_shop_resolver.close()
         aligned, alignment_reason = _validate_source_product_alignment(
             chosen.get("source_caption", ""), product_details, code
         )
