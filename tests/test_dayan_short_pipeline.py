@@ -2346,3 +2346,45 @@ def test_sms_global_and_product_failures_are_distinguished():
     )
     assert pipeline._sms_order_failure_code(product_error) == "banner_without_readable_sms_details"
     assert product_error.failure_scope == "product"
+
+
+def test_global_sms_outage_uses_cache_only_for_other_candidates_when_transient():
+    from scripts import dayan_short_pipeline as pipeline
+
+    transient = pipeline.SmsOrderLookupError(
+        "temporary API outage", "banner_api_transient", failure_scope="global"
+    )
+    auth_network = pipeline.SmsOrderLookupError(
+        "authentication network unavailable",
+        "authentication_network_failure",
+        failure_scope="global",
+    )
+    rejected_auth = pipeline.SmsOrderLookupError(
+        "invalid credentials",
+        "banner_api_auth_rejected_http_401",
+        failure_scope="global",
+    )
+    schema_change = pipeline.SmsOrderLookupError(
+        "banner API schema changed",
+        "banner_api_item_schema_changed",
+        failure_scope="global",
+    )
+    product_failure = pipeline.SmsOrderLookupError(
+        "this product has no readable SMS banner",
+        "banner_without_readable_sms_details",
+        failure_scope="product",
+    )
+
+    assert pipeline._sms_global_failure_allows_cache_only_fallback(transient)
+    assert pipeline._sms_global_failure_allows_cache_only_fallback(
+        auth_network, auth_cache_allowed=True
+    )
+    assert not pipeline._sms_global_failure_allows_cache_only_fallback(
+        rejected_auth
+    )
+    assert not pipeline._sms_global_failure_allows_cache_only_fallback(
+        schema_change
+    )
+    assert not pipeline._sms_global_failure_allows_cache_only_fallback(
+        product_failure, auth_cache_allowed=True
+    )

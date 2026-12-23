@@ -2307,6 +2307,19 @@ def _sms_order_failure_code(exc: Exception) -> str:
         return "banner_api_network_failure"
     return f"unexpected_{name or 'error'}"
 
+def _sms_global_failure_allows_cache_only_fallback(exc, *, auth_cache_allowed=False):
+    """Allow cross-product fallback only during a temporary global SMS outage."""
+    if getattr(exc, "failure_scope", None) != "global":
+        return False
+    if auth_cache_allowed:
+        return True
+    code = _sms_order_failure_code(exc)
+    return (
+        code == "banner_api_transient"
+        or code.startswith("banner_api_transient_http_")
+    )
+
+
 def _select_next_sms_eligible_candidate(
     candidates,
     overrides,
@@ -3241,24 +3254,43 @@ def publish_best_review_short() -> bool:
                 if edit_message_id or rubika_only_test:
                     # Explicit edits and one-shot tests are source/product locked.
                     raise
-                if getattr(exc, "failure_scope", None) == "global":
+                failure_is_global = getattr(exc, "failure_scope", None) == "global"
+                if failure_is_global:
                     global_code = _sms_order_failure_code(exc)
                     hold_until = datetime.now(timezone.utc) + timedelta(minutes=15)
                     state["sms_order_global_backoff_until"] = hold_until.isoformat()
                     state["sms_order_global_error_code"] = global_code
                     engine.write_state(state)
+                    if not _sms_global_failure_allows_cache_only_fallback(
+                        exc, auth_cache_allowed=sms_auth_cache_allowed
+                    ):
+                        print(
+                            "DAYAN_SMS_ORDER_GLOBAL_HOLD "
+                            f"error_code={global_code} retry_after_minutes=15 "
+                            "cache_only_fallback=disallowed; no unverified SMS was used."
+                        )
+                        return False
+                    # A temporary service/auth outage must not stop us from checking
+                    # other products whose exact SMS instructions were verified before.
+                    # Disable further live lookups for this cycle; each later candidate
+                    # is accepted only from its own fresh, exact product/store cache.
+                    sms_access_token = None
+                    sms_auth_cache_allowed = True
+                    unavailable_sms_product_codes.add(code)
+                    retry_at = None
+                    delay_minutes = 15
                     print(
-                        "DAYAN_SMS_ORDER_GLOBAL_HOLD "
+                        "DAYAN_SMS_GLOBAL_CACHE_ONLY "
                         f"error_code={global_code} retry_after_minutes=15 "
-                        "product_backoffs_unchanged=true; no unverified SMS was used."
+                        "verified_exact_product_cache_only=true; product_backoffs_unchanged=true."
                     )
-                    return False
-                unavailable_sms_product_codes.add(code)
-                retry_at = _record_sms_order_failure(state, code, exc)
-                delay_minutes = max(
-                    1,
-                    int((retry_at - datetime.now(timezone.utc)).total_seconds() // 60),
-                ) if retry_at else SMS_ORDER_BACKOFF_BASE_MINUTES
+                else:
+                    unavailable_sms_product_codes.add(code)
+                    retry_at = _record_sms_order_failure(state, code, exc)
+                    delay_minutes = max(
+                        1,
+                        int((retry_at - datetime.now(timezone.utc)).total_seconds() // 60),
+                    ) if retry_at else SMS_ORDER_BACKOFF_BASE_MINUTES
                 print(
                     f"DAYAN_SMS_ORDER_CANDIDATE_SKIPPED source={chosen.get('source_message_id')} "
                     f"product_code={code} error_type={type(exc).__name__} "
