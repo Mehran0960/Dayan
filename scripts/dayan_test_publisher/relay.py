@@ -883,7 +883,7 @@ def _merge_partner_api_product_details(page_details, product_ref):
 def select_next_price_verified_candidate(
     queue, overrides, sent_product_codes, store_base, state,
     *, allow_published_product_repeats=False, product_store_resolver=None,
-    preserve_queue_order=False,
+    preserve_queue_order=False, selection_budget=None,
 ):
     """Select a trusted Dayan source video using its exact product code and live price.
 
@@ -894,12 +894,32 @@ def select_next_price_verified_candidate(
     """
     stock_skipped_codes = set()
     checks_this_run = 0
+    shared_limit = MAX_PRICE_CHECK_CANDIDATES_PER_RUN
+    if isinstance(selection_budget, dict):
+        try:
+            shared_limit = max(
+                1,
+                min(
+                    MAX_PRICE_CHECK_CANDIDATES_PER_RUN,
+                    int(selection_budget.get("limit", MAX_PRICE_CHECK_CANDIDATES_PER_RUN)),
+                ),
+            )
+        except (TypeError, ValueError, OverflowError):
+            shared_limit = MAX_PRICE_CHECK_CANDIDATES_PER_RUN
 
     while True:
-        if checks_this_run >= MAX_PRICE_CHECK_CANDIDATES_PER_RUN:
+        shared_used = 0
+        if isinstance(selection_budget, dict):
+            try:
+                shared_used = max(0, int(selection_budget.get("used", 0) or 0))
+            except (TypeError, ValueError, OverflowError):
+                shared_used = 0
+        if checks_this_run >= MAX_PRICE_CHECK_CANDIDATES_PER_RUN or shared_used >= shared_limit:
+            if isinstance(selection_budget, dict):
+                selection_budget["used"] = shared_used
             print(
-                f"::warning::Checked {checks_this_run} candidates without a live product price; "
-                "remaining candidates will be assessed on a later scheduled run."
+                f"::warning::Checked {shared_used if isinstance(selection_budget, dict) else checks_this_run} "
+                "candidates without a live product price; remaining candidates will be assessed on a later scheduled run."
             )
             return None, None, None, None
 
@@ -933,6 +953,13 @@ def select_next_price_verified_candidate(
             return None, None, None, None
 
         checks_this_run += 1
+        if isinstance(selection_budget, dict):
+            try:
+                selection_budget["used"] = max(
+                    0, int(selection_budget.get("used", 0) or 0)
+                ) + 1
+            except (TypeError, ValueError, OverflowError):
+                selection_budget["used"] = checks_this_run
         product_ref = dict(product_ref)
         code = str(product_ref.get("code") or "")
         is_video = bool(chosen.get("video_url") or chosen.get("source_video_available"))
