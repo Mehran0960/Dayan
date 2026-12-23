@@ -842,7 +842,7 @@ def select_next_price_verified_candidate(
         for item in queue:
             product_ref = resolve_product_ref(item, overrides)
             code = str(product_ref.get("code")) if product_ref else ""
-            if not product_ref or not re.fullmatch(r"\\d{4,8}", code):
+            if not product_ref or not re.fullmatch(r"\d{4,8}", code):
                 continue
             is_video = bool(item.get("video_url") or item.get("source_video_available"))
             if code in stock_skipped_codes:
