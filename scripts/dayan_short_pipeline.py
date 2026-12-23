@@ -2505,9 +2505,20 @@ def _select_reusable_video_candidate(
     return None, None, None, None
 
 
-def _without_unavailable_sms_products(candidates, overrides, unavailable_product_codes):
-    """Keep fallback videos only when their product has not failed SMS-order lookup this cycle."""
+def _without_unavailable_sms_products(
+    candidates, overrides, unavailable_product_codes, *, state=None, now=None
+):
+    """Filter failed SMS products, except safe archive replays with fresh exact-product cache."""
     blocked = {str(value) for value in (unavailable_product_codes or set())}
+    if isinstance(state, dict):
+        fresh_cache_codes = _fresh_verified_sms_cache_product_codes(state, now=now)
+        for item in candidates:
+            if not isinstance(item, dict) or not item.get("archive_cycle_replay"):
+                continue
+            product_ref = engine.resolve_product_ref(item, overrides) or {}
+            code = str(product_ref.get("code") or "").strip()
+            if code in fresh_cache_codes:
+                blocked.discard(code)
     return [
         item for item in candidates
         if str((engine.resolve_product_ref(item, overrides) or {}).get("code", "")) not in blocked
@@ -2694,7 +2705,7 @@ def _select_next_sms_eligible_candidate(
 ):
     """Try another distinct product after a missing or ambiguous SMS order banner."""
     remaining = _without_unavailable_sms_products(
-        candidates, overrides, unavailable_product_codes
+        candidates, overrides, unavailable_product_codes, state=state
     )
     if not remaining:
         return None, None, None, None, []
@@ -2708,7 +2719,9 @@ def _select_next_sms_eligible_candidate(
         product_store_resolver=product_store_resolver,
     )
     rest = _remaining_video_candidates(remaining, chosen)
-    rest = _without_unavailable_sms_products(rest, overrides, unavailable_product_codes)
+    rest = _without_unavailable_sms_products(
+        rest, overrides, unavailable_product_codes, state=state
+    )
     return chosen, product_ref, product_details, sanitized_photo_path, rest
 
 
@@ -3586,13 +3599,14 @@ def publish_best_review_short() -> bool:
                 exhaustion_fallback=True,
                 unavailable_product_codes=unavailable_sms_product_codes,
             )
+            # _rank_candidates_for_publication_cycle has already removed
+            # active product backoffs, except fresh exact-product SMS caches
+            # explicitly allowed for archive replay. Do not reapply the raw
+            # backoff set here or those safe continuity candidates disappear.
             cycle_candidates = [
                 item for item in cycle_ranked
                 if int(item.get("source_message_id", 0) or 0) not in attempted_source_ids
-                and (
-                    (ref := engine.resolve_product_ref(item, overrides))
-                    and str(ref.get("code") or "") not in unavailable_sms_product_codes
-                )
+                and engine.resolve_product_ref(item, overrides)
             ]
 
         if cycle_candidates:
