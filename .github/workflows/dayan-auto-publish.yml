@@ -28,6 +28,7 @@ on:
 # Manual recovery marker [DAYAN_SCHEDULE_REPAIR] permits a controlled owner-requested retry after a verified fix.
 # [DAYAN_RUBIKA_TEST:48671:21724] is an owner-approved replay of the exact prior video to Rubika only.
   # All destination adapters share one fixed 57-minute publication interval.
+  # One controlled recovery dispatch is queued after the cadence and health fixes.
   schedule:
     - cron: "2-59/5 * * * *"
       timezone: "Asia/Tehran"
