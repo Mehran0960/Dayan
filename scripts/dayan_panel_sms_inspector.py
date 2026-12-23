@@ -78,6 +78,21 @@ def main() -> int:
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)
         context = browser.new_context(ignore_https_errors=False)
+        # The panel's route guard reads the "token" cookie through react-cookie.
+        # Its login helper also mirrors that token into localStorage, so both
+        # representations are set in this temporary context only.
+        context.add_cookies(
+            [
+                {
+                    "name": "token",
+                    "value": token,
+                    "url": ORIGIN + "/",
+                    "httpOnly": False,
+                    "secure": True,
+                    "sameSite": "Lax",
+                }
+            ]
+        )
 
         # The token exists only in this ephemeral browser context and process.
         # It is never printed, written to disk, or included in diagnostic records.
@@ -127,7 +142,12 @@ def main() -> int:
             emit(
                 {
                     "event": "token_hydrated",
-                    "present": bool(
+                    "cookie_present": bool(
+                        page.evaluate(
+                            "() => document.cookie.split(';').some((item) => item.trim().startsWith('token='))"
+                        )
+                    ),
+                    "local_storage_present": bool(
                         page.evaluate(
                             "() => !!localStorage.getItem('affiliatePanel:ACCESS_TOKEN')"
                         )
