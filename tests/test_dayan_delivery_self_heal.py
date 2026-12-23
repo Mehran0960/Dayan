@@ -417,22 +417,24 @@ def test_verify_existing_skips_filo_during_account_login_backoff(monkeypatch):
     assert heal.verify_existing(state) == 0
     assert calls == []
 
-def test_self_heal_workflow_ignores_non_publishing_push_events():
+def test_self_heal_workflow_runs_only_after_a_verified_publication():
     from pathlib import Path
 
     workflow = Path(".github/workflows/dayan-delivery-self-heal.yml").read_text(
         encoding="utf-8"
     )
-    assert "github.event.workflow_run.event == 'workflow_dispatch'" in workflow
-    assert "github.event.workflow_run.event == 'schedule'" in workflow
+    trigger_block = workflow.split("\\npermissions:", 1)[0]
+    assert "workflow_run:" in trigger_block
+    assert "Dayan Short Quality Review Publisher" in trigger_block
+    assert "Dayan Rubino One-time Public Test" in trigger_block
+    assert "schedule:" not in trigger_block
+    assert "workflow_dispatch:" not in trigger_block
+    assert "\\n  push:" not in trigger_block
     assert "needs.publication-gate.outputs.eligible == 'true'" in workflow
-    assert "github.event.workflow_run.event == 'push'" in workflow
     assert "DAYAN_SCHEDULE_REPAIR" in workflow
     assert "DAYAN_ONE_SHOT_REVIEW_" in workflow
     assert "DAYAN_ONE_SHOT_PRODUCT:" in workflow
     assert "DAYAN_RUBIKA_TEST:" in workflow
-    assert "Dayan Rubino One-time Public Test" in workflow
-    assert 'cron: "*/15 * * * *"' in workflow
     assert "DAYAN_RUBINO_NETWORK_PROBE_URL" in workflow
     assert 'RUBINO_ENABLE_PUBLISHING: "true"' in workflow
     assert "DAYAN_RUBINO_RECOVERY_TARGET_KEY" in workflow
