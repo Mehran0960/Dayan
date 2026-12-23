@@ -14,7 +14,7 @@ function jsonResponse(payload, status = 200) {
   });
 }
 
-function stateResponse(lastPublishedAt, interval = 27) {
+function stateResponse(lastPublishedAt, interval = 57) {
   return jsonResponse({
     last_published_at: lastPublishedAt,
     next_publish_interval_minutes: interval
@@ -52,13 +52,14 @@ test("scheduled handler makes no network call without the GitHub secret", async 
   }
 });
 
-test("does not dispatch before the persisted 27-minute interval is due", async () => {
+test("does not dispatch before the fixed 57-minute interval is due", async () => {
   const oldFetch = globalThis.fetch;
   const oldNow = Date.now;
   const calls = [];
   globalThis.fetch = async (url, init = {}) => {
     calls.push({ url: String(url), init });
-    return stateResponse(new Date(FIXED_NOW - 5 * 60_000).toISOString(), 27);
+    // A legacy 27-minute value must be clamped to 57 minutes.
+    return stateResponse(new Date(FIXED_NOW - 56 * 60_000).toISOString(), 27);
   };
   Date.now = () => FIXED_NOW;
   try {
