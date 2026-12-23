@@ -2983,3 +2983,48 @@ def test_sms_lookup_uses_fresh_exact_product_cache_when_selected_shop_has_no_pro
     )
 
     assert result == cached
+
+
+def test_explicit_out_of_stock_banner_rejects_even_when_prior_sms_cache_exists(monkeypatch):
+    cached = {
+        "sms_code": "1189607",
+        "sms_number": "100081",
+        "instruction": "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱",
+        "banner_caption": None,
+    }
+
+    class OutOfStockResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {
+                "data": [{
+                    "productId": "51668",
+                    "caption": "",
+                    "errors": [{"title": "اتمام موجودی محصول درخواستی"}],
+                }]
+            }
+
+    monkeypatch.setattr(
+        pipeline.requests,
+        "get",
+        lambda *_args, **_kwargs: OutOfStockResponse(),
+    )
+    monkeypatch.setattr(
+        pipeline,
+        "_load_verified_sms_order_cache",
+        lambda *_args, **_kwargs: cached,
+    )
+
+    try:
+        pipeline.fetch_sms_order_details(
+            "51668",
+            "https://shop-a.affdn.ir",
+            access_token="test-token",
+        )
+    except pipeline.SmsOrderLookupError as exc:
+        assert exc.reason_code == "product_out_of_stock"
+        assert exc.failure_scope == "product"
+    else:
+        raise AssertionError("A prior SMS cache must not override a live out-of-stock result.")
