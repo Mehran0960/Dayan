@@ -2509,3 +2509,31 @@ def test_sms_lookup_classifies_missing_image_and_out_of_stock_separately(monkeyp
             assert exc.failure_scope == "product"
         else:
             raise AssertionError(f"expected classified SMS lookup error: {expected}")
+
+
+def test_sms_banner_network_timeout_and_retry_budget_are_bounded(monkeypatch):
+    calls = []
+
+    def fail_request(*_args, **kwargs):
+        calls.append(kwargs.get("timeout"))
+        raise pipeline.requests.exceptions.ConnectTimeout("simulated transient timeout")
+
+    monkeypatch.setattr(pipeline.requests, "get", fail_request)
+    monkeypatch.setattr(pipeline.time, "sleep", lambda _seconds: None)
+    monkeypatch.setattr(
+        pipeline, "_load_verified_sms_order_cache", lambda *_args, **_kwargs: None
+    )
+
+    try:
+        pipeline.fetch_sms_order_details(
+            "51668", "https://store.example", access_token="test-token"
+        )
+    except pipeline.SmsOrderLookupError as exc:
+        assert exc.reason_code == "banner_api_transient"
+        assert exc.failure_scope == "global"
+    else:
+        raise AssertionError("Expected bounded transient SMS API failure.")
+
+    assert calls == [pipeline.SMS_BANNER_REQUEST_TIMEOUT] * pipeline.SMS_BANNER_REQUEST_MAX_ATTEMPTS
+    assert pipeline.SMS_BANNER_REQUEST_MAX_ATTEMPTS == 2
+    assert pipeline.SMS_BANNER_REQUEST_TIMEOUT == (8, 20)
