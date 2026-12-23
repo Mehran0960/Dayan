@@ -3380,3 +3380,95 @@ def test_sms_fallback_filter_keeps_any_source_variant_with_fresh_exact_product_c
     )
 
     assert [item["source_message_id"] for item in filtered] == [21752, 21753, 21754]
+
+
+def test_product_category_classifier_catches_apparel_and_separates_footwear():
+    assert pipeline.engine.classify_product_category("سویشرت و شلوار کرکی مردونه") == "clothing"
+    assert pipeline.engine.classify_product_category("کاپشن چرم مردانه") == "clothing"
+    assert pipeline.engine.classify_product_category("نیم بوت مردانه") == "footwear"
+    assert pipeline.engine.classify_product_category("کیف دوشی زنانه") == "fashion_accessories"
+
+
+def test_legacy_other_category_is_recovered_from_source_caption():
+    from datetime import datetime, timezone
+
+    now = datetime(2026, 12, 23, 18, 0, tzinfo=timezone.utc)
+    posts = [
+        {
+            "source_message_id": 21762,
+            "product_refs": [{"route": "fastcart", "code": "51240"}],
+            "source_caption": "سویشرت و شلوار کرکی مردونه کد 51240",
+        },
+        {
+            "source_message_id": 21759,
+            "product_refs": [{"route": "fastcart", "code": "51635"}],
+            "source_caption": "کاپشن چرم مردانه کد 51635",
+        },
+    ]
+    state = {
+        "product_category_publish_history": [
+            {
+                "product_code": "51240",
+                "product_category": "other",
+                "published_at": "2026-12-23T16:00:00+00:00",
+            },
+            {
+                "product_code": "51635",
+                "product_category": "other",
+                "published_at": "2026-12-23T15:00:00+00:00",
+            },
+        ],
+        "review_shorts": [],
+        "product_shop_lookup_cache": {},
+    }
+
+    assert pipeline._recent_published_product_categories(state, posts, {}, now) == [
+        "clothing", "clothing"
+    ]
+
+
+def test_generic_source_caption_uses_cached_exact_product_title_for_category():
+    item = {
+        "source_message_id": 46081,
+        "product_refs": [{"route": "fastcart", "code": "46081"}],
+        "source_caption": "#پیامرسان\\nلینک کد 46081 را در این قسمت وارد کنید",
+    }
+    state = {
+        "product_shop_lookup_cache": {
+            "46081": {
+                "status": "verified",
+                "partner_api_product": {
+                    "product_id": "46081",
+                    "title": "کاپشن چرمی مردانه",
+                    "category": "پوشاک",
+                },
+            }
+        }
+    }
+
+    assert pipeline._product_category_for_item(item, {}, state) == "clothing"
+
+
+def test_category_diversity_avoids_the_last_three_categories_when_alternatives_exist():
+    from datetime import datetime, timezone
+
+    now = datetime(2026, 12, 23, 13, 0, tzinfo=timezone.utc)
+    candidates = [
+        {"source_message_id": 431, "source_date": "2026-12-23T12:59:00+00:00",
+         "product_refs": [{"route": "fastcart", "code": "62101"}], "product_category": "clothing"},
+        {"source_message_id": 432, "source_date": "2026-12-23T12:58:00+00:00",
+         "product_refs": [{"route": "fastcart", "code": "62102"}], "product_category": "home_living"},
+        {"source_message_id": 433, "source_date": "2026-12-23T12:57:00+00:00",
+         "product_refs": [{"route": "fastcart", "code": "62103"}], "product_category": "tools"},
+        {"source_message_id": 434, "source_date": "2026-12-23T12:56:00+00:00",
+         "product_refs": [{"route": "fastcart", "code": "62104"}], "product_category": "automotive"},
+    ]
+
+    ordered = _prioritize_persian_speech_within_product_groups(
+        candidates,
+        {},
+        recent_categories=["clothing", "home_living", "tools"],
+        now=now,
+    )
+
+    assert ordered[0]["product_category"] == "automotive"
