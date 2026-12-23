@@ -4854,14 +4854,6 @@
       "source": "no_reliable_stock_signal",
       "checked_at": "2026-12-20T01:32:46.062356+03:30"
     },
-    "51668": {
-      "status": "unknown",
-      "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T11:22:18.548477+03:30",
-      "out_of_stock_since": null,
-      "out_of_stock_confirmations": 0,
-      "long_term_out_of_stock": false
-    },
     "51792": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
@@ -4932,6 +4924,15 @@
       "status": "unknown",
       "source": "no_reliable_stock_signal",
       "checked_at": "2026-12-23T10:44:38.166075+03:30",
+      "out_of_stock_since": null,
+      "out_of_stock_confirmations": 0,
+      "long_term_out_of_stock": false
+    },
+    "51668": {
+      "status": "unknown",
+      "source": "no_reliable_stock_signal",
+      "shop_domain": "irangajet.affdn.ir",
+      "checked_at": "2026-12-23T11:37:52.648944+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -12920,7 +12921,7 @@
     21764,
     21765
   ],
-  "consecutive_publish_failures": 23,
+  "consecutive_publish_failures": 24,
   "pending_review_caption_refresh_ids": [],
   "last_caption_refresh_at": "2026-12-18T22:58:41.244718+03:30",
   "last_caption_refresh_attempt_at": "2026-12-18T22:58:41.245238+03:30",
@@ -19731,11 +19732,6 @@
   "last_publish_success_at": "2026-12-22T23:37:04.323467+03:30",
   "publish_error_history": [
     {
-      "at": "2026-12-23T09:52:43.985558+03:30",
-      "error_type": "RuntimeError",
-      "summary": "No publication was completed; see DAYAN_NO_SMS_VERIFIED_PRODUCT and the candidate diagnostic codes above."
-    },
-    {
       "at": "2026-12-23T10:15:12.702655+03:30",
       "error_type": "RuntimeError",
       "summary": "No publication was completed; see DAYAN_NO_SMS_VERIFIED_PRODUCT and the candidate diagnostic codes above."
@@ -19777,6 +19773,11 @@
     },
     {
       "at": "2026-12-23T11:22:37.521407+03:30",
+      "error_type": "RuntimeError",
+      "summary": "No publication was completed; see DAYAN_NO_SMS_VERIFIED_PRODUCT and the candidate diagnostic codes above."
+    },
+    {
+      "at": "2026-12-23T11:45:00.548621+03:30",
       "error_type": "RuntimeError",
       "summary": "No publication was completed; see DAYAN_NO_SMS_VERIFIED_PRODUCT and the candidate diagnostic codes above."
     }
@@ -23491,10 +23492,48 @@
   "filo_login_backoff_until": "2026-12-22T21:05:54.617086+00:00",
   "filo_login_backoff_reason": "filo_login_api_rejected",
   "last_publish_error": {
-    "at": "2026-12-23T11:22:37.521407+03:30",
+    "at": "2026-12-23T11:45:00.548621+03:30",
     "error_type": "RuntimeError",
     "summary": "No publication was completed; see DAYAN_NO_SMS_VERIFIED_PRODUCT and the candidate diagnostic codes above."
   },
   "sms_order_backoff_reset_at": "2026-12-23T02:45:52.550Z",
-  "sms_order_backoff_reset_count": 348
+  "sms_order_backoff_reset_count": 348,
+  "product_shop_lookup_cache": {
+    "51668": {
+      "status": "verified",
+      "checked_at": "2026-12-23T08:07:50.891705+00:00",
+      "shop_domain": "irangajet.affdn.ir",
+      "expires_at": "2026-12-23T20:07:50.891705+00:00"
+    },
+    "45638": {
+      "status": "no_valid_sms_banner",
+      "checked_at": "2026-12-23T08:09:17.255655+00:00",
+      "shop_domain": null,
+      "retry_after": "2026-12-23T11:09:17.255655+00:00"
+    },
+    "39833": {
+      "status": "no_valid_sms_banner",
+      "checked_at": "2026-12-23T08:10:44.545569+00:00",
+      "shop_domain": null,
+      "retry_after": "2026-12-23T11:10:44.545569+00:00"
+    },
+    "44273": {
+      "status": "no_valid_sms_banner",
+      "checked_at": "2026-12-23T08:12:11.074901+00:00",
+      "shop_domain": null,
+      "retry_after": "2026-12-23T11:12:11.074901+00:00"
+    },
+    "45757": {
+      "status": "no_valid_sms_banner",
+      "checked_at": "2026-12-23T08:13:39.407819+00:00",
+      "shop_domain": null,
+      "retry_after": "2026-12-23T11:13:39.407819+00:00"
+    },
+    "45162": {
+      "status": "no_valid_sms_banner",
+      "checked_at": "2026-12-23T08:15:00.216632+00:00",
+      "shop_domain": null,
+      "retry_after": "2026-12-23T11:15:00.216632+00:00"
+    }
+  }
 }
