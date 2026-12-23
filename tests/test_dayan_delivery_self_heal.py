@@ -482,3 +482,86 @@ def test_watchdog_cancels_only_an_in_progress_run_stale_beyond_45_minutes(monkey
     assert [item[0] for item in requests] == ["GET", "POST"]
     assert requests[1][1].endswith("/actions/runs/12345/cancel")
     assert "DAYAN_WATCHDOG_STALE_CANCEL_REQUESTED" in capsys.readouterr().out
+
+
+def test_safe_repair_candidates_prioritize_newest_published_video(monkeypatch):
+    fixed_now = datetime(2026, 12, 23, 12, 0, tzinfo=timezone.utc)
+    monkeypatch.setattr(heal, "now", lambda: fixed_now)
+    reviews = [
+        {
+            "source_message_id": 21701,
+            "product_code": "51668",
+            "destination_message_id": 81,
+            "published_at": (fixed_now - timedelta(hours=5)).isoformat(),
+        },
+        {
+            "source_message_id": 21702,
+            "product_code": "51669",
+            "destination_message_id": 82,
+            "published_at": (fixed_now - timedelta(hours=1)).isoformat(),
+        },
+    ]
+    retry_row = {
+        "status": "retry",
+        "submission_started": False,
+        "error_code": "rubika_video_upload_network_failure_before_publication",
+    }
+    state = {
+        "review_shorts": reviews,
+        "external_delivery_ledger": {
+            "21701:51668": {"destinations": {"rubika": dict(retry_row)}},
+            "21702:51669": {"destinations": {"rubika": dict(retry_row)}},
+        },
+    }
+
+    choices = heal.candidates(state)
+
+    assert [item["source_message_id"] for item in choices] == [21702, 21701]
+
+
+def test_aparat_verification_prioritizes_newest_publications(monkeypatch):
+    import dayan_engine.destinations.aparat as aparat
+
+    fixed_now = datetime(2026, 12, 23, 12, 0, tzinfo=timezone.utc)
+    monkeypatch.setattr(heal, "now", lambda: fixed_now)
+    reviews = []
+    ledger = {}
+    for index in range(5):
+        source_id = 21800 + index
+        code = str(51660 + index)
+        key = f"{source_id}:{code}"
+        reviews.append({
+            "source_message_id": source_id,
+            "product_code": code,
+            "destination_message_id": 90 + index,
+            "published_at": (fixed_now - timedelta(hours=5 - index)).isoformat(),
+        })
+        ledger[key] = {"destinations": {"aparat": {
+            "status": "uploaded_unverified_visibility",
+            "video_hash": f"hash-{code}",
+        }}}
+    state = {"review_shorts": reviews, "external_delivery_ledger": ledger}
+    verified_titles = []
+
+    monkeypatch.setattr(
+        heal,
+        "qa_context",
+        lambda review: (
+            None, None, f"عنوان محصول {review['product_code']}", None
+        ),
+    )
+    def verify(video_hash, title, *, env=None, max_attempts=3, retry_delay_seconds=1):
+        verified_titles.append(title)
+        return {"verified": False, "reason": "not_public_yet"}
+
+    monkeypatch.setattr(aparat, "verify_uploaded_aparat_video_with_retries", verify)
+
+    checked = heal.verify_existing(state)
+
+    assert checked == heal.VERIFY_LIMIT
+    assert verified_titles == [
+        "عنوان محصول 51664",
+        "عنوان محصول 51663",
+        "عنوان محصول 51662",
+        "عنوان محصول 51661",
+    ]
