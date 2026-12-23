@@ -511,7 +511,7 @@ def test_sms_order_backoff_attempts_are_product_scoped_not_shop_scoped():
         state, "51668", RuntimeError("SMS unavailable"),
         now=first + timedelta(minutes=5), shop_domain="shop-b.affdn.ir",
     )
-    assert retry == first + timedelta(minutes=65)
+    assert retry == first + timedelta(minutes=125)
     assert state["sms_order_backoff"]["51668"]["attempts"] == 2
 
 
@@ -570,7 +570,7 @@ def test_sms_order_backoff_filters_only_the_recently_failed_product():
     assert [item["source_message_id"] for item in available] == [21753]
 
     expired = pipeline._active_sms_order_backoff_codes(
-        state, now=now + timedelta(minutes=46)
+        state, now=now + timedelta(minutes=91)
     )
     available_after_expiry = pipeline._without_unavailable_sms_products(
         candidates, {}, expired
@@ -2848,7 +2848,7 @@ def test_sms_banner_network_timeout_and_retry_budget_are_bounded(monkeypatch):
 
     assert calls == [pipeline.SMS_BANNER_REQUEST_TIMEOUT] * pipeline.SMS_BANNER_REQUEST_MAX_ATTEMPTS
     assert pipeline.SMS_BANNER_REQUEST_MAX_ATTEMPTS == 2
-    assert pipeline.SMS_BANNER_REQUEST_TIMEOUT == (5, 12)
+    assert pipeline.SMS_BANNER_REQUEST_TIMEOUT == (4, 8)
 
 def test_product_shop_resolver_finds_exact_product_without_shop_coupled_sms_banner(monkeypatch):
     calls = []
