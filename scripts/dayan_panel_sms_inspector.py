@@ -302,7 +302,7 @@ def main() -> int:
         {
             "event": "completed",
             "read_only": True,
-            "allowed_browser_methods": ["GET", "HEAD", "OPTIONS"],
+            "allowed_browser_methods": ["GET", "HEAD", "OPTIONS", "POST:SmsSummaryByProduct-only"],
         }
     )
     return 0
