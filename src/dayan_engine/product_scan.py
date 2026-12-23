@@ -463,13 +463,16 @@ def scan_product_catalog(
     targeted_code_searches = 0
     stop_reason: str | None = None
 
+    # Product codes extracted from the source channel are exact identifiers.
+    # Searching them only in the rotating three-shop sample can falsely label a
+    # live product as missing when it belongs to another connected shop. Search
+    # the small, newest-code set across every partner shop, then keep the broad
+    # category discovery on the cheaper rotating sample.
     targeted_queries = [("campaign_code", code) for code in recent_campaign_codes]
-    all_queries = list(SEARCH_TERMS) + targeted_queries
 
-    for domain in selected_domains:
-        for category, term in all_queries:
-            if category == "campaign_code":
-                targeted_code_searches += 1
+    for domain in all_domains:
+        for category, term in targeted_queries:
+            targeted_code_searches += 1
             queries_attempted += 1
             result, status = _search_with_retries(
                 client, title=term, shop_domain=domain, sleep_fn=sleep_fn
@@ -497,6 +500,36 @@ def scan_product_catalog(
         if stop_reason == "rate_limited":
             break
 
+    if stop_reason != "rate_limited":
+        for domain in selected_domains:
+            for category, term in SEARCH_TERMS:
+                queries_attempted += 1
+                result, status = _search_with_retries(
+                    client, title=term, shop_domain=domain, sleep_fn=sleep_fn
+                )
+                if status == "rate_limited":
+                    queries_failed += 1
+                    stop_reason = "rate_limited"
+                    break
+                if status != "success":
+                    queries_failed += 1
+                    continue
+
+                queries_completed += 1
+                items = collection_items(result)
+                result_rows_count += len(items)
+                for product in normalize_products(items):
+                    merge_product_candidate(
+                        products_by_key,
+                        shop_domain=domain,
+                        category=category,
+                        product=product,
+                        campaign_codes=campaign_codes,
+                    )
+                sleep_fn(REQUEST_PAUSE_SECONDS)
+            if stop_reason == "rate_limited":
+                break
+
     all_products = list(products_by_key.values())
     all_products.sort(key=lambda row: (
         not bool(row.get("campaign_code_match")),
@@ -522,6 +555,7 @@ def scan_product_catalog(
         "selected_shops": selected_domains,
         "query_count": queries_attempted,
         "targeted_code_searches": targeted_code_searches,
+        "targeted_shops_scanned": len(all_domains) if recent_campaign_codes else 0,
         "targeted_codes_considered": len(recent_campaign_codes),
         "queries_completed": queries_completed,
         "queries_failed": queries_failed,
@@ -537,6 +571,7 @@ def scan_product_catalog(
             "personal_affiliate_links": link_quality,
             "targeted_codes_considered": len(recent_campaign_codes),
             "targeted_code_searches": targeted_code_searches,
+            "targeted_shops_scanned": len(all_domains) if recent_campaign_codes else 0,
             "campaign_code_matches": sum(
                 1 for row in stored_products if row.get("campaign_code_match")
             ),
