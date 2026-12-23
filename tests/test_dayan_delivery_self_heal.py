@@ -294,8 +294,8 @@ def test_watchdog_dispatches_after_one_missed_five_minute_publisher_poll(monkeyp
     monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
 
     heal.run_watchdog({
-        "last_published_at": (fixed_now - timedelta(minutes=40)).isoformat(),
-        "next_publish_interval_minutes": 27,
+        "last_published_at": (fixed_now - timedelta(minutes=60)).isoformat(),
+        "next_publish_interval_minutes": 57,
     })
 
     assert [item[0] for item in requests] == ["GET", "POST"]

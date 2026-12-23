@@ -1817,31 +1817,31 @@ def test_rendered_duration_guard_blocks_material_truncation():
         pipeline._validate_rendered_duration(24.0, 0.0)
 
 
-def test_publication_cadence_uses_fixed_27_minute_target(monkeypatch):
+def test_publication_cadence_uses_fixed_57_minute_target(monkeypatch):
     from datetime import datetime, timedelta
     from dayan_test_publisher import relay as engine
 
     zone = engine.TIMEZONE
     now = datetime(2026, 12, 19, 10, 0, tzinfo=zone)
 
-    assert engine.MIN_PUBLISH_INTERVAL_MINUTES == 27
-    assert engine.MAX_PUBLISH_INTERVAL_MINUTES == 27
-    assert engine.DEFAULT_PUBLISH_INTERVAL_MINUTES == 27
-    assert engine.choose_next_publish_interval_minutes() == 27
+    assert engine.MIN_PUBLISH_INTERVAL_MINUTES == 57
+    assert engine.MAX_PUBLISH_INTERVAL_MINUTES == 57
+    assert engine.DEFAULT_PUBLISH_INTERVAL_MINUTES == 57
+    assert engine.choose_next_publish_interval_minutes() == 57
 
-    last_at_26_minutes = (now - timedelta(minutes=26)).isoformat()
-    last_at_27_minutes = (now - timedelta(minutes=27)).isoformat()
-    # Legacy state values are clamped to the new 27-minute target.
+    last_at_56_minutes = (now - timedelta(minutes=56)).isoformat()
+    last_at_57_minutes = (now - timedelta(minutes=57)).isoformat()
+    # Legacy state values are clamped to the new 57-minute target.
     assert engine.publish_cooldown_remaining_seconds(
-        {"last_published_at": last_at_26_minutes, "next_publish_interval_minutes": 15},
+        {"last_published_at": last_at_56_minutes, "next_publish_interval_minutes": 15},
         now=now,
     ) == 60
     assert engine.publish_cooldown_remaining_seconds(
-        {"last_published_at": last_at_27_minutes, "next_publish_interval_minutes": 15},
+        {"last_published_at": last_at_57_minutes, "next_publish_interval_minutes": 15},
         now=now,
     ) == 0
     assert engine.publish_cooldown_remaining_seconds(
-        {"last_published_at": last_at_27_minutes},
+        {"last_published_at": last_at_57_minutes},
         now=now,
     ) == 0
 
