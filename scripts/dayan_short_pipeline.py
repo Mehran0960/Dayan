@@ -3564,6 +3564,29 @@ def publish_best_review_short() -> bool:
                 )
                 if resolved_sms_order:
                     sms_order = resolved_sms_order
+                    if (
+                        not re.fullmatch(r"\d{4,12}", str(sms_order.get("sms_code") or ""))
+                        or not re.fullmatch(r"\d{4,12}", str(sms_order.get("sms_number") or ""))
+                    ):
+                        raise SmsOrderLookupError(
+                            "The resolved shop banner did not contain valid SMS order fields.",
+                            "resolver_sms_order_invalid",
+                            failure_scope="product",
+                        )
+                    cached_orders = engine.read_json(SMS_ORDER_CACHE_FILE, {})
+                    if not isinstance(cached_orders, dict):
+                        cached_orders = {}
+                    cached_orders[code] = {
+                        "sms_code": sms_order["sms_code"],
+                        "sms_number": sms_order["sms_number"],
+                        "shop_domain": product_store_host,
+                        "verified_at": datetime.now(timezone.utc).isoformat(),
+                    }
+                    SMS_ORDER_CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
+                    SMS_ORDER_CACHE_FILE.write_text(
+                        json.dumps(cached_orders, ensure_ascii=False, indent=2) + "\\n",
+                        encoding="utf-8",
+                    )
                     print(
                         f"DAYAN_SMS_ORDER_READY source={chosen.get('source_message_id')} "
                         "source=exact_connected_shop_banner"
