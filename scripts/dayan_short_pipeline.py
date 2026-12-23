@@ -62,8 +62,8 @@ PRODUCT_SHOP_LOOKUP_NEGATIVE_TTL = timedelta(hours=3)
 SOURCE_REPLAY_COOLDOWN_DAYS = 90  # A source post is not replayed within a quarter.
 PRODUCT_REPEAT_COOLDOWN_DAYS = 7  # Different creatives for one product stay separated by at least one week.
 CONTINUITY_REPLAY_PRODUCT_COOLDOWN_HOURS = 6  # A verified cached product may re-enter only during archive exhaustion.
-CATEGORY_DIVERSITY_RECENT_PUBLICATIONS = 3  # Prefer three intervening publications before repeating a use-category.
-CATEGORY_DIVERSITY_SOURCE_WINDOW_HOURS = 168  # Diversify within a seven-day source-freshness band; newer bands stay first.
+CATEGORY_DIVERSITY_RECENT_PUBLICATIONS = 4  # Rotate across main product families using the last four publications.
+CATEGORY_DIVERSITY_SOURCE_WINDOW_HOURS = 168  # Retained for compatibility; no hard source-age bands are used.
 ARCHIVE_RECHECK_INTERVAL_HOURS = 24  # Revisit prior price/alignment failures once a day during archive rotation.
 VIDEO_FINGERPRINT_HISTORY_MAX = 2000
 VIDEO_CATALOG_FILE = ROOT / "data" / "dayan_video_catalog.json"
@@ -2654,6 +2654,7 @@ def _select_reusable_video_candidate(
                 state,
                 allow_published_product_repeats=True,
                 product_store_resolver=product_store_resolver,
+                preserve_queue_order=True,
             )
         )
         if not chosen or not product_ref or not product_details:
@@ -2956,8 +2957,70 @@ def _product_category_for_item(
     return engine.classify_product_category(item.get("source_caption") or "")
 
 
+def _product_category_for_item(
+    item, overrides, state, *, product_title=None, product_ref=None
+):
+    """Infer a specific category from verified title metadata before generic captions."""
+    if not isinstance(item, dict):
+        return "other"
+
+    resolved_ref = product_ref
+    if not isinstance(resolved_ref, dict):
+        try:
+            resolved_ref = engine.resolve_product_ref(item, overrides) or {}
+        except (KeyError, TypeError, ValueError):
+            resolved_ref = {}
+
+    code = str(
+        item.get("product_code")
+        or item.get("code")
+        or (resolved_ref or {}).get("code")
+        or ""
+    ).strip()
+    cache = state.get("product_shop_lookup_cache", {}) if isinstance(state, dict) else {}
+    cached_entry = cache.get(code, {}) if isinstance(cache, dict) and code else {}
+    cached_product = (
+        cached_entry.get("partner_api_product", {})
+        if isinstance(cached_entry, dict)
+        else {}
+    )
+    partner_product = (
+        (resolved_ref or {}).get("partner_api_details", {})
+        if isinstance(resolved_ref, dict)
+        else {}
+    )
+
+    title_values = [
+        product_title,
+        item.get("product_title"),
+        item.get("product_name"),
+        item.get("title"),
+        cached_product.get("title") if isinstance(cached_product, dict) else None,
+        partner_product.get("title") if isinstance(partner_product, dict) else None,
+        cached_product.get("category") if isinstance(cached_product, dict) else None,
+        partner_product.get("category") if isinstance(partner_product, dict) else None,
+    ]
+    for raw_title in title_values:
+        title = str(raw_title or "").strip()
+        if not title:
+            continue
+        category = engine.classify_product_category(title)
+        if category != "other":
+            return category
+
+    stored_category = str(
+        item.get("product_category") or item.get("category") or ""
+    ).strip().lower()
+    if stored_category and stored_category not in {
+        "other", "unknown", "uncategorized", "none"
+    }:
+        return stored_category
+
+    return engine.classify_product_category(item.get("source_caption") or "")
+
+
 def _recent_published_product_categories(state, posts, overrides, now):
-    """Recover recent categories, correcting legacy 'other' labels from known titles/captions."""
+    """Recover recent main families, repairing legacy 'other' labels from saved titles."""
     categories_by_code = {}
 
     for item in posts or []:
@@ -2965,11 +3028,12 @@ def _recent_published_product_categories(state, posts, overrides, now):
         code = str(product_ref.get("code") or "").strip()
         if not code:
             continue
-        category = _product_category_for_item(
+        detailed = _product_category_for_item(
             item, overrides, state, product_ref=product_ref
         )
-        if category != "other":
-            categories_by_code[code] = category
+        family = engine.main_product_category(detailed)
+        if family != "other":
+            categories_by_code[code] = family
 
     review_records = state.get("review_shorts", []) or []
     if not isinstance(review_records, list):
@@ -2987,11 +3051,12 @@ def _recent_published_product_categories(state, posts, overrides, now):
             verification = aparat.get("verification", {}) if isinstance(aparat, dict) else {}
             if isinstance(verification, dict):
                 product_title = str(verification.get("title") or "").strip()
-        category = _product_category_for_item(
+        detailed = _product_category_for_item(
             record, overrides, state, product_title=product_title
         )
-        if category != "other":
-            categories_by_code[code] = category
+        family = engine.main_product_category(detailed)
+        if family != "other":
+            categories_by_code[code] = family
 
     events = []
     seen = set()
@@ -3000,27 +3065,35 @@ def _recent_published_product_categories(state, posts, overrides, now):
         if not isinstance(record, dict):
             return
         code = str(record.get("product_code") or "").strip()
-        category = str(
-            record.get("product_category")
-            or record.get("category")
+        family = str(
+            record.get("product_main_category")
+            or record.get("main_category")
             or ""
         ).strip().lower()
-        if category in {"", "other", "unknown", "uncategorized", "none"}:
-            category = categories_by_code.get(code) or _product_category_for_item(
+        if not family or family in {"other", "unknown", "uncategorized", "none"}:
+            detailed = str(
+                record.get("product_category")
+                or record.get("category")
+                or ""
+            ).strip().lower()
+            family = engine.main_product_category(detailed)
+        if family == "other":
+            family = categories_by_code.get(code) or _product_category_for_item(
                 record, overrides, state,
                 product_title=record.get("product_title"),
             )
-        if not category or category == "other":
+            family = engine.main_product_category(family)
+        if not family or family == "other":
             return
         timestamp = record.get("published_at") or record.get("at")
         if not timestamp:
             return
         published_at = _parse_publication_timestamp(timestamp, now)
-        identity = (code, str(timestamp), category)
+        identity = (code, str(timestamp), family)
         if identity in seen:
             return
         seen.add(identity)
-        events.append((published_at, category))
+        events.append((published_at, family))
 
     for record in state.get("product_category_publish_history", []) or []:
         add_event(record)
@@ -3029,50 +3102,89 @@ def _recent_published_product_categories(state, posts, overrides, now):
 
     events.sort(key=lambda entry: entry[0], reverse=True)
     return [
-        category
-        for _published_at, category in events[:CATEGORY_DIVERSITY_RECENT_PUBLICATIONS]
+        family
+        for _published_at, family in events[:CATEGORY_DIVERSITY_RECENT_PUBLICATIONS]
     ]
 
 
 def _prioritize_persian_speech_within_product_groups(
     candidates, overrides, *, recent_categories=None, now=None, state=None
 ):
-    """Balance category variety while retaining source freshness and product variants."""
+    """Rotate main product families, then rank by observed demand and source recency.
+
+    Categories seen in the last four publications are postponed while another
+    family has a candidate. Within each family, source-newest product groups come
+    first; demand and conversion-fit scores break ties. Product variants stay together.
+    The queue remains fully populated: this is a preference, never a publication block.
+    """
     now_utc = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     state = state if isinstance(state, dict) else {}
     groups = {}
     ungrouped = []
+
     for item in candidates:
         product_ref = engine.resolve_product_ref(item, overrides) or {}
         code = str(product_ref.get("code") or "").strip()
         if not code:
             ungrouped.append(item)
             continue
+
         group = groups.setdefault(
             code,
-            {"variants": [], "category": "other", "band": 0, "newest_source": None},
+            {
+                "variants": [],
+                "category": "other",
+                "main_category": "other",
+                "newest_source": None,
+                "market_demand_score": 0,
+                "popularity_score": 0,
+            },
         )
         group["variants"].append(item)
-        current_newest = group.get("newest_source")
-        if (
-            current_newest is None
-            or engine.source_publication_sort_key(item)
-            < engine.source_publication_sort_key(current_newest)
-        ):
-            group["newest_source"] = item
         category = _product_category_for_item(
             item, overrides, state, product_ref=product_ref
         )
         if category != "other":
             item["product_category"] = category
-        if group["category"] == "other" and category:
+        main_category = engine.main_product_category(category)
+        item["main_product_category"] = main_category
+
+        if group["category"] == "other" and category != "other":
             group["category"] = category
-        source_date = item.get("source_date")
-        if source_date:
-            published_at = _parse_publication_timestamp(source_date, now or now_utc)
-            age_hours = max(0.0, (now_utc - published_at).total_seconds() / 3600)
-            band = int(age_hours // CATEGORY_DIVERSITY_SOURCE_WINDOW_HOURS)
-            group["band"] = min(group["band"], band) if len(group["variants"]) > 1 else band
+            group["main_category"] = main_category
+
+        if (
+            group["newest_source"] is None
+            or engine.source_publication_sort_key(item)
+            < engine.source_publication_sort_key(group["newest_source"])
+        ):
+            group["newest_source"] = item
+
+        try:
+            market_score = int(item.get("market_demand_score", 0) or 0)
+        except (TypeError, ValueError, OverflowError):
+            market_score = 0
+        try:
+            popularity_score = int(item.get("popularity_score", 0) or 0)
+        except (TypeError, ValueError, OverflowError):
+            popularity_score = 0
+
+        # When source captions are generic, an exact cached product title can
+        # repair the category component of the score without changing views,
+        # price/discount signals, or inventing a demand observation.
+        if category != "other" and engine.classify_product_category(
+            item.get("source_caption") or ""
+        ) == "other":
+            old_points = int(engine.CATEGORY_PRIORS.get("other", 0))
+            new_points = int(engine.CATEGORY_PRIORS.get(category, old_points))
+            old_trend = int(engine.CATEGORY_TREND_POINTS.get("other", 0))
+            new_trend = int(engine.CATEGORY_TREND_POINTS.get(category, old_trend))
+            correction = (new_points - old_points) + (new_trend - old_trend)
+            market_score = max(0, min(75, market_score + correction))
+            popularity_score = max(0, min(100, popularity_score + correction))
+
+        group["market_demand_score"] = max(group["market_demand_score"], market_score)
+        group["popularity_score"] = max(group["popularity_score"], popularity_score)
 
     def variant_key(item):
         try:
@@ -3088,58 +3200,60 @@ def _prioritize_persian_speech_within_product_groups(
             engine.source_publication_sort_key(item),
         )
 
-    for group in groups.values():
-        group["variants"].sort(key=variant_key)
-
-    # Product group order follows the original newest-first order supplied by
-    # rank_video_cycle_candidates; category balancing never splits a product's variants.
-    bands = {}
+    families = {}
     for code, group in groups.items():
-        category = group["category"]
-        category_key = category if category and category != "other" else f"unknown:{code}"
-        bands.setdefault(group["band"], {}).setdefault(category_key, []).append(group)
+        group["variants"].sort(key=variant_key)
+        family = group["main_category"] or "other"
+        families.setdefault(family, []).append(group)
 
     recent_context = [
-        str(category).strip().lower()
+        engine.main_product_category(category)
         for category in (recent_categories or [])
-        if str(category).strip() and str(category).strip().lower() != "other"
+        if str(category).strip()
     ][:CATEGORY_DIVERSITY_RECENT_PUBLICATIONS]
+
+    def family_priority(family):
+        history_count = recent_context.count(family)
+        last_used = (
+            recent_context.index(family)
+            if family in recent_context
+            else len(recent_context) + 1
+        )
+        product_groups = families[family]
+        best_demand = max(group["market_demand_score"] for group in product_groups)
+        best_conversion_fit = max(group["popularity_score"] for group in product_groups)
+        newest_group = min(
+            product_groups,
+            key=lambda group: engine.source_publication_sort_key(group["newest_source"]),
+        )
+        return (
+            history_count,
+            -last_used,
+            -best_demand,
+            -best_conversion_fit,
+            engine.source_publication_sort_key(newest_group["newest_source"]),
+        )
+
+    ordered_families = sorted(families, key=family_priority)
+
+    # In each family, keep products in source-newest-first order. Round-robin
+    # across families so price/SMS failures can advance to another family quickly.
+    for family_groups in families.values():
+        family_groups.sort(
+            key=lambda group: (
+                engine.source_publication_sort_key(group["newest_source"]),
+                -group["market_demand_score"],
+                -group["popularity_score"],
+            )
+        )
+
     ordered = []
-    last_emitted_category = None
-
-    for band in sorted(bands):
-        category_groups = bands[band]
-        while any(category_groups.values()):
-            available = [category for category, product_groups in category_groups.items() if product_groups]
-
-            def category_key(category):
-                if category.startswith("unknown:"):
-                    recent_rank = 0
-                elif category in recent_context:
-                    recent_index = recent_context.index(category)
-                    recent_rank = 1 + (len(recent_context) - 1 - recent_index)
-                else:
-                    recent_rank = 0
-                repeat_penalty = 1 if category == last_emitted_category else 0
-                newest_group = category_groups[category][0]
-                # Group priority follows its newest source publication. Persian
-                # speech preference is only applied to variants after the group wins.
-                newest_item = (
-                    newest_group.get("newest_source")
-                    or newest_group["variants"][0]
-                )
-                return (
-                    recent_rank,
-                    repeat_penalty,
-                    engine.source_publication_sort_key(newest_item),
-                )
-
-            category = min(available, key=category_key)
-            group = category_groups[category].pop(0)
-            ordered.extend(group["variants"])
-            if not category.startswith("unknown:"):
-                last_emitted_category = category
-                recent_context = [category] + recent_context[:CATEGORY_DIVERSITY_RECENT_PUBLICATIONS - 1]
+    max_groups = max((len(families[family]) for family in ordered_families), default=0)
+    for index in range(max_groups):
+        for family in ordered_families:
+            family_groups = families[family]
+            if index < len(family_groups):
+                ordered.extend(family_groups[index]["variants"])
 
     ungrouped.sort(key=engine.source_publication_sort_key)
     return ordered + ungrouped
@@ -3375,10 +3489,11 @@ def _rank_candidates_for_publication_cycle(
         state=state,
     )
     print(
-        "DAYAN_CATEGORY_DIVERSITY "
-        f"recent_categories={recent_categories or []} "
-        f"spacing_publications={CATEGORY_DIVERSITY_RECENT_PUBLICATIONS} "
-        f"source_window_hours={CATEGORY_DIVERSITY_SOURCE_WINDOW_HOURS} "
+        "DAYAN_CATEGORY_ROTATION "
+        f"recent_main_categories={recent_categories or []} "
+        f"candidate_main_categories={list(dict.fromkeys(item.get('main_product_category', 'other') for item in combined))[:20]} "
+        f"lookback_publications={CATEGORY_DIVERSITY_RECENT_PUBLICATIONS} "
+        "priority=rotation_then_market_demand_then_source_recency "
         "hard_category_block=false; continuity_priority=true"
     )
     print(
@@ -4567,7 +4682,9 @@ def publish_best_review_short() -> bool:
         )
         if product_category == "other":
             product_category = str(chosen.get("product_category") or "other").strip().lower()
+        product_main_category = engine.main_product_category(product_category)
         chosen["product_category"] = product_category or "other"
+        chosen["main_product_category"] = product_main_category
         category_history = state.setdefault("product_category_publish_history", [])
         if not isinstance(category_history, list):
             category_history = []
@@ -4575,6 +4692,7 @@ def publish_best_review_short() -> bool:
             "product_code": code,
             "product_title": product_title,
             "product_category": product_category,
+            "product_main_category": product_main_category,
             "published_at": edited_at,
         })
         state["product_category_publish_history"] = category_history[-100:]
@@ -4584,6 +4702,7 @@ def publish_best_review_short() -> bool:
             "product_code": code,
             "product_title": product_title,
             "product_category": product_category,
+            "product_main_category": product_main_category,
             "destination": TARGET_CHANNEL,
             "destination_message_id": message_id,
             "published_at": edited_at,
