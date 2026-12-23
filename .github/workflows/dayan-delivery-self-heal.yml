@@ -1,27 +1,14 @@
 name: Dayan Delivery Self-Heal
 
 on:
-  # A controlled update to the recovery logic launches one bounded recovery pass.
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/dayan-delivery-self-heal.yml"
-      - "scripts/dayan_delivery_self_heal.py"
-      - "scripts/dayan_rubino_network_probe.py"
-      - "src/dayan_engine/destinations/filo.py"
-      - "src/dayan_engine/destinations/aparat.py"
-  # Recovery is also scheduled after publishing, or checked periodically.
+  # Recover destinations only after the publisher has completed and the
+  # publication gate confirms that a real public post was recorded.
   workflow_run:
     workflows:
       - Dayan Short Quality Review Publisher
       - Dayan Rubino One-time Public Test
     types: [completed]
     branches: [main]
-  # Poll upload-route health every 15 minutes; unavailable routes are fail-closed.
-  schedule:
-    - cron: "*/15 * * * *"
-      timezone: "Asia/Tehran"
-  workflow_dispatch:
 
 permissions:
   contents: write
@@ -56,24 +43,19 @@ jobs:
     if: >-
       always() &&
       github.ref == 'refs/heads/main' &&
+      needs.publication-gate.result == 'success' &&
+      needs.publication-gate.outputs.eligible == 'true' &&
+      github.event.workflow_run.head_branch == 'main' &&
       (
-        github.event_name != 'workflow_run' ||
+        github.event.workflow_run.event == 'workflow_dispatch' ||
+        github.event.workflow_run.event == 'schedule' ||
         (
-          needs.publication-gate.result == 'success' &&
-          needs.publication-gate.outputs.eligible == 'true' &&
-          github.event.workflow_run.head_branch == 'main' &&
+          github.event.workflow_run.event == 'push' &&
           (
-            github.event.workflow_run.event == 'workflow_dispatch' ||
-            github.event.workflow_run.event == 'schedule' ||
-            (
-              github.event.workflow_run.event == 'push' &&
-              (
-                contains(github.event.workflow_run.head_commit.message, '[DAYAN_SCHEDULE_REPAIR]') ||
-                contains(github.event.workflow_run.head_commit.message, '[DAYAN_ONE_SHOT_REVIEW_') ||
-                contains(github.event.workflow_run.head_commit.message, '[DAYAN_ONE_SHOT_PRODUCT:') ||
-                contains(github.event.workflow_run.head_commit.message, '[DAYAN_RUBIKA_TEST:')
-              )
-            )
+            contains(github.event.workflow_run.head_commit.message, '[DAYAN_SCHEDULE_REPAIR]') ||
+            contains(github.event.workflow_run.head_commit.message, '[DAYAN_ONE_SHOT_REVIEW_') ||
+            contains(github.event.workflow_run.head_commit.message, '[DAYAN_ONE_SHOT_PRODUCT:') ||
+            contains(github.event.workflow_run.head_commit.message, '[DAYAN_RUBIKA_TEST:')
           )
         )
       )
