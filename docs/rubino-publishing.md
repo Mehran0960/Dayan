@@ -24,7 +24,7 @@ Configure these in the repository `Mehran0960/Dayan`:
 
 ## Normal continuous publishing
 
-The normal Dayan publisher polls on a five-minute GitHub Actions schedule and uses its shared publication state to enforce a 27-minute target interval. All enabled external destinations receive the same approved vertical Short concurrently; an unavailable Rubino destination does not block Aparat, Filo, YouTube, Telegram, Bale, Rubika, or Eitaa.
+The normal Dayan publisher polls on a five-minute GitHub Actions schedule and uses its shared publication state to target approximately 47 minutes between successful publications, compensating for the previous cycle's measured processing time. All enabled external destinations receive the same approved vertical Short concurrently; an unavailable Rubino destination does not block Aparat, Filo, YouTube, Telegram, Bale, Rubika, or Eitaa.
 
 When `RUBINO_ENABLE_PUBLISHING=true`, Rubino participates in that normal cycle automatically. No separate Rubino timer or VPS is required. The source video and product checks, title/caption generation, SMS overlay, and shared duplicate-prevention logic remain controlled by the existing Dayan pipeline.
 
@@ -52,7 +52,7 @@ Failures before `addPost` starts are retried across the bounded host list during
 2. Run **Dayan Rubino One-time Public Test** from GitHub Actions. It requires the explicit boolean confirmation and the exact confirmation phrase `OfferChin`; it sends one selected, product-checked Dayan Short to Rubino only. The internal Telegram QA copy may also be sent as part of the existing pipeline.
 3. Open the `OfferChin` profile and confirm the test post is publicly visible, has the correct video and caption, and is not duplicated.
 4. Only then change the repository variable `RUBINO_ENABLE_PUBLISHING` to `true`.
-5. The normal 27-minute Dayan publication cycle will then include Rubino automatically.
+5. The normal 47-minute Dayan publication cycle will then include Rubino automatically.
 
 Do not enable the variable after a failed or ambiguous one-time test. If the test returns `upload_result_unknown`, inspect the profile before resolving the quarantined product code; never simply rerun the same upload.
 
