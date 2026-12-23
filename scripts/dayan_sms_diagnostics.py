@@ -21,6 +21,7 @@ from playwright.sync_api import sync_playwright
 # Reuse Dayan's own public-channel parser and product-code resolver.
 sys.path.insert(0, str(Path(__file__).resolve().parents[0]))
 from dayan_test_publisher import relay as engine  # noqa: E402
+from dayan_short_pipeline import extract_sms_order_details as production_sms_parser  # noqa: E402
 
 from dayan_engine.auth import authenticate
 from dayan_engine.config import DayanCredentials
@@ -679,6 +680,7 @@ def inspect_partner_api(token: str) -> None:
             "banners?advertiseArea=1&advertiseKind=2&shopDomain=irangajet.affdn.ir"
             f"&productIds={','.join(codes[:10])}"
         )
+    caption_shape_examples = 0
     for route in routes:
         try:
             response = session.get(
@@ -713,6 +715,11 @@ def inspect_partner_api(token: str) -> None:
                         caption,
                         re.IGNORECASE | re.DOTALL,
                     ))
+                    production_order = production_sms_parser(caption) if caption else None
+                    caption_shape = ""
+                    if caption and caption_shape_examples < 3:
+                        caption_shape_examples += 1
+                        caption_shape = normalize_digit_line(re.sub(r"\d+", "[عدد]", caption))[:420]
                     errors = item.get("errors")
                     area_match = re.search(r"advertiseArea=(\d+)", route)
                     kind_match = re.search(r"advertiseKind=(\d+)", route)
@@ -724,6 +731,8 @@ def inspect_partner_api(token: str) -> None:
                         f"item_keys={','.join(sorted(str(key) for key in item.keys())[:24])} "
                         f"caption_chars={len(caption)} "
                         f"sms_instruction={'parsed' if sms else 'missing'} "
+                        f"production_parser={'parsed' if production_order else 'not_parsed'} "
+                        f"caption_shape={json.dumps(caption_shape, ensure_ascii=False)} "
                         f"errors_type={type(errors).__name__} "
                         f"errors={_safe_partner_error_detail(errors)}"
                     )
