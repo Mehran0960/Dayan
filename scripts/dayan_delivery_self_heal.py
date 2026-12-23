@@ -574,12 +574,25 @@ def run_watchdog(state: dict) -> None:
     repo = os.environ.get("GITHUB_REPOSITORY", "").strip()
     last = parse_time(state.get("last_published_at"))
     try:
-        interval = int(state.get("next_publish_interval_minutes", 57))
+        interval = int(state.get("next_publish_interval_minutes", 47))
     except (TypeError, ValueError, OverflowError):
-        interval = 57
-    interval = max(57, min(57, interval))
-    if last and now() < last + timedelta(minutes=interval):
-        print("DAYAN_WATCHDOG_NOT_DUE")
+        interval = 47
+    interval = max(47, min(47, interval))
+    try:
+        previous_duration = max(0, int(state.get("last_publish_duration_seconds", 0) or 0))
+    except (TypeError, ValueError, OverflowError):
+        previous_duration = 0
+    dispatch_lead_seconds = min(interval * 60, previous_duration)
+    due_at = (
+        last + timedelta(seconds=interval * 60 - dispatch_lead_seconds)
+        if last else None
+    )
+    if due_at and now() < due_at:
+        remaining = max(1, int((due_at - now()).total_seconds()))
+        print(
+            "DAYAN_WATCHDOG_NOT_DUE "
+            f"remaining_seconds={remaining} dispatch_lead_seconds={dispatch_lead_seconds}"
+        )
         return
     if not token or not repo:
         print("DAYAN_WATCHDOG_NOT_CONFIGURED")
