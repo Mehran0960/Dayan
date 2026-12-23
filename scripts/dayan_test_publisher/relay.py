@@ -11,7 +11,7 @@ import sys
 import time
 import tempfile
 import shutil
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
 from zoneinfo import ZoneInfo
@@ -32,9 +32,9 @@ TARGET_CHANNEL = "@testeentesharedayan"
 CHANNEL_FOLLOW_HTML = '<a href="https://t.me/testeentesharedayan">📣 کانال ما | @testeentesharedayan</a>'
 SOURCE_URL = f"https://t.me/s/{SOURCE_CHANNEL}"
 TIMEZONE = ZoneInfo("Asia/Tehran")
-MIN_PUBLISH_INTERVAL_MINUTES = 57
-MAX_PUBLISH_INTERVAL_MINUTES = 57
-DEFAULT_PUBLISH_INTERVAL_MINUTES = 57
+MIN_PUBLISH_INTERVAL_MINUTES = 47
+MAX_PUBLISH_INTERVAL_MINUTES = 47
+DEFAULT_PUBLISH_INTERVAL_MINUTES = 47
 MAX_QUEUE_ITEMS = 500
 MAX_SENT_IDS = 10000
 MAX_VIDEO_CATALOG_ITEMS = 10000
@@ -42,7 +42,7 @@ MAX_VIDEO_BYTES = 49 * 1024 * 1024
 MAX_PHOTO_BYTES = 9 * 1024 * 1024
 MAX_POLL_PAGES = 56
 MAX_ARCHIVE_POSTS = 1000
-MAX_PRICE_CHECK_CANDIDATES_PER_RUN = 48
+MAX_PRICE_CHECK_CANDIDATES_PER_RUN = 96
 PRICE_CHECK_VERSION = 6
 HTTP_TIMEOUT = 25
 
@@ -1076,15 +1076,17 @@ def select_next_price_verified_candidate(
                 f"status={check.get('status')} "
                 f"live_prices={check.get('page_prices', [])}."
             )
+            clear_price_lookup_failure(state, code)
             return chosen, product_ref, product_details, sanitized_photo_path
 
         if sanitized_photo_path and os.path.exists(sanitized_photo_path):
             os.remove(sanitized_photo_path)
-        # A temporary missing price is not a permanent source rejection. Drop
-        # only this item from this run's local queue; the next cycle can retry it.
+        # A failed current price is product-scoped, not source-post-scoped. Record
+        # a short retry window and remove every source variant carrying this code.
+        record_price_lookup_failure(state, code, check.get("status", "unverifiable"))
         queue[:] = [
             item for item in queue
-            if int(item.get("source_message_id", 0) or 0) != source_id
+            if str((resolve_product_ref(item, overrides) or {}).get("code") or "") != code
         ]
         print(
             f"::warning::Skipping source={source_id}, product_code={code}: "
@@ -1164,12 +1166,16 @@ def resolve_product_ref(item, overrides):
     return {"route": route, "code": code}
 
 def choose_next_publish_interval_minutes():
-    """Use the 57-minute cycle target; the watchdog and cron enforce the due time."""
+    """Use the 47-minute successful-publication target across all schedulers."""
     return MIN_PUBLISH_INTERVAL_MINUTES
 
 
 def publish_cooldown_remaining_seconds(state, now=None):
-    """Return the remaining time for this cycle's persisted, variable interval."""
+    """Return when to start so the next successful post lands about 47 minutes later.
+
+    The next processing cycle starts early by the previous successful cycle's
+    duration. All three schedulers use this same compensation.
+    """
     now = now or datetime.now(TIMEZONE)
     state = state or {}
     raw = state.get("last_published_at")
@@ -1192,7 +1198,83 @@ def publish_cooldown_remaining_seconds(state, now=None):
         MIN_PUBLISH_INTERVAL_MINUTES,
         min(MAX_PUBLISH_INTERVAL_MINUTES, interval_minutes),
     )
-    return max(0, int(interval_minutes * 60 - elapsed))
+    try:
+        previous_duration = max(0, int(state.get("last_publish_duration_seconds", 0) or 0))
+    except (TypeError, ValueError, OverflowError):
+        previous_duration = 0
+    dispatch_lead_seconds = min(interval_minutes * 60, previous_duration)
+    return max(0, int(interval_minutes * 60 - dispatch_lead_seconds - elapsed))
+
+
+PRODUCT_PRICE_LOOKUP_BACKOFF_MINUTES = 30
+PRODUCT_PRICE_BACKOFF_MAX_ENTRIES = 1200
+
+
+def record_price_lookup_failure(state, product_code, status, now=None):
+    """Temporarily defer one exact product after its live page has no usable price."""
+    code = str(product_code or "").strip()
+    if not code:
+        return None
+    current = now or datetime.now(timezone.utc)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=timezone.utc)
+    current = current.astimezone(timezone.utc)
+    entries = state.get("product_price_backoff")
+    if not isinstance(entries, dict):
+        entries = {}
+    retry_at = current + timedelta(minutes=PRODUCT_PRICE_LOOKUP_BACKOFF_MINUTES)
+    entries[code] = {
+        "failed_at": current.isoformat(),
+        "retry_after": retry_at.isoformat(),
+        "status": str(status or "unverifiable")[:64],
+    }
+    if len(entries) > PRODUCT_PRICE_BACKOFF_MAX_ENTRIES:
+        ranked = sorted(
+            entries.items(),
+            key=lambda item: str((item[1] or {}).get("failed_at") or "")
+            if isinstance(item[1], dict) else "",
+            reverse=True,
+        )
+        entries = dict(ranked[:PRODUCT_PRICE_BACKOFF_MAX_ENTRIES])
+    state["product_price_backoff"] = entries
+    return retry_at
+
+
+def active_price_lookup_backoff_codes(state, now=None):
+    """Return products whose failed live-price lookup is still in its retry window."""
+    current = now or datetime.now(timezone.utc)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=timezone.utc)
+    current = current.astimezone(timezone.utc)
+    entries = state.get("product_price_backoff")
+    if not isinstance(entries, dict):
+        return set()
+    active = set()
+    for code, entry in list(entries.items()):
+        if not isinstance(entry, dict):
+            entries.pop(code, None)
+            continue
+        try:
+            retry_at = datetime.fromisoformat(str(entry.get("retry_after") or "").replace("Z", "+00:00"))
+            if retry_at.tzinfo is None:
+                retry_at = retry_at.replace(tzinfo=timezone.utc)
+            retry_at = retry_at.astimezone(timezone.utc)
+        except (TypeError, ValueError, OverflowError):
+            entries.pop(code, None)
+            continue
+        if retry_at > current:
+            active.add(str(code))
+        else:
+            entries.pop(code, None)
+    state["product_price_backoff"] = entries
+    return active
+
+
+def clear_price_lookup_failure(state, product_code):
+    entries = state.get("product_price_backoff")
+    if isinstance(entries, dict):
+        entries.pop(str(product_code or "").strip(), None)
+
 
 PRODUCT_BENEFITS = [
     "ℹ️ قیمت و موجودی نهایی را هنگام ثبت سفارش در صفحه فروشگاه بررسی کنید.",
