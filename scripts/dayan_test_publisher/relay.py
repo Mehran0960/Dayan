@@ -32,9 +32,9 @@ TARGET_CHANNEL = "@testeentesharedayan"
 CHANNEL_FOLLOW_HTML = '<a href="https://t.me/testeentesharedayan">📣 کانال ما | @testeentesharedayan</a>'
 SOURCE_URL = f"https://t.me/s/{SOURCE_CHANNEL}"
 TIMEZONE = ZoneInfo("Asia/Tehran")
-MIN_PUBLISH_INTERVAL_MINUTES = 27
-MAX_PUBLISH_INTERVAL_MINUTES = 27
-DEFAULT_PUBLISH_INTERVAL_MINUTES = 27
+MIN_PUBLISH_INTERVAL_MINUTES = 57
+MAX_PUBLISH_INTERVAL_MINUTES = 57
+DEFAULT_PUBLISH_INTERVAL_MINUTES = 57
 MAX_QUEUE_ITEMS = 500
 MAX_SENT_IDS = 10000
 MAX_VIDEO_CATALOG_ITEMS = 10000
@@ -1008,7 +1008,7 @@ def resolve_product_ref(item, overrides):
     return {"route": route, "code": code}
 
 def choose_next_publish_interval_minutes():
-    """Use the fastest safe cycle target; the watchdog and cron enforce the due time."""
+    """Use the 57-minute cycle target; the watchdog and cron enforce the due time."""
     return MIN_PUBLISH_INTERVAL_MINUTES
 
 

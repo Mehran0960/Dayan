@@ -302,9 +302,11 @@ def fetch_sms_order_details(
                     "scope=exact_product_store_verified_state age_limit_hours=24"
                 )
                 return cached_order
+        status_label = str(status_code) if status_code is not None else "none"
         raise RuntimeError(
-            f"Live Dayan SMS Post lookup unavailable for product {product_code}; "
-            f"no unverified SMS code was used ({type(last_error).__name__})."
+            "Live Dayan SMS Post lookup unavailable "
+            f"(http_status={status_label}; error_type={type(last_error).__name__}); "
+            "no unverified SMS code was used."
         ) from None
 
     try:
@@ -322,6 +324,13 @@ def fetch_sms_order_details(
         if isinstance(item, dict)
         and str(item.get("productId") or "") == str(product_code)
     ]
+    if not matching:
+        item_count = len(items) if isinstance(items, list) else 0
+        raise RuntimeError(
+            "No product-matched live SMS Post banner "
+            f"(response_items={item_count}; payload_shape={type(data).__name__}); "
+            "no video was sent."
+        )
     parsed = []
     for item in matching:
         banner_caption = str(item.get("caption") or "")
@@ -333,7 +342,8 @@ def fetch_sms_order_details(
     }
     if not parsed:
         raise RuntimeError(
-            f"No readable live Instagram SMS Post banner for product {product_code}; no video was sent."
+            "Product-matched live SMS Post banners had no readable SMS order details "
+            f"(matching_banners={len(matching)}); no video was sent."
         )
     if len(unique_orders) != 1:
         raise RuntimeError(
@@ -2160,6 +2170,49 @@ def _clear_sms_order_failure(state, product_code):
 
 
 
+
+def _sms_order_failure_code(exc: Exception) -> str:
+    """Return a low-risk diagnostic label without logging SMS values or credentials."""
+    message = str(exc or "").casefold()
+    name = type(exc).__name__.casefold()
+
+    if "missing runtime secret" in message:
+        return "missing_auth_credentials"
+    if "sign-in was not successful" in message:
+        match = re.search(r"http\s+(\d{3})", message)
+        return f"authentication_rejected_http_{match.group(1)}" if match else "authentication_rejected"
+    if "sign-in request failed" in message or "signin request failed" in message:
+        return "authentication_network_failure"
+    if "expected token field" in message or "empty token" in message or "non-json response" in message:
+        return "authentication_response_invalid"
+    if "store host is invalid" in message:
+        return "store_host_missing"
+
+    status = re.search(r"(?:http_status=|http\s+)(\d{3})", message)
+    if status:
+        code = int(status.group(1))
+        if code in {401, 403}:
+            return f"banner_api_auth_rejected_http_{code}"
+        if code == 404:
+            return "banner_api_route_not_found"
+        if code in {408, 425, 429} or 500 <= code < 600:
+            return f"banner_api_transient_http_{code}"
+        return f"banner_api_http_{code}"
+
+    if "invalid json" in message:
+        return "banner_api_invalid_json"
+    if "no product-matched live" in message:
+        return "no_product_matched_banner"
+    if "no readable live" in message or "lacks readable sms" in message:
+        return "banner_without_readable_sms_details"
+    if "conflicting sms order codes" in message:
+        return "conflicting_sms_orders"
+    if "lookup unavailable" in message or "network" in message or "timeout" in message:
+        return "banner_api_network_failure"
+    if name in {"connectionerror", "connecttimeout", "readtimeout", "timeout"}:
+        return "banner_api_network_failure"
+    return f"unexpected_{name or 'error'}"
+
 def _select_next_sms_eligible_candidate(
     candidates,
     overrides,
@@ -3068,6 +3121,7 @@ def publish_best_review_short() -> bool:
                 print(
                     f"DAYAN_SMS_ORDER_CANDIDATE_SKIPPED source={chosen.get('source_message_id')} "
                     f"product_code={code} error_type={type(exc).__name__} "
+                    f"error_code={_sms_order_failure_code(exc)} "
                     f"retry_after_minutes={delay_minutes}; "
                     "trying another product without reusing guessed SMS data."
                 )
@@ -3477,7 +3531,12 @@ def publish_best_review_short() -> bool:
 
 if __name__ == "__main__":
     try:
-        publish_best_review_short()
+        publication_completed = publish_best_review_short()
+        if publication_completed is False:
+            raise RuntimeError(
+                "No publication was completed; see DAYAN_NO_SMS_VERIFIED_PRODUCT "
+                "and the candidate diagnostic codes above."
+            )
     except Exception as exc:
         if os.getenv("DAYAN_RUBIKA_ONLY_TEST", "").strip().lower() == "true":
             failed_state = engine.read_json(engine.STATE_FILE, {})

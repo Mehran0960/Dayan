@@ -563,10 +563,10 @@ def run_watchdog(state: dict) -> None:
     repo = os.environ.get("GITHUB_REPOSITORY", "").strip()
     last = parse_time(state.get("last_published_at"))
     try:
-        interval = int(state.get("next_publish_interval_minutes", 27))
+        interval = int(state.get("next_publish_interval_minutes", 57))
     except (TypeError, ValueError, OverflowError):
-        interval = 27
-    interval = max(27, min(27, interval))
+        interval = 57
+    interval = max(57, min(57, interval))
     if last and now() < last + timedelta(minutes=interval):
         print("DAYAN_WATCHDOG_NOT_DUE")
         return
@@ -608,7 +608,7 @@ def run_watchdog(state: dict) -> None:
         recent = [parse_time(x.get("created_at")) for x in runs if isinstance(x, dict)]
         recent = [x for x in recent if x]
         # The primary publisher polls every 5 minutes. A 6-minute grace lets
-        # the watchdog recover after one missed poll instead of waiting 27 minutes.
+        # the watchdog recover after one missed poll instead of waiting a full publication interval.
         if recent and now() - max(recent) < timedelta(minutes=WATCHDOG_RECENT_RUN_GRACE_MINUTES):
             print("DAYAN_WATCHDOG_RECENT_RUN; wait for next poll.")
             return
