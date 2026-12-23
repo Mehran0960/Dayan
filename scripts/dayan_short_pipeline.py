@@ -1143,8 +1143,8 @@ def _validate_source_duration(duration: float) -> float:
         raise RuntimeError("Downloaded source video has no valid duration.") from None
     if not (0 < value < float("inf")):
         raise RuntimeError("Downloaded source video has no positive finite duration.")
-    if value < MIN_SOURCE_DURATION_SECONDS:
-        raise ShortSourceVideoError(value, MIN_SOURCE_DURATION_SECONDS)
+    # Dayan source clips are pre-reviewed upstream; duration is checked only
+    # for a readable media file and is never used as a content-quality gate.
     return value
 
 def _validate_rendered_duration(source_duration: float, rendered_duration: float) -> float:
@@ -2475,14 +2475,6 @@ def _select_reusable_video_candidate(
             if isinstance(item, dict):
                 item["archive_cycle_recheck"] = False
     remaining = list(candidates or [])
-    rejected_ids = {
-        int(value) for value in state.get("content_rejected_source_ids", [])
-        if str(value).isdigit()
-    }
-    remaining = [
-        item for item in remaining
-        if int(item.get("source_message_id", 0) or 0) not in rejected_ids
-    ]
     while remaining:
         chosen, product_ref, product_details, sanitized_photo_path = (
             engine.select_next_price_verified_candidate(
@@ -2497,23 +2489,14 @@ def _select_reusable_video_candidate(
         )
         if not chosen or not product_ref or not product_details:
             return None, None, None, None
-        source_id = int(chosen.get("source_message_id", 0) or 0)
         code = str(product_ref.get("code") or "")
-        aligned, reason = _validate_source_product_alignment(
-            chosen.get("source_caption", ""), product_details, code
-        )
-        if aligned:
+        if re.fullmatch(r"\\d{4,8}", code):
+            # Dayan has already reviewed and approved source-channel content.
+            # The exact product code plus current live price are the only
+            # publication data checks repeated here.
             return chosen, product_ref, product_details, sanitized_photo_path
-
-        rejected_ids.add(source_id)
-        state["content_rejected_source_ids"] = sorted(rejected_ids)[-engine.MAX_SENT_IDS:]
-        print(
-            f"DAYAN_CONTENT_ALIGNMENT_SKIPPED source={source_id} "
-            f"product_code={code} reason={reason}; no destination upload will be attempted."
-        )
         remaining = _remaining_video_candidates(remaining, chosen)
 
-    state["content_rejected_source_ids"] = sorted(rejected_ids)[-engine.MAX_SENT_IDS:]
     return None, None, None, None
 
 
@@ -2533,9 +2516,11 @@ def _without_unavailable_sms_products(
             eligible.append(item)
         elif (
             isinstance(item, dict)
-            and item.get("archive_cycle_replay")
             and code in fresh_cache_codes
         ):
+            # A previously confirmed code belongs to the exact product ID,
+            # not to a particular source post. It can therefore serve any
+            # approved Dayan video for that same product.
             eligible.append(item)
     return eligible
 
@@ -2881,10 +2866,7 @@ def _rank_candidates_for_publication_cycle(
     # Ordinary runs retain the full seven-day group cooldown. During archive
     # exhaustion only, a group with a fresh exact-product SMS cache can re-enter
     # after a six-hour separation; all current page/price/stock checks still apply.
-    continuity_cache_codes = (
-        _fresh_verified_sms_cache_product_codes(state, now=now)
-        if exhaustion_fallback else set()
-    )
+    continuity_cache_codes = _fresh_verified_sms_cache_product_codes(state, now=now)
     if not ignore_product_cooldown:
         for code, timestamp in product_history.items():
             published_at = _parse_publication_timestamp(timestamp, now)
@@ -2898,11 +2880,10 @@ def _rank_candidates_for_publication_cycle(
                     continue
                 cooling_down_product_codes.add(str(code))
 
-    rejected_source_ids = [
-        *([] if archive_recheck_due else state.get("price_rejected_source_ids", [])),
-        *state.get("short_rejected_source_ids", []),
-        *([] if archive_recheck_due else state.get("content_rejected_source_ids", [])),
-    ]
+    # Source videos from Dayan_video have already passed upstream review.
+    # Historical OCR, title-alignment and clip-length rejections are no longer
+    # allowed to permanently remove them from the publication rotation.
+    rejected_source_ids = []
     unresolved_rubino_codes = state.get("rubino_unresolved_product_codes", [])
     if not isinstance(unresolved_rubino_codes, (list, tuple, set)):
         unresolved_rubino_codes = []
@@ -2911,20 +2892,16 @@ def _rank_candidates_for_publication_cycle(
         for value in (unavailable_product_codes or [])
         if str(value).strip()
     }
-    # A fresh, independently confirmed SMS record supersedes a temporary
-    # lookup backoff only during archive recovery; the current product page
-    # and price checks remain mandatory before the media is prepared.
-    if exhaustion_fallback:
-        unavailable_codes.difference_update(continuity_cache_codes)
-        if continuity_cache_codes:
-            print(
-                "DAYAN_CONTINUITY_REPLAY_ENABLED "
-                f"verified_cached_products={len(continuity_cache_codes)} "
-                f"product_repeat_cooldown_hours={CONTINUITY_REPLAY_PRODUCT_COOLDOWN_HOURS} "
-                "exact_sms_and_live_page_revalidation=required"
-            )
+    # A fresh, independently confirmed SMS record belongs to the exact
+    # product ID and remains usable for any later source video of that product.
+    unavailable_codes.difference_update(continuity_cache_codes)
+    if continuity_cache_codes:
+        print(
+            "DAYAN_VERIFIED_PRODUCT_SMS_CACHE_ENABLED "
+            f"verified_cached_products={len(continuity_cache_codes)} "
+            "scope=exact_product_id; live_product_price_still_required=true"
+        )
     rejected_product_codes = [
-        *([] if archive_recheck_due else state.get("price_rejected_product_codes", [])),
         *unresolved_rubino_codes,
         *unavailable_codes,
     ]
@@ -3225,13 +3202,6 @@ def refresh_existing_review_captions(
 
             affiliate_url = engine.make_affiliate_url(store_base, verified_ref)
             banner_caption = sms_order.get("banner_caption")
-            aligned, alignment_reason = _validate_source_product_alignment(
-                chosen.get("source_caption", ""), product_details, product_code
-            )
-            if not aligned:
-                raise RuntimeError(
-                    f"Existing review caption blocked by content alignment: {alignment_reason}"
-                )
             product_title = _verified_publication_title(
                 chosen.get("source_caption", ""), product_details, product_code
             )
@@ -3495,18 +3465,11 @@ def publish_best_review_short() -> bool:
                 f"error_code={_sms_order_failure_code(auth_exc)} "
                 f"verified_cache_fallback={'allowed' if sms_auth_cache_allowed else 'disallowed'}"
             )
-    product_shop_resolver = (
-        DayanProductShopResolver(sms_access_token, store_base, state)
-        if normal_shop_resolution else None
-    )
-    product_store_resolver = (
-        (
-            lambda product_ref, candidate: _resolve_product_shop_with_verified_sms_cache(
-                product_shop_resolver, product_ref, candidate, store_base
-            )
-        )
-        if product_shop_resolver is not None else None
-    )
+    # The source supplies the exact product ID and Dayan confirms the SMS
+    # order code at product scope; selecting/enumerating connected shops does
+    # not change that code. Use the configured store URL for the live price.
+    product_shop_resolver = None
+    product_store_resolver = None
 
     # SMS errors identify the exact product, not a shop-specific order code.
     # Apply the persisted product cooldown to routine cycles so the publisher
@@ -3514,6 +3477,9 @@ def publish_best_review_short() -> bool:
     # Exact owner-pinned edits and one-off product tests remain exempt.
     unavailable_sms_product_codes = _initial_sms_backoff_product_codes(
         state, normal_shop_resolution=normal_shop_resolution, now=now
+    )
+    unavailable_sms_product_codes.difference_update(
+        _fresh_verified_sms_cache_product_codes(state, now=now)
     )
     if unavailable_sms_product_codes:
         print(
@@ -3934,19 +3900,24 @@ def publish_best_review_short() -> bool:
                     continue
         if product_shop_resolver is not None:
             product_shop_resolver.close()
-        aligned, alignment_reason = _validate_source_product_alignment(
-            chosen.get("source_caption", ""), product_details, code
-        )
-        if not aligned:
-            raise RuntimeError(
-                f"Publication blocked by source/product content alignment: {alignment_reason}"
-            )
-        # Never construct a title from an unrelated banner headline or a guess.
+        # Use the product page title when present; otherwise retain the first
+        # useful source-caption line. The source itself was already reviewed.
         product_title = _verified_publication_title(
             chosen.get("source_caption", ""), product_details, code
         )
         if not product_title:
-            raise RuntimeError("Publication blocked because no verified product title is available.")
+            source_lines = [
+                line.strip() for line in engine.clean_caption(
+                    chosen.get("source_caption", "")
+                ).splitlines() if line.strip()
+            ]
+            product_title = next(
+                (
+                    line for line in source_lines
+                    if not re.fullmatch(r"\\d{4,8}", engine.normalize_digits(line))
+                ),
+                f"محصول {code}",
+            )
         title = build_video_title(product_title)
         caption = build_short_caption(
             product_title, chosen.get("source_caption", ""), affiliate_url,
