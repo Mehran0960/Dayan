@@ -1218,7 +1218,7 @@ def _source_audio_is_silent(path: Path) -> bool:
     if result.returncode != 0:
         raise RuntimeError("Source audio inspection failed; original audio will be preserved.")
     report = (result.stderr or "") + "\n" + (result.stdout or "")
-    peak_match = re.search(r"max_volume:\\s*(-?(?:\\d+(?:\\.\\d*)?|inf))\\s*dB", report, re.IGNORECASE)
+    peak_match = re.search(r"max_volume:\s*(-?(?:\d+(?:\.\d*)?|inf))\s*dB", report, re.IGNORECASE)
     if not peak_match:
         raise RuntimeError("Source audio level could not be measured; original audio will be preserved.")
     peak_text = peak_match.group(1).lower()
