@@ -562,6 +562,7 @@ def fetch_sms_order_details(
         "https://newapi.dayanaffiliate.com/api/partner/v1/banners"
         f"?advertiseArea=1&advertiseKind=2&productIds={product_code}"
     )
+    print(f"DAYAN_SMS_LOOKUP_FILTER product_code={product_code} filter=exact_product_only")
     response = None
     last_error = None
     for attempt in range(SMS_BANNER_REQUEST_MAX_ATTEMPTS):
