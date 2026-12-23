@@ -3480,11 +3480,7 @@ def _rank_candidates_for_publication_cycle(
                     int(item.get("market_demand_score", 0) or 0)
                     for item in variants
                 )
-                best_popularity = max(
-                    int(item.get("popularity_score", 0) or 0)
-                    for item in variants
-                )
-                return (published_at, -best_demand, -best_popularity)
+                return (published_at, -best_demand)
 
             emergency_product_code, ranked = min(
                 emergency_groups.items(),
