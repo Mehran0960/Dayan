@@ -301,6 +301,36 @@ def test_sms_order_backoff_attempts_are_product_scoped_not_shop_scoped():
     assert state["sms_order_backoff"]["51668"]["attempts"] == 2
 
 
+def test_initial_sms_backoff_is_applied_only_to_routine_cycles():
+    from datetime import datetime, timedelta, timezone
+    from scripts import dayan_short_pipeline as pipeline
+
+    now = datetime(2026, 12, 23, 12, 0, tzinfo=timezone.utc)
+    state = {
+        "sms_order_backoff": {
+            "45638": {
+                "attempts": 1,
+                "failed_at": (now - timedelta(minutes=5)).isoformat(),
+                "retry_after": (now + timedelta(minutes=175)).isoformat(),
+                "error_code": "product_out_of_stock",
+            },
+            "39833": {
+                "attempts": 1,
+                "failed_at": (now - timedelta(hours=5)).isoformat(),
+                "retry_after": (now - timedelta(hours=1)).isoformat(),
+                "error_code": "product_banner_image_missing",
+            },
+        }
+    }
+
+    assert pipeline._initial_sms_backoff_product_codes(
+        state, normal_shop_resolution=True, now=now
+    ) == {"45638"}
+    assert pipeline._initial_sms_backoff_product_codes(
+        state, normal_shop_resolution=False, now=now
+    ) == set()
+
+
 def test_sms_order_backoff_filters_only_the_recently_failed_product():
     from datetime import datetime, timedelta, timezone
     from scripts import dayan_short_pipeline as pipeline
