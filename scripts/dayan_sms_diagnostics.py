@@ -164,6 +164,73 @@ def inspect_page(page, route: str, target_override: str | None = None) -> None:
                     f"product_code={product_code} matching_rows={len(safe_rows)} "
                     f"sms_code_present={str(any(len(row) > 1 and bool(row[1].strip()) for row in safe_rows)).lower()}"
                 )
+
+            # Query the same first-party service used by SmsService.js directly
+            # from the authenticated dashboard session. Only metadata is logged;
+            # never emit the SMS code, SMS text or a complete response body.
+            summary_probe_codes = list(dict.fromkeys(requested_codes[:12] + ["41264", "46437"]))
+            summary_results = page.evaluate(
+                """async (codes) => {
+                  const output = [];
+                  for (const code of codes) {
+                    try {
+                      const response = await fetch(
+                        "/panel/actionapi/partners/Sms/SmsSummaryByProduct",
+                        {
+                          method: "POST",
+                          credentials: "same-origin",
+                          headers: {"Content-Type": "application/json", "Accept": "application/json"},
+                          body: JSON.stringify({
+                            Offset: 0, Fetch: 100, ProductID: Number(code),
+                            Title: "", Type: 2, ShowError: true
+                          })
+                        }
+                      );
+                      const payload = await response.json();
+                      const result = payload && payload.Data ? payload.Data : {};
+                      const rows = Array.isArray(result.SmsSummaryByProductDto)
+                        ? result.SmsSummaryByProductDto : [];
+                      const rowSummaries = rows.slice(0, 100).map(row => {
+                        const entries = Object.entries(row || {});
+                        const matchingProduct = entries.some(([key, value]) =>
+                          /product(code|id)?/i.test(key) &&
+                          String(value == null ? "" : value).trim() === String(code)
+                        );
+                        const smsKeys = entries.filter(([key]) =>
+                          /sms.*(code|number)|(?:^|_)code(?:$|_)/i.test(key)
+                        );
+                        const smsPresent = smsKeys.some(([, value]) =>
+                          value !== null && value !== undefined && String(value).trim() !== ""
+                        );
+                        return {
+                          row_keys: entries.map(([key]) => key).sort(),
+                          exact_product_match: matchingProduct,
+                          sms_field_present: smsKeys.length > 0,
+                          sms_value_present: smsPresent
+                        };
+                      });
+                      output.push({
+                        requested_product_code: String(code),
+                        http_status: response.status,
+                        success: payload && payload.Success === true,
+                        data_keys: Object.keys(result || {}).sort(),
+                        total_count: Number(result.TotalCount || 0),
+                        row_count: rows.length,
+                        rows: rowSummaries
+                      });
+                    } catch (error) {
+                      output.push({
+                        requested_product_code: String(code),
+                        request_error: String(error && error.name || "Error")
+                      });
+                    }
+                  }
+                  return output;
+                }""",
+                summary_probe_codes,
+            )
+            for result in summary_results:
+                print("SMS_SUMMARY_API_DIAGNOSTIC=" + json.dumps(result, ensure_ascii=False))
         except Exception as exc:
             print("PRODUCT_SMS_QUERY_FAILED=" + type(exc).__name__)
 
