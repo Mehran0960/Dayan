@@ -2267,3 +2267,82 @@ def test_final_candidate_selector_uses_channel_publish_time_before_message_id():
     assert chosen["source_message_id"] == 22009
     assert product_ref["code"] == "51792"
 
+
+
+def test_sms_parser_accepts_supported_persian_and_english_variants():
+    from scripts import dayan_short_pipeline as pipeline
+
+    captions = [
+        "روش خرید: کد ۱۲۳۴۵۶ را برای شماره ۱۰۰۰۸۱ پیامک کنید.",
+        "پیامک عدد ۱۲۳۴۵۶ به شماره ۱۰۰۰۸۱",
+        "SMS 123456 to 100081",
+    ]
+    for caption in captions:
+        parsed = pipeline.extract_sms_order_details(caption)
+        assert parsed is not None
+        assert parsed["sms_code"] == "123456"
+        assert parsed["sms_number"] == "100081"
+
+
+def test_unreadable_live_banner_uses_only_exact_fresh_verified_sms_cache(tmp_path, monkeypatch):
+    import json
+    from datetime import datetime, timedelta, timezone
+    from scripts import dayan_short_pipeline as pipeline
+
+    now = datetime.now(timezone.utc)
+    cache_path = tmp_path / "sms-cache.json"
+    state_path = tmp_path / "state.json"
+    cache_path.write_text(json.dumps({
+        "49932": {
+            "sms_code": "1189607",
+            "sms_number": "100081",
+            "shop_domain": "irangajet.affdn.ir",
+            "verified_at": (now - timedelta(hours=2)).isoformat(),
+        }
+    }), encoding="utf-8")
+    state_path.write_text(json.dumps({
+        "review_shorts": [{
+            "product_code": "49932",
+            "destination": pipeline.TARGET_CHANNEL,
+            "sms_code": "1189607",
+            "sms_number": "100081",
+        }]
+    }), encoding="utf-8")
+    monkeypatch.setattr(pipeline, "SMS_ORDER_CACHE_FILE", cache_path)
+    monkeypatch.setattr(pipeline.engine, "STATE_FILE", state_path)
+
+    class FakeResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"data": [{
+                "productId": "49932",
+                "caption": "بنر دارای متن نامشخص",
+            }]}
+
+    monkeypatch.setattr(pipeline.requests, "get", lambda *args, **kwargs: FakeResponse())
+    result = pipeline.fetch_sms_order_details(
+        "49932", "https://irangajet.affdn.ir", access_token="test-token"
+    )
+    assert result["sms_code"] == "1189607"
+    assert result["sms_number"] == "100081"
+    assert result["banner_caption"] is None
+
+
+def test_sms_global_and_product_failures_are_distinguished():
+    from scripts import dayan_short_pipeline as pipeline
+
+    global_error = pipeline.SmsOrderLookupError(
+        "temporary API outage", "banner_api_transient", failure_scope="global"
+    )
+    assert pipeline._sms_order_failure_code(global_error) == "banner_api_transient"
+    assert global_error.failure_scope == "global"
+
+    product_error = pipeline.SmsOrderLookupError(
+        "no readable SMS order details",
+        "banner_without_readable_sms_details",
+        failure_scope="product",
+    )
+    assert pipeline._sms_order_failure_code(product_error) == "banner_without_readable_sms_details"
+    assert product_error.failure_scope == "product"
