@@ -38,7 +38,5 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e .
-      - name: Install Chromium
-        run: python -m playwright install --with-deps chromium
       - name: Inspect panel SMS routes without submitting changes
         run: python scripts/dayan_panel_sms_inspector.py
