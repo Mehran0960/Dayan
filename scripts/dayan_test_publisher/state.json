@@ -22067,9 +22067,22 @@
         "error_code": "",
         "submission_started": null
       }
-    ]
+    ],
+    "21685:46081:rubika": [],
+    "21677:50428:rubika": []
   },
-  "delivery_repair_claim": null,
+  "delivery_repair_claim": {
+    "key": "21677:50428",
+    "destination": "rubika",
+    "source_message_id": 21677,
+    "product_code": "50428",
+    "qa_message_id": 91,
+    "attempt_number": 1,
+    "previous_status": "retry",
+    "claim_id": "c7540e02-a3ab-4181-bee8-9fbfe700a6c0",
+    "claimed_at": "2026-12-23T18:41:52.563270+00:00",
+    "status": "claimed"
+  },
   "delivery_self_heal_last_attempt_at": "2026-12-23T16:25:22.056081+00:00",
   "delivery_self_heal_last_attempt": {
     "key": "21759:51635",
