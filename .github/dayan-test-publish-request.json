@@ -3,7 +3,8 @@
   "purpose": "single_test_video",
   "requested_at": "2026-12-23",
   "blocked_at": "2026-12-17",
-  "reason": "Owner requested one manual test send through the isolated test-only publisher; public destinations are excluded.",
+  "reason": "Second and final owner-requested private test attempt after adding bounded retries to Telegram preflight; Telegram test channel only, no public destination.",
   "requested_by": "owner",
-  "scope": "telegram_test_channel_only"
+  "scope": "telegram_test_channel_only",
+  "retry_count": 1
 }
