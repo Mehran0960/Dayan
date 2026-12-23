@@ -69,17 +69,28 @@ jobs:
           token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
           if not token:
               raise SystemExit("TELEGRAM_BOT_TOKEN is missing in the Dayan repository secrets.")
+          import time
           def call(method, **params):
               url = f"https://api.telegram.org/bot{token}/{method}"
               request = urllib.request.Request(url, data=urllib.parse.urlencode(params).encode())
-              try:
-                  with urllib.request.urlopen(request, timeout=20) as response:
-                      body = json.loads(response.read().decode())
-              except Exception as exc:
-                  raise SystemExit(f"Telegram {method} check failed ({type(exc).__name__}); no message sent.")
-              if not body.get("ok"):
-                  raise SystemExit(f"Telegram {method} check was rejected; no message sent.")
-              return body["result"]
+              last_error = None
+              for attempt in range(3):
+                  try:
+                      with urllib.request.urlopen(request, timeout=30) as response:
+                          body = json.loads(response.read().decode())
+                      if not body.get("ok"):
+                          raise SystemExit(f"Telegram {method} check was rejected; no message sent.")
+                      return body["result"]
+                  except SystemExit:
+                      raise
+                  except Exception as exc:
+                      last_error = exc
+                      if attempt < 2:
+                          time.sleep(2 * (attempt + 1))
+              raise SystemExit(
+                  f"Telegram {method} check failed after three network attempts "
+                  f"({type(last_error).__name__}); no message sent."
+              )
           bot = call("getMe")
           channel = call("getChat", chat_id="@testeentesharedayan")
           member = call("getChatMember", chat_id="@testeentesharedayan", user_id=bot["id"])
