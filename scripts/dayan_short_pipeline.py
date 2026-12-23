@@ -32,7 +32,7 @@ MAX_OUTPUT_BYTES = 48 * 1024 * 1024
 SMS_ORDER_CACHE_FILE = ROOT / "scripts" / "dayan_test_publisher" / "sms_order_cache.json"
 SMS_OVERLAY_TEMPLATE_REVISION = 24  # Verified product title and SMS overlay layout.
 SMS_ORDER_CACHE_MAX_AGE = timedelta(hours=24)
-SMS_BANNER_REQUEST_TIMEOUT = (8, 20)
+SMS_BANNER_REQUEST_TIMEOUT = (5, 12)
 SMS_BANNER_REQUEST_MAX_ATTEMPTS = 2
 CAPTION_TEMPLATE_VERSION = "verified_product_title_fixed_fields_no_source_description_v6"
 MIN_SOURCE_DURATION_SECONDS = 10.0  # Reject micro-clips; accepted source videos retain their full duration.
@@ -40,9 +40,10 @@ SMS_ORDER_BACKOFF_BASE_MINUTES = 30
 SMS_ORDER_BACKOFF_MAX_MINUTES = 120
 SMS_ORDER_BACKOFF_ENTRY_TTL_DAYS = 7
 SMS_ORDER_BACKOFF_MAX_ENTRIES = 500
-# Keep each scheduled run bounded, but inspect a meaningful batch so the archive
-# rotation can reach currently orderable products without burning the 40-minute job limit.
-SMS_ORDER_MAX_LOOKUPS_PER_RUN = 36
+# Keep each scheduled run bounded while widening the eligible-product search.
+# Two (5s connect, 12s read) attempts per lookup keep 48 candidates within the
+# existing 40-minute job budget, with headroom for rendering and destination uploads.
+SMS_ORDER_MAX_LOOKUPS_PER_RUN = 48
 SMS_ORDER_NO_IMAGE_BACKOFF_MINUTES = 360
 SMS_ORDER_OUT_OF_STOCK_BACKOFF_MINUTES = 180
 SMS_ORDER_UNREADABLE_CAPTION_BACKOFF_MINUTES = 120
