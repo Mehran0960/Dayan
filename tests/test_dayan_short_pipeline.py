@@ -1444,6 +1444,7 @@ def test_fallback_video_selection_allows_previously_published_product_codes(monk
         observed["allow_published_product_repeats"] = kwargs.get(
             "allow_published_product_repeats"
         )
+        observed["preserve_queue_order"] = kwargs.get("preserve_queue_order")
         return expected
 
     monkeypatch.setattr(engine, "select_next_price_verified_candidate", fake_select)
@@ -1457,6 +1458,7 @@ def test_fallback_video_selection_allows_previously_published_product_codes(monk
 
     assert result == expected
     assert observed["allow_published_product_repeats"] is True
+    assert observed["preserve_queue_order"] is True
 
 
 def test_publication_cycle_holds_a_previously_published_source_inside_90_day_cooldown():
@@ -3472,3 +3474,111 @@ def test_category_diversity_avoids_the_last_three_categories_when_alternatives_e
     )
 
     assert ordered[0]["product_category"] == "automotive"
+
+
+def test_main_category_groups_all_fashion_subcategories_together():
+    assert pipeline.engine.main_product_category("clothing") == "fashion"
+    assert pipeline.engine.main_product_category("footwear") == "fashion"
+    assert pipeline.engine.main_product_category("fashion_accessories") == "fashion"
+    assert pipeline.engine.main_product_category("audio_wearables") == "technology"
+
+
+def test_category_rotation_beats_source_age_bands_and_avoids_recent_fashion():
+    from datetime import datetime, timezone
+
+    now = datetime(2026, 12, 23, 18, 0, tzinfo=timezone.utc)
+    candidates = [
+        {"source_message_id": 510, "source_date": "2026-12-23T17:59:00+00:00",
+         "product_refs": [{"route": "fastcart", "code": "63101"}],
+         "product_category": "clothing", "market_demand_score": 75, "popularity_score": 100},
+        {"source_message_id": 511, "source_date": "2026-12-10T12:00:00+00:00",
+         "product_refs": [{"route": "fastcart", "code": "63102"}],
+         "product_category": "audio_wearables", "market_demand_score": 62, "popularity_score": 78},
+        {"source_message_id": 512, "source_date": "2026-12-01T12:00:00+00:00",
+         "product_refs": [{"route": "fastcart", "code": "63103"}],
+         "product_category": "tools", "market_demand_score": 48, "popularity_score": 63},
+        {"source_message_id": 513, "source_date": "2026-12-05T12:00:00+00:00",
+         "product_refs": [{"route": "fastcart", "code": "63104"}],
+         "product_category": "home_living", "market_demand_score": 55, "popularity_score": 72},
+    ]
+
+    ordered = _prioritize_persian_speech_within_product_groups(
+        candidates,
+        {},
+        recent_categories=["fashion", "fashion", "fashion", "fashion"],
+        now=now,
+    )
+
+    assert ordered[0]["main_product_category"] == "technology"
+    assert ordered[1]["main_product_category"] == "home_living"
+    assert ordered[-1]["main_product_category"] == "fashion"
+
+
+def test_category_rotation_uses_market_demand_when_families_are_equally_fresh():
+    from datetime import datetime, timezone
+
+    now = datetime(2026, 12, 23, 18, 0, tzinfo=timezone.utc)
+    candidates = [
+        {"source_message_id": 520, "source_date": "2026-12-23T17:59:00+00:00",
+         "product_refs": [{"route": "fastcart", "code": "63201"}],
+         "product_category": "tools", "market_demand_score": 50, "popularity_score": 60},
+        {"source_message_id": 521, "source_date": "2026-12-23T17:58:00+00:00",
+         "product_refs": [{"route": "fastcart", "code": "63202"}],
+         "product_category": "smartphones", "market_demand_score": 68, "popularity_score": 75},
+        {"source_message_id": 522, "source_date": "2026-12-23T17:57:00+00:00",
+         "product_refs": [{"route": "fastcart", "code": "63203"}],
+         "product_category": "home_living", "market_demand_score": 56, "popularity_score": 71},
+    ]
+
+    ordered = _prioritize_persian_speech_within_product_groups(
+        candidates, {}, recent_categories=[], now=now
+    )
+
+    assert ordered[0]["main_product_category"] == "technology"
+
+
+def test_price_selector_can_preserve_category_queue_order():
+    old = {
+        "source_message_id": 610,
+        "source_date": "2026-12-01T12:00:00+00:00",
+        "media_type": "video",
+        "video_url": "https://telesco.pe/older-first-in-rotation.mp4",
+        "product_refs": [{"route": "fastcart", "code": "63301"}],
+    }
+    newer = {
+        "source_message_id": 611,
+        "source_date": "2026-12-20T12:00:00+00:00",
+        "media_type": "video",
+        "video_url": "https://telesco.pe/newer-second-in-rotation.mp4",
+        "product_refs": [{"route": "fastcart", "code": "63302"}],
+    }
+
+    chosen_default, _ = pipeline.engine.select_next_candidate([old, newer], {})
+    chosen_rotation, _ = pipeline.engine.select_next_candidate(
+        [old, newer], {}, preserve_queue_order=True
+    )
+
+    assert chosen_default["source_message_id"] == 611
+    assert chosen_rotation["source_message_id"] == 610
+
+
+def test_reusable_selector_requests_category_queue_order(monkeypatch):
+    observed = {}
+
+    def fake_select(candidates, overrides, sent_codes, store_base, state, **kwargs):
+        observed["preserve_queue_order"] = kwargs.get("preserve_queue_order")
+        return (
+            candidates[0],
+            {"route": "fastcart", "code": "63401"},
+            {"title": "Product"},
+            None,
+        )
+
+    monkeypatch.setattr(pipeline.engine, "select_next_price_verified_candidate", fake_select)
+    result = _select_reusable_video_candidate(
+        [{"source_message_id": 620, "product_refs": [{"route": "fastcart", "code": "63401"}]}],
+        {}, set(), "https://shop.affdn.ir", {},
+    )
+
+    assert result[0]["source_message_id"] == 620
+    assert observed["preserve_queue_order"] is True
