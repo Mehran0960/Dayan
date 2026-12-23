@@ -12686,11 +12686,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "کلاه ضد سردرد و میگرن مدل 47221",
             "process": "done",
             "is_hidden": null,
             "video_id": "74941158"
           },
-          "completed_at": "2026-12-22T17:06:20.165170+00:00"
+          "completed_at": "2026-12-22T17:06:20.165170+00:00",
+          "last_verified_at": "2026-12-23T11:45:46.869577+00:00"
         },
         "filo": {
           "status": "retry",
@@ -12892,11 +12894,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
-            "process": "transferring",
+            "title": "سردوش حرفه ای چند حالته مدل 41183",
+            "process": "done",
             "is_hidden": null,
             "video_id": "74951799"
           },
-          "completed_at": "2026-12-23T10:40:41.351117+00:00"
+          "completed_at": "2026-12-23T10:40:41.351117+00:00",
+          "last_verified_at": "2026-12-23T11:45:41.742911+00:00"
         },
         "filo": {
           "status": "retry",
@@ -12995,11 +12999,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "دستگاه پلمپ حرارتی کاتر دار مدل 47321",
             "process": "transferring",
             "is_hidden": null,
             "video_id": "74952907"
           },
-          "completed_at": "2026-12-23T11:43:21.371800+00:00"
+          "completed_at": "2026-12-23T11:43:21.371800+00:00",
+          "last_verified_at": "2026-12-23T11:45:36.620990+00:00"
         },
         "filo": {
           "status": "retry",
@@ -15308,11 +15314,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
-            "process": "transferring",
+            "title": "سردوش حرفه ای چند حالته مدل 41183",
+            "process": "done",
             "is_hidden": null,
             "video_id": "74951799"
           },
-          "completed_at": "2026-12-23T10:40:41.351117+00:00"
+          "completed_at": "2026-12-23T10:40:41.351117+00:00",
+          "last_verified_at": "2026-12-23T11:45:41.742911+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -15325,7 +15333,7 @@
           "completed_at": "2026-12-23T10:41:09.275118+00:00"
         }
       },
-      "updated_at": "2026-12-23T10:41:09.275250+00:00"
+      "updated_at": "2026-12-23T11:45:41.742934+00:00"
     },
     "21451:47210": {
       "source_message_id": 21451,
@@ -16042,11 +16050,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "دستگاه پلمپ حرارتی کاتر دار مدل 47321",
             "process": "transferring",
             "is_hidden": null,
             "video_id": "74952907"
           },
-          "completed_at": "2026-12-23T11:43:21.371800+00:00"
+          "completed_at": "2026-12-23T11:43:21.371800+00:00",
+          "last_verified_at": "2026-12-23T11:45:36.620990+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -16059,7 +16069,7 @@
           "completed_at": "2026-12-23T11:43:05.380388+00:00"
         }
       },
-      "updated_at": "2026-12-23T11:43:21.371911+00:00"
+      "updated_at": "2026-12-23T11:45:36.621024+00:00"
     },
     "20868:39832": {
       "source_message_id": 20868,
@@ -19864,14 +19874,16 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "کلاه ضد سردرد و میگرن مدل 47221",
             "process": "done",
             "is_hidden": null,
             "video_id": "74941158"
           },
-          "completed_at": "2026-12-22T17:06:20.165170+00:00"
+          "completed_at": "2026-12-22T17:06:20.165170+00:00",
+          "last_verified_at": "2026-12-23T11:45:46.869577+00:00"
         }
       },
-      "updated_at": "2026-12-22T17:06:20.165305+00:00"
+      "updated_at": "2026-12-23T11:45:46.869602+00:00"
     },
     "9254:39244": {
       "source_message_id": 9254,
@@ -20027,8 +20039,8 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-23T10:43:26.218968+00:00",
-  "delivery_self_heal_last_verify_count": 0,
+  "delivery_self_heal_last_verify_at": "2026-12-23T11:45:46.869673+00:00",
+  "delivery_self_heal_last_verify_count": 3,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
@@ -23463,8 +23475,8 @@
       "error_code": "product_out_of_stock"
     }
   },
-  "rubino_route_probe_cursor": 24,
-  "rubino_route_probe_last_api_host": "rubinog2c24.iranlms.ir",
+  "rubino_route_probe_cursor": 28,
+  "rubino_route_probe_last_api_host": "rubinog2c28.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
