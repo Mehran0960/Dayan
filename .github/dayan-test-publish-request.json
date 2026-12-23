@@ -1,7 +1,9 @@
 {
-  "status": "blocked_stock_verification",
+  "status": "pending",
   "purpose": "single_test_video",
-  "requested_at": "2026-12-17",
+  "requested_at": "2026-12-23",
   "blocked_at": "2026-12-17",
-  "reason": "No candidate produced reliable in-stock evidence; no Telegram message was sent."
+  "reason": "Owner requested one manual test send through the isolated test-only publisher; public destinations are excluded.",
+  "requested_by": "owner",
+  "scope": "telegram_test_channel_only"
 }
