@@ -3476,6 +3476,28 @@ def test_category_diversity_avoids_the_last_three_categories_when_alternatives_e
     assert ordered[0]["product_category"] == "automotive"
 
 
+def test_market_demand_score_excludes_source_views_price_and_discount():
+    from datetime import datetime, timezone
+
+    now = datetime(2026, 12, 23, 18, 0, tzinfo=timezone.utc)
+    plain = pipeline.engine.score_product_potential({
+        "source_caption": "گوشی هوشمند سامسونگ",
+        "source_date": now.isoformat(),
+        "views": 1,
+    }, now=now)
+    high_views_and_discount = pipeline.engine.score_product_potential({
+        "source_caption": "گوشی هوشمند سامسونگ قیمت مناسب با ۵۰٪ تخفیف قیمت ۲۰,۰۰۰,۰۰۰ تومان",
+        "source_date": now.isoformat(),
+        "views": 100000,
+    }, now=now)
+
+    expected = pipeline.engine.category_market_demand_score("smartphones")
+    assert plain["market_demand_score"] == expected
+    assert high_views_and_discount["market_demand_score"] == expected
+    assert high_views_and_discount["view_points"] > plain["view_points"]
+    assert high_views_and_discount["discount_points"] > plain["discount_points"]
+
+
 def test_main_category_groups_all_fashion_subcategories_together():
     assert pipeline.engine.main_product_category("clothing") == "fashion"
     assert pipeline.engine.main_product_category("footwear") == "fashion"
@@ -3521,13 +3543,13 @@ def test_category_rotation_uses_market_demand_when_families_are_equally_fresh():
     candidates = [
         {"source_message_id": 520, "source_date": "2026-12-23T17:59:00+00:00",
          "product_refs": [{"route": "fastcart", "code": "63201"}],
-         "product_category": "tools", "market_demand_score": 50, "popularity_score": 60},
+         "product_category": "tools", "market_demand_score": 50, "popularity_score": 100},
         {"source_message_id": 521, "source_date": "2026-12-23T17:58:00+00:00",
          "product_refs": [{"route": "fastcart", "code": "63202"}],
-         "product_category": "smartphones", "market_demand_score": 68, "popularity_score": 75},
+         "product_category": "smartphones", "market_demand_score": 1, "popularity_score": 0},
         {"source_message_id": 522, "source_date": "2026-12-23T17:57:00+00:00",
          "product_refs": [{"route": "fastcart", "code": "63203"}],
-         "product_category": "home_living", "market_demand_score": 56, "popularity_score": 71},
+         "product_category": "home_living", "market_demand_score": 56, "popularity_score": 99},
     ]
 
     ordered = _prioritize_persian_speech_within_product_groups(
