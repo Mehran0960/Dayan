@@ -773,6 +773,49 @@ def video_catalog_record(item, overrides):
     }
 
 
+def _merge_partner_api_product_details(page_details, product_ref):
+    """Fill missing title/current price only from an exact product-ID partner record."""
+    details = dict(page_details or {})
+    partner = (product_ref or {}).get("partner_api_details")
+    if not isinstance(partner, dict):
+        return details
+
+    partner_title = str(partner.get("title") or "").strip()
+    if partner_title and (
+        not details.get("title") or is_generic_store_title(details.get("title"))
+    ):
+        details["title"] = partner_title
+
+    def amount(value):
+        try:
+            parsed = int(float(str(value).replace(",", "").strip()))
+        except (TypeError, ValueError, OverflowError):
+            return None
+        return parsed if parsed > 0 else None
+
+    original = amount(partner.get("price_toman"))
+    discounted = amount(partner.get("discount_price_toman"))
+    if original and discounted and discounted < original:
+        if not details.get("original_price"):
+            details["original_price"] = _format_price(original)
+        if not details.get("discounted_price"):
+            details["discounted_price"] = _format_price(discounted)
+    elif discounted and not details.get("discounted_price"):
+        details["discounted_price"] = _format_price(discounted)
+    elif original and not details.get("discounted_price") and not details.get("original_price"):
+        details["discounted_price"] = _format_price(original)
+
+    details["partner_api_verified"] = bool(
+        partner.get("product_id")
+        and str(partner.get("product_id")) == str((product_ref or {}).get("code") or "")
+        and details.get("title")
+        and (details.get("discounted_price") or details.get("original_price"))
+    )
+    if details["partner_api_verified"]:
+        details["partner_api_source"] = "dayan_partner_product_api"
+    return details
+
+
 def select_next_price_verified_candidate(
     queue, overrides, sent_product_codes, store_base, state,
     *, allow_published_product_repeats=False, product_store_resolver=None,
@@ -843,7 +886,7 @@ def select_next_price_verified_candidate(
                 stock_skipped_codes.add(str(product_ref["code"]))
                 print(
                     f"Skipping source={chosen.get('source_message_id')} "
-                    "because no connected shop produced a verified SMS banner."
+                    "because no connected shop contains the exact partner product ID."
                 )
                 continue
             if isinstance(resolved_shop, str) and resolved_shop.strip():
@@ -871,6 +914,7 @@ def select_next_price_verified_candidate(
         sanitized_photo_path = None
         try:
             product_details = fetch_product_details(affiliate_url)
+            product_details = _merge_partner_api_product_details(product_details, product_ref)
             availability_status = product_details.get("availability_status", "unknown")
             record_product_stock_observation(
                 state,
@@ -889,7 +933,7 @@ def select_next_price_verified_candidate(
                 continue
             if availability_status == "unknown":
                 has_live_product_details = bool(
-                    product_details.get("page_found")
+                    (product_details.get("page_found") or product_details.get("partner_api_verified"))
                     and product_details.get("title")
                     and (
                         product_details.get("discounted_price")
@@ -928,7 +972,7 @@ def select_next_price_verified_candidate(
                     f"Stock unknown but product remains eligible source={chosen.get('source_message_id')} "
                     f"product_code={product_ref['code']} "
                     f"recent_source_prior={str(recent_source_prior).lower()}; "
-                    "live title and price are verified, so this product will not block the publication cycle."
+                    "verified product title and price are available, so this product will not block the publication cycle."
                 )
             else:
                 print(

@@ -283,6 +283,24 @@ def test_sms_order_backoff_stale_entries_expire_and_reset_attempt_count():
     assert state["sms_order_backoff"]["51668"]["attempts"] == 1
 
 
+def test_sms_order_backoff_attempts_are_product_scoped_not_shop_scoped():
+    from datetime import datetime, timedelta, timezone
+    from scripts import dayan_short_pipeline as pipeline
+
+    first = datetime(2026, 12, 21, 10, 0, tzinfo=timezone.utc)
+    state = {}
+    pipeline._record_sms_order_failure(
+        state, "51668", RuntimeError("SMS unavailable"),
+        now=first, shop_domain="shop-a.affdn.ir",
+    )
+    retry = pipeline._record_sms_order_failure(
+        state, "51668", RuntimeError("SMS unavailable"),
+        now=first + timedelta(minutes=5), shop_domain="shop-b.affdn.ir",
+    )
+    assert retry == first + timedelta(minutes=65)
+    assert state["sms_order_backoff"]["51668"]["attempts"] == 2
+
+
 def test_sms_order_backoff_filters_only_the_recently_failed_product():
     from datetime import datetime, timedelta, timezone
     from scripts import dayan_short_pipeline as pipeline
@@ -842,7 +860,7 @@ def test_persian_and_arabic_indic_digits_are_normalized_without_changing_values(
 
 
 
-def test_sms_cache_fallback_accepts_only_fresh_exact_product_and_store_match(tmp_path, monkeypatch):
+def test_sms_cache_fallback_accepts_fresh_exact_product_independent_of_selected_store(tmp_path, monkeypatch):
     import json
     from datetime import datetime, timedelta, timezone
     from scripts import dayan_short_pipeline as pipeline
@@ -870,7 +888,7 @@ def test_sms_cache_fallback_accepts_only_fresh_exact_product_and_store_match(tmp
     monkeypatch.setattr(pipeline.engine, "STATE_FILE", state_path)
 
     result = pipeline._load_verified_sms_order_cache(
-        "49932", "irangajet.affdn.ir", now=now
+        "49932", "another-connected-shop.affdn.ir", now=now
     )
     assert result is not None
     assert result["sms_code"] == "1189607"
@@ -879,7 +897,7 @@ def test_sms_cache_fallback_accepts_only_fresh_exact_product_and_store_match(tmp
     assert result["instruction"] == "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱"
 
 
-def test_sms_cache_fallback_rejects_stale_wrong_shop_or_unconfirmed_code(tmp_path, monkeypatch):
+def test_sms_cache_fallback_rejects_stale_or_unconfirmed_product_code(tmp_path, monkeypatch):
     import json
     from datetime import datetime, timedelta, timezone
     from scripts import dayan_short_pipeline as pipeline
@@ -915,8 +933,8 @@ def test_sms_cache_fallback_rejects_stale_wrong_shop_or_unconfirmed_code(tmp_pat
 
     write_cache(now - timedelta(hours=1))
     assert pipeline._load_verified_sms_order_cache(
-        "49932", "wrong-shop.example", now=now
-    ) is None
+        "49932", "another-connected-shop.affdn.ir", now=now
+    ) is not None
 
     state_path.write_text(json.dumps({
         "review_shorts": [{
@@ -2539,7 +2557,7 @@ def test_sms_banner_network_timeout_and_retry_budget_are_bounded(monkeypatch):
     assert pipeline.SMS_BANNER_REQUEST_MAX_ATTEMPTS == 2
     assert pipeline.SMS_BANNER_REQUEST_TIMEOUT == (5, 12)
 
-def test_product_shop_resolver_finds_exact_product_and_sms_banner_in_correct_shop(monkeypatch):
+def test_product_shop_resolver_finds_exact_product_without_shop_coupled_sms_banner(monkeypatch):
     calls = []
 
     class FakePartnerClient:
@@ -2563,13 +2581,8 @@ def test_product_shop_resolver_finds_exact_product_and_sms_banner_in_correct_sho
                 }]
             return []
 
-        def get_banners(self, *, advertise_area, advertise_kind, shop_domain, product_ids):
-            calls.append(("banner", advertise_area, advertise_kind, shop_domain, tuple(product_ids)))
-            return [{
-                "productId": "51668",
-                "caption": "کد 123456 را به شماره 100081 ارسال کنید",
-                "errors": None,
-            }]
+        def get_banners(self, **_kwargs):
+            raise AssertionError("SMS banner lookup must not be coupled to shop discovery.")
 
         def close(self):
             self.closed = True
@@ -2596,28 +2609,27 @@ def test_product_shop_resolver_finds_exact_product_and_sms_banner_in_correct_sho
     resolver = pipeline.DayanProductShopResolver(
         "test-token", "https://shop-a.affdn.ir", state
     )
+    product_ref = {"route": "fastcart", "code": "51668"}
     shop = resolver.resolve(
-        {"route": "fastcart", "code": "51668"},
+        product_ref,
         {"source_message_id": 21752, "source_caption": "محصول آزمایشی"},
     )
 
     assert shop == "shop-b.affdn.ir"
     assert ("search", "51668", "shop-a.affdn.ir") in calls
     assert ("search", "51668", "shop-b.affdn.ir") in calls
-    assert ("banner", "1", "2", "shop-b.affdn.ir", ("51668",)) in calls
-    assert "51668" not in state["sms_order_backoff"]
+    assert state["sms_order_backoff"]["51668"]["attempts"] == 3
     assert "51668" not in state["product_availability_cache"]
+    assert product_ref["partner_api_details"]["product_id"] == "51668"
+    assert product_ref["partner_api_details"]["title"] == "محصول آزمایشی"
+    assert product_ref["partner_api_details"]["price_toman"] == 1200000
     mapping = state["product_shop_lookup_cache"]["51668"]
     assert mapping["status"] == "verified"
     assert mapping["shop_domain"] == "shop-b.affdn.ir"
+    assert mapping["partner_api_product"]["product_id"] == "51668"
     assert "sms_code" not in mapping
     assert "sms_number" not in mapping
     assert "caption" not in mapping
-    verified_order = resolver.pop_sms_order("51668")
-    assert verified_order is not None
-    assert verified_order["sms_code"] == "123456"
-    assert verified_order["sms_number"] == "100081"
-    assert "کد" in verified_order["banner_caption"]
     assert resolver.pop_sms_order("51668") is None
 
 
@@ -2653,7 +2665,7 @@ def test_product_shop_resolver_caches_definitive_missing_banner_without_sms_valu
         {"source_message_id": 21752},
     ) is False
     mapping = state["product_shop_lookup_cache"]["51668"]
-    assert mapping["status"] == "no_valid_sms_banner"
+    assert mapping["status"] == "product_not_found"
     assert mapping["shop_domain"] is None
     assert "sms_code" not in mapping
     assert "sms_number" not in mapping
@@ -2717,3 +2729,42 @@ def test_make_affiliate_url_uses_verified_product_shop_and_stock_cache_is_shop_s
     assert relay.availability_cache_is_blocked(
         state, "51668", shop_domain="old-shop.affdn.ir"
     )
+
+
+
+def test_partner_catalog_metadata_fills_missing_page_title_and_price_without_inventing_stock():
+    from scripts.dayan_test_publisher import relay
+
+    details = relay._merge_partner_api_product_details(
+        {
+            "title": None,
+            "original_price": None,
+            "discounted_price": None,
+            "page_found": False,
+            "availability_status": "unknown",
+            "availability_source": "page_request_failed",
+        },
+        {
+            "code": "51668",
+            "partner_api_details": {
+                "product_id": "51668",
+                "title": "محصول آزمایشی",
+                "price_toman": 1200000,
+                "discount_price_toman": 999000,
+            },
+        },
+    )
+
+    assert details["title"] == "محصول آزمایشی"
+    assert details["original_price"] == "1,200,000 تومان"
+    assert details["discounted_price"] == "999,000 تومان"
+    assert details["partner_api_verified"] is True
+    assert details["page_found"] is False
+    assert details["availability_status"] == "unknown"
+
+
+def test_sms_parser_rejects_any_destination_other_than_the_dayan_order_number():
+    parsed = pipeline.extract_sms_order_details(
+        "کد 123456 را به شماره 100082 ارسال کنید"
+    )
+    assert parsed is None
