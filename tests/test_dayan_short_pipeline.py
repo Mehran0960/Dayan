@@ -2440,9 +2440,9 @@ def test_global_sms_outage_uses_cache_only_for_other_candidates_when_transient()
 
 
 def test_sms_lookup_cycle_budget_bounds_normal_scan_but_not_pinned_product():
-    assert pipeline.SMS_ORDER_MAX_LOOKUPS_PER_RUN == 36
-    assert not pipeline._sms_lookup_cycle_limit_reached(35)
-    assert pipeline._sms_lookup_cycle_limit_reached(36)
+    assert pipeline.SMS_ORDER_MAX_LOOKUPS_PER_RUN == 48
+    assert not pipeline._sms_lookup_cycle_limit_reached(47)
+    assert pipeline._sms_lookup_cycle_limit_reached(48)
     assert not pipeline._sms_lookup_cycle_limit_reached(100, pinned_product=True)
 
 
@@ -2537,4 +2537,4 @@ def test_sms_banner_network_timeout_and_retry_budget_are_bounded(monkeypatch):
 
     assert calls == [pipeline.SMS_BANNER_REQUEST_TIMEOUT] * pipeline.SMS_BANNER_REQUEST_MAX_ATTEMPTS
     assert pipeline.SMS_BANNER_REQUEST_MAX_ATTEMPTS == 2
-    assert pipeline.SMS_BANNER_REQUEST_TIMEOUT == (8, 20)
+    assert pipeline.SMS_BANNER_REQUEST_TIMEOUT == (5, 12)
