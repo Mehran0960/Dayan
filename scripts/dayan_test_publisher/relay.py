@@ -1578,15 +1578,37 @@ def is_generic_store_title(title):
     normalized = re.sub(r"[\s|·\-—_]+", "", str(title or "").lower())
     return normalized in {"ایرانگجت", "irangadget", "iran-gadget", "ایرانگجتفروشگاه"}
 
-# One connection failure opens a per-run circuit for this store host. This avoids
-# repeating long timeouts for every candidate while leaving them eligible next run.
-_PRODUCT_PAGE_HOST_FAILURES = set()
+# A transient connection failure for one product must not exclude every
+# product in the same store for the rest of the publication cycle. Open the
+# per-run host circuit only after two distinct product-page lookups fail.
+_PRODUCT_PAGE_HOST_FAILURES = {}
+_PRODUCT_PAGE_HOST_FAILURE_THRESHOLD = 2
 _PRODUCT_PAGE_RETRYABLE_HTTP_STATUSES = {429, 500, 502, 503, 504}
+
+
+def _product_page_host_circuit_open(host):
+    return bool(
+        host
+        and int(_PRODUCT_PAGE_HOST_FAILURES.get(host, 0) or 0)
+        >= _PRODUCT_PAGE_HOST_FAILURE_THRESHOLD
+    )
+
+
+def _record_product_page_host_failure(host):
+    if host:
+        _PRODUCT_PAGE_HOST_FAILURES[host] = (
+            int(_PRODUCT_PAGE_HOST_FAILURES.get(host, 0) or 0) + 1
+        )
+
+
+def _clear_product_page_host_failure(host):
+    if host:
+        _PRODUCT_PAGE_HOST_FAILURES.pop(host, None)
 
 
 def _get_product_page_response(url):
     host = (urlparse(url).hostname or "").lower()
-    if host and host in _PRODUCT_PAGE_HOST_FAILURES:
+    if _product_page_host_circuit_open(host):
         return None
 
     for attempt in range(2):
@@ -1606,9 +1628,9 @@ def _get_product_page_response(url):
                         retry_after = None
                     time.sleep(min(5, max(1, retry_after if retry_after is not None else 1)))
                     continue
-                if host:
-                    _PRODUCT_PAGE_HOST_FAILURES.add(host)
+                _record_product_page_host_failure(host)
             response.raise_for_status()
+            _clear_product_page_host_failure(host)
             return response
         except requests.exceptions.RequestException as exc:
             retryable = isinstance(
@@ -1618,15 +1640,15 @@ def _get_product_page_response(url):
             if retryable and attempt == 0:
                 time.sleep(1)
                 continue
-            if retryable and host:
-                _PRODUCT_PAGE_HOST_FAILURES.add(host)
+            if retryable:
+                _record_product_page_host_failure(host)
             raise
     return None
 
 
 def fetch_product_details(affiliate_url):
     host = (urlparse(affiliate_url).hostname or "").lower()
-    if host and host in _PRODUCT_PAGE_HOST_FAILURES:
+    if _product_page_host_circuit_open(host):
         print("Product-page host circuit open; deferring live check to the next scheduled run.")
         return {
             "title": None, "original_price": None, "discounted_price": None,
