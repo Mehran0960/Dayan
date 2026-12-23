@@ -1,10 +1,13 @@
 {
-  "status": "pending",
+  "status": "failed",
   "purpose": "single_test_video",
   "requested_at": "2026-12-23",
   "blocked_at": "2026-12-17",
-  "reason": "Second and final owner-requested private test attempt after adding bounded retries to Telegram preflight; Telegram test channel only, no public destination.",
+  "reason": "The final owner-requested private test attempt found no video passing live stock and media-price checks; no message was sent. No automatic retry is authorized.",
   "requested_by": "owner",
   "scope": "telegram_test_channel_only",
-  "retry_count": 1
+  "retry_count": 1,
+  "failure_reason": "final_private_test_attempt_failed_no_video_passed_live_stock_and_media_price_checks",
+  "final_job_status": "failure",
+  "failed_on": "2026-12-23"
 }

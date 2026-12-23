@@ -112,15 +112,59 @@ jobs:
           PYTHONUNBUFFERED: "1"
         run: python scripts/dayan_test_publisher/relay.py --publish-test-video-once
 
-      - name: Save test result and duplicate-prevention state
-        if: steps.request.outputs.pending == 'true'
+      - name: Finalize test request and save duplicate-prevention state
+        if: always() && steps.request.outputs.pending == 'true'
+        env:
+          DAYAN_TEST_JOB_STATUS: ${{ job.status }}
         run: |
+          python - <<'PY'
+          import json
+          import os
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          path = Path(".github/dayan-test-publish-request.json")
+          request = json.loads(path.read_text(encoding="utf-8"))
+          if request.get("status") == "pending":
+              job_status = os.environ.get("DAYAN_TEST_JOB_STATUS", "unknown")
+              request["status"] = "failed"
+              request["failed_at"] = datetime.now(timezone.utc).isoformat()
+              request["failure_reason"] = (
+                  "one_time_test_workflow_failed"
+                  if job_status != "success"
+                  else "test_workflow_completed_without_send_receipt"
+              )
+              request["final_job_status"] = job_status
+              path.write_text(
+                  json.dumps(request, ensure_ascii=False, indent=2) + "\n",
+                  encoding="utf-8",
+              )
+              print("DAYAN_ONE_TIME_TEST_REQUEST_CLOSED status=failed; no unconfirmed send is marked successful.")
+          else:
+              print(f"DAYAN_ONE_TIME_TEST_REQUEST_ALREADY_FINAL status={request.get('status')}")
+          PY
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add .github/dayan-test-publish-request.json scripts/dayan_test_publisher/state.json
           if git diff --cached --quiet; then
-            echo "No publication state changes to save."
+            echo "No test request or publication state changes to save."
           else
-            git commit -m "Record one-time Dayan test publication"
-            git push origin HEAD:main
+            git commit -m "Finalize one-time Dayan test result"
+            for attempt in 1 2 3 4; do
+              git fetch origin main
+              if ! git rebase origin/main; then
+                git rebase --abort || true
+                echo "Test state conflicts with main; refusing to discard publication state."
+                exit 1
+              fi
+              if git push origin HEAD:main; then
+                echo "One-time test result saved on main."
+                exit 0
+              fi
+              echo "Test state push attempt $attempt failed; retrying safely."
+              sleep $((attempt * 5))
+            done
+            echo "Test result could not be pushed after four attempts."
+            exit 1
           fi
