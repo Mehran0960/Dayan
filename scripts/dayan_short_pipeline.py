@@ -2490,6 +2490,18 @@ def _active_sms_order_backoff_codes(state, *, now=None):
     return active
 
 
+def _initial_sms_backoff_product_codes(state, *, normal_shop_resolution, now=None):
+    """Apply product-level SMS cooldowns only to routine selection, never pinned tests/edits.
+
+    Dayan's shopDomain parameter is request context; SMS order codes are product-scoped.
+    A product that has a fresh out-of-stock/image-missing SMS banner must therefore be
+    skipped across regular cycles until its cooldown expires, regardless of selected shop.
+    """
+    if not normal_shop_resolution:
+        return set()
+    return _active_sms_order_backoff_codes(state, now=now)
+
+
 def _record_sms_order_failure(state, product_code, exc, *, now=None, shop_domain=None):
     """Persist a bounded cooldown scoped to the exact partner shop."""
     code = str(product_code or "").strip()
@@ -3322,10 +3334,19 @@ def publish_best_review_short() -> bool:
         product_shop_resolver.resolve if product_shop_resolver is not None else None
     )
 
-    # Legacy product backoffs were recorded against the single default shop.
-    # The per-product resolver now verifies the exact product and banner across
-    # all connected shops before deciding whether that product is unavailable.
-    unavailable_sms_product_codes = set()
+    # SMS errors identify the exact product, not a shop-specific order code.
+    # Apply the persisted product cooldown to routine cycles so the publisher
+    # advances to later videos instead of repeatedly probing unavailable products.
+    # Exact owner-pinned edits and one-off product tests remain exempt.
+    unavailable_sms_product_codes = _initial_sms_backoff_product_codes(
+        state, normal_shop_resolution=normal_shop_resolution, now=now
+    )
+    if unavailable_sms_product_codes:
+        print(
+            "DAYAN_SMS_BACKOFF_APPLIED "
+            f"active_product_codes={len(unavailable_sms_product_codes)} "
+            "scope=exact_product; routine_candidates_only"
+        )
     chosen = product_ref = product_details = None
     if edit_message_id or rubika_only_test:
         edit_candidates = []
