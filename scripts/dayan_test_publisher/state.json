@@ -12033,11 +12033,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "کمربند و شکم بند ماساژور دار حرارتی قاعدگی مدل 47210",
             "process": "done",
             "is_hidden": null,
             "video_id": "74935121"
           },
-          "completed_at": "2026-12-22T11:23:32.245303+00:00"
+          "completed_at": "2026-12-22T11:23:32.245303+00:00",
+          "last_verified_at": "2026-12-23T14:23:47.332629+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -12136,11 +12138,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "جا مسواکی آنتی باکتریال مدل 48312",
             "process": "done",
             "is_hidden": null,
             "video_id": "74935871"
           },
-          "completed_at": "2026-12-22T12:02:33.817332+00:00"
+          "completed_at": "2026-12-22T12:02:33.817332+00:00",
+          "last_verified_at": "2026-12-23T14:23:41.371634+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -12239,11 +12243,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "دستگاه پلمپ حرارتی کاتر دار مدل 47321",
             "process": "done",
             "is_hidden": null,
             "video_id": "74936788"
           },
-          "completed_at": "2026-12-22T12:52:02.953447+00:00"
+          "completed_at": "2026-12-22T12:52:02.953447+00:00",
+          "last_verified_at": "2026-12-23T14:23:36.501878+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -19544,11 +19550,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "کمربند و شکم بند ماساژور دار حرارتی قاعدگی مدل 47210",
             "process": "done",
             "is_hidden": null,
             "video_id": "74935121"
           },
-          "completed_at": "2026-12-22T11:23:32.245303+00:00"
+          "completed_at": "2026-12-22T11:23:32.245303+00:00",
+          "last_verified_at": "2026-12-23T14:23:47.332629+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -19561,7 +19569,7 @@
           "completed_at": "2026-12-22T11:23:54.204460+00:00"
         }
       },
-      "updated_at": "2026-12-22T11:23:54.204579+00:00"
+      "updated_at": "2026-12-23T14:23:47.332656+00:00"
     },
     "20638:48312": {
       "source_message_id": 20638,
@@ -19648,14 +19656,16 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "جا مسواکی آنتی باکتریال مدل 48312",
             "process": "done",
             "is_hidden": null,
             "video_id": "74935871"
           },
-          "completed_at": "2026-12-22T12:02:33.817332+00:00"
+          "completed_at": "2026-12-22T12:02:33.817332+00:00",
+          "last_verified_at": "2026-12-23T14:23:41.371634+00:00"
         }
       },
-      "updated_at": "2026-12-22T12:02:33.817534+00:00"
+      "updated_at": "2026-12-23T14:23:41.371659+00:00"
     },
     "20579:47321": {
       "source_message_id": 20579,
@@ -19732,11 +19742,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "دستگاه پلمپ حرارتی کاتر دار مدل 47321",
             "process": "done",
             "is_hidden": null,
             "video_id": "74936788"
           },
-          "completed_at": "2026-12-22T12:52:02.953447+00:00"
+          "completed_at": "2026-12-22T12:52:02.953447+00:00",
+          "last_verified_at": "2026-12-23T14:23:36.501878+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -19749,7 +19761,7 @@
           "completed_at": "2026-12-22T12:52:30.160918+00:00"
         }
       },
-      "updated_at": "2026-12-22T12:52:30.161044+00:00"
+      "updated_at": "2026-12-23T14:23:36.501901+00:00"
     },
     "20551:41183": {
       "source_message_id": 20551,
@@ -20395,7 +20407,7 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-23T14:20:17.545545+00:00",
+  "delivery_self_heal_last_verify_at": "2026-12-23T14:23:47.332741+00:00",
   "delivery_self_heal_last_verify_count": 3,
   "delivery_repair_history": {
     "21731:49741:rubika": [
@@ -23928,8 +23940,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 36,
-  "rubino_route_probe_last_api_host": "rubinog2c36.iranlms.ir",
+  "rubino_route_probe_cursor": 40,
+  "rubino_route_probe_last_api_host": "rubinog2c40.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
