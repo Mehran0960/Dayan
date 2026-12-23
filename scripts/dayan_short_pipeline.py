@@ -15,6 +15,10 @@ from urllib.parse import urlparse
 
 import requests
 
+from dayan_engine.api import DayanAPIError, DayanPartnerClient
+from dayan_engine.product_scan import collection_items, extract_shop_domains
+from dayan_engine.products import normalize_products
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
 sys.path.insert(0, str(SCRIPTS))
@@ -47,6 +51,9 @@ SMS_ORDER_MAX_LOOKUPS_PER_RUN = 48
 SMS_ORDER_NO_IMAGE_BACKOFF_MINUTES = 360
 SMS_ORDER_OUT_OF_STOCK_BACKOFF_MINUTES = 180
 SMS_ORDER_UNREADABLE_CAPTION_BACKOFF_MINUTES = 120
+PRODUCT_SHOP_LOOKUP_MAX_CODES_PER_RUN = 6
+PRODUCT_SHOP_LOOKUP_SUCCESS_TTL = timedelta(hours=12)
+PRODUCT_SHOP_LOOKUP_NEGATIVE_TTL = timedelta(hours=3)
 
 # [DAYAN_SCHEDULE_REPAIR] retry the due publisher once with the validated frame-probe fallback.
 SOURCE_REPLAY_COOLDOWN_DAYS = 90  # A source post is not replayed within a quarter.
@@ -266,6 +273,234 @@ def _banner_caption_source(item: dict):
             if isinstance(nested, str) and nested.strip():
                 return nested, f"{field}.text", value
     return "", None, item.get("caption")
+
+
+class DayanProductShopResolver:
+    """Resolve a product code to a connected shop only after an exact SMS-banner check.
+
+    Mapping records contain only the shop domain and timestamps. SMS values and
+    customer data are never stored or logged by this resolver.
+    """
+
+    def __init__(self, access_token, default_store_base, state):
+        self.state = state
+        self.default_host = (urlparse(default_store_base).hostname or "").lower()
+        self.lookups_this_run = 0
+        self.client = None
+        self.shop_domains = []
+        self.shop_list_failed = False
+        cache = state.get("product_shop_lookup_cache")
+        if not isinstance(cache, dict):
+            cache = {}
+            state["product_shop_lookup_cache"] = cache
+        self.cache = cache
+
+        if not access_token:
+            return
+
+        try:
+            self.client = DayanPartnerClient(
+                access_token,
+                timeout=(4.0, 8.0),
+            )
+            self.shop_domains = extract_shop_domains(self.client.list_shops())
+            if self.default_host in self.shop_domains:
+                self.shop_domains.remove(self.default_host)
+                self.shop_domains.insert(0, self.default_host)
+            if not self.shop_domains:
+                self.shop_list_failed = True
+        except Exception as exc:
+            self.shop_list_failed = True
+            if self.client is not None:
+                try:
+                    self.client.close()
+                except Exception:
+                    pass
+                self.client = None
+            print(
+                "DAYAN_PRODUCT_SHOP_LIST_UNAVAILABLE "
+                f"error_type={type(exc).__name__}; product lookup will fail closed."
+            )
+
+    def close(self):
+        if self.client is not None:
+            try:
+                self.client.close()
+            finally:
+                self.client = None
+
+    @staticmethod
+    def _time(value):
+        try:
+            parsed = datetime.fromisoformat(str(value or "").replace("Z", "+00:00"))
+        except (TypeError, ValueError, OverflowError):
+            return None
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed.astimezone(timezone.utc)
+
+    def _active_store_backoff(self, product_code, shop_domain, now):
+        entries = self.state.get("sms_order_backoff")
+        entry = entries.get(str(product_code)) if isinstance(entries, dict) else None
+        if not isinstance(entry, dict):
+            return False
+        saved_shop = str(entry.get("shop_domain") or "").lower()
+        # Entries created before per-shop resolution belong to the old default
+        # store and must not quarantine this product in a different shop.
+        if not saved_shop:
+            return False
+        if saved_shop != str(shop_domain).lower():
+            return False
+        retry_at = self._time(entry.get("retry_after"))
+        return bool(retry_at and retry_at > now)
+
+    def _remember(self, product_code, *, status, shop_domain=None):
+        now = datetime.now(timezone.utc)
+        entry = {
+            "status": status,
+            "checked_at": now.isoformat(),
+            "shop_domain": str(shop_domain or "").lower() or None,
+        }
+        if status == "verified":
+            entry["expires_at"] = (now + PRODUCT_SHOP_LOOKUP_SUCCESS_TTL).isoformat()
+        else:
+            entry["retry_after"] = (now + PRODUCT_SHOP_LOOKUP_NEGATIVE_TTL).isoformat()
+        self.cache[str(product_code)] = entry
+        if len(self.cache) > 1000:
+            ranked = sorted(
+                self.cache.items(),
+                key=lambda pair: self._time(pair[1].get("checked_at")) or datetime.min.replace(tzinfo=timezone.utc),
+                reverse=True,
+            )
+            self.state["product_shop_lookup_cache"] = dict(ranked[:1000])
+            self.cache = self.state["product_shop_lookup_cache"]
+        engine.write_state(self.state)
+
+    def _cached(self, product_code, now):
+        entry = self.cache.get(str(product_code))
+        if not isinstance(entry, dict):
+            return None
+        status = entry.get("status")
+        if status == "verified":
+            expires = self._time(entry.get("expires_at"))
+            host = str(entry.get("shop_domain") or "").lower()
+            if host and expires and expires > now:
+                if self._active_store_backoff(product_code, host, now):
+                    return False
+                return host
+            self.cache.pop(str(product_code), None)
+            return None
+        if status == "no_valid_sms_banner":
+            retry_at = self._time(entry.get("retry_after"))
+            if retry_at and retry_at > now:
+                return False
+            self.cache.pop(str(product_code), None)
+        return None
+
+    def _shop_has_verified_sms_banner(self, shop_domain, product_code):
+        products_raw = self.client.search_products(
+            title=str(product_code),
+            shop_domain=shop_domain,
+        )
+        exact_products = [
+            product for product in normalize_products(collection_items(products_raw))
+            if str(product.product_id) == str(product_code)
+        ]
+        if not exact_products:
+            return False
+
+        banners_raw = self.client.get_banners(
+            advertise_area="1",
+            advertise_kind="2",
+            shop_domain=shop_domain,
+            product_ids=[str(product_code)],
+        )
+        verified_orders = set()
+        for banner in collection_items(banners_raw):
+            if not isinstance(banner, dict):
+                continue
+            if str(banner.get("productId") or banner.get("productID") or "") != str(product_code):
+                continue
+            # The banner endpoint may return a product-level error object even
+            # when the HTTP response itself succeeded. Such records are not proof.
+            if banner.get("errors"):
+                continue
+            caption, _field, _raw = _banner_caption_source(banner)
+            parsed = extract_sms_order_details(caption)
+            if not parsed:
+                continue
+            verified_orders.add(
+                (str(parsed.get("sms_code") or ""), str(parsed.get("sms_number") or ""))
+            )
+        # Conflicting banner instructions for one exact product/shop are ambiguous.
+        return len(verified_orders) == 1
+
+    def resolve(self, product_ref, candidate):
+        code = str((product_ref or {}).get("code") or "").strip()
+        if not re.fullmatch(r"\d{4,8}", code):
+            return False
+
+        now = datetime.now(timezone.utc)
+        cached = self._cached(code, now)
+        if cached is not None:
+            return cached
+
+        if self.client is None or self.shop_list_failed or not self.shop_domains:
+            return None
+        if self.lookups_this_run >= PRODUCT_SHOP_LOOKUP_MAX_CODES_PER_RUN:
+            return None
+
+        self.lookups_this_run += 1
+        had_api_error = False
+        for shop_domain in self.shop_domains:
+            try:
+                if not self._shop_has_verified_sms_banner(shop_domain, code):
+                    continue
+            except DayanAPIError:
+                had_api_error = True
+                continue
+            except Exception:
+                had_api_error = True
+                continue
+
+            # A fresh exact product+SMS banner match invalidates old stock/SMS
+            # failures that were recorded against the previous global default shop.
+            backoffs = self.state.get("sms_order_backoff")
+            old_backoff = backoffs.get(code) if isinstance(backoffs, dict) else None
+            if isinstance(old_backoff, dict) and (
+                not old_backoff.get("shop_domain")
+                or str(old_backoff.get("shop_domain") or "").lower() != shop_domain
+            ):
+                backoffs.pop(code, None)
+
+            availability = self.state.get("product_availability_cache")
+            old_stock = availability.get(code) if isinstance(availability, dict) else None
+            if isinstance(old_stock, dict) and (
+                not old_stock.get("shop_domain")
+                or str(old_stock.get("shop_domain") or "").lower() != shop_domain
+            ):
+                availability.pop(code, None)
+
+            self._remember(code, status="verified", shop_domain=shop_domain)
+            print(
+                f"DAYAN_PRODUCT_SHOP_RESOLVED source={candidate.get('source_message_id')} "
+                f"shop_count={len(self.shop_domains)}; exact product and one SMS banner verified."
+            )
+            return shop_domain
+
+        if had_api_error:
+            print(
+                f"DAYAN_PRODUCT_SHOP_RESOLUTION_INCOMPLETE "
+                f"source={candidate.get('source_message_id')}; transient API errors prevent a negative decision."
+            )
+            return None
+
+        self._remember(code, status="no_valid_sms_banner")
+        print(
+            f"DAYAN_PRODUCT_SHOP_NOT_VERIFIED source={candidate.get('source_message_id')} "
+            f"shops_checked={len(self.shop_domains)}; candidate deferred without guessing."
+        )
+        return False
 
 
 def _sms_banner_shape_diagnostic(item: dict, caption: str, field, raw_value) -> str:
