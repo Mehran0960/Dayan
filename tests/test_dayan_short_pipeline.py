@@ -2538,3 +2538,176 @@ def test_sms_banner_network_timeout_and_retry_budget_are_bounded(monkeypatch):
     assert calls == [pipeline.SMS_BANNER_REQUEST_TIMEOUT] * pipeline.SMS_BANNER_REQUEST_MAX_ATTEMPTS
     assert pipeline.SMS_BANNER_REQUEST_MAX_ATTEMPTS == 2
     assert pipeline.SMS_BANNER_REQUEST_TIMEOUT == (5, 12)
+
+def test_product_shop_resolver_finds_exact_product_and_sms_banner_in_correct_shop(monkeypatch):
+    calls = []
+
+    class FakePartnerClient:
+        def __init__(self, _token, *, timeout):
+            assert timeout == (4.0, 8.0)
+            self.closed = False
+
+        def list_shops(self):
+            return [
+                {"domain": "shop-a.affdn.ir"},
+                {"domain": "shop-b.affdn.ir"},
+            ]
+
+        def search_products(self, *, title, shop_domain):
+            calls.append(("search", title, shop_domain))
+            if title == "51668" and shop_domain == "shop-b.affdn.ir":
+                return [{
+                    "id": "51668",
+                    "title": "محصول آزمایشی",
+                    "priceToman": 1200000,
+                }]
+            return []
+
+        def get_banners(self, *, advertise_area, advertise_kind, shop_domain, product_ids):
+            calls.append(("banner", advertise_area, advertise_kind, shop_domain, tuple(product_ids)))
+            return [{
+                "productId": "51668",
+                "caption": "کد 123456 را به شماره 100081 ارسال کنید",
+                "errors": None,
+            }]
+
+        def close(self):
+            self.closed = True
+
+    monkeypatch.setattr(pipeline, "DayanPartnerClient", FakePartnerClient)
+    state = {
+        "sms_order_backoff": {
+            "51668": {
+                "attempts": 3,
+                "failed_at": "2026-12-23T00:00:00+00:00",
+                "retry_after": "2026-12-23T03:00:00+00:00",
+                "error_code": "product_out_of_stock",
+            }
+        },
+        "product_availability_cache": {
+            "51668": {
+                "status": "out_of_stock",
+                "checked_at": "2026-12-23T00:00:00+00:00",
+            }
+        },
+    }
+    monkeypatch.setattr(pipeline.engine, "write_state", lambda _state: None)
+
+    resolver = pipeline.DayanProductShopResolver(
+        "test-token", "https://shop-a.affdn.ir", state
+    )
+    shop = resolver.resolve(
+        {"route": "fastcart", "code": "51668"},
+        {"source_message_id": 21752, "source_caption": "محصول آزمایشی"},
+    )
+
+    assert shop == "shop-b.affdn.ir"
+    assert ("search", "51668", "shop-a.affdn.ir") in calls
+    assert ("search", "51668", "shop-b.affdn.ir") in calls
+    assert ("banner", "1", "2", "shop-b.affdn.ir", ("51668",)) in calls
+    assert "51668" not in state["sms_order_backoff"]
+    assert "51668" not in state["product_availability_cache"]
+    mapping = state["product_shop_lookup_cache"]["51668"]
+    assert mapping["status"] == "verified"
+    assert mapping["shop_domain"] == "shop-b.affdn.ir"
+    assert "sms_code" not in mapping
+    assert "sms_number" not in mapping
+    assert "caption" not in mapping
+
+
+def test_product_shop_resolver_caches_definitive_missing_banner_without_sms_values(monkeypatch):
+    class EmptyPartnerClient:
+        calls = 0
+
+        def __init__(self, _token, *, timeout):
+            pass
+
+        def list_shops(self):
+            return [{"domain": "shop-a.affdn.ir"}, {"domain": "shop-b.affdn.ir"}]
+
+        def search_products(self, *, title, shop_domain):
+            self.calls += 1
+            return []
+
+        def get_banners(self, **_kwargs):
+            raise AssertionError("Banners must not be queried when product ID does not match.")
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(pipeline, "DayanPartnerClient", EmptyPartnerClient)
+    monkeypatch.setattr(pipeline.engine, "write_state", lambda _state: None)
+    state = {}
+    resolver = pipeline.DayanProductShopResolver(
+        "test-token", "https://shop-a.affdn.ir", state
+    )
+
+    assert resolver.resolve(
+        {"code": "51668"},
+        {"source_message_id": 21752},
+    ) is False
+    mapping = state["product_shop_lookup_cache"]["51668"]
+    assert mapping["status"] == "no_valid_sms_banner"
+    assert mapping["shop_domain"] is None
+    assert "sms_code" not in mapping
+    assert "sms_number" not in mapping
+
+
+def test_product_shop_resolver_does_not_cache_negative_on_transient_api_failure(monkeypatch):
+    class FailingPartnerClient:
+        def __init__(self, _token, *, timeout):
+            pass
+
+        def list_shops(self):
+            return [{"domain": "shop-a.affdn.ir"}]
+
+        def search_products(self, *, title, shop_domain):
+            raise pipeline.DayanAPIError("Dayan API request failed (HTTP 503).")
+
+        def get_banners(self, **_kwargs):
+            raise AssertionError("No banner request follows a failed product lookup.")
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(pipeline, "DayanPartnerClient", FailingPartnerClient)
+    monkeypatch.setattr(pipeline.engine, "write_state", lambda _state: None)
+    state = {}
+    resolver = pipeline.DayanProductShopResolver(
+        "test-token", "https://shop-a.affdn.ir", state
+    )
+
+    assert resolver.resolve(
+        {"code": "51668"},
+        {"source_message_id": 21752},
+    ) is None
+    assert "51668" not in state.get("product_shop_lookup_cache", {})
+
+
+def test_make_affiliate_url_uses_verified_product_shop_and_stock_cache_is_shop_scoped():
+    from scripts.dayan_test_publisher import relay
+
+    ref = {
+        "route": "fastcart",
+        "code": "51668",
+        "shop_domain": "verified-shop.affdn.ir",
+    }
+    assert relay.make_affiliate_url(
+        "https://default-shop.affdn.ir", ref
+    ) == "https://verified-shop.affdn.ir/fastcart/51668"
+
+    state = {
+        "product_availability_cache": {
+            "51668": {
+                "status": "out_of_stock",
+                "shop_domain": "old-shop.affdn.ir",
+                "checked_at": "2026-12-23T00:00:00+00:00",
+            }
+        }
+    }
+    assert not relay.availability_cache_is_blocked(
+        state, "51668", shop_domain="verified-shop.affdn.ir"
+    )
+    assert relay.availability_cache_is_blocked(
+        state, "51668", shop_domain="old-shop.affdn.ir"
+    )
