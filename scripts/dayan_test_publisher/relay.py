@@ -278,27 +278,36 @@ def parse_view_count(raw_value):
 
 
 def classify_product_category(text):
-    """Classify products by Iranian online-market demand signals, not media format."""
+    """Classify Dayan products into specific use-categories for demand and variety."""
     value = normalize_digits(text or "").lower()
     patterns = [
         ("power_backup", r"پاور\s*بانک|پاوربانک|شارژر|باتری|موتور\s*برق|پنل\s*خورشیدی|برق\s*اضطراری|چراغ\s*اضطراری|\bups\b"),
         ("smartphones", r"گوشی(?:\s*هوشمند)?|موبایل|تلفن\s*همراه|آیفون|iphone|\bsmartphone\b"),
         ("audio_wearables", r"ایرپاد|هندزفری|هدفون|هدست|اسپیکر|ساعت\s*هوشمند|اسمارت\s*واچ|smartwatch|earbuds"),
         ("computer_network", r"لپ\s*تاپ|لپ‌تاپ|لپتاپ|کامپیوتر|تبلت|مودم|روتر|مسیریاب|مانیتور|پروژکتور|تلویزیون|\blaptop\b|\brouter\b"),
-        ("gaming", r"گیم|بازی|کنسول|پلی\s*استیشن|پلی‌استیشن|ایکس\s*باکس|xbox|ps[345]|گیم\s*استیک|دسته\s*(?:بازی|بی\s*سیم)"),
+        ("gaming", r"گیم|بازی(?:های)?\s*ویدیویی|کنسول|پلی\s*استیشن|پلی‌استیشن|ایکس\s*باکس|xbox|ps[345]|گیم\s*استیک|دسته\s*(?:بازی|بی\s*سیم)"),
         ("digital_accessories", r"کابل|مبدل|تبدیل\s*usb|کیبورد|ماوس|موس|فلش|حافظه|کارت\s*حافظه|پایه\s*موبایل|قاب\s*گوشی|محافظ\s*صفحه|بلوتوث"),
-        ("home", r"آشپزخانه|خانه|نظافت|جارو|سرخ\s*کن|خردکن|قهوه\s*ساز|چای\s*ساز|ظرف\s*شویی|لامپ|چراغ|دکور|سازماندهی|ارگانایزر"),
-        ("automotive", r"خودرو|ماشین|موتور\s*سیکلت|داشبورد|کارواش|کمپرسور\s*باد|پمپ\s*باد|دوربین\s*ثبت"),
-        ("tools", r"ابزار|دریل|پیچ\s*گوشتی|جوش|متر\s*لیزری|آچار|تراز\s*لیزری"),
-        ("personal_care", r"آرایش|پوست|مو\b|ریش|اصلاح|ماساژ|فشار\s*خون|دندان|بهداشت|عطر|ادکلن"),
-        ("kids_sports", r"کودک|نوزاد|اسباب\s*بازی|ورزشی|پیاده\s*روی|سفر|کمپینگ|کوهنوردی"),
-        ("fashion", r"لباس|کفش|کیف|ساعت\b|عینک|گردنبند|دستبند"),
+        ("health_medical", r"فشارسنج|فشار\s*خون|تب\s*سنج|تب‌سنج|دماسنج|پالس\s*اکسیمتر|اکسیژن\s*سنج|قند\s*خون|ترازو\s*هوشمند|دستگاه\s*بخ\s*ور"),
+        ("kitchen_appliances", r"آشپزخانه|سرخ\s*کن|سرخ‌کن|خردکن|غذاساز|مخلوط\s*کن|آبمیوه\s*گیری|قهوه\s*ساز|چای\s*ساز|توستر|مایکروویو|ظرف\s*شویی|پلوپز|زودپز"),
+        ("cleaning", r"نظافت|جارو(?:برقی|شارژی|رباتیک)?|بخارشوی|زمین\s*شوی|تی\s*شوی|شست\s*و\s*شو|کارواش|گردگیری|لکه\s*بر"),
+        ("home_living", r"مبل|میز|صندلی|فرش|پرده|لوستر|لامپ|چراغ|دکور|سرویس\s*خواب|تشک|بالش|ملحفه|ارگانایزر|سازماندهی"),
+        ("automotive", r"خودرو|ماشین|موتور\s*سیکلت|داشبورد|کمپرسور\s*باد|پمپ\s*باد|دوربین\s*ثبت|لوازم\s*یدکی|شارژر\s*فندکی"),
+        ("tools", r"ابزار|دریل|پیچ\s*گوشتی|جوش|متر\s*لیزری|آچار|تراز\s*لیزری|اره\s*برقی|فرز"),
+        ("beauty_personal_care", r"آرایش|آرایشی|پوست|مو\b|ریش|اصلاح|ماساژور|دندان|مسواک|بهداشتی|عطر|ادکلن|سشوار|اتو\s*مو|اپیلاتور"),
+        ("kids_toys", r"کودک|نوزاد|اسباب\s*بازی|عروسک|لگو|پازل|ماشین\s*بازی|بازیچه|سیسمونی"),
+        ("sports_outdoors", r"ورزشی|پیاده\s*روی|دویدن|بدنسازی|دمبل|کش\s*ورزشی|یوگا|کمپینگ|کوهنوردی|دوچرخه|کوله\s*کوهنوردی"),
+        ("travel", r"چمدان|ساک\s*سفر|کیف\s*مسافرتی|لوازم\s*سفر|بالش\s*گردنی|تراول\s*ماگ"),
+        ("stationery_books", r"کتاب|دفتر|خودکار|روان\s*نویس|مداد|لوازم\s*التحریر|نوشت\s*افزار|جامدادی"),
+        ("clothing", r"لباس|پوشاک|کاپشن|پافر|سویشرت|سوییشرت|هودی|شلوار|پیراهن|مانتو|پالتو|کت\s*(?:چرمی|مردانه|زنانه|تک)|تیشرت|تی[\s‌-]?شرت|بلوز|تونیک|بافت|جلیقه|سرهمی|دامن|تاپ|جوراب|لباس\s*زیر"),
+        ("footwear", r"کفش|کتونی|نیم\s*بوت|نیم‌بوت|بوت|صندل|دمپایی|اسنیکر|کالج"),
+        ("fashion_accessories", r"کیف|کوله|چمدان|ساعت\b|عینک|گردنبند|دستبند|انگشتر|زیورآلات|کمربند|شال|روسری|کلاه|دستکش"),
+        # Backward compatibility for categories already saved by older publisher runs.
+        ("fashion", r"مد\s*و\s*پوشش|استایل\s*اکسسوری"),
     ]
     for category, pattern in patterns:
         if re.search(pattern, value, re.IGNORECASE):
             return category
     return "other"
-
 
 def extract_source_price_values(text):
     """Extract likely prices from explicit toman or million-toman price mentions."""
@@ -459,17 +468,28 @@ CATEGORY_PRIORS = {
     "power_backup": 32,
     "computer_network": 30,
     "gaming": 28,
-    "home": 24,
+    "kitchen_appliances": 24,
+    "cleaning": 24,
+    "home_living": 24,
+    "home": 24,  # Legacy category.
     "automotive": 20,
     "tools": 18,
-    "personal_care": 17,
-    "kids_sports": 16,
-    "fashion": 12,
+    "health_medical": 17,
+    "beauty_personal_care": 17,
+    "personal_care": 17,  # Legacy category.
+    "kids_toys": 16,
+    "sports_outdoors": 16,
+    "kids_sports": 16,  # Legacy category.
+    "travel": 16,
+    "stationery_books": 13,
+    "clothing": 12,
+    "footwear": 12,
+    "fashion_accessories": 12,
+    "fashion": 12,  # Legacy category.
     "other": 9,
 }
 
-# A limited trend premium follows observed market movement in published reports.
-# It is intentionally smaller than the direct market-demand and engagement scores.
+# Keep the trend premium subordinate to engagement and category demand.
 CATEGORY_TREND_POINTS = {
     "power_backup": 10,
     "smartphones": 7,
@@ -477,14 +497,27 @@ CATEGORY_TREND_POINTS = {
     "digital_accessories": 8,
     "computer_network": 5,
     "gaming": 5,
+    "kitchen_appliances": 4,
+    "cleaning": 4,
+    "home_living": 4,
     "home": 4,
     "automotive": 3,
     "tools": 2,
+    "health_medical": 3,
+    "beauty_personal_care": 3,
     "personal_care": 3,
+    "kids_toys": 2,
+    "sports_outdoors": 2,
     "kids_sports": 2,
+    "travel": 2,
+    "stationery_books": 1,
+    "clothing": 1,
+    "footwear": 1,
+    "fashion_accessories": 1,
     "fashion": 1,
     "other": 1,
 }
+
 
 
 def score_product_potential(item, now=None):
