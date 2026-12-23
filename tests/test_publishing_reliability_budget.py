@@ -20,7 +20,7 @@ def test_publication_cycle_target_is_47_minutes() -> None:
 def test_sms_and_price_lookup_budgets_are_wider_but_bounded() -> None:
     assert pipeline.SMS_ORDER_MAX_LOOKUPS_PER_RUN == 72
     assert relay.MAX_PRICE_CHECK_CANDIDATES_PER_RUN == 96
-    assert pipeline.SMS_BANNER_REQUEST_TIMEOUT == (5, 12)
+    assert pipeline.SMS_BANNER_REQUEST_TIMEOUT == (4, 8)
     assert pipeline.SMS_BANNER_REQUEST_MAX_ATTEMPTS == 2
 
 
