@@ -127,6 +127,9 @@
     "39244"
   ],
   "price_rejected_source_ids": [
+    15512,
+    18701,
+    18788,
     18815,
     19034,
     19610
@@ -1002,7 +1005,7 @@
     "39699": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-22T20:31:01.885569+03:30",
+      "checked_at": "2026-12-23T09:16:02.325837+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -2730,7 +2733,7 @@
     "42586": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T09:11:26.758505+03:30",
+      "checked_at": "2026-12-23T09:20:03.468044+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -2994,7 +2997,7 @@
     "43508": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-22T20:28:48.521093+03:30",
+      "checked_at": "2026-12-23T09:15:30.986354+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -3434,7 +3437,7 @@
     "45615": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T06:40:22.853233+03:30",
+      "checked_at": "2026-12-23T09:15:37.227094+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -3450,7 +3453,7 @@
     "45636": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T09:10:43.927513+03:30",
+      "checked_at": "2026-12-23T09:16:18.823919+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -3498,7 +3501,7 @@
     "45674": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T06:43:00.366689+03:30",
+      "checked_at": "2026-12-23T09:19:31.851881+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -3618,7 +3621,7 @@
     "46227": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T06:41:08.188943+03:30",
+      "checked_at": "2026-12-23T09:17:22.879617+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -3698,7 +3701,7 @@
     "46516": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T06:42:51.372618+03:30",
+      "checked_at": "2026-12-23T09:19:20.427505+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -3754,7 +3757,7 @@
     "46594": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T06:40:11.865766+03:30",
+      "checked_at": "2026-12-23T09:15:01.409924+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -3786,7 +3789,7 @@
     "46730": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-22T20:32:13.556480+03:30",
+      "checked_at": "2026-12-23T09:16:26.315797+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -3826,7 +3829,7 @@
     "46786": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T06:43:09.825982+03:30",
+      "checked_at": "2026-12-23T09:19:43.318141+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -3834,7 +3837,7 @@
     "46789": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T06:43:19.406568+03:30",
+      "checked_at": "2026-12-23T09:19:53.775603+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -3850,7 +3853,7 @@
     "46813": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T06:43:27.752730+03:30",
+      "checked_at": "2026-12-23T09:20:04.138988+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -3866,7 +3869,7 @@
     "46830": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T06:40:51.898512+03:30",
+      "checked_at": "2026-12-23T09:17:02.754616+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -3874,7 +3877,7 @@
     "46833": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T06:40:59.768149+03:30",
+      "checked_at": "2026-12-23T09:17:11.921523+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -3882,7 +3885,7 @@
     "46856": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T06:41:58.586900+03:30",
+      "checked_at": "2026-12-23T09:18:21.370643+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -3890,7 +3893,7 @@
     "46862": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-22T23:27:52.370818+03:30",
+      "checked_at": "2026-12-23T09:16:50.877984+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -3906,7 +3909,7 @@
     "46913": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T06:42:37.789814+03:30",
+      "checked_at": "2026-12-23T09:19:07.023878+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -3930,7 +3933,7 @@
     "46935": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T06:42:19.284843+03:30",
+      "checked_at": "2026-12-23T09:18:45.207984+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -3962,7 +3965,7 @@
     "47062": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T06:40:32.975933+03:30",
+      "checked_at": "2026-12-23T09:15:50.422538+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -3970,7 +3973,7 @@
     "47063": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T06:42:10.363357+03:30",
+      "checked_at": "2026-12-23T09:18:34.627282+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -3978,7 +3981,7 @@
     "47064": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T06:42:28.692720+03:30",
+      "checked_at": "2026-12-23T09:18:56.798786+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -3986,7 +3989,7 @@
     "47067": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T06:40:43.072064+03:30",
+      "checked_at": "2026-12-23T09:16:39.957482+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -3994,7 +3997,7 @@
     "47162": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T06:41:19.273867+03:30",
+      "checked_at": "2026-12-23T09:17:34.790960+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -4002,7 +4005,7 @@
     "47170": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T06:41:49.288748+03:30",
+      "checked_at": "2026-12-23T09:18:11.418237+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -4010,7 +4013,7 @@
     "47173": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T06:41:28.049571+03:30",
+      "checked_at": "2026-12-23T09:17:45.819884+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -4018,7 +4021,7 @@
     "47175": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T06:41:36.287950+03:30",
+      "checked_at": "2026-12-23T09:17:56.072751+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -4122,7 +4125,7 @@
     "47832": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T06:40:00.557236+03:30",
+      "checked_at": "2026-12-23T09:14:48.700322+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -4130,7 +4133,7 @@
     "47834": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-22T20:32:21.481658+03:30",
+      "checked_at": "2026-12-23T09:16:32.485212+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -4250,7 +4253,7 @@
     "48276": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T09:11:27.426971+03:30",
+      "checked_at": "2026-12-23T09:14:20.054781+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -4274,7 +4277,7 @@
     "48284": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T04:39:40.573838+03:30",
+      "checked_at": "2026-12-23T09:15:20.022450+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -4290,7 +4293,7 @@
     "48295": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T09:10:24.211902+03:30",
+      "checked_at": "2026-12-23T09:15:13.723770+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -4851,7 +4854,7 @@
     "51668": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T09:11:26.149884+03:30",
+      "checked_at": "2026-12-23T09:20:02.858380+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -12850,7 +12853,7 @@
     21764,
     21765
   ],
-  "consecutive_publish_failures": 9,
+  "consecutive_publish_failures": 10,
   "pending_review_caption_refresh_ids": [],
   "last_caption_refresh_at": "2026-12-18T22:58:41.244718+03:30",
   "last_caption_refresh_attempt_at": "2026-12-18T22:58:41.245238+03:30",
@@ -19661,11 +19664,6 @@
   "last_publish_success_at": "2026-12-22T23:37:04.323467+03:30",
   "publish_error_history": [
     {
-      "at": "2026-12-21T12:49:53.364873+03:30",
-      "error_type": "RuntimeError",
-      "summary": "Source video has no valid frame dimensions."
-    },
-    {
       "at": "2026-12-23T05:50:57.943152+03:30",
       "error_type": "RuntimeError",
       "summary": "No publication was completed; see DAYAN_NO_SMS_VERIFIED_PRODUCT and the candidate diagnostic codes above."
@@ -19707,6 +19705,11 @@
     },
     {
       "at": "2026-12-23T09:11:35.263621+03:30",
+      "error_type": "RuntimeError",
+      "summary": "No publication was completed; see DAYAN_NO_SMS_VERIFIED_PRODUCT and the candidate diagnostic codes above."
+    },
+    {
+      "at": "2026-12-23T09:20:10.168142+03:30",
       "error_type": "RuntimeError",
       "summary": "No publication was completed; see DAYAN_NO_SMS_VERIFIED_PRODUCT and the candidate diagnostic codes above."
     }
@@ -20609,6 +20612,10 @@
     "51808": "2026-12-20T19:32:03.769390+03:30"
   },
   "content_rejected_source_ids": [
+    15518,
+    15524,
+    17367,
+    18634,
     18991,
     19369,
     19531,
@@ -21495,158 +21502,158 @@
       "error_code": "product_out_of_stock"
     },
     "48276": {
-      "attempts": 1,
-      "failed_at": "2026-12-23T03:09:58.728300+00:00",
-      "retry_after": "2026-12-23T03:39:58.728300+00:00",
+      "attempts": 2,
+      "failed_at": "2026-12-23T05:44:46.594019+00:00",
+      "retry_after": "2026-12-23T08:44:46.594019+00:00",
       "error_type": "SmsOrderLookupError",
-      "error_code": "banner_without_readable_sms_details"
+      "error_code": "product_out_of_stock"
     },
     "47832": {
-      "attempts": 1,
-      "failed_at": "2026-12-23T03:10:09.338592+00:00",
-      "retry_after": "2026-12-23T03:40:09.338592+00:00",
+      "attempts": 2,
+      "failed_at": "2026-12-23T05:44:59.351383+00:00",
+      "retry_after": "2026-12-23T08:44:59.351383+00:00",
       "error_type": "SmsOrderLookupError",
-      "error_code": "banner_without_readable_sms_details"
+      "error_code": "product_out_of_stock"
     },
     "46594": {
-      "attempts": 1,
-      "failed_at": "2026-12-23T03:10:21.055230+00:00",
-      "retry_after": "2026-12-23T03:40:21.055230+00:00",
+      "attempts": 2,
+      "failed_at": "2026-12-23T05:45:11.592998+00:00",
+      "retry_after": "2026-12-23T08:45:11.592998+00:00",
       "error_type": "SmsOrderLookupError",
-      "error_code": "banner_without_readable_sms_details"
+      "error_code": "product_out_of_stock"
     },
     "45615": {
-      "attempts": 1,
-      "failed_at": "2026-12-23T03:10:31.205230+00:00",
-      "retry_after": "2026-12-23T03:40:31.205230+00:00",
+      "attempts": 2,
+      "failed_at": "2026-12-23T05:45:48.289564+00:00",
+      "retry_after": "2026-12-23T08:45:48.289564+00:00",
       "error_type": "SmsOrderLookupError",
-      "error_code": "banner_without_readable_sms_details"
+      "error_code": "product_out_of_stock"
     },
     "47062": {
-      "attempts": 1,
-      "failed_at": "2026-12-23T03:10:40.235222+00:00",
-      "retry_after": "2026-12-23T03:40:40.235222+00:00",
+      "attempts": 2,
+      "failed_at": "2026-12-23T05:45:59.239057+00:00",
+      "retry_after": "2026-12-23T08:45:59.239057+00:00",
       "error_type": "SmsOrderLookupError",
-      "error_code": "banner_without_readable_sms_details"
+      "error_code": "product_out_of_stock"
     },
     "47067": {
-      "attempts": 1,
-      "failed_at": "2026-12-23T03:10:50.102501+00:00",
-      "retry_after": "2026-12-23T03:40:50.102501+00:00",
+      "attempts": 2,
+      "failed_at": "2026-12-23T05:46:48.572122+00:00",
+      "retry_after": "2026-12-23T08:46:48.572122+00:00",
       "error_type": "SmsOrderLookupError",
-      "error_code": "banner_without_readable_sms_details"
+      "error_code": "product_out_of_stock"
     },
     "46830": {
-      "attempts": 1,
-      "failed_at": "2026-12-23T03:10:57.903289+00:00",
-      "retry_after": "2026-12-23T03:40:57.903289+00:00",
+      "attempts": 2,
+      "failed_at": "2026-12-23T05:47:09.839223+00:00",
+      "retry_after": "2026-12-23T08:47:09.839223+00:00",
       "error_type": "SmsOrderLookupError",
-      "error_code": "banner_without_readable_sms_details"
+      "error_code": "product_out_of_stock"
     },
     "46833": {
-      "attempts": 1,
-      "failed_at": "2026-12-23T03:11:06.374315+00:00",
-      "retry_after": "2026-12-23T03:41:06.374315+00:00",
+      "attempts": 2,
+      "failed_at": "2026-12-23T05:47:20.419289+00:00",
+      "retry_after": "2026-12-23T08:47:20.419289+00:00",
       "error_type": "SmsOrderLookupError",
-      "error_code": "banner_without_readable_sms_details"
+      "error_code": "product_out_of_stock"
     },
     "46227": {
-      "attempts": 1,
-      "failed_at": "2026-12-23T03:11:15.547426+00:00",
-      "retry_after": "2026-12-23T03:41:15.547426+00:00",
+      "attempts": 2,
+      "failed_at": "2026-12-23T05:47:32.547210+00:00",
+      "retry_after": "2026-12-23T08:47:32.547210+00:00",
       "error_type": "SmsOrderLookupError",
-      "error_code": "banner_without_readable_sms_details"
+      "error_code": "product_out_of_stock"
     },
     "47162": {
-      "attempts": 1,
-      "failed_at": "2026-12-23T03:11:26.332173+00:00",
-      "retry_after": "2026-12-23T03:41:26.332173+00:00",
+      "attempts": 2,
+      "failed_at": "2026-12-23T05:47:43.664345+00:00",
+      "retry_after": "2026-12-23T08:47:43.664345+00:00",
       "error_type": "SmsOrderLookupError",
-      "error_code": "banner_without_readable_sms_details"
+      "error_code": "product_out_of_stock"
     },
     "47173": {
-      "attempts": 1,
-      "failed_at": "2026-12-23T03:11:34.540580+00:00",
-      "retry_after": "2026-12-23T03:41:34.540580+00:00",
+      "attempts": 2,
+      "failed_at": "2026-12-23T05:47:53.689390+00:00",
+      "retry_after": "2026-12-23T08:47:53.689390+00:00",
       "error_type": "SmsOrderLookupError",
-      "error_code": "banner_without_readable_sms_details"
+      "error_code": "product_out_of_stock"
     },
     "47175": {
-      "attempts": 1,
-      "failed_at": "2026-12-23T03:11:47.535799+00:00",
-      "retry_after": "2026-12-23T03:41:47.535799+00:00",
+      "attempts": 2,
+      "failed_at": "2026-12-23T05:48:08.480742+00:00",
+      "retry_after": "2026-12-23T08:48:08.480742+00:00",
       "error_type": "SmsOrderLookupError",
-      "error_code": "banner_without_readable_sms_details"
+      "error_code": "product_out_of_stock"
     },
     "47170": {
-      "attempts": 1,
-      "failed_at": "2026-12-23T03:11:56.024702+00:00",
-      "retry_after": "2026-12-23T03:41:56.024702+00:00",
+      "attempts": 2,
+      "failed_at": "2026-12-23T05:48:19.283042+00:00",
+      "retry_after": "2026-12-23T08:48:19.283042+00:00",
       "error_type": "SmsOrderLookupError",
-      "error_code": "banner_without_readable_sms_details"
+      "error_code": "product_out_of_stock"
     },
     "46856": {
-      "attempts": 1,
-      "failed_at": "2026-12-23T03:12:08.562705+00:00",
-      "retry_after": "2026-12-23T03:42:08.562705+00:00",
+      "attempts": 2,
+      "failed_at": "2026-12-23T05:48:32.511240+00:00",
+      "retry_after": "2026-12-23T08:48:32.511240+00:00",
       "error_type": "SmsOrderLookupError",
-      "error_code": "banner_without_readable_sms_details"
+      "error_code": "product_out_of_stock"
     },
     "47063": {
-      "attempts": 1,
-      "failed_at": "2026-12-23T03:12:16.708500+00:00",
-      "retry_after": "2026-12-23T03:42:16.708500+00:00",
+      "attempts": 2,
+      "failed_at": "2026-12-23T05:48:43.102777+00:00",
+      "retry_after": "2026-12-23T08:48:43.102777+00:00",
       "error_type": "SmsOrderLookupError",
-      "error_code": "banner_without_readable_sms_details"
+      "error_code": "product_out_of_stock"
     },
     "46935": {
-      "attempts": 1,
-      "failed_at": "2026-12-23T03:12:26.918039+00:00",
-      "retry_after": "2026-12-23T03:42:26.918039+00:00",
+      "attempts": 2,
+      "failed_at": "2026-12-23T05:48:54.665168+00:00",
+      "retry_after": "2026-12-23T11:48:54.665168+00:00",
       "error_type": "SmsOrderLookupError",
-      "error_code": "banner_without_readable_sms_details"
+      "error_code": "product_banner_image_missing"
     },
     "47064": {
-      "attempts": 1,
-      "failed_at": "2026-12-23T03:12:35.908758+00:00",
-      "retry_after": "2026-12-23T03:42:35.908758+00:00",
+      "attempts": 2,
+      "failed_at": "2026-12-23T05:49:04.978788+00:00",
+      "retry_after": "2026-12-23T08:49:04.978788+00:00",
       "error_type": "SmsOrderLookupError",
-      "error_code": "banner_without_readable_sms_details"
+      "error_code": "product_out_of_stock"
     },
     "46913": {
-      "attempts": 1,
-      "failed_at": "2026-12-23T03:12:47.492364+00:00",
-      "retry_after": "2026-12-23T03:42:47.492364+00:00",
+      "attempts": 2,
+      "failed_at": "2026-12-23T05:49:18.338148+00:00",
+      "retry_after": "2026-12-23T08:49:18.338148+00:00",
       "error_type": "SmsOrderLookupError",
-      "error_code": "banner_without_readable_sms_details"
+      "error_code": "product_out_of_stock"
     },
     "46516": {
-      "attempts": 1,
-      "failed_at": "2026-12-23T03:12:58.571422+00:00",
-      "retry_after": "2026-12-23T03:42:58.571422+00:00",
+      "attempts": 2,
+      "failed_at": "2026-12-23T05:49:29.686995+00:00",
+      "retry_after": "2026-12-23T08:49:29.686995+00:00",
       "error_type": "SmsOrderLookupError",
-      "error_code": "banner_without_readable_sms_details"
+      "error_code": "product_out_of_stock"
     },
     "45674": {
-      "attempts": 1,
-      "failed_at": "2026-12-23T03:13:08.079586+00:00",
-      "retry_after": "2026-12-23T03:43:08.079586+00:00",
+      "attempts": 2,
+      "failed_at": "2026-12-23T05:49:41.281582+00:00",
+      "retry_after": "2026-12-23T08:49:41.281582+00:00",
       "error_type": "SmsOrderLookupError",
-      "error_code": "banner_without_readable_sms_details"
+      "error_code": "product_out_of_stock"
     },
     "46786": {
-      "attempts": 1,
-      "failed_at": "2026-12-23T03:13:16.706841+00:00",
-      "retry_after": "2026-12-23T03:43:16.706841+00:00",
+      "attempts": 2,
+      "failed_at": "2026-12-23T05:49:51.669088+00:00",
+      "retry_after": "2026-12-23T08:49:51.669088+00:00",
       "error_type": "SmsOrderLookupError",
-      "error_code": "banner_without_readable_sms_details"
+      "error_code": "product_out_of_stock"
     },
     "46789": {
-      "attempts": 1,
-      "failed_at": "2026-12-23T03:13:25.941792+00:00",
-      "retry_after": "2026-12-23T03:43:25.941792+00:00",
+      "attempts": 2,
+      "failed_at": "2026-12-23T05:50:01.966370+00:00",
+      "retry_after": "2026-12-23T08:50:01.966370+00:00",
       "error_type": "SmsOrderLookupError",
-      "error_code": "banner_without_readable_sms_details"
+      "error_code": "product_out_of_stock"
     },
     "46813": {
       "attempts": 1,
@@ -21850,6 +21857,20 @@
       "retry_after": "2026-12-23T03:48:07.723122+00:00",
       "error_type": "SmsOrderLookupError",
       "error_code": "banner_without_readable_sms_details"
+    },
+    "48284": {
+      "attempts": 1,
+      "failed_at": "2026-12-23T05:45:28.781630+00:00",
+      "retry_after": "2026-12-23T08:45:28.781630+00:00",
+      "error_type": "SmsOrderLookupError",
+      "error_code": "product_out_of_stock"
+    },
+    "46862": {
+      "attempts": 1,
+      "failed_at": "2026-12-23T05:47:00.648651+00:00",
+      "retry_after": "2026-12-23T08:47:00.648651+00:00",
+      "error_type": "SmsOrderLookupError",
+      "error_code": "product_out_of_stock"
     }
   },
   "rubino_route_probe_cursor": 20,
@@ -22181,7 +22202,7 @@
   "filo_login_backoff_until": "2026-12-22T21:05:54.617086+00:00",
   "filo_login_backoff_reason": "filo_login_api_rejected",
   "last_publish_error": {
-    "at": "2026-12-23T09:11:35.263621+03:30",
+    "at": "2026-12-23T09:20:10.168142+03:30",
     "error_type": "RuntimeError",
     "summary": "No publication was completed; see DAYAN_NO_SMS_VERIFIED_PRODUCT and the candidate diagnostic codes above."
   },
