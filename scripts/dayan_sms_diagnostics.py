@@ -182,7 +182,7 @@ def inspect_page(page, route: str, target_override: str | None = None) -> None:
                           headers: {"Content-Type": "application/json", "Accept": "application/json"},
                           body: JSON.stringify({
                             Offset: 0, Fetch: 100, ProductID: Number(code),
-                            Title: "", Type: 2, ShowError: true
+                            Title: "", Type: 4, ShowError: true
                           })
                         }
                       );
