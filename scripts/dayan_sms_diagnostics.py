@@ -399,8 +399,14 @@ def inspect_page(page, route: str, target_override: str | None = None) -> None:
           })).filter(x=>x.text&&x.path).slice(0,100);
           const smsNumberCandidates = inputs
             .filter(x => /پیامک|sms|short.?code/i.test(x.context+' '+x.name+' '+x.label+' '+x.placeholder))
-            .map(x => ({type:x.type,label:x.label,context:(x.context||'').slice(0,120),value:/^\\d{4,11}$/.test(x.value)&&!/^09\\d{9}$/.test(x.value)?x.value:''}))
-            .filter(x => x.value || x.context);
+            .map(x => ({
+              type:x.type,
+              label:x.label,
+              context:(x.context||'').slice(0,120),
+              value_present:/^\\d{4,11}$/.test(x.value)&&!/^09\\d{9}$/.test(x.value),
+              value_length:/^\\d{4,11}$/.test(x.value)&&!/^09\\d{9}$/.test(x.value)?x.value.length:0
+            }))
+            .filter(x => x.value_present || x.context);
           const leafLabels = [...root.querySelectorAll('*')]
             .filter(x => x.children.length===0 && /شماره پیامکی|کد پیامکی/i.test((x.innerText||x.textContent||'').trim()))
             .slice(0,12)
