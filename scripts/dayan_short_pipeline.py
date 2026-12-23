@@ -2508,21 +2508,24 @@ def _select_reusable_video_candidate(
 def _without_unavailable_sms_products(
     candidates, overrides, unavailable_product_codes, *, state=None, now=None
 ):
-    """Filter failed SMS products, except safe archive replays with fresh exact-product cache."""
+    """Filter failed SMS products, except the exact archived item with fresh verified cache."""
     blocked = {str(value) for value in (unavailable_product_codes or set())}
-    if isinstance(state, dict):
-        fresh_cache_codes = _fresh_verified_sms_cache_product_codes(state, now=now)
-        for item in candidates:
-            if not isinstance(item, dict) or not item.get("archive_cycle_replay"):
-                continue
-            product_ref = engine.resolve_product_ref(item, overrides) or {}
-            code = str(product_ref.get("code") or "").strip()
-            if code in fresh_cache_codes:
-                blocked.discard(code)
-    return [
-        item for item in candidates
-        if str((engine.resolve_product_ref(item, overrides) or {}).get("code", "")) not in blocked
-    ]
+    fresh_cache_codes = (
+        _fresh_verified_sms_cache_product_codes(state, now=now)
+        if isinstance(state, dict) else set()
+    )
+    eligible = []
+    for item in candidates:
+        code = str((engine.resolve_product_ref(item, overrides) or {}).get("code", "")).strip()
+        if code not in blocked:
+            eligible.append(item)
+        elif (
+            isinstance(item, dict)
+            and item.get("archive_cycle_replay")
+            and code in fresh_cache_codes
+        ):
+            eligible.append(item)
+    return eligible
 
 def _sms_order_backoff_entries(state):
     entries = state.get("sms_order_backoff")
