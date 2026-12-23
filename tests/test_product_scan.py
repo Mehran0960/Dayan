@@ -279,3 +279,68 @@ def test_banner_error_diagnostics_remove_product_ids_and_preserve_reason():
     assert all("512345" not in label for label in labels)
     assert all("example.com" not in label for label in labels)
     assert all("support@example.com" not in label for label in labels)
+
+def test_campaign_code_search_covers_shops_outside_the_rotating_category_batch():
+    from dayan_engine.product_scan import SCAN_INTERVAL_SECONDS
+
+    domains = [
+        "shop-a.example",
+        "shop-b.example",
+        "shop-c.example",
+        "shop-d.example",
+    ]
+    now = datetime(2026, 12, 16, 9, 0, tzinfo=timezone.utc)
+    slot_number = int(now.timestamp() // SCAN_INTERVAL_SECONDS)
+    selected = set(select_shop_batch(domains, slot_number=slot_number, batch_size=3))
+    target_shop = next(domain for domain in domains if domain not in selected)
+
+    class AllShopCodeSearchClient(FakeBannerClient):
+        def __init__(self):
+            super().__init__()
+            self.code_search_shops = []
+
+        def list_shops(self):
+            return [{"domain": domain} for domain in domains]
+
+        def search_products(self, *, title, shop_domain):
+            if title == "54321":
+                self.code_search_shops.append(shop_domain)
+                if shop_domain == target_shop:
+                    return [{
+                        "id": 54321,
+                        "title": "محصول کددار",
+                        "brandTitle": "نمونه",
+                        "categoryTitle": "کمپین",
+                    }]
+                return []
+            return []
+
+        def get_banners(self, *, advertise_area, advertise_kind, shop_domain, product_ids):
+            self.banner_calls.append((advertise_area, advertise_kind, shop_domain, product_ids))
+            return []
+
+    client = AllShopCodeSearchClient()
+    post = TelegramPost(
+        channel="Dayan_video",
+        post_id="99",
+        permalink="https://t.me/Dayan_video/99",
+        text="برای خرید کد محصول 54321 را وارد کنید",
+        posted_at="2026-12-16T08:00:00+00:00",
+        views=100,
+        media_type="video",
+    )
+    scan = scan_product_catalog(
+        client,
+        now=now,
+        posts=[post],
+        sleep_fn=lambda _seconds: None,
+    )
+
+    assert set(client.code_search_shops) == set(domains)
+    assert scan["targeted_codes_considered"] == 1
+    assert scan["targeted_shops_scanned"] == len(domains)
+    assert scan["targeted_code_searches"] == len(domains)
+    assert scan["query_count"] == len(domains) + len(selected) * len(SEARCH_TERMS)
+    product = next(item for item in scan["products"] if item["product_id"] == "54321")
+    assert product["shop_domain"] == target_shop
+    assert product["campaign_code_match"] is True
