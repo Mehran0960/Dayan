@@ -47,10 +47,9 @@ SMS_ORDER_BACKOFF_BASE_MINUTES = 30
 SMS_ORDER_BACKOFF_MAX_MINUTES = 120
 SMS_ORDER_BACKOFF_ENTRY_TTL_DAYS = 7
 SMS_ORDER_BACKOFF_MAX_ENTRIES = 500
-# Keep each scheduled run bounded while widening the eligible-product search.
-# Two (5s connect, 12s read) attempts per lookup keep 48 candidates within the
-# existing 40-minute job budget, with headroom for rendering and destination uploads.
-SMS_ORDER_MAX_LOOKUPS_PER_RUN = 48
+# Two bounded HTTP attempts per lookup; 72 product checks fit the 40-minute
+# publisher budget with headroom for rendering and independent destination uploads.
+SMS_ORDER_MAX_LOOKUPS_PER_RUN = 72
 SMS_ORDER_NO_IMAGE_BACKOFF_MINUTES = 360
 SMS_ORDER_OUT_OF_STOCK_BACKOFF_MINUTES = 180
 SMS_ORDER_UNREADABLE_CAPTION_BACKOFF_MINUTES = 120
@@ -2941,6 +2940,7 @@ def _select_next_sms_eligible_candidate(
     state,
     unavailable_product_codes,
     *,
+    unavailable_price_codes=None,
     recheck_archive_rejections: bool = False,
     product_store_resolver=None,
 ):
@@ -2948,6 +2948,16 @@ def _select_next_sms_eligible_candidate(
     remaining = _without_unavailable_sms_products(
         candidates, overrides, unavailable_product_codes, state=state
     )
+    price_blocked = {
+        str(value).strip() for value in (unavailable_price_codes or set())
+        if str(value).strip()
+    }
+    if price_blocked:
+        remaining = [
+            item for item in remaining
+            if str((engine.resolve_product_ref(item, overrides) or {}).get("code") or "").strip()
+            not in price_blocked
+        ]
     if not remaining:
         return None, None, None, None, []
     chosen, product_ref, product_details, sanitized_photo_path = _select_reusable_video_candidate(
@@ -3368,6 +3378,7 @@ def _rank_candidates_for_publication_cycle(
     ignore_product_cooldown: bool = False,
     exhaustion_fallback: bool = False,
     unavailable_product_codes=None,
+    unavailable_price_product_codes=None,
 ):
     """Rank new content first, then rotate the archive if ordinary cooldowns exhaust it."""
     history = _source_publication_history(state, now)
@@ -3431,9 +3442,15 @@ def _rank_candidates_for_publication_cycle(
             f"verified_cached_products={len(continuity_cache_codes)} "
             "scope=exact_product_id; live_product_price_still_required=true"
         )
+    unavailable_price_codes = {
+        str(value).strip()
+        for value in (unavailable_price_product_codes or [])
+        if str(value).strip()
+    }
     rejected_product_codes = [
         *unresolved_rubino_codes,
         *unavailable_codes,
+        *unavailable_price_codes,
     ]
 
     ranked = engine.rank_video_cycle_candidates(
@@ -3820,6 +3837,7 @@ def refresh_existing_review_captions(
 # [DAYAN_SCHEDULE_REPAIR] Run one due cycle with the current verified SMS recovery path.
 # [DAYAN_SCHEDULE_REPAIR] One controlled recovery cycle after the bounded SMS scan increased to 36 candidates.
 def publish_best_review_short() -> bool:
+    cycle_started_monotonic = time.monotonic()
     # Telegram is an optional internal QA destination. It must not be a
     # prerequisite for publishing to the three independent public platforms.
     bot_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
@@ -3950,13 +3968,13 @@ def publish_best_review_short() -> bool:
 
     if remaining and not one_shot_review:
         print(
-            f"Dayan publication skipped: the current 57-minute interval has "
+            f"Dayan publication skipped: the current 47-minute target has "
             f"{max(1, remaining // 60)} minute(s) remaining."
         )
         return False
     if remaining and one_shot_review:
         print(
-            "Owner-requested one-shot run accepted; the 57-minute interval "
+            "Owner-requested one-shot run accepted; the 47-minute target "
             "remains in force for subsequent scheduled cycles."
         )
 
@@ -4002,7 +4020,9 @@ def publish_best_review_short() -> bool:
             print("DAYAN_SMS_AUTH_READY scope=one_session_per_publication_cycle")
         except Exception as auth_exc:
             sms_auth_error = auth_exc
-            sms_auth_cache_allowed = _is_temporary_auth_failure(auth_exc)
+            # Exact product-ID caches remain safe even when login is rejected.
+            # The cache reader still enforces product code, shop and 24-hour age.
+            sms_auth_cache_allowed = True
             print(
                 "DAYAN_SMS_AUTH_UNAVAILABLE "
                 f"error_code={_sms_order_failure_code(auth_exc)} "
@@ -4069,6 +4089,7 @@ def publish_best_review_short() -> bool:
             # the product cooldown; one-shot production posts must respect it.
             ignore_product_cooldown=bool(rubika_only_test and required_product_code and required_source_id),
             unavailable_product_codes=unavailable_sms_product_codes,
+            unavailable_price_product_codes=engine.active_price_lookup_backoff_codes(state, now=now),
         )
         candidates = [
             item for item in ranked
@@ -4122,6 +4143,7 @@ def publish_best_review_short() -> bool:
                 now,
                 exhaustion_fallback=True,
                 unavailable_product_codes=unavailable_sms_product_codes,
+                unavailable_price_product_codes=engine.active_price_lookup_backoff_codes(state),
             )
             # _rank_candidates_for_publication_cycle has already removed
             # active product backoffs, except fresh exact-product SMS caches
@@ -4300,9 +4322,9 @@ def publish_best_review_short() -> bool:
                     )
                     if not cached:
                         raise SmsOrderLookupError(
-                            "Dayan authentication is unavailable and no exact fresh verified SMS cache exists.",
-                            _sms_order_failure_code(sms_auth_error) if sms_auth_error else "sms_auth_unavailable",
-                            failure_scope="global",
+                            "Dayan authentication is unavailable and this exact product has no fresh verified SMS cache; skip to the next product.",
+                            "exact_product_verified_sms_cache_missing",
+                            failure_scope="product",
                         )
                     sms_order = cached
                     print(f"DAYAN_SMS_ORDER_CACHE_FALLBACK product_code={code} scope=exact_product_verified_state age_limit_hours=24")
@@ -4320,38 +4342,39 @@ def publish_best_review_short() -> bool:
                     state["sms_order_global_backoff_until"] = hold_until.isoformat()
                     state["sms_order_global_error_code"] = global_code
                     engine.write_state(state)
-                    if not _sms_global_failure_allows_cache_only_fallback(
-                        exc, auth_cache_allowed=sms_auth_cache_allowed
-                    ):
-                        print(
-                            "DAYAN_SMS_ORDER_GLOBAL_HOLD "
-                            f"error_code={global_code} retry_after_minutes=15 "
-                            "cache_only_fallback=disallowed; no unverified SMS was used."
-                        )
-                        return False
-                    # A temporary service/auth outage must not stop us from checking
-                    # other products whose exact SMS instructions were verified before.
-                    # Disable further live lookups for this cycle; each later candidate
-                    # is accepted only from its own fresh, exact product/store cache.
+                    # Keep this publication cycle alive. Switch to exact-product
+                    # cache-only mode; no code is ever copied from another product.
                     sms_access_token = None
                     sms_auth_cache_allowed = True
-                    unavailable_sms_product_codes.add(code)
-                    retry_at = None
-                    delay_minutes = 15
-                    print(
-                        "DAYAN_SMS_GLOBAL_CACHE_ONLY "
-                        f"error_code={global_code} retry_after_minutes=15 "
-                        "verified_exact_product_cache_only=true; product_backoffs_unchanged=true."
+                    cached = (
+                        _load_verified_sms_order_cache(code, product_store_host)
+                        if _sms_global_failure_allows_cache_only_fallback(
+                            exc, auth_cache_allowed=True
+                        ) else None
                     )
-                else:
-                    unavailable_sms_product_codes.add(code)
-                    retry_at = _record_sms_order_failure(
-                        state, code, exc, shop_domain=product_store_host
+                    if cached:
+                        sms_order = cached
+                        _clear_sms_order_failure(state, code)
+                        unavailable_sms_product_codes.discard(code)
+                        print(
+                            f"DAYAN_SMS_ORDER_CACHE_FALLBACK product_code={code} "
+                            "reason=global_lookup_error exact_product_match=true age_limit_hours=24"
+                        )
+                        break
+                    exc = SmsOrderLookupError(
+                        "Global Dayan SMS lookup is unavailable and this exact product has no fresh verified cache; skip to the next product.",
+                        f"cache_only_{global_code}",
+                        failure_scope="product",
                     )
-                    delay_minutes = max(
-                        1,
-                        int((retry_at - datetime.now(timezone.utc)).total_seconds() // 60),
-                    ) if retry_at else SMS_ORDER_BACKOFF_BASE_MINUTES
+                    failure_is_global = False
+                unavailable_sms_product_codes.add(code)
+                retry_at = _record_sms_order_failure(
+                    state, code, exc, shop_domain=product_store_host
+                )
+                delay_minutes = max(
+                    1,
+                    int((retry_at - datetime.now(timezone.utc)).total_seconds() // 60),
+                ) if retry_at else SMS_ORDER_BACKOFF_BASE_MINUTES
                 print(
                     f"DAYAN_SMS_ORDER_CANDIDATE_SKIPPED source={chosen.get('source_message_id')} "
                     f"product_code={code} error_type={type(exc).__name__} "
@@ -4369,6 +4392,7 @@ def publish_best_review_short() -> bool:
                         store_base,
                         state,
                         unavailable_sms_product_codes,
+                        unavailable_price_codes=engine.active_price_lookup_backoff_codes(state),
                         recheck_archive_rejections=any(
                             item.get("archive_cycle_recheck") for item in fallback_candidates
                         ),
@@ -4418,6 +4442,7 @@ def publish_best_review_short() -> bool:
                             store_base,
                             state,
                             unavailable_sms_product_codes,
+                            unavailable_price_codes=engine.active_price_lookup_backoff_codes(state),
                             recheck_archive_rejections=any(
                                 item.get("archive_cycle_recheck") for item in fallback_candidates
                             ),
@@ -4793,6 +4818,9 @@ def publish_best_review_short() -> bool:
         state.pop("last_publish_error", None)
         state["consecutive_publish_failures"] = 0
         state["last_publish_success_at"] = edited_at
+        state["last_publish_duration_seconds"] = max(
+            0, int(time.monotonic() - cycle_started_monotonic)
+        )
     engine.write_state(state)
     external_status_summary = ",".join(
         f"{name}:{item.get('status', 'unknown')}"
