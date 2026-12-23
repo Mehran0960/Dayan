@@ -2811,3 +2811,175 @@ def test_sms_parser_rejects_any_destination_other_than_the_dayan_order_number():
         "کد 123456 را به شماره 100082 ارسال کنید"
     )
     assert parsed is None
+
+
+def test_archive_exhaustion_replays_only_products_with_fresh_confirmed_sms_cache(tmp_path, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime(2026, 12, 23, 10, 0, tzinfo=timezone.utc)
+    cache_path = tmp_path / "sms-cache.json"
+    cache_path.write_text(json.dumps({
+        "51668": {
+            "sms_code": "1189607",
+            "sms_number": "100081",
+            "shop_domain": "shop-a.affdn.ir",
+            "verified_at": (now - timedelta(hours=2)).isoformat(),
+        },
+        "51669": {
+            "sms_code": "1189608",
+            "sms_number": "100081",
+            "shop_domain": "shop-a.affdn.ir",
+            "verified_at": (now - timedelta(hours=25)).isoformat(),
+        },
+    }), encoding="utf-8")
+    monkeypatch.setattr(pipeline, "SMS_ORDER_CACHE_FILE", cache_path)
+
+    state = {
+        "source_last_published_at": {
+            "21752": (now - timedelta(hours=8)).isoformat(),
+            "21753": (now - timedelta(hours=2)).isoformat(),
+        },
+        "product_last_published_at": {
+            "51668": (now - timedelta(hours=8)).isoformat(),
+            "51669": (now - timedelta(hours=2)).isoformat(),
+        },
+        "sent_source_ids": [21752, 21753],
+        "sent_product_codes": ["51668", "51669"],
+        "sms_order_backoff": {
+            "51668": {
+                "failed_at": (now - timedelta(minutes=5)).isoformat(),
+                "retry_after": (now + timedelta(hours=1)).isoformat(),
+                "error_code": "banner_without_readable_sms_details",
+            }
+        },
+        "review_shorts": [
+            {
+                "source_message_id": 21752,
+                "product_code": "51668",
+                "published_at": (now - timedelta(hours=8)).isoformat(),
+                "destination": pipeline.TARGET_CHANNEL,
+                "sms_code": "1189607",
+                "sms_number": "100081",
+            },
+            {
+                "source_message_id": 21753,
+                "product_code": "51669",
+                "published_at": (now - timedelta(hours=2)).isoformat(),
+                "destination": pipeline.TARGET_CHANNEL,
+                "sms_code": "1189608",
+                "sms_number": "100081",
+            },
+        ],
+    }
+    posts = [
+        {
+            "source_message_id": 21752,
+            "source_date": "2026-12-20T08:00:00+00:00",
+            "video_url": "https://telesco.pe/replay-51668.mp4",
+            "product_refs": [{"route": "fastcart", "code": "51668"}],
+        },
+        {
+            "source_message_id": 21753,
+            "source_date": "2026-12-20T09:00:00+00:00",
+            "video_url": "https://telesco.pe/replay-51669.mp4",
+            "product_refs": [{"route": "fastcart", "code": "51669"}],
+        },
+    ]
+
+    ranked, reset = pipeline._rank_candidates_for_publication_cycle(
+        posts,
+        {},
+        state,
+        now,
+        exhaustion_fallback=True,
+        unavailable_product_codes={"51668"},
+    )
+
+    assert reset is True
+    assert [pipeline.engine.resolve_product_ref(item, {}).get("code") for item in ranked] == ["51668"]
+    assert ranked[0]["archive_cycle_replay"] is True
+    assert ranked[0]["allow_same_source_fingerprint_replay"] is True
+
+
+def test_archive_replay_can_reuse_its_prior_verified_shop_only_with_fresh_exact_sms_cache(tmp_path, monkeypatch):
+    cache_path = tmp_path / "sms-cache.json"
+    state_path = tmp_path / "state.json"
+    cache_path.write_text(json.dumps({
+        "51668": {
+            "sms_code": "1189607",
+            "sms_number": "100081",
+            "shop_domain": "shop-a.affdn.ir",
+            "verified_at": "2026-12-23T09:00:00+00:00",
+        }
+    }), encoding="utf-8")
+    state_path.write_text(json.dumps({
+        "review_shorts": [{
+            "product_code": "51668",
+            "destination": pipeline.TARGET_CHANNEL,
+            "sms_code": "1189607",
+            "sms_number": "100081",
+        }]
+    }), encoding="utf-8")
+    monkeypatch.setattr(pipeline, "SMS_ORDER_CACHE_FILE", cache_path)
+    monkeypatch.setattr(pipeline.engine, "STATE_FILE", state_path)
+
+    class UnresolvedShop:
+        def resolve(self, _product_ref, _candidate):
+            return None
+
+    product_ref = {"route": "fastcart", "code": "51668"}
+    candidate = {"source_message_id": 21752, "archive_cycle_replay": True}
+    result = pipeline._resolve_product_shop_with_verified_sms_cache(
+        UnresolvedShop(),
+        product_ref,
+        candidate,
+        "https://default-shop.affdn.ir",
+    )
+
+    assert result == "shop-a.affdn.ir"
+    assert product_ref["shop_domain"] == "shop-a.affdn.ir"
+
+    new_product_ref = {"route": "fastcart", "code": "51668"}
+    new_candidate = {"source_message_id": 21752, "archive_cycle_replay": False}
+    assert pipeline._resolve_product_shop_with_verified_sms_cache(
+        UnresolvedShop(),
+        new_product_ref,
+        new_candidate,
+        "https://default-shop.affdn.ir",
+    ) is None
+    assert "shop_domain" not in new_product_ref
+
+
+def test_sms_lookup_uses_fresh_exact_product_cache_when_selected_shop_has_no_product_row(monkeypatch):
+    cached = {
+        "sms_code": "1189607",
+        "sms_number": "100081",
+        "instruction": "ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱",
+        "banner_caption": None,
+    }
+
+    class EmptyBannerResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"data": []}
+
+    monkeypatch.setattr(
+        pipeline.requests,
+        "get",
+        lambda *_args, **_kwargs: EmptyBannerResponse(),
+    )
+    monkeypatch.setattr(
+        pipeline,
+        "_load_verified_sms_order_cache",
+        lambda *_args, **_kwargs: cached,
+    )
+
+    result = pipeline.fetch_sms_order_details(
+        "51668",
+        "https://another-shop.affdn.ir",
+        access_token="test-token",
+    )
+
+    assert result == cached
