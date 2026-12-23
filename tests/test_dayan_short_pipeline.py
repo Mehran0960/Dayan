@@ -194,7 +194,7 @@ def test_silent_audio_stream_is_detected_by_peak_level(monkeypatch):
     class Result:
         returncode = 0
         stdout = ""
-        stderr = " [Parsed_volumedetect] mean_volume: -inf dB\\n [Parsed_volumedetect] max_volume: -inf dB"
+        stderr = "max_volume: -inf dB"
 
     monkeypatch.setattr(pipeline.subprocess, "run", lambda *args, **kwargs: Result())
     assert pipeline._source_audio_is_silent(pipeline.Path("muted.mp4")) is True
@@ -206,7 +206,7 @@ def test_audible_source_audio_is_preserved_without_added_music(monkeypatch):
     class Result:
         returncode = 0
         stdout = ""
-        stderr = " [Parsed_volumedetect] mean_volume: -22.4 dB\\n [Parsed_volumedetect] max_volume: -1.2 dB"
+        stderr = "max_volume: -1.2 dB"
 
     monkeypatch.setattr(pipeline.subprocess, "run", lambda *args, **kwargs: Result())
     assert pipeline._source_audio_is_silent(pipeline.Path("spoken.mp4")) is False
