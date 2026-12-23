@@ -2707,7 +2707,7 @@ def test_make_affiliate_url_uses_verified_product_shop_and_stock_cache_is_shop_s
             "51668": {
                 "status": "out_of_stock",
                 "shop_domain": "old-shop.affdn.ir",
-                "checked_at": "2026-12-23T00:00:00+00:00",
+                "checked_at": "2026-12-24T00:00:00+00:00",
             }
         }
     }
