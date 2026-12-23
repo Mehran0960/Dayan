@@ -86,7 +86,7 @@ def test_category_diversity_prefers_use_categories_not_in_recent_publications():
     )
 
     assert [item["product_category"] for item in ordered] == [
-        "home", "digital_accessories", "automotive", "tools"
+        "digital_accessories", "home", "automotive", "tools"
     ]
 
 
