@@ -21615,9 +21615,21 @@
         "error_code": "rubika_video_upload_request_rejected",
         "submission_started": false
       }
-    ]
+    ],
+    "21759:51635:rubika": []
   },
-  "delivery_repair_claim": null,
+  "delivery_repair_claim": {
+    "key": "21759:51635",
+    "destination": "rubika",
+    "source_message_id": 21759,
+    "product_code": "51635",
+    "qa_message_id": 89,
+    "attempt_number": 1,
+    "previous_status": "retry",
+    "claim_id": "77125c3f-85eb-4335-b21d-9f43af3c8b85",
+    "claimed_at": "2026-12-23T16:24:47.219831+00:00",
+    "status": "claimed"
+  },
   "delivery_self_heal_last_attempt_at": "2026-12-23T15:24:08.427997+00:00",
   "delivery_self_heal_last_attempt": {
     "key": "21762:51240",
