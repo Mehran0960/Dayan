@@ -8135,16 +8135,22 @@
           "completed_at": "2026-12-21T02:44:35.220008+00:00"
         },
         "rubika": {
-          "status": "repair_in_progress",
-          "attempted_at": "2026-12-21T02:44:32.037311+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "rubika_video_upload_network_failure_before_publication",
-          "attempt_started": true,
+          "status": "retry",
+          "error_code": "repair_preparation_RuntimeError",
           "submission_started": false,
-          "completed_at": "2026-12-21T02:46:00.427572+00:00",
-          "repair_attempt_number": 1,
-          "repair_claimed_at": "2026-12-23T10:43:28.504638+00:00"
+          "attempt_started": false,
+          "attempted_at": "2026-12-23T10:43:33.333843+00:00",
+          "completed_at": "2026-12-23T10:43:33.333867+00:00",
+          "repair_attempt_count": 1,
+          "repair_history": [
+            {
+              "at": "2026-12-23T10:43:33.333881+00:00",
+              "attempt_number": 1,
+              "status": "retry",
+              "error_code": "repair_preparation_RuntimeError",
+              "submission_started": false
+            }
+          ]
         },
         "eitaa": {
           "status": "pending_credentials",
@@ -15550,19 +15556,25 @@
           "last_verified_at": "2026-12-21T11:28:43.657973+00:00"
         },
         "rubika": {
-          "status": "repair_in_progress",
-          "attempted_at": "2026-12-21T02:44:32.037311+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "rubika_video_upload_network_failure_before_publication",
-          "attempt_started": true,
+          "status": "retry",
+          "error_code": "repair_preparation_RuntimeError",
           "submission_started": false,
-          "completed_at": "2026-12-21T02:46:00.427572+00:00",
-          "repair_attempt_number": 1,
-          "repair_claimed_at": "2026-12-23T10:43:28.504638+00:00"
+          "attempt_started": false,
+          "attempted_at": "2026-12-23T10:43:33.333843+00:00",
+          "completed_at": "2026-12-23T10:43:33.333867+00:00",
+          "repair_attempt_count": 1,
+          "repair_history": [
+            {
+              "at": "2026-12-23T10:43:33.333881+00:00",
+              "attempt_number": 1,
+              "status": "retry",
+              "error_code": "repair_preparation_RuntimeError",
+              "submission_started": false
+            }
+          ]
         }
       },
-      "updated_at": "2026-12-23T10:43:30.702263+00:00"
+      "updated_at": "2026-12-23T10:43:33.333898+00:00"
     },
     "20928:48909": {
       "source_message_id": 20928,
@@ -20569,7 +20581,15 @@
         "submission_started": false
       }
     ],
-    "21308:41442:rubika": [],
+    "21308:41442:rubika": [
+      {
+        "at": "2026-12-23T10:43:33.333881+00:00",
+        "attempt_number": 1,
+        "status": "retry",
+        "error_code": "repair_preparation_RuntimeError",
+        "submission_started": false
+      }
+    ],
     "20928:48909:rubika": [],
     "20919:49500:rubika": [],
     "20917:47256:rubika": [],
@@ -20612,24 +20632,12 @@
     "10817:47221:rubika": [],
     "9254:39244:rubika": []
   },
-  "delivery_repair_claim": {
+  "delivery_repair_claim": null,
+  "delivery_self_heal_last_attempt_at": "2026-12-23T10:43:33.333948+00:00",
+  "delivery_self_heal_last_attempt": {
     "key": "21308:41442",
     "destination": "rubika",
-    "source_message_id": 21308,
-    "product_code": "41442",
-    "qa_message_id": 36,
-    "attempt_number": 1,
-    "previous_status": "retry",
-    "claim_id": "0aefc493-6124-454b-9769-1fffc5fd3db3",
-    "claimed_at": "2026-12-23T10:43:28.504638+00:00",
-    "status": "attempting",
-    "armed_at": "2026-12-23T10:43:30.702244+00:00"
-  },
-  "delivery_self_heal_last_attempt_at": "2026-12-22T20:10:02.762034+00:00",
-  "delivery_self_heal_last_attempt": {
-    "key": "21346:50289",
-    "destination": "rubika",
-    "status": "manual_attention",
+    "status": "retry",
     "error_code": "repair_preparation_RuntimeError"
   },
   "source_last_published_at": {
