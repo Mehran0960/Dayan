@@ -136,7 +136,7 @@ jobs:
               )
               request["final_job_status"] = job_status
               path.write_text(
-                  json.dumps(request, ensure_ascii=False, indent=2) + "\\n",
+                  json.dumps(request, ensure_ascii=False, indent=2) + "\n",
                   encoding="utf-8",
               )
               print("DAYAN_ONE_TIME_TEST_REQUEST_CLOSED status=failed; no unconfirmed send is marked successful.")
