@@ -13129,7 +13129,7 @@
             "video_id": "74952907"
           },
           "completed_at": "2026-12-23T11:43:21.371800+00:00",
-          "last_verified_at": "2026-12-23T16:24:40.268396+00:00"
+          "last_verified_at": "2026-12-23T20:45:13.451575+00:00"
         },
         "filo": {
           "status": "retry",
@@ -13593,12 +13593,12 @@
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
             "title": "کاپشن یقه ایستاده مردانه نرمال ساده چرم مصنوعی مشکی مدل 51635",
-            "process": "transferring",
+            "process": "done",
             "is_hidden": null,
             "video_id": "74957520"
           },
           "completed_at": "2026-12-23T16:22:16.010184+00:00",
-          "last_verified_at": "2026-12-23T16:24:34.870350+00:00"
+          "last_verified_at": "2026-12-23T20:45:08.860156+00:00"
         },
         "filo": {
           "status": "retry",
@@ -14047,11 +14047,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "پرده توری مگنتی مجیک مش مدل 45272",
             "process": "done",
             "is_hidden": null,
             "video_id": "74961381"
           },
-          "completed_at": "2026-12-23T20:42:57.744675+00:00"
+          "completed_at": "2026-12-23T20:42:57.744675+00:00",
+          "last_verified_at": "2026-12-23T20:45:03.001003+00:00"
         },
         "filo": {
           "status": "retry",
@@ -17102,7 +17104,7 @@
             "video_id": "74952907"
           },
           "completed_at": "2026-12-23T11:43:21.371800+00:00",
-          "last_verified_at": "2026-12-23T16:24:40.268396+00:00"
+          "last_verified_at": "2026-12-23T20:45:13.451575+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -17125,7 +17127,7 @@
           ]
         }
       },
-      "updated_at": "2026-12-23T16:24:40.268414+00:00"
+      "updated_at": "2026-12-23T20:45:13.451598+00:00"
     },
     "20868:39832": {
       "source_message_id": 20868,
@@ -21284,15 +21286,15 @@
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
             "title": "کاپشن یقه ایستاده مردانه نرمال ساده چرم مصنوعی مشکی مدل 51635",
-            "process": "transferring",
+            "process": "done",
             "is_hidden": null,
             "video_id": "74957520"
           },
           "completed_at": "2026-12-23T16:22:16.010184+00:00",
-          "last_verified_at": "2026-12-23T16:24:34.870350+00:00"
+          "last_verified_at": "2026-12-23T20:45:08.860156+00:00"
         }
       },
-      "updated_at": "2026-12-23T16:25:22.056037+00:00"
+      "updated_at": "2026-12-23T20:45:08.860177+00:00"
     },
     "21685:46081": {
       "source_message_id": 21685,
@@ -21588,14 +21590,16 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "پرده توری مگنتی مجیک مش مدل 45272",
             "process": "done",
             "is_hidden": null,
             "video_id": "74961381"
           },
-          "completed_at": "2026-12-23T20:42:57.744675+00:00"
+          "completed_at": "2026-12-23T20:42:57.744675+00:00",
+          "last_verified_at": "2026-12-23T20:45:03.001003+00:00"
         }
       },
-      "updated_at": "2026-12-23T20:42:57.744826+00:00"
+      "updated_at": "2026-12-23T20:45:03.001052+00:00"
     }
   },
   "last_published_at": "2026-12-24T00:12:57.775649+03:30",
@@ -21657,7 +21661,7 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-23T19:45:02.056324+00:00",
+  "delivery_self_heal_last_verify_at": "2026-12-23T20:45:13.451711+00:00",
   "delivery_self_heal_last_verify_count": 3,
   "delivery_repair_history": {
     "21731:49741:rubika": [
@@ -25263,8 +25267,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 56,
-  "rubino_route_probe_last_api_host": "rubinog2c56.iranlms.ir",
+  "rubino_route_probe_cursor": 60,
+  "rubino_route_probe_last_api_host": "rubinog2c60.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
