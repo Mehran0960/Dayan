@@ -543,6 +543,18 @@ def configured_sms_purchase_target() -> str | None:
 PARTNER_API_BASE = "https://newapi.dayanaffiliate.com/api/partner/v1/"
 
 
+def _safe_partner_error_detail(value) -> str:
+    """Return useful error shape/text without logging codes, contact data, URLs or tokens."""
+    if value is None:
+        return "none"
+    raw = json.dumps(value, ensure_ascii=False, default=str)
+    raw = re.sub(r"(?i)Bearer\s+\S+", "Bearer [redacted]", raw)
+    raw = re.sub(r"https?://[^\s\"']+", "[url]", raw)
+    raw = re.sub(r"(?i)(token|password|authorization|email|phone|mobile)(\"?\s*[:=]\s*\")?[^,\"}]+", r"\1=[redacted]", raw)
+    raw = re.sub(r"(?<!\d)\d{5,}(?!\d)", "[number]", raw)
+    return raw[:700]
+
+
 def inspect_partner_api(token: str) -> None:
     """Read the exact Instagram -> SMS Post banner configuration; never mutate account data."""
     session = requests.Session()
@@ -572,6 +584,13 @@ def inspect_partner_api(token: str) -> None:
         routes.append(
             f"banners?advertiseArea=1&advertiseKind=2&shopDomain=irangajet.affdn.ir&productIds={code}"
         )
+    # The official frontend serializes a multi-product selection as a
+    # comma-separated productIds query, so verify that same read-only path.
+    if codes:
+        routes.append(
+            "banners?advertiseArea=1&advertiseKind=2&shopDomain=irangajet.affdn.ir"
+            f"&productIds={','.join(codes[:10])}"
+        )
     for route in routes:
         try:
             response = session.get(
@@ -597,12 +616,20 @@ def inspect_partner_api(token: str) -> None:
                 items = data if isinstance(data, list) else (
                     data.get("items", []) if isinstance(data, dict) else []
                 )
-                for item in items[:10]:
-                    code = str(item.get("productId") or "")
+                is_batch = "," in route.split("productIds=", 1)[-1]
+                for item in items[:20]:
+                    code = str(item.get("productId") or item.get("product_id") or "")
                     caption = str(item.get("caption") or "")
+                    sms = parse_sms_instruction(caption)
+                    errors = item.get("errors")
                     print(
-                        "INSTAGRAM_SMS_POST_BANNER "
-                        f"product_code={code} caption={json.dumps(caption, ensure_ascii=False)}"
+                        "PARTNER_SMS_BANNER_DIAGNOSTIC "
+                        f"batch={'yes' if is_batch else 'no'} product_code={code or 'missing'} "
+                        f"item_keys={','.join(sorted(str(key) for key in item.keys())[:24])} "
+                        f"caption_chars={len(caption)} "
+                        f"sms_instruction={'parsed' if sms else 'missing'} "
+                        f"errors_type={type(errors).__name__} "
+                        f"errors={_safe_partner_error_detail(errors)}"
                     )
             elif route.startswith("products?"):
                 items = data if isinstance(data, list) else (
