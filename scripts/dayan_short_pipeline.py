@@ -39,7 +39,7 @@ MAX_OUTPUT_BYTES = 48 * 1024 * 1024
 SMS_ORDER_CACHE_FILE = ROOT / "scripts" / "dayan_test_publisher" / "sms_order_cache.json"
 SMS_OVERLAY_TEMPLATE_REVISION = 24  # Verified product title and SMS overlay layout.
 SMS_ORDER_CACHE_MAX_AGE = timedelta(hours=24)
-SMS_BANNER_REQUEST_TIMEOUT = (5, 12)
+SMS_BANNER_REQUEST_TIMEOUT = (4, 8)
 SMS_BANNER_REQUEST_MAX_ATTEMPTS = 2
 CAPTION_TEMPLATE_VERSION = "verified_product_title_fixed_fields_no_source_description_v6"
 MIN_SOURCE_DURATION_SECONDS = 0.0  # Kept for compatibility; no content-duration threshold is applied.
