@@ -3028,3 +3028,79 @@ def test_explicit_out_of_stock_banner_rejects_even_when_prior_sms_cache_exists(m
         assert exc.failure_scope == "product"
     else:
         raise AssertionError("A prior SMS cache must not override a live out-of-stock result.")
+
+
+def test_sms_fallback_filter_keeps_only_fresh_safe_archive_replays(tmp_path, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime(2026, 12, 23, 10, 0, tzinfo=timezone.utc)
+    cache_path = tmp_path / "sms-cache.json"
+    cache_path.write_text(json.dumps({
+        "51668": {
+            "sms_code": "1189607",
+            "sms_number": "100081",
+            "shop_domain": "shop-a.affdn.ir",
+            "verified_at": (now - timedelta(hours=2)).isoformat(),
+        },
+        "51669": {
+            "sms_code": "1189608",
+            "sms_number": "100081",
+            "shop_domain": "shop-a.affdn.ir",
+            "verified_at": (now - timedelta(hours=2)).isoformat(),
+        },
+    }), encoding="utf-8")
+    monkeypatch.setattr(pipeline, "SMS_ORDER_CACHE_FILE", cache_path)
+
+    state = {
+        "sms_order_backoff": {
+            "51668": {
+                "error_code": "banner_without_readable_sms_details",
+                "retry_after": (now + timedelta(minutes=30)).isoformat(),
+            },
+            "51669": {
+                "error_code": "product_out_of_stock",
+                "retry_after": (now + timedelta(hours=2)).isoformat(),
+            },
+        },
+        "review_shorts": [
+            {
+                "product_code": "51668",
+                "destination": pipeline.TARGET_CHANNEL,
+                "sms_code": "1189607",
+                "sms_number": "100081",
+            },
+            {
+                "product_code": "51669",
+                "destination": pipeline.TARGET_CHANNEL,
+                "sms_code": "1189608",
+                "sms_number": "100081",
+            },
+        ],
+    }
+    candidates = [
+        {
+            "source_message_id": 21752,
+            "archive_cycle_replay": True,
+            "product_refs": [{"route": "fastcart", "code": "51668"}],
+        },
+        {
+            "source_message_id": 21753,
+            "archive_cycle_replay": False,
+            "product_refs": [{"route": "fastcart", "code": "51668"}],
+        },
+        {
+            "source_message_id": 21754,
+            "archive_cycle_replay": True,
+            "product_refs": [{"route": "fastcart", "code": "51669"}],
+        },
+    ]
+
+    filtered = pipeline._without_unavailable_sms_products(
+        candidates,
+        {},
+        {"51668", "51669"},
+        state=state,
+        now=now,
+    )
+
+    assert [item["source_message_id"] for item in filtered] == [21752]
