@@ -775,7 +775,7 @@ def video_catalog_record(item, overrides):
 
 def select_next_price_verified_candidate(
     queue, overrides, sent_product_codes, store_base, state,
-    *, allow_published_product_repeats=False,
+    *, allow_published_product_repeats=False, product_store_resolver=None,
 ):
     """Verify ranked source media; optionally allow a new video for an old product."""
     rejected_ids = {int(value) for value in state.get("price_rejected_source_ids", [])}
@@ -805,7 +805,7 @@ def select_next_price_verified_candidate(
             code = str(product_ref.get("code")) if product_ref else ""
             if source_id in rejected_ids or code in rejected_codes or code in stock_skipped_codes:
                 continue
-            if code and availability_cache_is_blocked(state, code):
+            if code and product_store_resolver is None and availability_cache_is_blocked(state, code):
                 stock_skipped_codes.add(code)
                 continue
             eligible.append(item)
@@ -829,7 +829,45 @@ def select_next_price_verified_candidate(
             return None, None, None, None
 
         checks_this_run += 1
-        affiliate_url = make_affiliate_url(store_base, product_ref)
+        product_ref = dict(product_ref)
+        if product_store_resolver is not None:
+            try:
+                resolved_shop = product_store_resolver(product_ref, chosen)
+            except Exception as exc:
+                resolved_shop = None
+                print(
+                    "DAYAN_PRODUCT_SHOP_RESOLUTION_INCONCLUSIVE "
+                    f"error_type={type(exc).__name__}; default-store fallback is disabled."
+                )
+            if resolved_shop is False:
+                stock_skipped_codes.add(str(product_ref["code"]))
+                print(
+                    f"Skipping source={chosen.get('source_message_id')} "
+                    "because no connected shop produced a verified SMS banner."
+                )
+                continue
+            if isinstance(resolved_shop, str) and resolved_shop.strip():
+                product_ref["shop_domain"] = resolved_shop.strip().lower()
+            elif not product_ref.get("shop_domain"):
+                stock_skipped_codes.add(str(product_ref["code"]))
+                print(
+                    f"Deferring source={chosen.get('source_message_id')}: "
+                    "the product's partner shop could not be verified in this cycle."
+                )
+                continue
+        selected_store_base = (
+            normalize_store_host(str(product_ref["shop_domain"]))
+            if product_ref.get("shop_domain")
+            else store_base
+        )
+        selected_shop_host = (urlparse(selected_store_base).hostname or "").lower()
+        if code and availability_cache_is_blocked(
+            state, product_ref["code"], shop_domain=selected_shop_host
+            if product_ref.get("shop_domain") else None
+        ):
+            stock_skipped_codes.add(str(product_ref["code"]))
+            continue
+        affiliate_url = make_affiliate_url(selected_store_base, product_ref)
         sanitized_photo_path = None
         try:
             product_details = fetch_product_details(affiliate_url)
@@ -839,6 +877,7 @@ def select_next_price_verified_candidate(
                 product_ref["code"],
                 availability_status,
                 product_details.get("availability_source", "unknown"),
+                shop_domain=selected_shop_host,
             )
             if availability_status == "out_of_stock":
                 stock_skipped_codes.add(str(product_ref["code"]))
@@ -979,7 +1018,12 @@ def make_affiliate_url(store_base, product_ref):
     code = str(product_ref.get("code", "")).strip()
     if route not in ("fastcart", "lead") or not re.fullmatch(r"\d{4,8}", code):
         raise RuntimeError("Refusing to create an affiliate URL from an invalid route or product code.")
-    return f"{store_base}/{route}/{code}"
+    selected_store = (
+        normalize_store_host(str(product_ref.get("shop_domain")))
+        if product_ref.get("shop_domain")
+        else store_base
+    )
+    return f"{selected_store}/{route}/{code}"
 
 def resolve_product_ref(item, overrides):
     override = overrides.get(str(item["source_message_id"]))
@@ -1289,7 +1333,9 @@ STOCK_LONG_TERM_RECHECK_DAYS = 7
 STOCK_UNKNOWN_TTL_MINUTES = 30
 
 
-def record_product_stock_observation(state, product_code, status, source="unknown", now=None):
+def record_product_stock_observation(
+    state, product_code, status, source="unknown", now=None, *, shop_domain=None
+):
     """Persist explicit stock evidence without turning unknown into out-of-stock.
 
     A product is considered persistently unavailable only after repeated explicit
@@ -1340,6 +1386,7 @@ def record_product_stock_observation(state, product_code, status, source="unknow
     entry = {
         "status": normalized_status,
         "source": str(source or "unknown")[:80],
+        "shop_domain": str(shop_domain or previous.get("shop_domain") or "").lower() or None,
         "checked_at": now.isoformat(),
         "out_of_stock_since": out_since.isoformat() if out_since else None,
         "out_of_stock_confirmations": confirmations,
@@ -1353,7 +1400,7 @@ def record_product_stock_observation(state, product_code, status, source="unknow
     return entry
 
 
-def availability_cache_is_blocked(state, product_code, now=None):
+def availability_cache_is_blocked(state, product_code, now=None, *, shop_domain=None):
     """Block only products that were explicitly confirmed out of stock.
 
     An unknown stock signal is not proof of unavailability; it must be
@@ -1361,6 +1408,14 @@ def availability_cache_is_blocked(state, product_code, now=None):
     """
     cache = state.get("product_availability_cache", {})
     entry = cache.get(str(product_code), {}) if isinstance(cache, dict) else {}
+    if shop_domain:
+        observed_shop = str(entry.get("shop_domain") or "").lower()
+        # Legacy stock observations were made against the single default store.
+        # They must not block a product resolved to a different partner shop.
+        if observed_shop and observed_shop != str(shop_domain).lower():
+            return False
+        if not observed_shop:
+            return False
     if entry.get("status") != "out_of_stock" or not entry.get("checked_at"):
         return False
     try:
