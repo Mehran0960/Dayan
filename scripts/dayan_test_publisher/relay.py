@@ -519,7 +519,7 @@ CATEGORY_PRIORS = {
     "other": 9,
 }
 
-# Keep the trend premium subordinate to engagement and category demand.
+# Category trend priors represent external category-market demand signals only.
 CATEGORY_TREND_POINTS = {
     "power_backup": 10,
     "smartphones": 7,
@@ -550,12 +550,25 @@ CATEGORY_TREND_POINTS = {
 
 
 
+def category_market_demand_score(category):
+    """Return a category-only demand score based on external market signals.
+
+    Source-video engagement, product price, discount, and freshness are
+    deliberately excluded. Those may be recorded separately, but they must not
+    influence which product family is selected for publication.
+    """
+    key = str(category or "other").strip().lower() or "other"
+    category_points = CATEGORY_PRIORS.get(key, CATEGORY_PRIORS["other"])
+    trend_points = CATEGORY_TREND_POINTS.get(key, CATEGORY_TREND_POINTS["other"])
+    return min(75, int(category_points) + int(trend_points))
+
+
 def score_product_potential(item, now=None):
     """
-    Explainable 0-100 estimate. The primary 75 points score likely market demand:
-    category demand, observed Telegram view velocity, and reported market trends.
-    Remaining points score purchase fit (affordability/discount), content clarity,
-    and freshness. This is a ranking heuristic, not a sales guarantee.
+    Explainable 0-100 diagnostic score. The market-demand component uses only
+    category-level market signals. Telegram view velocity, affordability,
+    discounts, content clarity, and freshness are separate non-market-demand
+    diagnostics and are not used to rank alternative product families.
     """
     now = now or datetime.now(timezone.utc)
     caption = str(item.get("source_caption") or "")
@@ -580,15 +593,9 @@ def score_product_potential(item, now=None):
         view_points = min(25, round(25 * math.log1p(views_per_hour) / math.log1p(1000)))
 
     trend_points = CATEGORY_TREND_POINTS.get(category, CATEGORY_TREND_POINTS["other"])
-    normalized_caption = normalize_digits(caption).lower()
-    # Price sensitivity and discounts are unusually strong current search signals
-    # in Iran; reward explicit value messaging, without letting it outweigh demand.
-    if re.search(r"ارزان|اقتصادی|مقرون\s*به\s*صرفه|قیمت\s*مناسب", normalized_caption):
-        trend_points += 3
-    if re.search(r"تخفیف|حراج|فروش\s*ویژه|قیمت\s*استثنایی", normalized_caption):
-        trend_points += 2
-    trend_points = min(15, trend_points)
-    market_demand_score = min(75, category_points + view_points + trend_points)
+    # The market-demand score is category-market-only: no Telegram views,
+    # price/affordability, discount wording, or source freshness is included.
+    market_demand_score = category_market_demand_score(category)
 
     prices = extract_source_price_values(caption)
     price = min(prices) if prices else None
@@ -632,7 +639,7 @@ def score_product_potential(item, now=None):
         age_days = max(0, age_hours / 24)
         freshness_points = 2 if age_days <= 1 else 1 if age_days <= 7 else 0
 
-    total = min(100, market_demand_score + affordability_points + discount_points + content_points + freshness_points)
+    total = min(100, market_demand_score + view_points + affordability_points + discount_points + content_points + freshness_points)
     return {
         "score": int(total),
         "market_demand_score": int(market_demand_score),
