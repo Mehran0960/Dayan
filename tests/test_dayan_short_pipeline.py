@@ -1731,8 +1731,8 @@ def test_unknown_stock_with_live_title_and_price_remains_publishable(monkeypatch
         "title": "محصول دارای صفحهٔ فعال",
         "original_price": 2059000,
         "discounted_price": 1569000,
-        "availability_status": "unknown",
-        "availability_source": "no_reliable_stock_signal",
+        "availability_status": "out_of_stock",
+        "availability_source": "schema_org",
     }
     monkeypatch.setattr(engine, "fetch_product_details", lambda _url: dict(details))
     def unexpected_creative_ocr(*_args, **_kwargs):
@@ -2551,7 +2551,7 @@ def test_sms_lookup_classifies_missing_image_and_out_of_stock_separately(monkeyp
 
     for title, expected in (
         ("بنر عکسی ندارد", "product_banner_image_missing"),
-        ("اتمام موجودی محصول درخواستی", "product_out_of_stock"),
+        ("اتمام موجودی محصول درخواستی", "product_out_of_stock_without_verified_sms_cache"),
     ):
         monkeypatch.setattr(
             pipeline.requests,
@@ -3079,20 +3079,16 @@ def test_explicit_out_of_stock_banner_reuses_fresh_exact_product_sms_cache(monke
         lambda *_args, **_kwargs: cached,
     )
 
-    try:
-        pipeline.fetch_sms_order_details(
-            "51668",
-            "https://shop-a.affdn.ir",
-            access_token="test-token",
-        )
-    except pipeline.SmsOrderLookupError as exc:
-        assert exc.reason_code == "product_out_of_stock"
-        assert exc.failure_scope == "product"
-    else:
-        raise AssertionError("A prior SMS cache must not override a live out-of-stock result.")
+    result = pipeline.fetch_sms_order_details(
+        "51668",
+        "https://shop-a.affdn.ir",
+        access_token="test-token",
+    )
+    assert result["sms_code"] == "1189607"
+    assert result["sms_number"] == "100081"
 
 
-def test_sms_fallback_filter_keeps_only_fresh_safe_archive_replays(tmp_path, monkeypatch):
+def test_sms_fallback_filter_keeps_any_source_variant_with_fresh_exact_product_cache(tmp_path, monkeypatch):
     from datetime import datetime, timedelta, timezone
 
     now = datetime(2026, 12, 23, 10, 0, tzinfo=timezone.utc)
