@@ -131,6 +131,37 @@ def test_category_spacing_never_blocks_the_only_available_category():
     assert [item["source_message_id"] for item in ordered] == [421, 422]
 
 
+def test_category_spacing_never_blocks_the_only_eligible_product_in_publication_cycle():
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime(2026, 12, 23, 13, 0, tzinfo=timezone.utc)
+    posts = [{
+        "source_message_id": 451,
+        "source_date": (now - timedelta(minutes=5)).isoformat(),
+        "video_url": "https://telesco.pe/dayan-tools-video.mp4",
+        "source_caption": "دریل شارژی جدید",
+        "product_refs": [{"route": "fastcart", "code": "61401"}],
+    }]
+    state = {
+        "product_category_publish_history": [{
+            "product_code": "61400",
+            "product_category": "tools",
+            "published_at": (now - timedelta(minutes=50)).isoformat(),
+        }],
+        "review_shorts": [],
+        "source_last_published_at": {},
+        "product_last_published_at": {},
+        "sent_source_ids": [],
+        "sent_product_codes": [],
+        "price_rejected_source_ids": [],
+        "price_rejected_product_codes": [],
+    }
+
+    ranked, _ = _rank_candidates_for_publication_cycle(posts, {}, state, now)
+
+    assert [item["source_message_id"] for item in ranked] == [451]
+
+
 def test_recent_categories_can_be_recovered_from_legacy_product_records():
     from datetime import datetime, timezone
 
