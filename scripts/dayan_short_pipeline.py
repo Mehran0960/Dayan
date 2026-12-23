@@ -748,22 +748,28 @@ def fetch_sms_order_details(
             for error in (item.get("errors") if isinstance(item.get("errors"), list) else [])
             if isinstance(error, dict)
         ]
-        # A fresh historical SMS code must never override an explicit current
-        # out-of-stock answer from Dayan's product banner.
-        if any("اتمام موجودی محصول درخواستی" in value for value in banner_errors):
-            raise SmsOrderLookupError(
-                "Dayan reports that this product is out of stock; its SMS code remains unmodified.",
-                "product_out_of_stock",
-                failure_scope="product",
-                safe_detail="product_out_of_stock",
-            )
+        # Product availability is not a publication gate for pre-reviewed
+        # Dayan source videos. Reuse only a fresh, previously confirmed SMS
+        # record for this exact product ID; never borrow another product's code.
         cached = _load_verified_sms_order_cache(product_code, host)
         if cached:
+            reason = (
+                "live_product_out_of_stock"
+                if any("اتمام موجودی محصول درخواستی" in value for value in banner_errors)
+                else "live_banner_text_unparseable"
+            )
             print(
                 f"DAYAN_SMS_ORDER_CACHE_FALLBACK product_code={product_code} "
-                "scope=exact_product_verified_state reason=live_banner_text_unparseable"
+                f"scope=exact_product_verified_state reason={reason}"
             )
             return cached
+        if any("اتمام موجودی محصول درخواستی" in value for value in banner_errors):
+            raise SmsOrderLookupError(
+                "No current SMS details or fresh exact-product confirmation are available.",
+                "product_out_of_stock_without_verified_sms_cache",
+                failure_scope="product",
+                safe_detail="exact_product_sms_cache_missing",
+            )
         if any("بنر عکسی ندارد" in value for value in banner_errors):
             raise SmsOrderLookupError(
                 "Dayan cannot generate this product's banner because it has no product image; the SMS code was not judged invalid.",
