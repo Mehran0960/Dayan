@@ -1,0 +1,44 @@
+name: Dayan Read-only SMS Panel Diagnostics
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/dayan_panel_sms_inspector.py"
+      - ".github/workflows/dayan-sms-panel-diagnostics.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dayan-readonly-sms-panel-diagnostics
+  cancel-in-progress: false
+
+jobs:
+  inspect:
+    if: github.repository == 'Mehran0960/Dayan'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      USERNAME: ${{ secrets.USERNAME }}
+      PASSWORD: ${{ secrets.PASSWORD }}
+    steps:
+      - name: Check out trusted main branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install Dayan dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+      - name: Install Chromium
+        run: python -m playwright install --with-deps chromium
+      - name: Inspect panel SMS routes without submitting changes
+        run: python scripts/dayan_panel_sms_inspector.py
