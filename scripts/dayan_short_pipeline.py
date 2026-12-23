@@ -38,6 +38,12 @@ SMS_ORDER_BACKOFF_BASE_MINUTES = 30
 SMS_ORDER_BACKOFF_MAX_MINUTES = 120
 SMS_ORDER_BACKOFF_ENTRY_TTL_DAYS = 7
 SMS_ORDER_BACKOFF_MAX_ENTRIES = 500
+# A normal scheduled run must never spend its full 40-minute allowance scanning
+# hundreds of distinct products with missing/unreadable SMS banners.
+SMS_ORDER_MAX_LOOKUPS_PER_RUN = 24
+SMS_ORDER_NO_IMAGE_BACKOFF_MINUTES = 360
+SMS_ORDER_OUT_OF_STOCK_BACKOFF_MINUTES = 180
+SMS_ORDER_UNREADABLE_CAPTION_BACKOFF_MINUTES = 120
 
 # [DAYAN_SCHEDULE_REPAIR] retry the due publisher once with the validated frame-probe fallback.
 SOURCE_REPLAY_COOLDOWN_DAYS = 90  # A source post is not replayed within a quarter.
@@ -430,6 +436,26 @@ def fetch_sms_order_details(
             )
             return cached
         detail = diagnostics[0] if diagnostics else f"matching_banners={len(matching)}"
+        banner_errors = [
+            str(error.get("title") or error.get("message") or "")
+            for item in matching
+            for error in (item.get("errors") if isinstance(item.get("errors"), list) else [])
+            if isinstance(error, dict)
+        ]
+        if any("اتمام موجودی محصول درخواستی" in value for value in banner_errors):
+            raise SmsOrderLookupError(
+                "Dayan reports that this product is out of stock; its SMS code remains unmodified.",
+                "product_out_of_stock",
+                failure_scope="product",
+                safe_detail="product_out_of_stock",
+            )
+        if any("بنر عکسی ندارد" in value for value in banner_errors):
+            raise SmsOrderLookupError(
+                "Dayan cannot generate this product's banner because it has no product image; the SMS code was not judged invalid.",
+                "product_banner_image_missing",
+                failure_scope="product",
+                safe_detail="product_banner_image_missing",
+            )
         raise SmsOrderLookupError(
             "Product-matched live SMS Post banners had no readable SMS order details "
             f"({detail}); no video was sent.",
@@ -2232,7 +2258,13 @@ def _record_sms_order_failure(state, product_code, exc, *, now=None):
         except (TypeError, ValueError, OverflowError):
             attempts = 0
     attempts = min(attempts + 1, 16)
-    delay_minutes = min(
+    error_code = _sms_order_failure_code(exc)
+    fixed_delay = {
+        "product_banner_image_missing": SMS_ORDER_NO_IMAGE_BACKOFF_MINUTES,
+        "product_out_of_stock": SMS_ORDER_OUT_OF_STOCK_BACKOFF_MINUTES,
+        "banner_without_readable_sms_details": SMS_ORDER_UNREADABLE_CAPTION_BACKOFF_MINUTES,
+    }.get(error_code)
+    delay_minutes = fixed_delay if fixed_delay is not None else min(
         SMS_ORDER_BACKOFF_BASE_MINUTES * (2 ** (attempts - 1)),
         SMS_ORDER_BACKOFF_MAX_MINUTES,
     )
@@ -2252,6 +2284,11 @@ def _record_sms_order_failure(state, product_code, exc, *, now=None):
         )
         state["sms_order_backoff"] = dict(ranked[:SMS_ORDER_BACKOFF_MAX_ENTRIES])
     return retry_at
+
+
+def _sms_lookup_cycle_limit_reached(attempts: int, *, pinned_product: bool = False) -> bool:
+    """Bound routine scans but let an owner-locked edit/sample finish its exact product."""
+    return not pinned_product and int(attempts or 0) >= SMS_ORDER_MAX_LOOKUPS_PER_RUN
 
 
 def _clear_sms_order_failure(state, product_code):
@@ -2297,6 +2334,10 @@ def _sms_order_failure_code(exc: Exception) -> str:
         return "banner_api_invalid_json"
     if "no product-matched live" in message:
         return "no_product_matched_banner"
+    if "product has no image" in message or "no product image" in message:
+        return "product_banner_image_missing"
+    if "out of stock" in message:
+        return "product_out_of_stock"
     if "no readable live" in message or "no readable sms" in message or "lacks readable sms" in message:
         return "banner_without_readable_sms_details"
     if "conflicting sms order codes" in message:
@@ -3226,7 +3267,20 @@ def publish_best_review_short() -> bool:
                     f"verified_cache_fallback={'allowed' if sms_auth_cache_allowed else 'disallowed'}"
                 )
 
+        sms_lookup_attempts = 0
+        sms_lookup_pinned_product = bool(edit_message_id or rubika_only_test or required_product_code)
         while chosen and product_ref and product_details:
+            if _sms_lookup_cycle_limit_reached(
+                sms_lookup_attempts, pinned_product=sms_lookup_pinned_product
+            ):
+                engine.write_state(state)
+                print(
+                    "DAYAN_SMS_LOOKUP_CYCLE_BUDGET_REACHED "
+                    f"attempts={sms_lookup_attempts} limit={SMS_ORDER_MAX_LOOKUPS_PER_RUN}; "
+                    "product-scoped retry state saved and later candidates remain eligible next cycle."
+                )
+                return False
+            sms_lookup_attempts += 1
             affiliate_url = engine.make_affiliate_url(store_base, product_ref)
             code = str(product_ref["code"])
             try:
