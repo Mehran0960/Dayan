@@ -121,6 +121,19 @@ def main() -> int:
                 "(value) => localStorage.setItem('affiliatePanel:ACCESS_TOKEN', value)",
                 token,
             )
+            # Hydrate the panel's in-memory auth store from the just-written token.
+            page.reload(wait_until="domcontentloaded", timeout=45000)
+            page.wait_for_timeout(1500)
+            emit(
+                {
+                    "event": "token_hydrated",
+                    "present": bool(
+                        page.evaluate(
+                            "() => !!localStorage.getItem('affiliatePanel:ACCESS_TOKEN')"
+                        )
+                    ),
+                }
+            )
 
             for route_path in ROUTES:
                 status = None
