@@ -309,17 +309,21 @@ class DayanProductShopResolver:
                 self.shop_domains.insert(0, self.default_host)
             if not self.shop_domains:
                 self.shop_list_failed = True
+                if re.fullmatch(r"[a-z0-9.-]+\.affdn\.ir", self.default_host):
+                    # The configured default shop is a safe, exact-ID fallback:
+                    # the partner product endpoint must still confirm the product
+                    # in this shop before its URL or metadata is used.
+                    self.shop_domains = [self.default_host]
         except Exception as exc:
             self.shop_list_failed = True
-            if self.client is not None:
-                try:
-                    self.client.close()
-                except Exception:
-                    pass
-                self.client = None
+            # Keep the authenticated client alive. A failed /shops request does
+            # not prove that the independent exact-product lookup is unavailable.
+            if re.fullmatch(r"[a-z0-9.-]+\.affdn\.ir", self.default_host):
+                self.shop_domains = [self.default_host]
             print(
                 "DAYAN_PRODUCT_SHOP_LIST_UNAVAILABLE "
-                f"error_type={type(exc).__name__}; product lookup will fail closed."
+                f"error_type={type(exc).__name__}; "
+                "trying exact product verification in configured default shop only."
             )
 
     def close(self):
@@ -461,7 +465,7 @@ class DayanProductShopResolver:
             # A stale cached shop mapping must not block a search of other shops.
             self.cache.pop(code, None)
 
-        if self.client is None or self.shop_list_failed or not self.shop_domains:
+        if self.client is None or not self.shop_domains:
             return None
         if self.lookups_this_run >= PRODUCT_SHOP_LOOKUP_MAX_CODES_PER_RUN:
             return None
@@ -501,6 +505,16 @@ class DayanProductShopResolver:
             )
             return shop_domain
 
+        if self.shop_list_failed:
+            # One configured shop was checked, but the authoritative shop list
+            # was unavailable. Absence from this one shop is not a global
+            # product_not_found result and must not poison the 12-hour cache.
+            print(
+                f"DAYAN_DEFAULT_SHOP_PRODUCT_NOT_FOUND source={candidate.get('source_message_id')} "
+                "exact_product_id_not_present; no global negative cache was written."
+            )
+            return None
+
         self._remember(code, status="product_not_found")
         print(
             f"DAYAN_PRODUCT_NOT_FOUND source={candidate.get('source_message_id')} "
@@ -510,19 +524,17 @@ class DayanProductShopResolver:
 
 
 def _resolve_product_shop_with_verified_sms_cache(resolver, product_ref, candidate, default_store_base):
-    """Use an exact previously verified shop only for safe archive replays.
+    """Use a fresh, exact-product SMS record as shop provenance when catalog lookup is unavailable.
 
-    New products still require a live catalog-to-shop match. A replay may use its
-    prior product-specific SMS cache as provenance for the shop host, but the
-    normal current product-page title, price and stock checks still run after this.
+    The cache is tied to the exact product ID and a prior verified publication,
+    not to an individual source clip. A replay flag is therefore unnecessary;
+    current product-page, price, stock and creative-alignment checks still run.
     """
     if resolver is None:
         return None
     resolved = resolver.resolve(product_ref, candidate)
     if isinstance(resolved, str) and resolved.strip():
         return resolved.strip().lower()
-    if not bool((candidate or {}).get("archive_cycle_replay")):
-        return resolved
 
     code = str((product_ref or {}).get("code") or "").strip()
     if not re.fullmatch(r"\d{4,8}", code):
