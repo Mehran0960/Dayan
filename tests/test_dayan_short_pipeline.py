@@ -3476,6 +3476,7 @@ def test_category_diversity_avoids_the_last_three_categories_when_alternatives_e
     assert ordered[0]["product_category"] == "automotive"
 
 
+# Contradictory engagement/price fields must never override category-market demand.
 def test_market_demand_score_excludes_source_views_price_and_discount():
     from datetime import datetime, timezone
 
