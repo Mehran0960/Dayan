@@ -12342,11 +12342,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "سردوش حرفه ای چند حالته مدل 41183",
             "process": "done",
             "is_hidden": null,
             "video_id": "74937554"
           },
-          "completed_at": "2026-12-22T13:37:05.493671+00:00"
+          "completed_at": "2026-12-22T13:37:05.493671+00:00",
+          "last_verified_at": "2026-12-23T14:20:17.545424+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -12445,11 +12447,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "آچار بکس درایو 1.4 اینچ مجموعه 46 عددی مدل 48502",
             "process": "done",
             "is_hidden": null,
             "video_id": "74938167"
           },
-          "completed_at": "2026-12-22T14:11:17.252762+00:00"
+          "completed_at": "2026-12-22T14:11:17.252762+00:00",
+          "last_verified_at": "2026-12-23T14:20:11.636262+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -13301,11 +13305,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "شارژر فندکی خودرو مدل 48296",
             "process": "transferring",
             "is_hidden": null,
             "video_id": "74955506"
           },
-          "completed_at": "2026-12-23T14:17:28.731658+00:00"
+          "completed_at": "2026-12-23T14:17:28.731658+00:00",
+          "last_verified_at": "2026-12-23T14:20:05.520119+00:00"
         },
         "filo": {
           "status": "retry",
@@ -19820,14 +19826,16 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "سردوش حرفه ای چند حالته مدل 41183",
             "process": "done",
             "is_hidden": null,
             "video_id": "74937554"
           },
-          "completed_at": "2026-12-22T13:37:05.493671+00:00"
+          "completed_at": "2026-12-22T13:37:05.493671+00:00",
+          "last_verified_at": "2026-12-23T14:20:17.545424+00:00"
         }
       },
-      "updated_at": "2026-12-22T13:37:05.493776+00:00"
+      "updated_at": "2026-12-23T14:20:17.545472+00:00"
     },
     "20528:48502": {
       "source_message_id": 20528,
@@ -19914,14 +19922,16 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "آچار بکس درایو 1.4 اینچ مجموعه 46 عددی مدل 48502",
             "process": "done",
             "is_hidden": null,
             "video_id": "74938167"
           },
-          "completed_at": "2026-12-22T14:11:17.252762+00:00"
+          "completed_at": "2026-12-22T14:11:17.252762+00:00",
+          "last_verified_at": "2026-12-23T14:20:11.636262+00:00"
         }
       },
-      "updated_at": "2026-12-22T14:11:17.252867+00:00"
+      "updated_at": "2026-12-23T14:20:11.636279+00:00"
     },
     "19634:41684": {
       "source_message_id": 19634,
@@ -20094,11 +20104,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "شارژر فندکی خودرو مدل 48296",
             "process": "transferring",
             "is_hidden": null,
             "video_id": "74955506"
           },
-          "completed_at": "2026-12-23T14:17:28.731658+00:00"
+          "completed_at": "2026-12-23T14:17:28.731658+00:00",
+          "last_verified_at": "2026-12-23T14:20:05.520119+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -20111,7 +20123,7 @@
           "completed_at": "2026-12-23T14:16:42.297369+00:00"
         }
       },
-      "updated_at": "2026-12-23T14:17:28.731761+00:00"
+      "updated_at": "2026-12-23T14:20:05.520137+00:00"
     },
     "10817:47221": {
       "source_message_id": 10817,
@@ -20363,7 +20375,7 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-23T12:47:53.298052+00:00",
+  "delivery_self_heal_last_verify_at": "2026-12-23T14:20:17.545545+00:00",
   "delivery_self_heal_last_verify_count": 3,
   "delivery_repair_history": {
     "21731:49741:rubika": [
@@ -23888,8 +23900,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 32,
-  "rubino_route_probe_last_api_host": "rubinog2c32.iranlms.ir",
+  "rubino_route_probe_cursor": 36,
+  "rubino_route_probe_last_api_host": "rubinog2c36.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
