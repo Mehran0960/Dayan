@@ -3208,7 +3208,6 @@ def _prioritize_persian_speech_within_product_groups(
                 "main_category": "other",
                 "newest_source": None,
                 "market_demand_score": 0,
-                "popularity_score": 0,
             },
         )
         group["variants"].append(item)
@@ -3231,31 +3230,11 @@ def _prioritize_persian_speech_within_product_groups(
         ):
             group["newest_source"] = item
 
-        try:
-            market_score = int(item.get("market_demand_score", 0) or 0)
-        except (TypeError, ValueError, OverflowError):
-            market_score = 0
-        try:
-            popularity_score = int(item.get("popularity_score", 0) or 0)
-        except (TypeError, ValueError, OverflowError):
-            popularity_score = 0
-
-        # When source captions are generic, an exact cached product title can
-        # repair the category component of the score without changing views,
-        # price/discount signals, or inventing a demand observation.
-        if category != "other" and engine.classify_product_category(
-            item.get("source_caption") or ""
-        ) == "other":
-            old_points = int(engine.CATEGORY_PRIORS.get("other", 0))
-            new_points = int(engine.CATEGORY_PRIORS.get(category, old_points))
-            old_trend = int(engine.CATEGORY_TREND_POINTS.get("other", 0))
-            new_trend = int(engine.CATEGORY_TREND_POINTS.get(category, old_trend))
-            correction = (new_points - old_points) + (new_trend - old_trend)
-            market_score = max(0, min(75, market_score + correction))
-            popularity_score = max(0, min(100, popularity_score + correction))
-
+        # Recompute from the resolved product category, including when a generic
+        # source caption had previously been scored as "other". This score uses
+        # only external category-market demand signals.
+        market_score = engine.category_market_demand_score(category)
         group["market_demand_score"] = max(group["market_demand_score"], market_score)
-        group["popularity_score"] = max(group["popularity_score"], popularity_score)
 
     def variant_key(item):
         try:
@@ -3292,16 +3271,17 @@ def _prioritize_persian_speech_within_product_groups(
         )
         product_groups = families[family]
         best_demand = max(group["market_demand_score"] for group in product_groups)
-        best_conversion_fit = max(group["popularity_score"] for group in product_groups)
         newest_group = min(
             product_groups,
             key=lambda group: engine.source_publication_sort_key(group["newest_source"]),
         )
+        # Recent-family suppression is a separate diversity guardrail. Among
+        # eligible families, category-market demand is the sole score; source
+        # recency only resolves equal-demand ties.
         return (
             history_count,
             -last_used,
             -best_demand,
-            -best_conversion_fit,
             engine.source_publication_sort_key(newest_group["newest_source"]),
         )
 
@@ -3313,8 +3293,6 @@ def _prioritize_persian_speech_within_product_groups(
         family_groups.sort(
             key=lambda group: (
                 engine.source_publication_sort_key(group["newest_source"]),
-                -group["market_demand_score"],
-                -group["popularity_score"],
             )
         )
 
