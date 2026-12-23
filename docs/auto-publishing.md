@@ -9,7 +9,8 @@
 
 ## Cadence and content deduplication
 
-- The regular publisher targets one publication cycle every 27 minutes, with a shared persisted cadence lock.
+- The regular publisher targets approximately 47 minutes between successful publications. The next cycle is awakened early by the measured duration of the previous successful cycle, so rendering and upload time are included in that 47-minute target rather than added on top.
+- Each cycle may inspect up to 96 current-price candidates and 72 exact-product SMS candidates within the 40-minute job limit. A failed live-price lookup temporarily defers all source variants for that product for 30 minutes; an SMS/banner failure is recorded per product and the publisher continues to the next product. Only fresh SMS instructions verified for that exact product ID may be reused.
 - Under normal conditions, the same source Telegram post is not replayed within 90 days and the same product code is suppressed for at least 7 days, even when a different source video is available.
 - **Archive-exhaustion fallback protects publishing continuity:** never-published sources and product groups outside the 7-day product cooldown are preferred first. Archive recovery relaxes only the 90-day source-post replay cooldown; it does not relax the product-group cooldown while any other product group is eligible. Only when no other eligible product group remains does the emergency override select one product group—the one with the oldest last-publication time—and keep all alternate videos for that same product together. It does not release several recently published product groups at once.
 - On an intentional replay, the visual-fingerprint comparison ignores only that exact source post's own prior fingerprint. A fingerprint match against a different source post remains a hard duplicate rejection.
