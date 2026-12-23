@@ -1714,7 +1714,7 @@ def test_video_candidates_can_include_multiple_source_clips_per_product_without_
     ]
 
 
-def test_unknown_stock_with_live_title_and_price_remains_publishable(monkeypatch):
+def test_out_of_stock_dayan_video_remains_publishable_when_live_price_exists(monkeypatch):
     from datetime import datetime
     from dayan_test_publisher import relay as engine
 
@@ -1748,7 +1748,7 @@ def test_unknown_stock_with_live_title_and_price_remains_publishable(monkeypatch
 
     assert chosen["source_message_id"] == 21820
     assert product_ref["code"] == "51808"
-    assert live["availability_status"] == "unknown"
+    assert live["availability_status"] == "out_of_stock"
     assert chosen["stock_confidence"] == "dayan_source_reviewed"
 
 
