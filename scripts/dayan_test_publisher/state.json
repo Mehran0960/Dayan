@@ -11835,11 +11835,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "لامپ کمپینگ شارژی گیره دار T01 مدل 47256",
             "process": "done",
             "is_hidden": null,
             "video_id": "74933600"
           },
-          "completed_at": "2026-12-22T10:01:51.407539+00:00"
+          "completed_at": "2026-12-22T10:01:51.407539+00:00",
+          "last_verified_at": "2026-12-23T15:23:30.365167+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -11938,11 +11940,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "سردوش حرفه ای چند حالته مدل 41183",
             "process": "done",
             "is_hidden": null,
             "video_id": "74934391"
           },
-          "completed_at": "2026-12-22T10:41:47.518189+00:00"
+          "completed_at": "2026-12-22T10:41:47.518189+00:00",
+          "last_verified_at": "2026-12-23T15:23:25.169750+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -13442,11 +13446,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "ست سویشرت و شلوار مردانه نرمال طرح دار اسپان سفید Nike مدل 51240",
             "process": "fail",
             "is_hidden": null,
             "video_id": "74956496"
           },
-          "completed_at": "2026-12-23T15:21:00.988537+00:00"
+          "completed_at": "2026-12-23T15:21:00.988537+00:00",
+          "last_verified_at": "2026-12-23T15:23:20.285203+00:00"
         },
         "filo": {
           "status": "retry",
@@ -19498,14 +19504,16 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "لامپ کمپینگ شارژی گیره دار T01 مدل 47256",
             "process": "done",
             "is_hidden": null,
             "video_id": "74933600"
           },
-          "completed_at": "2026-12-22T10:01:51.407539+00:00"
+          "completed_at": "2026-12-22T10:01:51.407539+00:00",
+          "last_verified_at": "2026-12-23T15:23:30.365167+00:00"
         }
       },
-      "updated_at": "2026-12-22T10:01:51.407817+00:00"
+      "updated_at": "2026-12-23T15:23:30.365191+00:00"
     },
     "20856:41183": {
       "source_message_id": 20856,
@@ -19582,11 +19590,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "سردوش حرفه ای چند حالته مدل 41183",
             "process": "done",
             "is_hidden": null,
             "video_id": "74934391"
           },
-          "completed_at": "2026-12-22T10:41:47.518189+00:00"
+          "completed_at": "2026-12-22T10:41:47.518189+00:00",
+          "last_verified_at": "2026-12-23T15:23:25.169750+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -19599,7 +19609,7 @@
           "completed_at": "2026-12-22T10:42:01.160300+00:00"
         }
       },
-      "updated_at": "2026-12-22T10:42:01.160528+00:00"
+      "updated_at": "2026-12-23T15:23:25.169771+00:00"
     },
     "20804:47210": {
       "source_message_id": 20804,
@@ -20558,14 +20568,16 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "ست سویشرت و شلوار مردانه نرمال طرح دار اسپان سفید Nike مدل 51240",
             "process": "fail",
             "is_hidden": null,
             "video_id": "74956496"
           },
-          "completed_at": "2026-12-23T15:21:00.988537+00:00"
+          "completed_at": "2026-12-23T15:21:00.988537+00:00",
+          "last_verified_at": "2026-12-23T15:23:20.285203+00:00"
         }
       },
-      "updated_at": "2026-12-23T15:21:00.988635+00:00"
+      "updated_at": "2026-12-23T15:23:20.285226+00:00"
     }
   },
   "last_published_at": "2026-12-23T18:51:01.006677+03:30",
@@ -20627,7 +20639,7 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-23T14:23:47.332741+00:00",
+  "delivery_self_heal_last_verify_at": "2026-12-23T15:23:30.365251+00:00",
   "delivery_self_heal_last_verify_count": 3,
   "delivery_repair_history": {
     "21731:49741:rubika": [
@@ -24170,8 +24182,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 40,
-  "rubino_route_probe_last_api_host": "rubinog2c40.iranlms.ir",
+  "rubino_route_probe_cursor": 44,
+  "rubino_route_probe_last_api_host": "rubinog2c44.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
