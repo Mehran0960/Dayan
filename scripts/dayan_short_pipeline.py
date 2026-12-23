@@ -2864,7 +2864,8 @@ def _prioritize_persian_speech_within_product_groups(
                     recent_rank = 0
                 elif category in recent_context:
                     # An older category occurrence is less costly than the newest one.
-                    recent_rank = 1 + recent_context.index(category)
+                    recent_index = recent_context.index(category)
+                    recent_rank = 1 + (len(recent_context) - 1 - recent_index)
                 else:
                     recent_rank = 0
                 repeat_penalty = 1 if category == last_emitted_category else 0
