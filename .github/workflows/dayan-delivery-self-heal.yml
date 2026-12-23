@@ -26,13 +26,6 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  # Recovery and publishing both update state.json. Keep a single write lock
-  # to protect receipts; recovery runs only after a publisher completes and is
-  # bounded so it cannot occupy the next publication window.
-  group: dayan-affiliate-publication
-  cancel-in-progress: false
-
 jobs:
   publication-gate:
     if: github.event_name == 'workflow_run' && github.ref == 'refs/heads/main'
@@ -55,6 +48,11 @@ jobs:
 
   self-heal:
     needs: publication-gate
+    # Only the state-mutating recovery job needs the shared publisher lock.
+    # The read-only publication gate must never queue ahead of a due publisher.
+    concurrency:
+      group: dayan-affiliate-publication
+      cancel-in-progress: false
     if: >-
       always() &&
       github.ref == 'refs/heads/main' &&
