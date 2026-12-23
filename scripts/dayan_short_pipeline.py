@@ -32,6 +32,8 @@ MAX_OUTPUT_BYTES = 48 * 1024 * 1024
 SMS_ORDER_CACHE_FILE = ROOT / "scripts" / "dayan_test_publisher" / "sms_order_cache.json"
 SMS_OVERLAY_TEMPLATE_REVISION = 24  # Verified product title and SMS overlay layout.
 SMS_ORDER_CACHE_MAX_AGE = timedelta(hours=24)
+SMS_BANNER_REQUEST_TIMEOUT = (8, 20)
+SMS_BANNER_REQUEST_MAX_ATTEMPTS = 2
 CAPTION_TEMPLATE_VERSION = "verified_product_title_fixed_fields_no_source_description_v6"
 MIN_SOURCE_DURATION_SECONDS = 10.0  # Reject micro-clips; accepted source videos retain their full duration.
 SMS_ORDER_BACKOFF_BASE_MINUTES = 30
@@ -319,7 +321,7 @@ def fetch_sms_order_details(
     )
     response = None
     last_error = None
-    for attempt in range(3):
+    for attempt in range(SMS_BANNER_REQUEST_MAX_ATTEMPTS):
         try:
             response = requests.get(
                 url,
@@ -330,15 +332,15 @@ def fetch_sms_order_details(
                     "Referer": "https://dayanaffiliate.com/panel/createBanner",
                     "User-Agent": "Mozilla/5.0 (compatible; DayanSMSOrderLookup/1.0)",
                 },
-                timeout=(20, 45),
+                timeout=SMS_BANNER_REQUEST_TIMEOUT,
             )
             response.raise_for_status()
             break
         except requests.RequestException as exc:
             last_error = exc
             response = None
-            if attempt < 2:
-                time.sleep(2 ** (attempt + 1))
+            if attempt + 1 < SMS_BANNER_REQUEST_MAX_ATTEMPTS:
+                time.sleep(1)
 
     if response is None:
         status = getattr(getattr(last_error, "response", None), "status_code", None)
