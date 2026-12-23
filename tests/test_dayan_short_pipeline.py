@@ -66,6 +66,92 @@ def test_uncertain_persian_detection_does_not_override_source_recency():
     assert [item["source_message_id"] for item in ordered] == [300, 100]
 
 
+def test_category_diversity_prefers_use_categories_not_in_recent_publications():
+    from datetime import datetime, timezone
+
+    now = datetime(2026, 12, 23, 13, 0, tzinfo=timezone.utc)
+    candidates = [
+        {"source_message_id": 401, "source_date": "2026-12-23T12:55:00+00:00",
+         "product_refs": [{"route": "fastcart", "code": "61001"}], "product_category": "tools"},
+        {"source_message_id": 402, "source_date": "2026-12-23T12:50:00+00:00",
+         "product_refs": [{"route": "fastcart", "code": "61002"}], "product_category": "automotive"},
+        {"source_message_id": 403, "source_date": "2026-12-23T12:45:00+00:00",
+         "product_refs": [{"route": "fastcart", "code": "61003"}], "product_category": "home"},
+        {"source_message_id": 404, "source_date": "2026-12-23T12:40:00+00:00",
+         "product_refs": [{"route": "fastcart", "code": "61004"}], "product_category": "digital_accessories"},
+    ]
+
+    ordered = _prioritize_persian_speech_within_product_groups(
+        candidates, {}, recent_categories=["tools", "automotive"], now=now
+    )
+
+    assert [item["product_category"] for item in ordered[:3]] == [
+        "home", "automotive", "tools"
+    ]
+
+
+def test_category_diversity_interleaves_categories_without_splitting_product_groups():
+    from datetime import datetime, timezone
+
+    now = datetime(2026, 12, 23, 13, 0, tzinfo=timezone.utc)
+    candidates = [
+        {"source_message_id": 411, "source_date": "2026-12-23T12:59:00+00:00",
+         "product_refs": [{"route": "fastcart", "code": "61101"}], "product_category": "tools"},
+        {"source_message_id": 412, "source_date": "2026-12-23T12:58:00+00:00",
+         "product_refs": [{"route": "fastcart", "code": "61102"}], "product_category": "tools"},
+        {"source_message_id": 413, "source_date": "2026-12-23T12:57:00+00:00",
+         "product_refs": [{"route": "fastcart", "code": "61103"}], "product_category": "automotive"},
+        {"source_message_id": 414, "source_date": "2026-12-23T12:56:00+00:00",
+         "product_refs": [{"route": "fastcart", "code": "61104"}], "product_category": "home"},
+    ]
+
+    ordered = _prioritize_persian_speech_within_product_groups(
+        candidates, {}, now=now
+    )
+
+    categories = [item["product_category"] for item in ordered]
+    assert categories == ["tools", "automotive", "home", "tools"]
+
+
+def test_category_spacing_never_blocks_the_only_available_category():
+    from datetime import datetime, timezone
+
+    now = datetime(2026, 12, 23, 13, 0, tzinfo=timezone.utc)
+    candidates = [
+        {"source_message_id": 421, "source_date": "2026-12-23T12:59:00+00:00",
+         "product_refs": [{"route": "fastcart", "code": "61201"}], "product_category": "tools"},
+        {"source_message_id": 422, "source_date": "2026-12-23T12:58:00+00:00",
+         "product_refs": [{"route": "fastcart", "code": "61202"}], "product_category": "tools"},
+    ]
+
+    ordered = _prioritize_persian_speech_within_product_groups(
+        candidates, {}, recent_categories=["tools", "tools"], now=now
+    )
+
+    assert [item["source_message_id"] for item in ordered] == [421, 422]
+
+
+def test_recent_categories_can_be_recovered_from_legacy_product_records():
+    from datetime import datetime, timezone
+
+    now = datetime(2026, 12, 23, 13, 0, tzinfo=timezone.utc)
+    posts = [{
+        "source_message_id": 431,
+        "product_refs": [{"route": "fastcart", "code": "61301"}],
+        "source_caption": "دریل شارژی ۱۲ ولت",
+    }]
+    state = {
+        "review_shorts": [{
+            "product_code": "61301",
+            "published_at": "2026-12-23T12:00:00+00:00",
+        }]
+    }
+
+    assert pipeline._recent_published_product_categories(
+        state, posts, {}, now
+    ) == ["tools"]
+
+
 def test_video_title_is_compact_and_not_empty():
     assert build_video_title("   ").startswith("معرفی")
     assert len(build_video_title("محصول کاربردی " * 20)) <= 72
