@@ -2957,13 +2957,13 @@ def publish_best_review_short() -> bool:
 
     if remaining and not one_shot_review:
         print(
-            f"Dayan publication skipped: the current 27-minute interval has "
+            f"Dayan publication skipped: the current 57-minute interval has "
             f"{max(1, remaining // 60)} minute(s) remaining."
         )
         return False
     if remaining and one_shot_review:
         print(
-            "Owner-requested one-shot run accepted; the 27-minute interval "
+            "Owner-requested one-shot run accepted; the 57-minute interval "
             "remains in force for subsequent scheduled cycles."
         )
 
