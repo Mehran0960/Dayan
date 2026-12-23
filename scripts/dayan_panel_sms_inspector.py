@@ -98,7 +98,18 @@ def main() -> int:
         # It is never printed, written to disk, or included in diagnostic records.
         def allow_read_only(route):
             method = route.request.method.upper()
-            if method in {"GET", "HEAD", "OPTIONS"}:
+            location = safe_location(route.request.url)
+            path = location["path"].rstrip("/").lower()
+            # SmsSummaryByProduct is the panel's own product-code report query.
+            # It is a read operation implemented as POST by the legacy service.
+            # All other POST/PUT/PATCH/DELETE requests remain blocked, including
+            # SendSmsGroup, manual send, uploads, edits, and mutations.
+            safe_sms_query = (
+                method == "POST"
+                and location["host"] == "dayanaffiliate.com"
+                and path == "/panel/actionapi/partners/sms/smssummarybyproduct"
+            )
+            if method in {"GET", "HEAD", "OPTIONS"} or safe_sms_query:
                 route.continue_()
             else:
                 route.abort()
@@ -180,6 +191,100 @@ def main() -> int:
                             "field_labels": safe_labels,
                         }
                     )
+
+                    if route_path == "/panel/sms@SmsProductDissociation.ds":
+                        # Probe a small set of real product codes seen in recent
+                        # failed cycles. Only response schema/counts are returned;
+                        # SMS-code values, message text, and personal data stay in
+                        # the browser process and are never logged.
+                        probe_codes = ("43787", "43509", "43496", "43425", "43084", "43083")
+                        for product_code in probe_codes:
+                            try:
+                                result = page.evaluate(
+                                    """async (productCode) => {
+                                        const response = await fetch(
+                                            "/panel/actionapi/partners/Sms/SmsSummaryByProduct",
+                                            {
+                                                method: "POST",
+                                                credentials: "same-origin",
+                                                headers: {
+                                                    "Accept": "application/json",
+                                                    "Content-Type": "application/json"
+                                                },
+                                                body: JSON.stringify({
+                                                    Offset: 0,
+                                                    Fetch: 10,
+                                                    ProductID: Number(productCode),
+                                                    Title: "",
+                                                    ShowError: false,
+                                                    Type: 2
+                                                })
+                                            }
+                                        );
+                                        const contentType = (response.headers.get("content-type") || "").split(";")[0];
+                                        let payload = null;
+                                        if (contentType.includes("json")) {
+                                            try { payload = await response.json(); } catch (_) {}
+                                        }
+                                        const keys = (value, depth = 0) => {
+                                            const out = new Set();
+                                            if (depth > 4 || value == null) return [];
+                                            if (Array.isArray(value)) {
+                                                for (const item of value.slice(0, 3)) {
+                                                    for (const key of keys(item, depth + 1)) out.add(key);
+                                                }
+                                            } else if (typeof value === "object") {
+                                                for (const [key, child] of Object.entries(value)) {
+                                                    out.add(String(key).slice(0, 80));
+                                                    if (child && typeof child === "object") {
+                                                        for (const nested of keys(child, depth + 1)) out.add(nested);
+                                                    }
+                                                }
+                                            }
+                                            return [...out].sort().slice(0, 100);
+                                        };
+                                        const data = payload && (payload.Data ?? payload.data);
+                                        const rows = data && (
+                                            data.SmsSummaryByProductDto ??
+                                            data.smsSummaryByProductDto ??
+                                            data.items ??
+                                            data.rows ??
+                                            data.list
+                                        );
+                                        const first = Array.isArray(rows) ? rows[0] : null;
+                                        const rowKeys = first && typeof first === "object"
+                                            ? Object.keys(first).sort()
+                                            : [];
+                                        const hasSmsCodeField = rowKeys.some(key =>
+                                            /sms.?code|message.?code|order.?code/i.test(key)
+                                        );
+                                        const hasProductField = rowKeys.some(key =>
+                                            /product.?id|product.?code|unique.?id/i.test(key)
+                                        );
+                                        return {
+                                            product_code: String(productCode),
+                                            http_status: response.status,
+                                            content_type: contentType,
+                                            success: Boolean(payload && payload.Success === true),
+                                            response_keys: keys(payload),
+                                            data_keys: keys(data),
+                                            row_count: Array.isArray(rows) ? rows.length : 0,
+                                            first_row_keys: rowKeys.slice(0, 40),
+                                            has_sms_code_field: hasSmsCodeField,
+                                            has_product_field: hasProductField
+                                        };
+                                    }""",
+                                    product_code,
+                                )
+                                emit({"event": "product_sms_summary_schema", **result})
+                            except Exception as exc:
+                                emit(
+                                    {
+                                        "event": "product_sms_summary_error",
+                                        "product_code": product_code,
+                                        "error_type": type(exc).__name__,
+                                    }
+                                )
                 except Exception as exc:
                     emit(
                         {
