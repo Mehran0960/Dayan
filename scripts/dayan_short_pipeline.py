@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import html
 import json
+import math
+import wave
+from array import array
 import os
 import re
 import shutil
@@ -1184,6 +1187,120 @@ def _has_audio(path: Path) -> bool:
     return bool(raw.strip())
 
 
+GENTLE_MUSIC_SILENCE_PEAK_DB = -55.0
+GENTLE_MUSIC_SAMPLE_RATE = 22050
+
+
+def _source_audio_is_silent(path: Path) -> bool:
+    """Return true only when the source has no audio or its measured peak is inaudible.
+
+    Inspection errors are raised so the caller can fail open and preserve the
+    original soundtrack rather than risking music over speech.
+    """
+    if not _has_audio(path):
+        return True
+
+    try:
+        result = subprocess.run(
+            [
+                "ffmpeg", "-hide_banner", "-nostats", "-i", str(path),
+                "-map", "0:a:0", "-vn", "-af", "volumedetect",
+                "-f", "null", "-",
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise RuntimeError(f"Source audio inspection unavailable ({type(exc).__name__}).") from None
+
+    if result.returncode != 0:
+        raise RuntimeError("Source audio inspection failed; original audio will be preserved.")
+    report = (result.stderr or "") + "\n" + (result.stdout or "")
+    peak_match = re.search(r"max_volume:\\s*(-?(?:\\d+(?:\\.\\d*)?|inf))\\s*dB", report, re.IGNORECASE)
+    if not peak_match:
+        raise RuntimeError("Source audio level could not be measured; original audio will be preserved.")
+    peak_text = peak_match.group(1).lower()
+    if peak_text == "-inf":
+        return True
+    try:
+        peak_db = float(peak_text)
+    except (TypeError, ValueError, OverflowError):
+        raise RuntimeError("Source audio level was unreadable; original audio will be preserved.") from None
+    return peak_db <= GENTLE_MUSIC_SILENCE_PEAK_DB
+
+
+def _write_gentle_original_music(path: Path, duration: float) -> None:
+    """Create a quiet, original ambient instrumental bed without external music assets."""
+    try:
+        seconds = float(duration)
+    except (TypeError, ValueError, OverflowError):
+        raise RuntimeError("Invalid duration for optional background music.") from None
+    if not (0.25 <= seconds <= 600.0):
+        raise RuntimeError("Optional background music duration is outside the safe range.")
+
+    sample_rate = GENTLE_MUSIC_SAMPLE_RATE
+    total_frames = int(math.ceil(seconds * sample_rate))
+    # A calm four-chord progression with soft sustained tones and sparse bell-like notes.
+    chords = (
+        (146.83, 220.00, 277.18, 329.63),  # Dmaj7
+        (123.47, 185.00, 220.00, 293.66),  # Bm7
+        (98.00, 196.00, 246.94, 293.66),   # Gmaj7
+        (110.00, 220.00, 261.63, 329.63),  # Aadd9
+    )
+    top_notes = (
+        (440.00, 493.88, 587.33, 659.25),
+        (440.00, 493.88, 587.33, 659.25),
+        (392.00, 493.88, 587.33, 659.25),
+        (440.00, 523.25, 587.33, 659.25),
+    )
+    roots = (73.42, 61.74, 49.00, 55.00)
+    fade_in = min(1.4, seconds / 4.0)
+    fade_out = min(1.8, seconds / 4.0)
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    with wave.open(str(path), "wb") as track:
+        track.setnchannels(1)
+        track.setsampwidth(2)
+        track.setframerate(sample_rate)
+        chunk_size = 8192
+        for offset in range(0, total_frames, chunk_size):
+            end = min(total_frames, offset + chunk_size)
+            samples = array("h")
+            for frame in range(offset, end):
+                t = frame / sample_rate
+                chord_index = int(t // 8.0) % len(chords)
+                chord_phase = t % 8.0
+                chord_fade = min(1.0, chord_phase / 1.0, max(0.0, (8.0 - chord_phase) / 1.2))
+                pad = 0.0
+                for frequency in chords[chord_index]:
+                    pad += 0.020 * math.sin(2.0 * math.pi * frequency * t)
+                    pad += 0.003 * math.sin(2.0 * math.pi * frequency * 2.0 * t)
+                pad *= max(0.0, chord_fade)
+
+                beat_index = int(t // 2.0) % 4
+                beat_phase = t % 2.0
+                note_frequency = top_notes[chord_index][beat_index]
+                pluck_envelope = math.exp(-2.7 * beat_phase) if beat_phase < 1.45 else 0.0
+                pluck = 0.026 * pluck_envelope * (
+                    math.sin(2.0 * math.pi * note_frequency * beat_phase)
+                    + 0.18 * math.sin(2.0 * math.pi * note_frequency * 2.0 * beat_phase)
+                )
+                bass = 0.010 * math.sin(2.0 * math.pi * roots[chord_index] * t)
+                edge_fade = min(
+                    1.0,
+                    t / max(0.01, fade_in),
+                    max(0.0, (seconds - t) / max(0.01, fade_out)),
+                )
+                sample = (pad + pluck + bass) * edge_fade * 0.78
+                sample = max(-0.18, min(0.18, sample))
+                samples.append(int(sample * 32767))
+            if sys.byteorder != "little":
+                samples.byteswap()
+            track.writeframesraw(samples.tobytes())
+
+
 def _download_source(source_id: int, destination: Path) -> None:
     media_url = engine.refresh_video_url(source_id)
     parsed = urlparse(media_url)
@@ -1844,6 +1961,7 @@ def render_vertical_sms_short(
     source: Path, output: Path, title: str, product_code: str,
     sms_instruction: str, duration: float, work_dir: Path,
     include_order_terms: bool = False,
+    background_music_path: Path | None = None,
 ) -> None:
     if not sms_instruction.strip():
         raise RuntimeError("Missing product-specific SMS order instruction.")
@@ -1871,20 +1989,59 @@ def render_vertical_sms_short(
         "[2:v]format=rgba[branding];"
         "[withcta][branding]overlay=0:0:shortest=1[v]"
     )
-    _run([
+    base_command = [
         "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
         "-i", str(source),
         "-stream_loop", "-1", "-framerate", str(CTA_FADE_FPS),
         "-i", str(frame_pattern),
         "-loop", "1", "-framerate", "30", "-i", str(branding_path),
-        "-filter_complex", video_filter,
-        "-map", "[v]", "-map", "0:a?",
-        "-t", f"{duration:.2f}",
-        "-r", "30", "-c:v", "libx264", "-preset", "veryfast",
-        "-crf", "24", "-maxrate", "2200k", "-bufsize", "4400k",
-        "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k",
-        "-movflags", "+faststart", str(output),
-    ], timeout=900)
+    ]
+    audio_map = ["-map", "0:a?"]
+    if background_music_path is not None:
+        fade_in = min(1.4, max(0.1, duration / 4.0))
+        fade_out = min(1.8, max(0.1, duration / 4.0))
+        fade_out_start = max(0.0, duration - fade_out)
+        music_filter = (
+            f"[3:a:0]volume=1.25,afade=t=in:st=0:d={fade_in:.3f},"
+            f"afade=t=out:st={fade_out_start:.3f}:d={fade_out:.3f},"
+            f"atrim=duration={duration:.3f},asetpts=N/SR/TB[music]"
+        )
+        audio_map = ["-map", "[music]"]
+        music_command = base_command + [
+            "-i", str(background_music_path),
+            "-filter_complex", video_filter + ";" + music_filter,
+            "-map", "[v]", *audio_map,
+            "-t", f"{duration:.2f}",
+            "-r", "30", "-c:v", "libx264", "-preset", "veryfast",
+            "-crf", "24", "-maxrate", "2200k", "-bufsize", "4400k",
+            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "96k",
+            "-movflags", "+faststart", str(output),
+        ]
+        try:
+            _run(music_command, timeout=900)
+            print("DAYAN_GENTLE_MUSIC_MUXED volume=low original_audio=absent_or_silent")
+        except RuntimeError as exc:
+            # Music is an optional polish step. Retry the identical render without
+            # it so an audio-filter/codec issue can never interrupt publication.
+            print(
+                "DAYAN_GENTLE_MUSIC_FAIL_OPEN "
+                f"error_type={type(exc).__name__}; retrying_render_without_music=true"
+            )
+            background_music_path = None
+
+    if background_music_path is None:
+        _run(
+            base_command + [
+                "-filter_complex", video_filter,
+                "-map", "[v]", "-map", "0:a?",
+                "-t", f"{duration:.2f}",
+                "-r", "30", "-c:v", "libx264", "-preset", "veryfast",
+                "-crf", "24", "-maxrate", "2200k", "-bufsize", "4400k",
+                "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k",
+                "-movflags", "+faststart", str(output),
+            ],
+            timeout=900,
+        )
     if not output.exists() or output.stat().st_size < 10_000:
         raise RuntimeError("Short render did not produce a valid video file.")
     if output.stat().st_size > MAX_OUTPUT_BYTES:
@@ -4038,10 +4195,28 @@ def publish_best_review_short() -> bool:
             sms_instruction=sms_order["instruction"],
             banner_caption=sms_order.get("banner_caption"),
         )
+        background_music_path = None
+        try:
+            if _source_audio_is_silent(source):
+                background_music_path = work_dir / "dayan-gentle-original-music.wav"
+                _write_gentle_original_music(background_music_path, source_duration)
+                print(
+                    "DAYAN_GENTLE_MUSIC_READY "
+                    f"duration_seconds={source_duration:.2f} source_audio=silent"
+                )
+            else:
+                print("DAYAN_GENTLE_MUSIC_SKIPPED source_audio=audible; preserving_original_sound=true")
+        except Exception as exc:
+            background_music_path = None
+            print(
+                "DAYAN_GENTLE_MUSIC_FAIL_OPEN "
+                f"error_type={type(exc).__name__}; publication_will_continue_without_music=true"
+            )
         render_vertical_sms_short(
             source, output, title, code, sms_order["instruction"],
             source_duration, work_dir,
             include_order_terms=include_order_terms_video,
+            background_music_path=background_music_path,
         )
         rendered_duration = _validate_rendered_duration(
             source_duration, _probe_duration(output)
