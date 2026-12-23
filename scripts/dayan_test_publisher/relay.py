@@ -820,59 +820,55 @@ def select_next_price_verified_candidate(
     queue, overrides, sent_product_codes, store_base, state,
     *, allow_published_product_repeats=False, product_store_resolver=None,
 ):
-    """Verify ranked source media; optionally allow a new video for an old product."""
-    rejected_ids = {int(value) for value in state.get("price_rejected_source_ids", [])}
-    rejected_codes = {str(value) for value in state.get("price_rejected_product_codes", [])}
+    """Select a trusted Dayan source video using its exact product code and live price.
+
+    Dayan source-channel videos are already reviewed upstream. For videos, do not
+    repeat OCR, visual-price, title-alignment, or stock checks here. Still require
+    a current price from the exact product URL before creating the publication.
+    The older photo path keeps its price-removal and stock safeguards.
+    """
     stock_skipped_codes = set()
     checks_this_run = 0
 
     while True:
         if checks_this_run >= MAX_PRICE_CHECK_CANDIDATES_PER_RUN:
-            queue[:] = [
-                item for item in queue
-                if int(item.get("source_message_id", 0) or 0) not in rejected_ids
-                and str((resolve_product_ref(item, overrides) or {}).get("code", "")) not in rejected_codes
-            ]
-            state["price_rejected_source_ids"] = sorted(rejected_ids)[-MAX_SENT_IDS:]
-            state["price_rejected_product_codes"] = sorted(rejected_codes)[-MAX_SENT_IDS:]
             print(
-                f"::warning::Checked {checks_this_run} candidates without finding a publishable item; "
+                f"::warning::Checked {checks_this_run} candidates without a live product price; "
                 "remaining candidates will be assessed on a later scheduled run."
             )
             return None, None, None, None
 
         eligible = []
         for item in queue:
-            source_id = int(item.get("source_message_id", 0) or 0)
             product_ref = resolve_product_ref(item, overrides)
             code = str(product_ref.get("code")) if product_ref else ""
-            if source_id in rejected_ids or code in rejected_codes or code in stock_skipped_codes:
+            if not product_ref or not re.fullmatch(r"\\d{4,8}", code):
                 continue
-            if code and product_store_resolver is None and availability_cache_is_blocked(state, code):
+            is_video = bool(item.get("video_url") or item.get("source_video_available"))
+            if code in stock_skipped_codes:
+                continue
+            # Stock is not a publication gate for pre-reviewed Dayan source videos.
+            if not is_video and availability_cache_is_blocked(state, code):
                 stock_skipped_codes.add(code)
                 continue
             eligible.append(item)
 
         blocked_product_codes = (
-            rejected_codes
+            set()
             if allow_published_product_repeats
-            else set(sent_product_codes or set()) | rejected_codes
+            else set(sent_product_codes or set())
         )
         chosen, product_ref = select_next_candidate(
             eligible, overrides, blocked_product_codes
         )
         if not chosen or not product_ref:
-            queue[:] = [
-                item for item in queue
-                if int(item.get("source_message_id", 0) or 0) not in rejected_ids
-                and str((resolve_product_ref(item, overrides) or {}).get("code", "")) not in rejected_codes
-            ]
-            state["price_rejected_source_ids"] = sorted(rejected_ids)[-MAX_SENT_IDS:]
-            state["price_rejected_product_codes"] = sorted(rejected_codes)[-MAX_SENT_IDS:]
             return None, None, None, None
 
         checks_this_run += 1
         product_ref = dict(product_ref)
+        code = str(product_ref.get("code") or "")
+        is_video = bool(chosen.get("video_url") or chosen.get("source_video_available"))
+
         if product_store_resolver is not None:
             try:
                 resolved_shop = product_store_resolver(product_ref, chosen)
@@ -880,148 +876,118 @@ def select_next_price_verified_candidate(
                 resolved_shop = None
                 print(
                     "DAYAN_PRODUCT_SHOP_RESOLUTION_INCONCLUSIVE "
-                    f"error_type={type(exc).__name__}; default-store fallback is disabled."
+                    f"error_type={type(exc).__name__}; using configured store context."
                 )
             if resolved_shop is False:
-                stock_skipped_codes.add(str(product_ref["code"]))
-                print(
-                    f"Skipping source={chosen.get('source_message_id')} "
-                    "because no connected shop contains the exact partner product ID."
-                )
-                continue
+                # The source supplies an exact product ID. A failed auxiliary shop
+                # lookup must not veto an otherwise live-priced source video.
+                resolved_shop = None
             if isinstance(resolved_shop, str) and resolved_shop.strip():
                 product_ref["shop_domain"] = resolved_shop.strip().lower()
-            elif not product_ref.get("shop_domain"):
-                stock_skipped_codes.add(str(product_ref["code"]))
-                print(
-                    f"Deferring source={chosen.get('source_message_id')}: "
-                    "the product's partner shop could not be verified in this cycle."
-                )
-                continue
+
         selected_store_base = (
             normalize_store_host(str(product_ref["shop_domain"]))
             if product_ref.get("shop_domain")
             else store_base
         )
         selected_shop_host = (urlparse(selected_store_base).hostname or "").lower()
-        if code and availability_cache_is_blocked(
-            state, product_ref["code"], shop_domain=selected_shop_host
-            if product_ref.get("shop_domain") else None
-        ):
-            stock_skipped_codes.add(str(product_ref["code"]))
-            continue
         affiliate_url = make_affiliate_url(selected_store_base, product_ref)
         sanitized_photo_path = None
+        check = {"ok": False, "status": "live_price_missing", "image_prices": [], "page_prices": []}
+
         try:
             product_details = fetch_product_details(affiliate_url)
             product_details = _merge_partner_api_product_details(product_details, product_ref)
             availability_status = product_details.get("availability_status", "unknown")
             record_product_stock_observation(
                 state,
-                product_ref["code"],
+                code,
                 availability_status,
                 product_details.get("availability_source", "unknown"),
                 shop_domain=selected_shop_host,
             )
-            if availability_status == "out_of_stock":
-                stock_skipped_codes.add(str(product_ref["code"]))
-                print(
-                    f"Skipping source={chosen.get('source_message_id')} product_code={product_ref['code']}: "
-                    f"product page explicitly reports out of stock "
-                    f"(source={product_details.get('availability_source', 'unknown')})."
-                )
-                continue
-            if availability_status == "unknown":
-                has_live_product_details = bool(
-                    (product_details.get("page_found") or product_details.get("partner_api_verified"))
-                    and product_details.get("title")
-                    and (
-                        product_details.get("discounted_price")
-                        or product_details.get("original_price")
+
+            if is_video:
+                # This is deliberately the only product-side publication gate:
+                # a current, product-specific price must be available.
+                live_prices = [
+                    amount for amount in (
+                        _price_to_integer(product_details.get("discounted_price")),
+                        _price_to_integer(product_details.get("original_price")),
                     )
-                )
-                if not has_live_product_details:
-                    stock_skipped_codes.add(str(product_ref["code"]))
-                    print(
-                        f"Skipping source={chosen.get('source_message_id')} product_code={product_ref['code']}: "
-                        "stock is unknown and the live product page lacks a verified title/price."
-                    )
-                    continue
-                source_age_hours = None
-                try:
-                    source_date = datetime.fromisoformat(
-                        str(chosen.get("source_date") or "").replace("Z", "+00:00")
-                    )
-                    if source_date.tzinfo is None:
-                        source_date = source_date.replace(tzinfo=TIMEZONE)
-                    source_age_hours = max(
-                        0.0,
-                        (datetime.now(TIMEZONE) - source_date.astimezone(TIMEZONE)).total_seconds() / 3600,
-                    )
-                except (TypeError, ValueError, OverflowError):
-                    pass
-                # A recent source-channel post plus an active product page with
-                # live title/price is a useful positive prior, not proof of stock.
-                recent_source_prior = source_age_hours is not None and source_age_hours <= 7 * 24
-                chosen["stock_confidence"] = (
-                    "recent_source_active_listing"
-                    if recent_source_prior
-                    else "active_listing_stock_unconfirmed"
-                )
-                print(
-                    f"Stock unknown but product remains eligible source={chosen.get('source_message_id')} "
-                    f"product_code={product_ref['code']} "
-                    f"recent_source_prior={str(recent_source_prior).lower()}; "
-                    "verified product title and price are available, so this product will not block the publication cycle."
-                )
+                    if amount is not None
+                ]
+                if live_prices:
+                    chosen["stock_confidence"] = "dayan_source_reviewed"
+                    check = {
+                        "ok": True,
+                        "status": "live_price_available",
+                        "reason": "exact product URL returned a current price; source video is pre-reviewed",
+                        "image_prices": [],
+                        "page_prices": sorted(set(live_prices)),
+                    }
+                else:
+                    check = {
+                        "ok": False,
+                        "status": "live_price_missing",
+                        "reason": "the exact product page did not return a current numeric price",
+                        "image_prices": [],
+                        "page_prices": [],
+                    }
             else:
-                print(
-                    f"Stock check passed source={chosen.get('source_message_id')} "
-                    f"product_code={product_ref['code']} source={product_details.get('availability_source', 'unknown')}."
-                )
-            media_type = chosen.get("media_type") or ("video" if chosen.get("video_url") else "photo")
-            if media_type == "video":
-                # Automated relay media must come from the established Dayan source channel.
-                check = check_source_media_prices(chosen, product_details)
-            else:
-                sanitized_photo_path, check = prepare_price_cropped_photo(chosen, product_details)
+                # Non-video items are not part of the normal Dayan publishing
+                # rotation, but preserve their legacy safeguards if encountered.
+                if availability_status == "out_of_stock":
+                    stock_skipped_codes.add(code)
+                    check = {
+                        "ok": False, "status": "out_of_stock",
+                        "reason": "non-video product is out of stock",
+                        "image_prices": [], "page_prices": [],
+                    }
+                elif availability_status == "unknown" and not (
+                    product_details.get("page_found")
+                    and (product_details.get("discounted_price") or product_details.get("original_price"))
+                ):
+                    check = {
+                        "ok": False, "status": "live_price_missing",
+                        "reason": "non-video item has no verified live price",
+                        "image_prices": [], "page_prices": [],
+                    }
+                else:
+                    sanitized_photo_path, check = prepare_price_cropped_photo(chosen, product_details)
+
         except Exception as exc:
             product_details = None
             check = {
-                "ok": False, "status": "unverifiable",
-                "reason": f"publication verification raised {type(exc).__name__}",
-                "image_prices": [], "page_prices": [],
+                "ok": False,
+                "status": "unverifiable",
+                "reason": f"live product lookup raised {type(exc).__name__}",
+                "image_prices": [],
+                "page_prices": [],
             }
 
         source_id = int(chosen.get("source_message_id", 0) or 0)
         if check.get("ok"):
             print(
-                f"Pre-publication check passed source={source_id} "
-                f"media={chosen.get('media_type')} status={check.get('status')} "
-                f"image_prices={check.get('image_prices', [])} "
-                f"page_prices={check.get('page_prices', [])} "
-                f"photo_price_crop={bool(sanitized_photo_path)}."
+                f"Pre-publication data check passed source={source_id} "
+                f"product_code={code} media={'video' if is_video else 'photo'} "
+                f"status={check.get('status')} "
+                f"live_prices={check.get('page_prices', [])}."
             )
-            state["price_rejected_source_ids"] = sorted(rejected_ids)[-MAX_SENT_IDS:]
-            state["price_rejected_product_codes"] = sorted(rejected_codes)[-MAX_SENT_IDS:]
             return chosen, product_ref, product_details, sanitized_photo_path
 
         if sanitized_photo_path and os.path.exists(sanitized_photo_path):
             os.remove(sanitized_photo_path)
-        rejected_ids.add(source_id)
-        # Reject only this creative, not its product code: a video with a stale
-        # price may fail, while a later photo of that same product can be cropped.
+        # A temporary missing price is not a permanent source rejection. Drop
+        # only this item from this run's local queue; the next cycle can retry it.
         queue[:] = [
             item for item in queue
             if int(item.get("source_message_id", 0) or 0) != source_id
         ]
-        state["price_rejected_source_ids"] = sorted(rejected_ids)[-MAX_SENT_IDS:]
-        state["price_rejected_product_codes"] = sorted(rejected_codes)[-MAX_SENT_IDS:]
         print(
-            f"::warning::Skipping source={source_id}, product_code={product_ref['code']}: "
-            f"price_check={check.get('status', 'unverifiable')}; "
-            f"image_prices={check.get('image_prices', [])}; page_prices={check.get('page_prices', [])}. "
-            "Trying the next candidate; other media for this product remain eligible."
+            f"::warning::Skipping source={source_id}, product_code={code}: "
+            f"live_price_check={check.get('status', 'unverifiable')}; "
+            "no permanent content rejection was recorded."
         )
 
 
