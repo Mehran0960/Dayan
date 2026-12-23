@@ -295,7 +295,7 @@ def test_watchdog_dispatches_after_one_missed_five_minute_publisher_poll(monkeyp
 
     heal.run_watchdog({
         "last_published_at": (fixed_now - timedelta(minutes=60)).isoformat(),
-        "next_publish_interval_minutes": 57,
+        "next_publish_interval_minutes": 47,
     })
 
     assert [item[0] for item in requests] == ["GET", "POST"]
@@ -303,6 +303,49 @@ def test_watchdog_dispatches_after_one_missed_five_minute_publisher_poll(monkeyp
     assert "DAYAN_WATCHDOG_DISPATCH_ACCEPTED" in capsys.readouterr().out
 
 
+
+
+def test_watchdog_dispatches_early_by_previous_successful_cycle_duration(monkeypatch, capsys):
+    fixed_now = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
+    monkeypatch.setattr(heal, "now", lambda: fixed_now)
+    monkeypatch.setenv("GITHUB_TOKEN", "test-token")
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
+
+    requests = []
+
+    class FakeResponse:
+        def __init__(self, status, body):
+            self.status = status
+            self.body = body
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def read(self):
+            return self.body
+
+    def fake_urlopen(request, timeout=20):
+        requests.append((request.get_method(), request.full_url, timeout))
+        if request.get_method() == "GET":
+            payload = {"workflow_runs": [{
+                "status": "completed",
+                "created_at": (fixed_now - timedelta(minutes=8)).isoformat(),
+            }]}
+            return FakeResponse(200, json.dumps(payload).encode("utf-8"))
+        return FakeResponse(204, b"")
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    heal.run_watchdog({
+        "last_published_at": (fixed_now - timedelta(minutes=32)).isoformat(),
+        "next_publish_interval_minutes": 47,
+        "last_publish_duration_seconds": 900,
+    })
+    assert [item[0] for item in requests] == ["GET", "POST"]
+    assert requests[1][1].endswith("/actions/workflows/dayan-auto-publish.yml/dispatches")
+    assert "DAYAN_WATCHDOG_DISPATCH_ACCEPTED" in capsys.readouterr().out
 
 
 def test_filo_login_guard_blocks_repeated_account_logins_and_retries():
@@ -477,7 +520,7 @@ def test_watchdog_cancels_only_an_in_progress_run_stale_beyond_45_minutes(monkey
     monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
     heal.run_watchdog({
         "last_published_at": (fixed_now - timedelta(minutes=90)).isoformat(),
-        "next_publish_interval_minutes": 57,
+        "next_publish_interval_minutes": 47,
     })
     assert [item[0] for item in requests] == ["GET", "POST"]
     assert requests[1][1].endswith("/actions/runs/12345/cancel")
