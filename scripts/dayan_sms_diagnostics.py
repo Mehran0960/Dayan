@@ -426,6 +426,10 @@ def inspect_page(page, route: str, target_override: str | None = None) -> None:
         ], ensure_ascii=False))
     if seen_api_paths:
         print("API_ROUTES=" + json.dumps(sorted(seen_api_paths), ensure_ascii=False))
+    if route.endswith("sms@SmsProductDissociation.ds"):
+        print("SMS_PAGE_NETWORK_REQUESTS=" + json.dumps(seen_requests[-80:], ensure_ascii=False))
+        print("SMS_PAGE_NETWORK_RESPONSES=" + json.dumps(seen_responses[-80:], ensure_ascii=False))
+        print("SMS_PAGE_FAILED_REQUESTS=" + json.dumps(failed_requests[-80:], ensure_ascii=False))
     if route == "/panel/createBanner":
         print("BANNER_NETWORK_REQUESTS=" + json.dumps(seen_requests[-80:], ensure_ascii=False))
         print("BANNER_NETWORK_RESPONSES=" + json.dumps(seen_responses[-80:], ensure_ascii=False))
@@ -590,15 +594,16 @@ def inspect_partner_api(token: str) -> None:
         routes.append(
             f"products?title={code}&shopDomain=irangajet.affdn.ir"
         )
-        routes.append(
-            f"banners?advertiseArea=1&advertiseKind=2&shopDomain=irangajet.affdn.ir&productIds={code}"
-        )
-    # Positive controls taken from exact product-to-SMS rows already visible
-    # in the authenticated dashboard report; never use them for other products.
-    for code in ("41264", "46437"):
-        if code not in codes[:12]:
+    # Probe the panel's own advertised formats: Instagram SMS Post, Telegram
+    # SMS and Miscellaneous SMS. A missing Instagram caption must not be
+    # mistaken for a missing product-specific SMS code in another format.
+    format_probes = ((1, 2), (2, 3), (3, 3))
+    probe_codes = list(dict.fromkeys(codes[:12] + ["41264", "46437"]))
+    for code in probe_codes:
+        for area, kind in format_probes:
             routes.append(
-                f"banners?advertiseArea=1&advertiseKind=2&shopDomain=irangajet.affdn.ir&productIds={code}"
+                f"banners?advertiseArea={area}&advertiseKind={kind}"
+                f"&shopDomain=irangajet.affdn.ir&productIds={code}"
             )
     # The official frontend serializes a multi-product selection as a
     # comma-separated productIds query, so verify that same read-only path.
@@ -642,8 +647,12 @@ def inspect_partner_api(token: str) -> None:
                         re.IGNORECASE | re.DOTALL,
                     ))
                     errors = item.get("errors")
+                    area_match = re.search(r"advertiseArea=(\d+)", route)
+                    kind_match = re.search(r"advertiseKind=(\d+)", route)
                     print(
                         "PARTNER_SMS_BANNER_DIAGNOSTIC "
+                        f"area={area_match.group(1) if area_match else 'unknown'} "
+                        f"kind={kind_match.group(1) if kind_match else 'unknown'} "
                         f"batch={'yes' if is_batch else 'no'} product_code={code or 'missing'} "
                         f"item_keys={','.join(sorted(str(key) for key in item.keys())[:24])} "
                         f"caption_chars={len(caption)} "
