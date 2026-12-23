@@ -306,6 +306,9 @@ def test_watchdog_dispatches_after_one_missed_five_minute_publisher_poll(monkeyp
 
 
 def test_watchdog_dispatches_early_by_previous_successful_cycle_duration(monkeypatch, capsys):
+    import json
+    import urllib.request
+
     fixed_now = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
     monkeypatch.setattr(heal, "now", lambda: fixed_now)
     monkeypatch.setenv("GITHUB_TOKEN", "test-token")
