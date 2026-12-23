@@ -1206,7 +1206,7 @@ def publish_cooldown_remaining_seconds(state, now=None):
     return max(0, int(interval_minutes * 60 - dispatch_lead_seconds - elapsed))
 
 
-PRODUCT_PRICE_LOOKUP_BACKOFF_MINUTES = 30
+PRODUCT_PRICE_LOOKUP_BACKOFF_MINUTES = 90
 PRODUCT_PRICE_BACKOFF_MAX_ENTRIES = 1200
 
 
