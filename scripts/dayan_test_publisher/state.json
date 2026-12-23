@@ -12505,7 +12505,7 @@
             "video_id": "74938167"
           },
           "completed_at": "2026-12-22T14:11:17.252762+00:00",
-          "last_verified_at": "2026-12-23T14:20:11.636262+00:00"
+          "last_verified_at": "2026-12-23T21:46:36.666371+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -12610,7 +12610,7 @@
             "video_id": "74939048"
           },
           "completed_at": "2026-12-22T15:03:48.724122+00:00",
-          "last_verified_at": "2026-12-23T12:47:53.297966+00:00"
+          "last_verified_at": "2026-12-23T21:46:31.773810+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -14169,11 +14169,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "هولدر موبایل مغناطیسی مدل 48655",
             "process": "done",
             "is_hidden": null,
             "video_id": "74962092"
           },
-          "completed_at": "2026-12-23T21:44:23.493851+00:00"
+          "completed_at": "2026-12-23T21:44:23.493851+00:00",
+          "last_verified_at": "2026-12-23T21:46:27.249812+00:00"
         },
         "filo": {
           "status": "retry",
@@ -20807,10 +20809,10 @@
             "video_id": "74938167"
           },
           "completed_at": "2026-12-22T14:11:17.252762+00:00",
-          "last_verified_at": "2026-12-23T14:20:11.636262+00:00"
+          "last_verified_at": "2026-12-23T21:46:36.666371+00:00"
         }
       },
-      "updated_at": "2026-12-23T14:20:11.636279+00:00"
+      "updated_at": "2026-12-23T21:46:36.666393+00:00"
     },
     "19634:41684": {
       "source_message_id": 19634,
@@ -20903,10 +20905,10 @@
             "video_id": "74939048"
           },
           "completed_at": "2026-12-22T15:03:48.724122+00:00",
-          "last_verified_at": "2026-12-23T12:47:53.297966+00:00"
+          "last_verified_at": "2026-12-23T21:46:31.773810+00:00"
         }
       },
-      "updated_at": "2026-12-23T12:47:53.297987+00:00"
+      "updated_at": "2026-12-23T21:46:31.773834+00:00"
     },
     "18710:48296": {
       "source_message_id": 18710,
@@ -21816,14 +21818,16 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "هولدر موبایل مغناطیسی مدل 48655",
             "process": "done",
             "is_hidden": null,
             "video_id": "74962092"
           },
-          "completed_at": "2026-12-23T21:44:23.493851+00:00"
+          "completed_at": "2026-12-23T21:44:23.493851+00:00",
+          "last_verified_at": "2026-12-23T21:46:27.249812+00:00"
         }
       },
-      "updated_at": "2026-12-23T21:44:23.494015+00:00"
+      "updated_at": "2026-12-23T21:46:27.249835+00:00"
     }
   },
   "last_published_at": "2026-12-24T01:14:23.532476+03:30",
@@ -21885,7 +21889,7 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-23T20:45:13.451711+00:00",
+  "delivery_self_heal_last_verify_at": "2026-12-23T21:46:36.666454+00:00",
   "delivery_self_heal_last_verify_count": 3,
   "delivery_repair_history": {
     "21731:49741:rubika": [
@@ -25503,8 +25507,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 60,
-  "rubino_route_probe_last_api_host": "rubinog2c60.iranlms.ir",
+  "rubino_route_probe_cursor": 64,
+  "rubino_route_probe_last_api_host": "rubinog2c64.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
