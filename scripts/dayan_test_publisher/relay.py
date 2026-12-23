@@ -309,6 +309,36 @@ def classify_product_category(text):
             return category
     return "other"
 
+
+_MAIN_PRODUCT_CATEGORY_GROUPS = {
+    "technology": {
+        "power_backup", "smartphones", "audio_wearables",
+        "computer_network", "gaming", "digital_accessories",
+    },
+    "home_living": {"home", "kitchen_appliances", "cleaning", "home_living"},
+    "fashion": {"clothing", "footwear", "fashion_accessories", "fashion"},
+    "health": {"health_medical"},
+    "personal_care": {"beauty_personal_care", "personal_care"},
+    "automotive": {"automotive"},
+    "tools": {"tools"},
+    "kids_toys": {"kids_toys"},
+    "sports_outdoors": {"sports_outdoors", "kids_sports"},
+    "travel": {"travel"},
+    "stationery_books": {"stationery_books"},
+}
+
+
+def main_product_category(category):
+    """Collapse detailed product tags into durable, customer-facing product families."""
+    value = str(category or "").strip().lower()
+    if not value or value in {"other", "unknown", "uncategorized", "none"}:
+        return "other"
+    for family, members in _MAIN_PRODUCT_CATEGORY_GROUPS.items():
+        if value == family or value in members:
+            return family
+    return value
+
+
 def extract_source_price_values(text):
     """Extract likely prices from explicit toman or million-toman price mentions."""
     value = normalize_digits(text or "").replace("٬", ",").replace("،", ",")
@@ -641,8 +671,8 @@ def source_publication_sort_key(item):
     return (0, -timestamp, -message_id)
 
 
-def select_next_candidate(queue, overrides, sent_product_codes=None):
-    """Select the newest product group, preferring confident Persian speech within it."""
+def select_next_candidate(queue, overrides, sent_product_codes=None, *, preserve_queue_order=False):
+    """Select a product group; optionally preserve the caller's explicit category rotation."""
     sent_codes = {str(code) for code in (sent_product_codes or [])}
     candidates = []
     for item in queue:
@@ -669,9 +699,10 @@ def select_next_candidate(queue, overrides, sent_product_codes=None):
             -int(item.get("popularity_score", 0) or 0),
         )
 
-    # Establish each product's place by its newest available Dayan_video post.
-    # This retains the newest-first evaluation order across different products.
-    candidates.sort(key=recency_key)
+    # The normal default remains newest-source-first. The publisher's category
+    # rotation explicitly opts out so that a later sort cannot undo family diversity.
+    if not preserve_queue_order:
+        candidates.sort(key=recency_key)
     product_groups = {}
     for candidate in candidates:
         item, product_ref = candidate
@@ -852,6 +883,7 @@ def _merge_partner_api_product_details(page_details, product_ref):
 def select_next_price_verified_candidate(
     queue, overrides, sent_product_codes, store_base, state,
     *, allow_published_product_repeats=False, product_store_resolver=None,
+    preserve_queue_order=False,
 ):
     """Select a trusted Dayan source video using its exact product code and live price.
 
@@ -892,7 +924,10 @@ def select_next_price_verified_candidate(
             else set(sent_product_codes or set())
         )
         chosen, product_ref = select_next_candidate(
-            eligible, overrides, blocked_product_codes
+            eligible,
+            overrides,
+            blocked_product_codes,
+            preserve_queue_order=preserve_queue_order,
         )
         if not chosen or not product_ref:
             return None, None, None, None
