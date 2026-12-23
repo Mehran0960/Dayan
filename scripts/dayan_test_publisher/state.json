@@ -12482,11 +12482,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "هولدر موبایل آینه ای مدل 41684",
             "process": "done",
             "is_hidden": null,
             "video_id": "74939048"
           },
-          "completed_at": "2026-12-22T15:03:48.724122+00:00"
+          "completed_at": "2026-12-22T15:03:48.724122+00:00",
+          "last_verified_at": "2026-12-23T12:47:53.297966+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -12585,11 +12587,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "شارژر فندکی خودرو مدل 48296",
             "process": "done",
             "is_hidden": null,
             "video_id": "74939735"
           },
-          "completed_at": "2026-12-22T15:46:32.056208+00:00"
+          "completed_at": "2026-12-22T15:46:32.056208+00:00",
+          "last_verified_at": "2026-12-23T12:47:48.767146+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -13116,11 +13120,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "آچار بکس درایو 1.4 اینچ مجموعه 46 عددی مدل 48502",
             "process": "transferring",
             "is_hidden": null,
             "video_id": "74954010"
           },
-          "completed_at": "2026-12-23T12:45:32.316830+00:00"
+          "completed_at": "2026-12-23T12:45:32.316830+00:00",
+          "last_verified_at": "2026-12-23T12:47:43.805122+00:00"
         },
         "filo": {
           "status": "retry",
@@ -18871,14 +18877,16 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "آچار بکس درایو 1.4 اینچ مجموعه 46 عددی مدل 48502",
             "process": "transferring",
             "is_hidden": null,
             "video_id": "74954010"
           },
-          "completed_at": "2026-12-23T12:45:32.316830+00:00"
+          "completed_at": "2026-12-23T12:45:32.316830+00:00",
+          "last_verified_at": "2026-12-23T12:47:43.805122+00:00"
         }
       },
-      "updated_at": "2026-12-23T12:45:32.317040+00:00"
+      "updated_at": "2026-12-23T12:47:43.805141+00:00"
     },
     "20884:47256": {
       "source_message_id": 20884,
@@ -19811,14 +19819,16 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "هولدر موبایل آینه ای مدل 41684",
             "process": "done",
             "is_hidden": null,
             "video_id": "74939048"
           },
-          "completed_at": "2026-12-22T15:03:48.724122+00:00"
+          "completed_at": "2026-12-22T15:03:48.724122+00:00",
+          "last_verified_at": "2026-12-23T12:47:53.297966+00:00"
         }
       },
-      "updated_at": "2026-12-22T15:03:48.724228+00:00"
+      "updated_at": "2026-12-23T12:47:53.297987+00:00"
     },
     "18710:48296": {
       "source_message_id": 18710,
@@ -19895,11 +19905,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "شارژر فندکی خودرو مدل 48296",
             "process": "done",
             "is_hidden": null,
             "video_id": "74939735"
           },
-          "completed_at": "2026-12-22T15:46:32.056208+00:00"
+          "completed_at": "2026-12-22T15:46:32.056208+00:00",
+          "last_verified_at": "2026-12-23T12:47:48.767146+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -19912,7 +19924,7 @@
           "completed_at": "2026-12-22T15:47:00.184840+00:00"
         }
       },
-      "updated_at": "2026-12-22T15:47:00.184961+00:00"
+      "updated_at": "2026-12-23T12:47:48.767166+00:00"
     },
     "10817:47221": {
       "source_message_id": 10817,
@@ -20164,7 +20176,7 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-23T11:45:46.869673+00:00",
+  "delivery_self_heal_last_verify_at": "2026-12-23T12:47:53.298052+00:00",
   "delivery_self_heal_last_verify_count": 3,
   "delivery_repair_history": {
     "21731:49741:rubika": [
@@ -23609,8 +23621,8 @@
       "error_code": "product_out_of_stock"
     }
   },
-  "rubino_route_probe_cursor": 28,
-  "rubino_route_probe_last_api_host": "rubinog2c28.iranlms.ir",
+  "rubino_route_probe_cursor": 32,
+  "rubino_route_probe_last_api_host": "rubinog2c32.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
