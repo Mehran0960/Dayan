@@ -2745,6 +2745,61 @@ def test_product_shop_resolver_does_not_cache_negative_on_transient_api_failure(
     assert "51668" not in state.get("product_shop_lookup_cache", {})
 
 
+def test_product_shop_resolver_uses_default_shop_when_shop_list_is_unavailable(monkeypatch):
+    class UnavailableShopListClient:
+        instances = []
+
+        def __init__(self, _token, *, timeout):
+            self.calls = []
+            self.closed = False
+            self.instances.append(self)
+
+        def list_shops(self):
+            raise pipeline.DayanAPIError("Dayan API request failed (HTTP 503).")
+
+        def search_products(self, *, title, shop_domain):
+            self.calls.append((str(title), str(shop_domain)))
+            if str(title) == "51668" and str(shop_domain) == "shop-a.affdn.ir":
+                return [{
+                    "id": "51668",
+                    "title": "محصول آزمایشی",
+                    "priceToman": 1200000,
+                }]
+            return []
+
+        def close(self):
+            self.closed = True
+
+    monkeypatch.setattr(pipeline, "DayanPartnerClient", UnavailableShopListClient)
+    monkeypatch.setattr(pipeline.engine, "write_state", lambda _state: None)
+    state = {}
+    resolver = pipeline.DayanProductShopResolver(
+        "test-token", "https://shop-a.affdn.ir", state
+    )
+
+    product_ref = {"route": "fastcart", "code": "51668"}
+    assert resolver.resolve(
+        product_ref,
+        {"source_message_id": 21752},
+    ) == "shop-a.affdn.ir"
+    assert product_ref["shop_domain"] == "shop-a.affdn.ir"
+    assert product_ref["partner_api_details"]["product_id"] == "51668"
+    assert UnavailableShopListClient.instances[0].calls == [
+        ("51668", "shop-a.affdn.ir")
+    ]
+    assert state["product_shop_lookup_cache"]["51668"]["status"] == "verified"
+
+    # A miss in the fallback shop is not authoritative while /shops is down.
+    assert resolver.resolve(
+        {"route": "fastcart", "code": "51669"},
+        {"source_message_id": 21753},
+    ) is None
+    assert "51669" not in state.get("product_shop_lookup_cache", {})
+    assert resolver.shop_list_failed is True
+    resolver.close()
+    assert UnavailableShopListClient.instances[0].closed is True
+
+
 def test_make_affiliate_url_uses_verified_product_shop_and_stock_cache_is_shop_scoped():
     from scripts.dayan_test_publisher import relay
 
@@ -2901,7 +2956,7 @@ def test_archive_exhaustion_replays_only_products_with_fresh_confirmed_sms_cache
     assert ranked[0]["allow_same_source_fingerprint_replay"] is True
 
 
-def test_archive_replay_can_reuse_its_prior_verified_shop_only_with_fresh_exact_sms_cache(tmp_path, monkeypatch):
+def test_same_product_new_source_can_reuse_prior_verified_shop_only_with_fresh_exact_sms_cache(tmp_path, monkeypatch):
     cache_path = tmp_path / "sms-cache.json"
     state_path = tmp_path / "state.json"
     cache_path.write_text(json.dumps({
@@ -2940,14 +2995,25 @@ def test_archive_replay_can_reuse_its_prior_verified_shop_only_with_fresh_exact_
     assert product_ref["shop_domain"] == "shop-a.affdn.ir"
 
     new_product_ref = {"route": "fastcart", "code": "51668"}
-    new_candidate = {"source_message_id": 21752, "archive_cycle_replay": False}
-    assert pipeline._resolve_product_shop_with_verified_sms_cache(
+    new_candidate = {"source_message_id": 21753, "archive_cycle_replay": False}
+    new_result = pipeline._resolve_product_shop_with_verified_sms_cache(
         UnresolvedShop(),
         new_product_ref,
         new_candidate,
         "https://default-shop.affdn.ir",
+    )
+    assert new_result == "shop-a.affdn.ir"
+    assert new_product_ref["shop_domain"] == "shop-a.affdn.ir"
+
+    # A cached SMS record for one product must never be transferred to another ID.
+    other_product_ref = {"route": "fastcart", "code": "51669"}
+    assert pipeline._resolve_product_shop_with_verified_sms_cache(
+        UnresolvedShop(),
+        other_product_ref,
+        new_candidate,
+        "https://default-shop.affdn.ir",
     ) is None
-    assert "shop_domain" not in new_product_ref
+    assert "shop_domain" not in other_product_ref
 
 
 def test_sms_lookup_uses_fresh_exact_product_cache_when_selected_shop_has_no_product_row(monkeypatch):
