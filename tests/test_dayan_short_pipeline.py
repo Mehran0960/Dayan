@@ -2437,3 +2437,75 @@ def test_global_sms_outage_uses_cache_only_for_other_candidates_when_transient()
     assert not pipeline._sms_global_failure_allows_cache_only_fallback(
         product_failure, auth_cache_allowed=True
     )
+
+
+def test_sms_lookup_cycle_budget_bounds_normal_scan_but_not_pinned_product():
+    assert not pipeline._sms_lookup_cycle_limit_reached(23)
+    assert pipeline._sms_lookup_cycle_limit_reached(24)
+    assert not pipeline._sms_lookup_cycle_limit_reached(100, pinned_product=True)
+
+
+def test_product_banner_failures_receive_product_specific_cooldowns():
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime(2026, 12, 23, 8, 0, tzinfo=timezone.utc)
+    cases = (
+        ("product_banner_image_missing", pipeline.SMS_ORDER_NO_IMAGE_BACKOFF_MINUTES),
+        ("product_out_of_stock", pipeline.SMS_ORDER_OUT_OF_STOCK_BACKOFF_MINUTES),
+        ("banner_without_readable_sms_details", pipeline.SMS_ORDER_UNREADABLE_CAPTION_BACKOFF_MINUTES),
+    )
+    for reason_code, delay_minutes in cases:
+        state = {}
+        error = pipeline.SmsOrderLookupError(
+            "product-specific panel banner state",
+            reason_code,
+            failure_scope="product",
+        )
+        retry_at = pipeline._record_sms_order_failure(
+            state, "51668", error, now=now
+        )
+        assert retry_at == now + timedelta(minutes=delay_minutes)
+        assert state["sms_order_backoff"]["51668"]["error_code"] == reason_code
+
+
+def test_sms_lookup_classifies_missing_image_and_out_of_stock_separately(monkeypatch):
+    class FakeResponse:
+        status_code = 200
+
+        def __init__(self, title):
+            self.title = title
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {
+                "data": [{
+                    "productId": "51668",
+                    "caption": "",
+                    "errors": [{"title": self.title}],
+                }]
+            }
+
+    monkeypatch.setattr(
+        pipeline, "_load_verified_sms_order_cache", lambda *_args, **_kwargs: None
+    )
+
+    for title, expected in (
+        ("بنر عکسی ندارد", "product_banner_image_missing"),
+        ("اتمام موجودی محصول درخواستی", "product_out_of_stock"),
+    ):
+        monkeypatch.setattr(
+            pipeline.requests,
+            "get",
+            lambda *_args, **_kwargs: FakeResponse(title),
+        )
+        try:
+            pipeline.fetch_sms_order_details(
+                "51668", "https://store.example", access_token="test-token"
+            )
+        except pipeline.SmsOrderLookupError as exc:
+            assert exc.reason_code == expected
+            assert exc.failure_scope == "product"
+        else:
+            raise AssertionError(f"expected classified SMS lookup error: {expected}")
