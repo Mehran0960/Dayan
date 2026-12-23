@@ -187,7 +187,7 @@ def test_sms_order_backoff_expires_and_grows_without_permanent_product_bans():
     first_retry = pipeline._record_sms_order_failure(
         state, "51668", RuntimeError("SMS lookup unavailable"), now=first_failure
     )
-    assert first_retry == first_failure + timedelta(minutes=45)
+    assert first_retry == first_failure + timedelta(minutes=30)
     assert pipeline._active_sms_order_backoff_codes(
         state, now=first_failure + timedelta(minutes=10)
     ) == {"51668"}
@@ -199,7 +199,7 @@ def test_sms_order_backoff_expires_and_grows_without_permanent_product_bans():
     second_retry = pipeline._record_sms_order_failure(
         state, "51668", RuntimeError("SMS lookup unavailable"), now=second_failure
     )
-    assert second_retry == second_failure + timedelta(minutes=90)
+    assert second_retry == second_failure + timedelta(minutes=60)
     assert pipeline._active_sms_order_backoff_codes(
         state, now=second_failure + timedelta(minutes=5)
     ) == {"51668"}
@@ -230,7 +230,7 @@ def test_sms_order_backoff_stale_entries_expire_and_reset_attempt_count():
     retry = pipeline._record_sms_order_failure(
         state, "51668", RuntimeError("temporary"), now=now
     )
-    assert retry == now + timedelta(minutes=45)
+    assert retry == now + timedelta(minutes=30)
     assert state["sms_order_backoff"]["51668"]["attempts"] == 1
 
 
