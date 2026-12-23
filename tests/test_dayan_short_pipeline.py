@@ -2587,7 +2587,7 @@ def test_product_shop_resolver_finds_exact_product_and_sms_banner_in_correct_sho
         "product_availability_cache": {
             "51668": {
                 "status": "out_of_stock",
-                "checked_at": "2026-12-23T00:00:00+00:00",
+                "checked_at": pipeline.datetime.now(pipeline.timezone.utc).isoformat(),
             }
         },
     }
@@ -2613,6 +2613,12 @@ def test_product_shop_resolver_finds_exact_product_and_sms_banner_in_correct_sho
     assert "sms_code" not in mapping
     assert "sms_number" not in mapping
     assert "caption" not in mapping
+    verified_order = resolver.pop_sms_order("51668")
+    assert verified_order is not None
+    assert verified_order["sms_code"] == "123456"
+    assert verified_order["sms_number"] == "100081"
+    assert "کد" in verified_order["banner_caption"]
+    assert resolver.pop_sms_order("51668") is None
 
 
 def test_product_shop_resolver_caches_definitive_missing_banner_without_sms_values(monkeypatch):
