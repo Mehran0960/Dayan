@@ -3,7 +3,7 @@
 A small Cloudflare Worker provides a second, independent scheduler for the Dayan
 publisher. It polls the persisted publication clock every minute and uses
 GitHub Actions only when the cadence is due and no recent publisher run exists.
-The current publisher target is a fixed 57-minute interval. The Worker polls every minute to minimize dispatch delay.
+The current publisher target is a fixed 47-minute interval between successful public posts. The Worker polls every minute to minimize dispatch delay.
 
 ## Why this exists
 
@@ -15,7 +15,7 @@ scheduler, not a replacement for the publisher or its existing concurrency lock.
 
 - Cron: `* * * * *` (Cloudflare evaluates Cron Triggers in UTC).
 - Reads the public Dayan `state.json` publication clock.
-- Honors the fixed 57-minute publication target.
+- Honors the 47-minute success-to-success target and subtracts the previous successful cycle's measured processing time before dispatch.
 - Checks the publisher workflow's recent runs before dispatching.
 - Requests cancellation of a genuinely stuck `in_progress` publisher after 45 minutes (the publisher job timeout is 40 minutes); queued and younger active jobs are left untouched.
 - Dispatches `dayan-auto-publish.yml` with `watchdog_dispatch=true` only when due.
