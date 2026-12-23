@@ -17319,7 +17319,11 @@
       "source_date": "2026-10-15T08:58:58+00:00",
       "source_message_id": 21653,
       "source_url": "https://t.me/Dayan_video/21653",
-      "source_video_available": true
+      "source_video_available": true,
+      "speech_language": "fa",
+      "speech_language_checked_at": "2026-12-23T00:45:40+00:00",
+      "speech_language_confidence": 0.8375,
+      "speech_language_model": "faster-whisper-tiny-v1.3"
     },
     "21665": {
       "first_indexed_at": "2026-12-20T16:23:49+00:00",
@@ -17334,7 +17338,11 @@
       "source_date": "2026-10-20T15:26:43+00:00",
       "source_message_id": 21665,
       "source_url": "https://t.me/Dayan_video/21665",
-      "source_video_available": true
+      "source_video_available": true,
+      "speech_language": "no_speech",
+      "speech_language_checked_at": "2026-12-23T00:45:39+00:00",
+      "speech_language_confidence": null,
+      "speech_language_model": "faster-whisper-tiny-v1.3"
     },
     "21676": {
       "first_indexed_at": "2026-12-20T16:23:49+00:00",
@@ -17349,7 +17357,11 @@
       "source_date": "2026-10-25T14:06:49+00:00",
       "source_message_id": 21676,
       "source_url": "https://t.me/Dayan_video/21676",
-      "source_video_available": true
+      "source_video_available": true,
+      "speech_language": "no_speech",
+      "speech_language_checked_at": "2026-12-23T00:45:38+00:00",
+      "speech_language_confidence": null,
+      "speech_language_model": "faster-whisper-tiny-v1.3"
     },
     "21677": {
       "first_indexed_at": "2026-12-20T16:23:49+00:00",
@@ -17364,7 +17376,11 @@
       "source_date": "2026-10-25T14:06:49+00:00",
       "source_message_id": 21677,
       "source_url": "https://t.me/Dayan_video/21677",
-      "source_video_available": true
+      "source_video_available": true,
+      "speech_language": "no_speech",
+      "speech_language_checked_at": "2026-12-23T00:45:38+00:00",
+      "speech_language_confidence": null,
+      "speech_language_model": "faster-whisper-tiny-v1.3"
     },
     "21680": {
       "first_indexed_at": "2026-12-20T16:23:49+00:00",
@@ -17379,7 +17395,12 @@
       "source_date": "2026-10-26T11:49:29+00:00",
       "source_message_id": 21680,
       "source_url": "https://t.me/Dayan_video/21680",
-      "source_video_available": true
+      "source_video_available": true,
+      "speech_language": "unknown",
+      "speech_language_checked_at": "2026-12-23T00:45:36+00:00",
+      "speech_language_confidence": 0.6109,
+      "speech_language_model": "faster-whisper-tiny-v1.3",
+      "speech_language_retry_after": "2026-12-23T06:45:36+00:00"
     },
     "21684": {
       "first_indexed_at": "2026-12-20T16:23:49+00:00",
@@ -17404,7 +17425,11 @@
       "source_date": "2026-10-29T12:40:52+00:00",
       "source_message_id": 21685,
       "source_url": "https://t.me/Dayan_video/21685",
-      "source_video_available": true
+      "source_video_available": true,
+      "speech_language": "no_speech",
+      "speech_language_checked_at": "2026-12-23T00:45:34+00:00",
+      "speech_language_confidence": null,
+      "speech_language_model": "faster-whisper-tiny-v1.3"
     },
     "21686": {
       "first_indexed_at": "2026-12-20T16:23:49+00:00",
@@ -17466,7 +17491,7 @@
     },
     "21724": {
       "first_indexed_at": "2026-12-20T16:23:49+00:00",
-      "last_seen_at": "2026-12-22T20:30:34+00:00",
+      "last_seen_at": "2026-12-23T00:45:34+00:00",
       "product_refs": [
         {
           "code": "48671",
@@ -17485,7 +17510,7 @@
     },
     "21727": {
       "first_indexed_at": "2026-12-20T16:23:49+00:00",
-      "last_seen_at": "2026-12-22T20:30:34+00:00",
+      "last_seen_at": "2026-12-23T00:45:34+00:00",
       "product_refs": [
         {
           "code": "50713",
@@ -17504,7 +17529,7 @@
     },
     "21729": {
       "first_indexed_at": "2026-12-20T16:23:49+00:00",
-      "last_seen_at": "2026-12-22T20:30:34+00:00",
+      "last_seen_at": "2026-12-23T00:45:34+00:00",
       "product_refs": [
         {
           "code": "51808",
@@ -17523,7 +17548,7 @@
     },
     "21731": {
       "first_indexed_at": "2026-12-20T16:23:49+00:00",
-      "last_seen_at": "2026-12-22T20:30:34+00:00",
+      "last_seen_at": "2026-12-23T00:45:34+00:00",
       "product_refs": [
         {
           "code": "49741",
@@ -17562,7 +17587,7 @@
     },
     "21752": {
       "first_indexed_at": "2026-12-20T16:23:49+00:00",
-      "last_seen_at": "2026-12-22T20:30:34+00:00",
+      "last_seen_at": "2026-12-23T00:45:34+00:00",
       "product_refs": [
         {
           "code": "51668",
@@ -17581,7 +17606,7 @@
     },
     "21757": {
       "first_indexed_at": "2026-12-20T16:23:49+00:00",
-      "last_seen_at": "2026-12-22T20:30:34+00:00",
+      "last_seen_at": "2026-12-23T00:45:34+00:00",
       "product_refs": [
         {
           "code": "51635",
@@ -17600,7 +17625,7 @@
     },
     "21759": {
       "first_indexed_at": "2026-12-20T16:23:49+00:00",
-      "last_seen_at": "2026-12-22T20:30:34+00:00",
+      "last_seen_at": "2026-12-23T00:45:34+00:00",
       "product_refs": [
         {
           "code": "51635",
@@ -17619,7 +17644,7 @@
     },
     "21762": {
       "first_indexed_at": "2026-12-20T16:23:49+00:00",
-      "last_seen_at": "2026-12-22T20:30:34+00:00",
+      "last_seen_at": "2026-12-23T00:45:34+00:00",
       "product_refs": [
         {
           "code": "51240",
@@ -17638,7 +17663,7 @@
     },
     "21764": {
       "first_indexed_at": "2026-12-20T16:23:49+00:00",
-      "last_seen_at": "2026-12-22T20:30:34+00:00",
+      "last_seen_at": "2026-12-23T00:45:34+00:00",
       "product_refs": [
         {
           "code": "48671",
@@ -17657,7 +17682,7 @@
     },
     "21765": {
       "first_indexed_at": "2026-12-20T16:23:49+00:00",
-      "last_seen_at": "2026-12-22T20:30:34+00:00",
+      "last_seen_at": "2026-12-23T00:45:34+00:00",
       "product_refs": [
         {
           "code": "51792",
@@ -29992,6 +30017,6 @@
     }
   },
   "schema_version": 1,
-  "speech_language_index_updated_at": "2026-12-22T20:30:50+00:00",
-  "updated_at": "2026-12-22T20:30:50+00:00"
+  "speech_language_index_updated_at": "2026-12-23T00:45:42+00:00",
+  "updated_at": "2026-12-23T00:45:42+00:00"
 }
