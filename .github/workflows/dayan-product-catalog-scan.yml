@@ -1,6 +1,9 @@
-name: Dayan Product Catalog Scan (manual fallback)
+name: Dayan Rotating Product Catalog Scan
 
 on:
+  schedule:
+    - cron: "17 */3 * * *"
+      timezone: "Asia/Tehran"
   workflow_dispatch:
 
 permissions:
@@ -8,12 +11,12 @@ permissions:
   id-token: write
 
 concurrency:
-  group: dayan-product-catalog-scan-manual
+  group: dayan-product-catalog-scan
   cancel-in-progress: false
 
 jobs:
   scan-private-product-catalog:
-    if: github.actor == 'Mehran0960' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.actor == 'Mehran0960')
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
