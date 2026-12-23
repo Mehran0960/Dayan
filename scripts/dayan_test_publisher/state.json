@@ -1856,7 +1856,8 @@
     "41684": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-22T18:30:37.060063+03:30",
+      "shop_domain": "irangajet.affdn.ir",
+      "checked_at": "2026-12-23T17:27:24.331297+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -5003,7 +5004,7 @@
       "status": "unknown",
       "source": "no_reliable_stock_signal",
       "shop_domain": "irangajet.affdn.ir",
-      "checked_at": "2026-12-23T17:24:12.443186+03:30",
+      "checked_at": "2026-12-23T17:27:02.867035+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -13341,7 +13342,7 @@
     21764,
     21765
   ],
-  "consecutive_publish_failures": 1,
+  "consecutive_publish_failures": 2,
   "pending_review_caption_refresh_ids": [],
   "last_caption_refresh_at": "2026-12-18T22:58:41.244718+03:30",
   "last_caption_refresh_attempt_at": "2026-12-18T22:58:41.245238+03:30",
@@ -20159,11 +20160,6 @@
   "last_publish_success_at": "2026-12-23T16:15:32.334360+03:30",
   "publish_error_history": [
     {
-      "at": "2026-12-23T12:49:09.454884+03:30",
-      "error_type": "RuntimeError",
-      "summary": "No publication was completed; see DAYAN_NO_SMS_VERIFIED_PRODUCT and the candidate diagnostic codes above."
-    },
-    {
       "at": "2026-12-23T13:13:41.817742+03:30",
       "error_type": "RuntimeError",
       "summary": "No publication was completed; see DAYAN_NO_SMS_VERIFIED_PRODUCT and the candidate diagnostic codes above."
@@ -20205,6 +20201,11 @@
     },
     {
       "at": "2026-12-23T17:24:19.669607+03:30",
+      "error_type": "RuntimeError",
+      "summary": "No publication was completed; see DAYAN_NO_SMS_VERIFIED_PRODUCT and the candidate diagnostic codes above."
+    },
+    {
+      "at": "2026-12-23T17:27:41.600855+03:30",
       "error_type": "RuntimeError",
       "summary": "No publication was completed; see DAYAN_NO_SMS_VERIFIED_PRODUCT and the candidate diagnostic codes above."
     }
@@ -21820,11 +21821,12 @@
       "shop_domain": "irangajet.affdn.ir"
     },
     "48486": {
-      "attempts": 2,
-      "failed_at": "2026-12-23T05:23:32.082632+00:00",
-      "retry_after": "2026-12-23T08:23:32.082632+00:00",
+      "attempts": 3,
+      "failed_at": "2026-12-23T13:57:23.588504+00:00",
+      "retry_after": "2026-12-23T16:57:23.588504+00:00",
       "error_type": "SmsOrderLookupError",
-      "error_code": "product_out_of_stock"
+      "error_code": "product_out_of_stock",
+      "shop_domain": "irangajet.affdn.ir"
     },
     "41264": {
       "attempts": 2,
@@ -23680,6 +23682,14 @@
       "retry_after": "2026-12-23T10:14:00.536319+00:00",
       "error_type": "SmsOrderLookupError",
       "error_code": "product_out_of_stock"
+    },
+    "41684": {
+      "attempts": 1,
+      "failed_at": "2026-12-23T13:57:41.463876+00:00",
+      "retry_after": "2026-12-23T16:57:41.463876+00:00",
+      "error_type": "SmsOrderLookupError",
+      "error_code": "product_out_of_stock",
+      "shop_domain": "irangajet.affdn.ir"
     }
   },
   "rubino_route_probe_cursor": 32,
@@ -25276,7 +25286,7 @@
   "filo_login_backoff_until": "2026-12-23T13:44:32.235488+00:00",
   "filo_login_backoff_reason": "filo_login_api_rejected",
   "last_publish_error": {
-    "at": "2026-12-23T17:24:19.669607+03:30",
+    "at": "2026-12-23T17:27:41.600855+03:30",
     "error_type": "RuntimeError",
     "summary": "No publication was completed; see DAYAN_NO_SMS_VERIFIED_PRODUCT and the candidate diagnostic codes above."
   }
