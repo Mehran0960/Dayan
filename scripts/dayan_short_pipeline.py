@@ -51,13 +51,14 @@ SMS_ORDER_MAX_LOOKUPS_PER_RUN = 48
 SMS_ORDER_NO_IMAGE_BACKOFF_MINUTES = 360
 SMS_ORDER_OUT_OF_STOCK_BACKOFF_MINUTES = 180
 SMS_ORDER_UNREADABLE_CAPTION_BACKOFF_MINUTES = 120
-PRODUCT_SHOP_LOOKUP_MAX_CODES_PER_RUN = 6
+PRODUCT_SHOP_LOOKUP_MAX_CODES_PER_RUN = 48
 PRODUCT_SHOP_LOOKUP_SUCCESS_TTL = timedelta(hours=12)
 PRODUCT_SHOP_LOOKUP_NEGATIVE_TTL = timedelta(hours=3)
 
 # [DAYAN_SCHEDULE_REPAIR] retry the due publisher once with the validated frame-probe fallback.
 SOURCE_REPLAY_COOLDOWN_DAYS = 90  # A source post is not replayed within a quarter.
 PRODUCT_REPEAT_COOLDOWN_DAYS = 7  # Different creatives for one product stay separated by at least one week.
+CONTINUITY_REPLAY_PRODUCT_COOLDOWN_HOURS = 6  # A verified cached product may re-enter only during archive exhaustion.
 ARCHIVE_RECHECK_INTERVAL_HOURS = 24  # Revisit prior price/alignment failures once a day during archive rotation.
 VIDEO_FINGERPRINT_HISTORY_MAX = 2000
 VIDEO_CATALOG_FILE = ROOT / "data" / "dayan_video_catalog.json"
@@ -508,6 +509,46 @@ class DayanProductShopResolver:
         return False
 
 
+def _resolve_product_shop_with_verified_sms_cache(resolver, product_ref, candidate, default_store_base):
+    """Use an exact previously verified shop only for safe archive replays.
+
+    New products still require a live catalog-to-shop match. A replay may use its
+    prior product-specific SMS cache as provenance for the shop host, but the
+    normal current product-page title, price and stock checks still run after this.
+    """
+    if resolver is None:
+        return None
+    resolved = resolver.resolve(product_ref, candidate)
+    if isinstance(resolved, str) and resolved.strip():
+        return resolved.strip().lower()
+    if not bool((candidate or {}).get("archive_cycle_replay")):
+        return resolved
+
+    code = str((product_ref or {}).get("code") or "").strip()
+    if not re.fullmatch(r"\d{4,8}", code):
+        return resolved
+    cached_order = _load_verified_sms_order_cache(code, None)
+    if not cached_order:
+        return resolved
+
+    cache = engine.read_json(SMS_ORDER_CACHE_FILE, {})
+    entry = cache.get(code) if isinstance(cache, dict) else None
+    cached_host = str((entry or {}).get("shop_domain") or "").strip().lower()
+    if cached_host and not re.fullmatch(r"[a-z0-9.-]+\.affdn\.ir", cached_host):
+        cached_host = ""
+    if not cached_host:
+        cached_host = (urlparse(default_store_base).hostname or "").lower()
+    if not re.fullmatch(r"[a-z0-9.-]+\.affdn\.ir", cached_host):
+        return resolved
+
+    product_ref["shop_domain"] = cached_host
+    print(
+        f"DAYAN_PRODUCT_SHOP_CACHE_REPLAY source={candidate.get('source_message_id')} "
+        "exact_product_sms_verified=yes current_page_revalidation=required"
+    )
+    return cached_host
+
+
 def _sms_banner_shape_diagnostic(item: dict, caption: str, field, raw_value) -> str:
     """Safe diagnostic: field names and text shape, never raw text or digits."""
     normalized = engine.normalize_digits(html.unescape(re.sub(r"<[^>]+>", " ", caption)))
@@ -661,6 +702,16 @@ def fetch_sms_order_details(
         if str(next((item.get(key) for key in product_fields if item.get(key) is not None), "")) == str(product_code)
     ]
     if not matching:
+        # The SMS order code belongs to the exact product, not the shop selector.
+        # During archive recovery, use only a fresh code already confirmed in a
+        # previous Dayan publication record; never guess or transfer another code.
+        cached = _load_verified_sms_order_cache(product_code, host)
+        if cached:
+            print(
+                f"DAYAN_SMS_ORDER_CACHE_FALLBACK product_code={product_code} "
+                "scope=exact_product_verified_state reason=no_product_row_for_shop_context"
+            )
+            return cached
         raise SmsOrderLookupError(
             f"No product-matched live SMS Post banner (response_items={len(items)}); no video was sent.",
             "no_product_matched_banner",
@@ -2700,6 +2751,56 @@ def _prioritize_persian_speech_within_product_groups(candidates, overrides):
     return ordered + ungrouped
 
 
+
+def _fresh_verified_sms_cache_product_codes(state, *, now=None):
+    """Return exact products with fresh SMS data confirmed by a prior QA publication."""
+    current = now or datetime.now(timezone.utc)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=timezone.utc)
+    current = current.astimezone(timezone.utc)
+
+    cache = engine.read_json(SMS_ORDER_CACHE_FILE, {})
+    if not isinstance(cache, dict):
+        return set()
+    records = state.get("review_shorts", []) if isinstance(state, dict) else []
+    if not isinstance(records, list):
+        return set()
+    confirmed = {
+        (
+            str(record.get("product_code") or "").strip(),
+            str(record.get("sms_code") or "").strip(),
+            str(record.get("sms_number") or "").strip(),
+        )
+        for record in records
+        if isinstance(record, dict)
+        and record.get("destination") == TARGET_CHANNEL
+    }
+
+    eligible = set()
+    for raw_code, entry in cache.items():
+        code = str(raw_code or "").strip()
+        if not re.fullmatch(r"\d{4,8}", code) or not isinstance(entry, dict):
+            continue
+        sms_code = str(entry.get("sms_code") or "").strip()
+        sms_number = str(entry.get("sms_number") or "").strip()
+        if not re.fullmatch(r"\d{4,12}", sms_code) or sms_number != "100081":
+            continue
+        if (code, sms_code, sms_number) not in confirmed:
+            continue
+        try:
+            verified_at = datetime.fromisoformat(
+                str(entry.get("verified_at") or "").replace("Z", "+00:00")
+            )
+        except (TypeError, ValueError, OverflowError):
+            continue
+        if verified_at.tzinfo is None:
+            verified_at = verified_at.replace(tzinfo=timezone.utc)
+        age = current - verified_at.astimezone(timezone.utc)
+        if timedelta(minutes=-5) <= age <= SMS_ORDER_CACHE_MAX_AGE:
+            eligible.add(code)
+    return eligible
+
+
 def _rank_candidates_for_publication_cycle(
     posts,
     overrides,
@@ -2734,11 +2835,24 @@ def _rank_candidates_for_publication_cycle(
             cooling_down_ids.add(source_id)
 
     # Product identity spans every source clip carrying the same product code.
-    # Archive recovery relaxes source replay cooldown, never the product-group cooldown.
+    # Ordinary runs retain the full seven-day group cooldown. During archive
+    # exhaustion only, a group with a fresh exact-product SMS cache can re-enter
+    # after a six-hour separation; all current page/price/stock checks still apply.
+    continuity_cache_codes = (
+        _fresh_verified_sms_cache_product_codes(state, now=now)
+        if exhaustion_fallback else set()
+    )
     if not ignore_product_cooldown:
         for code, timestamp in product_history.items():
             published_at = _parse_publication_timestamp(timestamp, now)
-            if now_utc - published_at < product_cooldown:
+            age = now_utc - published_at
+            if age < product_cooldown:
+                if (
+                    exhaustion_fallback
+                    and str(code) in continuity_cache_codes
+                    and age >= timedelta(hours=CONTINUITY_REPLAY_PRODUCT_COOLDOWN_HOURS)
+                ):
+                    continue
                 cooling_down_product_codes.add(str(code))
 
     rejected_source_ids = [
@@ -2754,6 +2868,18 @@ def _rank_candidates_for_publication_cycle(
         for value in (unavailable_product_codes or [])
         if str(value).strip()
     }
+    # A fresh, independently confirmed SMS record supersedes a temporary
+    # lookup backoff only during archive recovery; the current product page
+    # and price checks remain mandatory before the media is prepared.
+    if exhaustion_fallback:
+        unavailable_codes.difference_update(continuity_cache_codes)
+        if continuity_cache_codes:
+            print(
+                "DAYAN_CONTINUITY_REPLAY_ENABLED "
+                f"verified_cached_products={len(continuity_cache_codes)} "
+                f"product_repeat_cooldown_hours={CONTINUITY_REPLAY_PRODUCT_COOLDOWN_HOURS} "
+                "exact_sms_and_live_page_revalidation=required"
+            )
     rejected_product_codes = [
         *([] if archive_recheck_due else state.get("price_rejected_product_codes", [])),
         *unresolved_rubino_codes,
@@ -3331,7 +3457,12 @@ def publish_best_review_short() -> bool:
         if normal_shop_resolution else None
     )
     product_store_resolver = (
-        product_shop_resolver.resolve if product_shop_resolver is not None else None
+        (
+            lambda product_ref, candidate: _resolve_product_shop_with_verified_sms_cache(
+                product_shop_resolver, product_ref, candidate, store_base
+            )
+        )
+        if product_shop_resolver is not None else None
     )
 
     # SMS errors identify the exact product, not a shop-specific order code.
