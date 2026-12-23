@@ -3617,10 +3617,8 @@ def publish_best_review_short() -> bool:
         qa_error = ""
         work_dir = Path(temp)
         output = work_dir / "review-short.mp4"
-        source_fingerprint = None
 
         while chosen and product_ref and product_details:
-            source_fingerprint = None
             source_id_to_check = int(chosen["source_message_id"])
             source = work_dir / f"source-{source_id_to_check}.mp4"
             try:
@@ -3629,13 +3627,9 @@ def publish_best_review_short() -> bool:
                 _download_source(source_id_to_check, source)
                 source_duration = _validate_source_duration(_probe_duration(source))
                 _probe_video_dimensions(source)
-                if not edit_message_id and not rubika_only_test:
-                    source_fingerprint = _fingerprint_source_video(
-                        source, source_duration, state, source_id_to_check,
-                        allow_same_source_replay=bool(
-                            chosen.get("allow_same_source_fingerprint_replay")
-                        ),
-                    )
+                # The Dayan source channel has already reviewed the video.
+                # Product-group/source-ID cooldowns handle repetition; no second
+                # visual-fingerprint review is performed here.
                 break
             except (RuntimeError, requests.RequestException) as exc:
                 if isinstance(exc, DuplicateSourceVideoError):
@@ -3851,13 +3845,7 @@ def publish_best_review_short() -> bool:
                     _download_source(source_id_to_check, source)
                     source_duration = _validate_source_duration(_probe_duration(source))
                     _probe_video_dimensions(source)
-                    if not edit_message_id and not rubika_only_test:
-                        source_fingerprint = _fingerprint_source_video(
-                            source, source_duration, state, source_id_to_check,
-                            allow_same_source_replay=bool(
-                                chosen.get("allow_same_source_fingerprint_replay")
-                            ),
-                        )
+                    # Trusted source-channel clip: no perceptual duplicate scan.
                 except (RuntimeError, requests.RequestException) as media_exc:
                     if isinstance(media_exc, DuplicateSourceVideoError):
                         _record_duplicate_source_rejection(state, media_exc)
@@ -4195,10 +4183,6 @@ def publish_best_review_short() -> bool:
                 state["caption_template_version"] = CAPTION_TEMPLATE_VERSION
                 state["last_caption_template_verification_at"] = edited_at
                 break
-    if not edit_message_id and not rubika_only_test:
-        _record_production_video_fingerprint(
-            state, source_id, code, edited_at, source_fingerprint
-        )
     state["review_shorts"] = state.get("review_shorts", [])[-100:]
     if rubika_only_test:
         state["last_rubika_test_at"] = edited_at
