@@ -2869,6 +2869,7 @@ def refresh_existing_review_captions(
 
 
 # [DAYAN_SCHEDULE_REPAIR] Run one due cycle with the current verified SMS recovery path.
+# [DAYAN_SCHEDULE_REPAIR] One controlled recovery cycle after the bounded SMS scan increased to 36 candidates.
 def publish_best_review_short() -> bool:
     # Telegram is an optional internal QA destination. It must not be a
     # prerequisite for publishing to the three independent public platforms.
