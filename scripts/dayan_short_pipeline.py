@@ -556,13 +556,17 @@ def fetch_sms_order_details(
             failure_scope="global",
         )
 
-    # SMS order codes belong to the exact product, not the selected connected shop.
-    # Omitting shopDomain prevents a store filter from hiding a valid product-level code.
+    # Dayan's banner endpoint requires shopDomain as request context. The value
+    # does not select or determine the SMS code: code extraction remains exact-product
+    # only, and the same product-level code is accepted irrespective of shop selection.
     url = (
         "https://newapi.dayanaffiliate.com/api/partner/v1/banners"
-        f"?advertiseArea=1&advertiseKind=2&productIds={product_code}"
+        f"?advertiseArea=1&advertiseKind=2&shopDomain={host}&productIds={product_code}"
     )
-    print(f"DAYAN_SMS_LOOKUP_FILTER product_code={product_code} filter=exact_product_only")
+    print(
+        f"DAYAN_SMS_LOOKUP_FILTER product_code={product_code} "
+        "filter=exact_product_only shop_domain=request_context_only"
+    )
     response = None
     last_error = None
     for attempt in range(SMS_BANNER_REQUEST_MAX_ATTEMPTS):
