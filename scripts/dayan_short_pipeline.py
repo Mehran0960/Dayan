@@ -541,7 +541,7 @@ def fetch_sms_order_details(
                 if cached:
                     print(
                         f"DAYAN_SMS_ORDER_CACHE_FALLBACK product_code={product_code} "
-                        "scope=exact_product_store_verified_state age_limit_hours=24"
+                        "scope=exact_product_verified_state age_limit_hours=24"
                     )
                     return cached
             raise SmsOrderLookupError(
@@ -556,9 +556,11 @@ def fetch_sms_order_details(
             failure_scope="global",
         )
 
+    # SMS order codes belong to the exact product, not the selected connected shop.
+    # Omitting shopDomain prevents a store filter from hiding a valid product-level code.
     url = (
         "https://newapi.dayanaffiliate.com/api/partner/v1/banners"
-        f"?advertiseArea=1&advertiseKind=2&shopDomain={host}&productIds={product_code}"
+        f"?advertiseArea=1&advertiseKind=2&productIds={product_code}"
     )
     response = None
     last_error = None
@@ -595,7 +597,7 @@ def fetch_sms_order_details(
             if cached:
                 print(
                     f"DAYAN_SMS_ORDER_CACHE_FALLBACK product_code={product_code} "
-                    "scope=exact_product_store_verified_state age_limit_hours=24"
+                    "scope=exact_product_verified_state age_limit_hours=24"
                 )
                 return cached
         status_label = str(status) if status is not None else "none"
@@ -675,7 +677,7 @@ def fetch_sms_order_details(
         if cached:
             print(
                 f"DAYAN_SMS_ORDER_CACHE_FALLBACK product_code={product_code} "
-                "scope=exact_product_store_verified_state reason=live_banner_text_unparseable"
+                "scope=exact_product_verified_state reason=live_banner_text_unparseable"
             )
             return cached
         detail = diagnostics[0] if diagnostics else f"matching_banners={len(matching)}"
@@ -3599,7 +3601,7 @@ def publish_best_review_short() -> bool:
                             failure_scope="global",
                         )
                     sms_order = cached
-                    print(f"DAYAN_SMS_ORDER_CACHE_FALLBACK product_code={code} scope=exact_product_store_verified_state age_limit_hours=24")
+                    print(f"DAYAN_SMS_ORDER_CACHE_FALLBACK product_code={code} scope=exact_product_verified_state age_limit_hours=24")
                 _clear_sms_order_failure(state, code)
                 unavailable_sms_product_codes.discard(code)
                 break
