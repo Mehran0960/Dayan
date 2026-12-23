@@ -475,11 +475,10 @@ class DayanProductShopResolver:
             # A fresh exact product+SMS banner match invalidates old stock/SMS
             # failures that were recorded against the previous global default shop.
             backoffs = self.state.get("sms_order_backoff")
-            old_backoff = backoffs.get(code) if isinstance(backoffs, dict) else None
-            if isinstance(old_backoff, dict) and (
-                not old_backoff.get("shop_domain")
-                or str(old_backoff.get("shop_domain") or "").lower() != shop_domain
-            ):
+            if isinstance(backoffs, dict):
+                # A freshly retrieved, unambiguous SMS banner invalidates any
+                # older SMS-lookup failure for this product. Stock evidence is
+                # handled separately and remains shop-scoped below.
                 backoffs.pop(code, None)
 
             availability = self.state.get("product_availability_cache")
@@ -3584,7 +3583,7 @@ def publish_best_review_short() -> bool:
                     }
                     SMS_ORDER_CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
                     SMS_ORDER_CACHE_FILE.write_text(
-                        json.dumps(cached_orders, ensure_ascii=False, indent=2) + "\\n",
+                        json.dumps(cached_orders, ensure_ascii=False, indent=2) + "\n",
                         encoding="utf-8",
                     )
                     print(
