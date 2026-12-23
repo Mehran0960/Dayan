@@ -110,7 +110,7 @@ def test_category_diversity_interleaves_categories_without_splitting_product_gro
     )
 
     categories = [item["product_category"] for item in ordered]
-    assert categories == ["tools", "automotive", "home", "tools"]
+    assert categories == ["home", "automotive", "tools", "tools"]
 
 
 def test_category_spacing_never_blocks_the_only_available_category():
@@ -3425,7 +3425,7 @@ def test_legacy_other_category_is_recovered_from_source_caption():
     }
 
     assert pipeline._recent_published_product_categories(state, posts, {}, now) == [
-        "clothing", "clothing"
+        "fashion", "fashion"
     ]
 
 
@@ -3582,3 +3582,95 @@ def test_reusable_selector_requests_category_queue_order(monkeypatch):
 
     assert result[0]["source_message_id"] == 620
     assert observed["preserve_queue_order"] is True
+
+
+def test_reusable_selector_defers_recent_family_using_live_product_title(monkeypatch):
+    candidates = [
+        {
+            "source_message_id": 701,
+            "source_date": "2026-12-23T12:00:00+00:00",
+            "source_caption": "محصول جدید",
+            "product_refs": [{"route": "fastcart", "code": "63501"}],
+            "product_category": "other",
+        },
+        {
+            "source_message_id": 702,
+            "source_date": "2026-12-10T12:00:00+00:00",
+            "source_caption": "هندزفری بلوتوثی",
+            "product_refs": [{"route": "fastcart", "code": "63502"}],
+            "product_category": "audio_wearables",
+        },
+    ]
+    state = {
+        "product_category_publish_history": [
+            {
+                "product_code": "63500",
+                "product_main_category": "fashion",
+                "product_category": "clothing",
+                "published_at": "2026-12-23T11:00:00+00:00",
+            }
+        ],
+        "review_shorts": [],
+    }
+    observed = []
+
+    def fake_select(remaining, overrides, sent_codes, store_base, selection_state, **kwargs):
+        observed.append({
+            "source": remaining[0]["source_message_id"],
+            "preserve": kwargs.get("preserve_queue_order"),
+            "budget": kwargs.get("selection_budget"),
+        })
+        title = (
+            "ست سویشرت و شلوار مردانه"
+            if remaining[0]["source_message_id"] == 701
+            else "هندزفری بلوتوثی"
+        )
+        return (
+            remaining[0],
+            remaining[0]["product_refs"][0],
+            {"title": title},
+            None,
+        )
+
+    monkeypatch.setattr(pipeline.engine, "select_next_price_verified_candidate", fake_select)
+    chosen, ref, details, _ = _select_reusable_video_candidate(
+        candidates, {}, set(), "https://shop.affdn.ir", state
+    )
+
+    assert chosen["source_message_id"] == 702
+    assert ref["code"] == "63502"
+    assert details["title"] == "هندزفری بلوتوثی"
+    assert [entry["source"] for entry in observed] == [701, 702]
+    assert all(entry["preserve"] is True for entry in observed)
+    assert observed[0]["budget"] is observed[1]["budget"]
+
+
+def test_reusable_selector_returns_recent_family_only_when_no_alternative_exists(monkeypatch):
+    candidate = {
+        "source_message_id": 711,
+        "source_caption": "کاپشن مردانه",
+        "product_refs": [{"route": "fastcart", "code": "63511"}],
+        "product_category": "clothing",
+    }
+    state = {
+        "product_category_publish_history": [
+            {
+                "product_code": "63510",
+                "product_main_category": "fashion",
+                "published_at": "2026-12-23T11:00:00+00:00",
+            }
+        ],
+        "review_shorts": [],
+    }
+
+    def fake_select(remaining, overrides, sent_codes, store_base, selection_state, **kwargs):
+        return remaining[0], candidate["product_refs"][0], {"title": "کاپشن مردانه"}, None
+
+    monkeypatch.setattr(pipeline.engine, "select_next_price_verified_candidate", fake_select)
+    chosen, ref, details, _ = _select_reusable_video_candidate(
+        [candidate], {}, set(), "https://shop.affdn.ir", state
+    )
+
+    assert chosen["source_message_id"] == 711
+    assert ref["code"] == "63511"
+    assert details["title"] == "کاپشن مردانه"
