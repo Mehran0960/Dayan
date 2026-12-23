@@ -35,8 +35,8 @@ jobs:
 
   self-heal:
     needs: publication-gate
-    # Only the state-mutating recovery job needs the shared publisher lock.
-    # The read-only publication gate must never queue ahead of a due publisher.
+    # Destination verification/retries are paused after routine publication runs.
+    # Only explicit owner-marked repair pushes may acquire the shared publisher lock.
     concurrency:
       group: dayan-affiliate-publication
       cancel-in-progress: false
@@ -47,16 +47,12 @@ jobs:
       needs.publication-gate.outputs.eligible == 'true' &&
       github.event.workflow_run.head_branch == 'main' &&
       (
-        github.event.workflow_run.event == 'workflow_dispatch' ||
-        github.event.workflow_run.event == 'schedule' ||
+        github.event.workflow_run.event == 'push' &&
         (
-          github.event.workflow_run.event == 'push' &&
-          (
-            contains(github.event.workflow_run.head_commit.message, '[DAYAN_SCHEDULE_REPAIR]') ||
-            contains(github.event.workflow_run.head_commit.message, '[DAYAN_ONE_SHOT_REVIEW_') ||
-            contains(github.event.workflow_run.head_commit.message, '[DAYAN_ONE_SHOT_PRODUCT:') ||
-            contains(github.event.workflow_run.head_commit.message, '[DAYAN_RUBIKA_TEST:')
-          )
+          contains(github.event.workflow_run.head_commit.message, '[DAYAN_SCHEDULE_REPAIR]') ||
+          contains(github.event.workflow_run.head_commit.message, '[DAYAN_ONE_SHOT_REVIEW_') ||
+          contains(github.event.workflow_run.head_commit.message, '[DAYAN_ONE_SHOT_PRODUCT:') ||
+          contains(github.event.workflow_run.head_commit.message, '[DAYAN_RUBIKA_TEST:')
         )
       )
     runs-on: ubuntu-latest
