@@ -4795,9 +4795,9 @@
     },
     "45638": {
       "status": "unknown",
-      "source": "page_request_failed",
+      "source": "no_reliable_stock_signal",
       "shop_domain": "irangajet.affdn.ir",
-      "checked_at": "2026-12-23T13:25:24.357233+03:30",
+      "checked_at": "2026-12-23T13:30:15.503287+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -12939,7 +12939,7 @@
     21764,
     21765
   ],
-  "consecutive_publish_failures": 34,
+  "consecutive_publish_failures": 35,
   "pending_review_caption_refresh_ids": [],
   "last_caption_refresh_at": "2026-12-18T22:58:41.244718+03:30",
   "last_caption_refresh_attempt_at": "2026-12-18T22:58:41.245238+03:30",
@@ -19750,11 +19750,6 @@
   "last_publish_success_at": "2026-12-22T23:37:04.323467+03:30",
   "publish_error_history": [
     {
-      "at": "2026-12-23T11:47:27.587614+03:30",
-      "error_type": "RuntimeError",
-      "summary": "No publication was completed; see DAYAN_NO_SMS_VERIFIED_PRODUCT and the candidate diagnostic codes above."
-    },
-    {
       "at": "2026-12-23T12:00:36.566210+03:30",
       "error_type": "RuntimeError",
       "summary": "No publication was completed; see DAYAN_NO_SMS_VERIFIED_PRODUCT and the candidate diagnostic codes above."
@@ -19796,6 +19791,11 @@
     },
     {
       "at": "2026-12-23T13:27:48.984507+03:30",
+      "error_type": "RuntimeError",
+      "summary": "No publication was completed; see DAYAN_NO_SMS_VERIFIED_PRODUCT and the candidate diagnostic codes above."
+    },
+    {
+      "at": "2026-12-23T13:30:32.038998+03:30",
       "error_type": "RuntimeError",
       "summary": "No publication was completed; see DAYAN_NO_SMS_VERIFIED_PRODUCT and the candidate diagnostic codes above."
     }
@@ -23529,7 +23529,7 @@
   "filo_login_backoff_until": "2026-12-22T21:05:54.617086+00:00",
   "filo_login_backoff_reason": "filo_login_api_rejected",
   "last_publish_error": {
-    "at": "2026-12-23T13:27:48.984507+03:30",
+    "at": "2026-12-23T13:30:32.038998+03:30",
     "error_type": "RuntimeError",
     "summary": "No publication was completed; see DAYAN_NO_SMS_VERIFIED_PRODUCT and the candidate diagnostic codes above."
   },
@@ -23858,6 +23858,6 @@
       }
     }
   },
-  "sms_order_global_backoff_until": "2026-12-23T10:12:48.829507+00:00",
-  "sms_order_global_error_code": "authentication_network_failure"
+  "sms_order_global_backoff_until": "2026-12-23T10:15:32.013683+00:00",
+  "sms_order_global_error_code": "banner_api_http_400"
 }
