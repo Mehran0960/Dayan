@@ -85,24 +85,35 @@ def main() -> int:
         for code in PRODUCT_CODES:
             variants = (
                 (
-                    "product_id",
+                    "panel_default",
                     {
                         "Offset": 0,
-                        "Fetch": 10,
-                        "ProductID": int(code),
+                        "Fetch": 5,
+                        "ProductID": 0,
                         "Title": "",
-                        "ShowError": False,
+                        "ShowError": True,
                         "Type": 2,
                     },
                 ),
                 (
-                    "code_search",
+                    "product_id_filter",
                     {
                         "Offset": 0,
-                        "Fetch": 10,
+                        "Fetch": 5,
+                        "ProductID": int(code),
+                        "Title": "",
+                        "ShowError": True,
+                        "Type": 2,
+                    },
+                ),
+                (
+                    "title_filter",
+                    {
+                        "Offset": 0,
+                        "Fetch": 5,
                         "ProductID": 0,
                         "Title": code,
-                        "ShowError": False,
+                        "ShowError": True,
                         "Type": 2,
                     },
                 ),
@@ -154,6 +165,16 @@ def main() -> int:
                             and payload.get("Success") is True
                         ),
                         "response_keys": response_keys(payload),
+                        "data_type": type(
+                            payload.get("Data", payload.get("data"))
+                            if isinstance(payload, dict)
+                            else None
+                        ).__name__,
+                        "data_is_null": (
+                            payload.get("Data", payload.get("data")) is None
+                            if isinstance(payload, dict)
+                            else True
+                        ),
                         "data_keys": response_keys(
                             payload.get("Data", payload.get("data"))
                             if isinstance(payload, dict)
