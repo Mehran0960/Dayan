@@ -85,8 +85,8 @@ def test_category_diversity_prefers_use_categories_not_in_recent_publications():
         candidates, {}, recent_categories=["tools", "automotive"], now=now
     )
 
-    assert [item["product_category"] for item in ordered[:3]] == [
-        "home", "automotive", "tools"
+    assert [item["product_category"] for item in ordered] == [
+        "home", "digital_accessories", "automotive", "tools"
     ]
 
 
