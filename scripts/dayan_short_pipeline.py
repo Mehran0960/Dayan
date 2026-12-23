@@ -2889,6 +2889,56 @@ def _prioritize_persian_speech_within_product_groups(
 
 
 
+def _fresh_verified_sms_cache_product_codes(state, *, now=None):
+    """Return exact products with fresh SMS data confirmed by a prior QA publication."""
+    current = now or datetime.now(timezone.utc)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=timezone.utc)
+    current = current.astimezone(timezone.utc)
+
+    cache = engine.read_json(SMS_ORDER_CACHE_FILE, {})
+    if not isinstance(cache, dict):
+        return set()
+    records = state.get("review_shorts", []) if isinstance(state, dict) else []
+    if not isinstance(records, list):
+        return set()
+    confirmed = {
+        (
+            str(record.get("product_code") or "").strip(),
+            str(record.get("sms_code") or "").strip(),
+            str(record.get("sms_number") or "").strip(),
+        )
+        for record in records
+        if isinstance(record, dict)
+        and record.get("destination") == TARGET_CHANNEL
+    }
+
+    eligible = set()
+    for raw_code, entry in cache.items():
+        code = str(raw_code or "").strip()
+        if not re.fullmatch(r"\\d{4,8}", code) or not isinstance(entry, dict):
+            continue
+        sms_code = str(entry.get("sms_code") or "").strip()
+        sms_number = str(entry.get("sms_number") or "").strip()
+        if not re.fullmatch(r"\\d{4,12}", sms_code) or sms_number != "100081":
+            continue
+        if (code, sms_code, sms_number) not in confirmed:
+            continue
+        try:
+            verified_at = datetime.fromisoformat(
+                str(entry.get("verified_at") or "").replace("Z", "+00:00")
+            )
+        except (TypeError, ValueError, OverflowError):
+            continue
+        if verified_at.tzinfo is None:
+            verified_at = verified_at.replace(tzinfo=timezone.utc)
+        age = current - verified_at.astimezone(timezone.utc)
+        if not (timedelta(minutes=-5) <= age <= SMS_ORDER_CACHE_MAX_AGE):
+            continue
+        eligible.add(code)
+    return eligible
+
+
 def _rank_candidates_for_publication_cycle(
     posts,
     overrides,
