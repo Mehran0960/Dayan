@@ -2395,15 +2395,19 @@ def test_unreadable_live_banner_uses_only_exact_fresh_verified_sms_cache(tmp_pat
         return FakeResponse()
 
     monkeypatch.setattr(pipeline.requests, "get", fake_get)
-    result = pipeline.fetch_sms_order_details(
-        "49932", "https://irangajet.affdn.ir", access_token="test-token"
-    )
-    assert result["sms_code"] == "1189607"
-    assert result["sms_number"] == "100081"
-    assert result["banner_caption"] is None
-    assert len(requested_urls) == 1
-    assert "productIds=49932" in requested_urls[0]
-    assert "shopDomain=" not in requested_urls[0]
+    results = [
+        pipeline.fetch_sms_order_details(
+            "49932", f"https://{shop}", access_token="test-token"
+        )
+        for shop in ("shop-a.affdn.ir", "shop-b.affdn.ir")
+    ]
+    assert [result["sms_code"] for result in results] == ["1189607", "1189607"]
+    assert [result["sms_number"] for result in results] == ["100081", "100081"]
+    assert all(result["banner_caption"] is None for result in results)
+    assert len(requested_urls) == 2
+    assert all("productIds=49932" in url for url in requested_urls)
+    assert "shopDomain=shop-a.affdn.ir" in requested_urls[0]
+    assert "shopDomain=shop-b.affdn.ir" in requested_urls[1]
 
 
 def test_sms_global_and_product_failures_are_distinguished():
