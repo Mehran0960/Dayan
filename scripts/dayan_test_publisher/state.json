@@ -13619,16 +13619,24 @@
           "completed_at": "2026-12-23T16:21:14.601771+00:00"
         },
         "rubika": {
-          "status": "repair_in_progress",
-          "attempted_at": "2026-12-23T16:21:12.906352+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "rubika_video_upload_request_rejected",
+          "status": "uploaded",
+          "attempted_at": "2026-12-23T16:24:54.693131+00:00",
+          "url": "https://rubika.ir/offerchin",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
-          "submission_started": false,
-          "completed_at": "2026-12-23T16:21:40.087536+00:00",
-          "repair_attempt_number": 1,
-          "repair_claimed_at": "2026-12-23T16:24:47.219831+00:00"
+          "message_id": "2017399274635588651",
+          "completed_at": "2026-12-23T16:25:22.055546+00:00",
+          "repair_attempt_count": 1,
+          "repair_history": [
+            {
+              "at": "2026-12-23T16:25:22.056020+00:00",
+              "attempt_number": 1,
+              "status": "uploaded",
+              "error_code": "",
+              "submission_started": null
+            }
+          ]
         },
         "eitaa": {
           "status": "pending_credentials",
@@ -20779,16 +20787,24 @@
           "completed_at": "2026-12-23T16:21:24.503753+00:00"
         },
         "rubika": {
-          "status": "repair_in_progress",
-          "attempted_at": "2026-12-23T16:21:12.906352+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "rubika_video_upload_request_rejected",
+          "status": "uploaded",
+          "attempted_at": "2026-12-23T16:24:54.693131+00:00",
+          "url": "https://rubika.ir/offerchin",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
-          "submission_started": false,
-          "completed_at": "2026-12-23T16:21:40.087536+00:00",
-          "repair_attempt_number": 1,
-          "repair_claimed_at": "2026-12-23T16:24:47.219831+00:00"
+          "message_id": "2017399274635588651",
+          "completed_at": "2026-12-23T16:25:22.055546+00:00",
+          "repair_attempt_count": 1,
+          "repair_history": [
+            {
+              "at": "2026-12-23T16:25:22.056020+00:00",
+              "attempt_number": 1,
+              "status": "uploaded",
+              "error_code": "",
+              "submission_started": null
+            }
+          ]
         },
         "aparat": {
           "status": "uploaded_unverified_visibility",
@@ -20811,7 +20827,7 @@
           "last_verified_at": "2026-12-23T16:24:34.870350+00:00"
         }
       },
-      "updated_at": "2026-12-23T16:24:48.852277+00:00"
+      "updated_at": "2026-12-23T16:25:22.056037+00:00"
     }
   },
   "last_published_at": "2026-12-23T19:52:16.040491+03:30",
@@ -21620,27 +21636,23 @@
         "submission_started": false
       }
     ],
-    "21759:51635:rubika": []
+    "21759:51635:rubika": [
+      {
+        "at": "2026-12-23T16:25:22.056020+00:00",
+        "attempt_number": 1,
+        "status": "uploaded",
+        "error_code": "",
+        "submission_started": null
+      }
+    ]
   },
-  "delivery_repair_claim": {
+  "delivery_repair_claim": null,
+  "delivery_self_heal_last_attempt_at": "2026-12-23T16:25:22.056081+00:00",
+  "delivery_self_heal_last_attempt": {
     "key": "21759:51635",
     "destination": "rubika",
-    "source_message_id": 21759,
-    "product_code": "51635",
-    "qa_message_id": 89,
-    "attempt_number": 1,
-    "previous_status": "retry",
-    "claim_id": "77125c3f-85eb-4335-b21d-9f43af3c8b85",
-    "claimed_at": "2026-12-23T16:24:47.219831+00:00",
-    "status": "attempting",
-    "armed_at": "2026-12-23T16:24:48.852257+00:00"
-  },
-  "delivery_self_heal_last_attempt_at": "2026-12-23T15:24:08.427997+00:00",
-  "delivery_self_heal_last_attempt": {
-    "key": "21762:51240",
-    "destination": "rubika",
-    "status": "retry",
-    "error_code": "rubika_video_upload_request_rejected"
+    "status": "uploaded",
+    "error_code": ""
   },
   "source_last_published_at": {
     "9254": "2026-12-22T23:37:04.323467+03:30",
