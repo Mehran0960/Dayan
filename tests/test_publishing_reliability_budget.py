@@ -32,8 +32,8 @@ def test_product_price_lookup_backoff_is_product_scoped_and_expires() -> None:
     retry_at = relay.record_price_lookup_failure(
         state, "47324", "live_price_missing", now=current
     )
-    assert retry_at == current + timedelta(minutes=30)
+    assert retry_at == current + timedelta(minutes=90)
     assert relay.active_price_lookup_backoff_codes(state, now=current) == {"47324"}
     assert relay.active_price_lookup_backoff_codes(
-        state, now=current + timedelta(minutes=31)
+        state, now=current + timedelta(minutes=91)
     ) == set()
