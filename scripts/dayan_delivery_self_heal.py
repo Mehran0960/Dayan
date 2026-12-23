@@ -253,6 +253,14 @@ def verify_existing(state: dict) -> int:
             elif dest == "filo" and status in {"rejected_by_filo", "submitted_unconfirmed", "submitted_pending_approval"}:
                 filo_tasks.append((str(key), dest, row, review))
 
+    # Verify the newest deliveries first; older unresolved submissions remain
+    # eligible for later bounded verification cycles.
+    def _newest_review_first(task):
+        return parse_time(task[3].get("published_at")) or datetime.min.replace(tzinfo=timezone.utc)
+
+    aparat_tasks.sort(key=_newest_review_first, reverse=True)
+    filo_tasks.sort(key=_newest_review_first, reverse=True)
+
     checked = 0
     for key, dest, row, review in aparat_tasks[:VERIFY_LIMIT]:
         try:
@@ -407,7 +415,9 @@ def candidates(state: dict) -> list[dict]:
                 "attempt_number": count + 1,
                 "previous_status": row.get("status"),
             })
-    choices.sort(key=lambda x: (x["published_at"], x["destination"]))
+    # The latest public post gets first chance at one safe destination repair.
+    # Older eligible retries remain queued for later self-heal runs.
+    choices.sort(key=lambda x: (x["published_at"], x["destination"]), reverse=True)
     return choices
 
 def claim_one(state: dict) -> dict | None:
