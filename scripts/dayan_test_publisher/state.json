@@ -13048,14 +13048,16 @@
           "completed_at": "2026-12-23T11:42:19.920424+00:00"
         },
         "rubika": {
-          "status": "retry",
+          "status": "repair_in_progress",
           "attempted_at": "2026-12-23T11:42:15.365529+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_video_upload_request_rejected",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2026-12-23T11:43:05.380388+00:00"
+          "completed_at": "2026-12-23T11:43:05.380388+00:00",
+          "repair_attempt_number": 1,
+          "repair_claimed_at": "2026-12-23T11:45:48.716513+00:00"
         },
         "eitaa": {
           "status": "pending_credentials",
@@ -16059,17 +16061,19 @@
           "last_verified_at": "2026-12-23T11:45:36.620990+00:00"
         },
         "rubika": {
-          "status": "retry",
+          "status": "repair_in_progress",
           "attempted_at": "2026-12-23T11:42:15.365529+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_video_upload_request_rejected",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2026-12-23T11:43:05.380388+00:00"
+          "completed_at": "2026-12-23T11:43:05.380388+00:00",
+          "repair_attempt_number": 1,
+          "repair_claimed_at": "2026-12-23T11:45:48.716513+00:00"
         }
       },
-      "updated_at": "2026-12-23T11:45:36.621024+00:00"
+      "updated_at": "2026-12-23T11:45:50.321932+00:00"
     },
     "20868:39832": {
       "source_message_id": 20868,
@@ -20757,7 +20761,8 @@
     "previous_status": "retry",
     "claim_id": "5d9d45ca-5c7f-418b-86af-d1043b15bcd7",
     "claimed_at": "2026-12-23T11:45:48.716513+00:00",
-    "status": "claimed"
+    "status": "attempting",
+    "armed_at": "2026-12-23T11:45:50.321907+00:00"
   },
   "delivery_self_heal_last_attempt_at": "2026-12-23T10:43:33.333948+00:00",
   "delivery_self_heal_last_attempt": {
