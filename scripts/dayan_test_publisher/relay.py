@@ -597,6 +597,8 @@ def score_product_potential(item, now=None):
     # price/affordability, discount wording, or source freshness is included.
     market_demand_score = category_market_demand_score(category)
 
+    # Keep normalized caption solely for separate price/discount diagnostics.
+    normalized_caption = normalize_digits(caption).lower()
     prices = extract_source_price_values(caption)
     price = min(prices) if prices else None
     if price is None:
@@ -3236,7 +3238,7 @@ def publish_best_archive_post():
     print(
         f"AUTO POST SENT source={chosen['source_url']} target={TARGET_CHANNEL} "
         f"destination_message_id={destination_message_id} media={media_type} "
-        f"market_demand={chosen.get('market_demand_score', 0)}/75 "
+        f"market_demand={chosen.get('market_demand_score', 0)} "
         f"total={chosen.get('popularity_score', 0)}/100 "
         f"category={chosen.get('product_category', 'unknown')} product_code={product_ref['code']}"
     )
