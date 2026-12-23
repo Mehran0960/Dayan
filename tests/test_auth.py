@@ -128,10 +128,12 @@ def test_authenticate_retries_transient_sign_in_404(monkeypatch):
         FakeResponse(status_code=404, payload={}),
         FakeResponse(status_code=404, payload={}),
         FakeResponse(status_code=404, payload={}),
+        FakeResponse(status_code=404, payload={}),
+        FakeResponse(status_code=404, payload={}),
         FakeResponse(payload={"data": "recovered-after-404"}),
     ])
 
     token = authenticate(DayanCredentials("u", "p"), session=session)
 
     assert token == "recovered-after-404"
-    assert len(session.calls) == 6
+    assert len(session.calls) == 8
