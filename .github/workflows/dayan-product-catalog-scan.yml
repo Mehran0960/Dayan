@@ -1,6 +1,13 @@
 name: Dayan Rotating Product Catalog Scan
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/dayan-product-catalog-scan.yml"
+      - "scripts/dayan_product_catalog_scan.py"
+      - "src/dayan_engine/auth.py"
+      - "src/dayan_engine/product_scan.py"
   schedule:
     - cron: "17 */3 * * *"
       timezone: "Asia/Tehran"
