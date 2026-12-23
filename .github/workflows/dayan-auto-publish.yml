@@ -46,9 +46,9 @@ permissions:
 
 concurrency:
   # The cadence preflight, scheduled publisher and QA edits share one state lock.
-  # Only an explicitly marked one-time recovery push may cancel a stuck pre-publication run.
+  # Recovery cancellation was one-time; preserve all future active publisher runs.
   group: dayan-affiliate-publication
-  cancel-in-progress: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[DAYAN_CANCEL_STALE_PUBLISHER]') }}
+  cancel-in-progress: false
 
 jobs:
   publish-review-short:
