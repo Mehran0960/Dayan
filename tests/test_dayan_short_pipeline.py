@@ -85,7 +85,7 @@ def test_sms_order_details_are_read_from_instagram_sms_post_caption():
 def test_product_page_timeout_retries_once_then_recovers(monkeypatch):
     from scripts.dayan_test_publisher import relay
 
-    monkeypatch.setattr(relay, "_PRODUCT_PAGE_HOST_FAILURES", set())
+    monkeypatch.setattr(relay, "_PRODUCT_PAGE_HOST_FAILURES", {})
     monkeypatch.setattr(relay.time, "sleep", lambda _seconds: None)
     calls = []
 
@@ -129,10 +129,57 @@ def test_product_page_timeout_retries_once_then_recovers(monkeypatch):
     assert "store.example" not in relay._PRODUCT_PAGE_HOST_FAILURES
 
 
-def test_product_page_circuit_breaker_stops_repeated_host_timeouts(monkeypatch):
+def test_product_page_single_candidate_failure_does_not_trip_host_circuit(monkeypatch):
     from scripts.dayan_test_publisher import relay
 
-    monkeypatch.setattr(relay, "_PRODUCT_PAGE_HOST_FAILURES", set())
+    monkeypatch.setattr(relay, "_PRODUCT_PAGE_HOST_FAILURES", {})
+    monkeypatch.setattr(relay.time, "sleep", lambda _seconds: None)
+    calls = []
+
+    class FakeResponse:
+        status_code = 200
+        url = "https://store.example/fastcart/51792"
+        text = "<html>product</html>"
+        headers = {}
+
+        def raise_for_status(self):
+            return None
+
+    class FakeSession:
+        def get(self, url, **kwargs):
+            calls.append(url)
+            if "/48671" in url:
+                raise relay.requests.exceptions.ConnectTimeout("temporary store timeout")
+            return FakeResponse()
+
+    monkeypatch.setattr(relay, "SESSION", FakeSession())
+    monkeypatch.setattr(
+        relay,
+        "extract_product_details",
+        lambda _html, page_url: {
+            "title": "Product title",
+            "original_price": "1,200,000",
+            "discounted_price": "900,000",
+            "page_found": True,
+            "availability_status": "unknown",
+            "availability_source": "no_reliable_stock_signal",
+            "video_url": None,
+        },
+    )
+
+    first = relay.fetch_product_details("https://store.example/fastcart/48671")
+    second = relay.fetch_product_details("https://store.example/fastcart/51792")
+
+    assert first["availability_source"] == "page_request_failed"
+    assert second["title"] == "Product title"
+    assert len(calls) == 3
+    assert "store.example" not in relay._PRODUCT_PAGE_HOST_FAILURES
+
+
+def test_product_page_circuit_breaker_opens_after_two_product_failures(monkeypatch):
+    from scripts.dayan_test_publisher import relay
+
+    monkeypatch.setattr(relay, "_PRODUCT_PAGE_HOST_FAILURES", {})
     monkeypatch.setattr(relay.time, "sleep", lambda _seconds: None)
     calls = []
 
@@ -145,13 +192,15 @@ def test_product_page_circuit_breaker_stops_repeated_host_timeouts(monkeypatch):
 
     first = relay.fetch_product_details("https://store.example/fastcart/48671")
     second = relay.fetch_product_details("https://store.example/fastcart/51792")
+    third = relay.fetch_product_details("https://store.example/fastcart/45636")
 
-    assert len(calls) == 2, "one failed candidate should trip the host circuit for this run"
+    assert len(calls) == 4, "two failed product lookups should trip the host circuit"
     assert first["availability_source"] == "page_request_failed"
-    assert second["availability_source"] == "page_host_circuit_open"
+    assert second["availability_source"] == "page_request_failed"
+    assert third["availability_source"] == "page_host_circuit_open"
     assert first["availability_status"] == "unknown"
     assert second["availability_status"] == "unknown"
-
+    assert third["availability_status"] == "unknown"
 
 def test_dayans_standalone_final_product_code_is_recognized_without_misreading_price_lines():
     from dayan_test_publisher import relay as engine
