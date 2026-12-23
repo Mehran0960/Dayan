@@ -3499,6 +3499,34 @@ def test_market_demand_score_excludes_source_views_price_and_discount():
     assert high_views_and_discount["discount_points"] > plain["discount_points"]
 
 
+def test_candidate_selector_does_not_use_popularity_as_tiebreaker():
+    low_popularity = {
+        "source_message_id": 650,
+        "source_date": "2026-12-23T17:00:00+00:00",
+        "media_type": "video",
+        "video_url": "https://telesco.pe/low-popularity.mp4",
+        "product_refs": [{"route": "fastcart", "code": "63601"}],
+        "market_demand_score": 42,
+        "popularity_score": 1,
+    }
+    high_popularity = {
+        "source_message_id": 650,
+        "source_date": "2026-12-23T17:00:00+00:00",
+        "media_type": "video",
+        "video_url": "https://telesco.pe/high-popularity.mp4",
+        "product_refs": [{"route": "fastcart", "code": "63602"}],
+        "market_demand_score": 42,
+        "popularity_score": 100,
+    }
+
+    chosen, product_ref = pipeline.engine.select_next_candidate(
+        [low_popularity, high_popularity], {}
+    )
+
+    assert product_ref["code"] == "63601"
+    assert chosen["source_message_id"] == 650
+
+
 def test_main_category_groups_all_fashion_subcategories_together():
     assert pipeline.engine.main_product_category("clothing") == "fashion"
     assert pipeline.engine.main_product_category("footwear") == "fashion"
