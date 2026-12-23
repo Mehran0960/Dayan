@@ -593,6 +593,13 @@ def inspect_partner_api(token: str) -> None:
         routes.append(
             f"banners?advertiseArea=1&advertiseKind=2&shopDomain=irangajet.affdn.ir&productIds={code}"
         )
+    # Positive controls taken from exact product-to-SMS rows already visible
+    # in the authenticated dashboard report; never use them for other products.
+    for code in ("41264", "46437"):
+        if code not in codes[:12]:
+            routes.append(
+                f"banners?advertiseArea=1&advertiseKind=2&shopDomain=irangajet.affdn.ir&productIds={code}"
+            )
     # The official frontend serializes a multi-product selection as a
     # comma-separated productIds query, so verify that same read-only path.
     if codes:
