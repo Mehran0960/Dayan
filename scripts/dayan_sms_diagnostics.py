@@ -2,9 +2,8 @@
 
 The per-product SMS dissociation page is the canonical source for SMS codes.
 
-The script never creates orders, sends SMS, exports customer records, or prints
-credentials/tokens/customer phone numbers. It only reports short-code instructions
-visible on the partner's own SMS pages and the API route names used by the UI.
+The script never creates orders, sends SMS or exports customer records. It
+redacts SMS codes, phone numbers, account identifiers and credentials from logs.
 """
 from __future__ import annotations
 
@@ -54,10 +53,10 @@ def load_credentials() -> DayanCredentials:
 
 
 def normalize_digit_line(line: str) -> str:
-    # Preserve short codes, but remove mobile/long numeric identifiers.
+    # Diagnostics never need to emit the exact SMS/product/account codes.
     line = re.sub(r"(?<!\d)(?:\+98|0098|98)?9\d{9}(?!\d)", "[شماره همراه حذف شد]", line)
     line = re.sub(r"(?<!\d)0\d{10,}(?!\d)", "[شماره طولانی حذف شد]", line)
-    line = re.sub(r"(?<!\d)\d{7,}(?!\d)", "[شناسه عددی حذف شد]", line)
+    line = re.sub(r"(?<!\d)\d{4,}(?!\d)", "[عدد حذف شد]", line)
     return re.sub(r"\s+", " ", line).strip()
 
 
@@ -137,6 +136,9 @@ def inspect_page(page, route: str, target_override: str | None = None) -> None:
                     "46287", "41669", "45636", "39833", "50428",
                     "51635", "51792", "51808", "51240", "50713", "49932",
                 ]
+            # Known rows from the panel's default one-year SMS report are used
+            # as positive controls to verify the page search itself.
+            requested_codes = list(dict.fromkeys(requested_codes + ["41264", "46437"]))
             for product_code in requested_codes[:20]:
                 if not visible_text_inputs.count():
                     print("PRODUCT_SEARCH_INPUT_UNAVAILABLE")
@@ -157,7 +159,11 @@ def inspect_page(page, route: str, target_override: str | None = None) -> None:
                     row for row in rows
                     if row and row[0].strip() == product_code
                 ]
-                print("PRODUCT_SMS_QUERY=" + product_code + " " + json.dumps(safe_rows[:20], ensure_ascii=False))
+                print(
+                    "PRODUCT_SMS_QUERY "
+                    f"product_code={product_code} matching_rows={len(safe_rows)} "
+                    f"sms_code_present={str(any(len(row) > 1 and bool(row[1].strip()) for row in safe_rows)).lower()}"
+                )
         except Exception as exc:
             print("PRODUCT_SMS_QUERY_FAILED=" + type(exc).__name__)
 
@@ -269,7 +275,9 @@ def inspect_page(page, route: str, target_override: str | None = None) -> None:
                         except Exception:
                             pass
                         page.wait_for_timeout(1200)
-                        print("BANNER_GENERATED_TEXT=" + (page.locator("body").inner_text() or "")[-5000:])
+                        print("BANNER_GENERATED_TEXT=" + normalize_digit_line(
+                            (page.locator("body").inner_text() or "")[-5000:]
+                        ))
                     else:
                         print("BANNER_LOOKUP_STATUS=product_option_not_found")
                 else:
@@ -386,9 +394,13 @@ def inspect_page(page, route: str, target_override: str | None = None) -> None:
         # Only SMS-labelled fields are considered; mobile/contact fields are excluded.
         print("SMS_NUMBER_CANDIDATES=" + json.dumps(result["smsNumberCandidates"], ensure_ascii=False))
     if result.get("leafLabels"):
-        print("SMS_LABEL_CONTEXTS=" + json.dumps(result["leafLabels"], ensure_ascii=False))
+        print("SMS_LABEL_CONTEXTS=" + json.dumps([
+            {"label": item.get("label"), "context_chars": len(item.get("context", "")),
+             "number_count": len(item.get("numbers", []))}
+            for item in result["leafLabels"]
+        ], ensure_ascii=False))
     if result.get("productRows"):
-        print("SMS_PRODUCT_MAPPING=" + json.dumps(result["productRows"], ensure_ascii=False))
+        print("SMS_PRODUCT_MAPPING_COUNT=" + str(len(result["productRows"])))
     if result.get("bannerControls"):
         print("BANNER_CONTROLS=" + json.dumps(result["bannerControls"], ensure_ascii=False))
     if route.endswith("/shops@list"):
@@ -396,10 +408,7 @@ def inspect_page(page, route: str, target_override: str | None = None) -> None:
             """rows => rows.map(row => [...row.querySelectorAll('td')]
             .map(td => (td.innerText || td.textContent || '').trim()).slice(0,8))"""
         )
-        print("SHOPS_PAGE_ROWS=" + json.dumps(rows[:80], ensure_ascii=False))
-        print("SHOPS_PAGE_TEXT=" + normalize_digit_line(
-            (page.locator("body").inner_text() or "")[-5000:]
-        ))
+        print("SHOPS_PAGE_ROW_COUNT=" + str(len(rows)))
     if result.get("selectOptions"):
         print("SELECT_OPTIONS=" + json.dumps(result["selectOptions"], ensure_ascii=False))
     if result.get("radios"):
@@ -620,7 +629,11 @@ def inspect_partner_api(token: str) -> None:
                 for item in items[:20]:
                     code = str(item.get("productId") or item.get("product_id") or "")
                     caption = str(item.get("caption") or "")
-                    sms = parse_sms_instruction(caption)
+                    sms = bool(re.search(
+                        r"(?:عدد|کد)\s*[:：]?\s*[۰-۹0-9]{4,11}.{0,80}(?:شماره|سرشماره|اس\s*ام\s*اس)",
+                        caption,
+                        re.IGNORECASE | re.DOTALL,
+                    ))
                     errors = item.get("errors")
                     print(
                         "PARTNER_SMS_BANNER_DIAGNOSTIC "
@@ -647,6 +660,18 @@ def inspect_partner_api(token: str) -> None:
                         }
                         for item in items[:5]
                     ], ensure_ascii=False)
+                )
+            elif route == "shops":
+                items = data.get("items", []) if isinstance(data, dict) else []
+                print(
+                    "PARTNER_SHOPS_SUMMARY "
+                    + json.dumps({
+                        "count": len(items),
+                        "domains": sorted({
+                            str(item.get("domain") or "")
+                            for item in items if isinstance(item, dict)
+                        }),
+                    }, ensure_ascii=False)
                 )
             else:
                 summary = data[:30] if isinstance(data, list) else data
