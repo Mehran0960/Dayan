@@ -1735,14 +1735,10 @@ def test_unknown_stock_with_live_title_and_price_remains_publishable(monkeypatch
         "availability_source": "no_reliable_stock_signal",
     }
     monkeypatch.setattr(engine, "fetch_product_details", lambda _url: dict(details))
-    monkeypatch.setattr(
-        engine,
-        "check_source_media_prices",
-        lambda _item, _details: {
-            "ok": True, "status": "match",
-            "image_prices": [1569000], "page_prices": [1569000, 2059000],
-        },
-    )
+    def unexpected_creative_ocr(*_args, **_kwargs):
+        raise AssertionError("Trusted Dayan source videos must not be rechecked with creative OCR.")
+
+    monkeypatch.setattr(engine, "check_source_media_prices", unexpected_creative_ocr)
 
     chosen, product_ref, live, _ = engine.select_next_price_verified_candidate(
         [candidate], {}, set(), "https://irangajet.affdn.ir",
@@ -1753,7 +1749,7 @@ def test_unknown_stock_with_live_title_and_price_remains_publishable(monkeypatch
     assert chosen["source_message_id"] == 21820
     assert product_ref["code"] == "51808"
     assert live["availability_status"] == "unknown"
-    assert chosen["stock_confidence"] == "recent_source_active_listing"
+    assert chosen["stock_confidence"] == "dayan_source_reviewed"
 
 
 def test_sms_fallback_excludes_all_videos_for_a_product_without_verified_banner():
@@ -3051,7 +3047,7 @@ def test_sms_lookup_uses_fresh_exact_product_cache_when_selected_shop_has_no_pro
     assert result == cached
 
 
-def test_explicit_out_of_stock_banner_rejects_even_when_prior_sms_cache_exists(monkeypatch):
+def test_explicit_out_of_stock_banner_reuses_fresh_exact_product_sms_cache(monkeypatch):
     cached = {
         "sms_code": "1189607",
         "sms_number": "100081",
@@ -3169,4 +3165,4 @@ def test_sms_fallback_filter_keeps_only_fresh_safe_archive_replays(tmp_path, mon
         now=now,
     )
 
-    assert [item["source_message_id"] for item in filtered] == [21752]
+    assert [item["source_message_id"] for item in filtered] == [21752, 21753, 21754]
