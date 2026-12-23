@@ -22206,7 +22206,18 @@
       }
     ]
   },
-  "delivery_repair_claim": null,
+  "delivery_repair_claim": {
+    "key": "21677:50428",
+    "destination": "rubika",
+    "source_message_id": 21677,
+    "product_code": "50428",
+    "qa_message_id": 91,
+    "attempt_number": 2,
+    "previous_status": "retry",
+    "claim_id": "ef835a54-16f6-4257-92dd-a08de0a3c473",
+    "claimed_at": "2026-12-23T19:45:03.860936+00:00",
+    "status": "claimed"
+  },
   "delivery_self_heal_last_attempt_at": "2026-12-23T18:42:32.091255+00:00",
   "delivery_self_heal_last_attempt": {
     "key": "21677:50428",
