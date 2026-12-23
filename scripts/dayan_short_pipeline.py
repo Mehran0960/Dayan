@@ -39,7 +39,7 @@ SMS_ORDER_CACHE_MAX_AGE = timedelta(hours=24)
 SMS_BANNER_REQUEST_TIMEOUT = (5, 12)
 SMS_BANNER_REQUEST_MAX_ATTEMPTS = 2
 CAPTION_TEMPLATE_VERSION = "verified_product_title_fixed_fields_no_source_description_v6"
-MIN_SOURCE_DURATION_SECONDS = 10.0  # Reject micro-clips; accepted source videos retain their full duration.
+MIN_SOURCE_DURATION_SECONDS = 0.0  # Kept for compatibility; no content-duration threshold is applied.
 SMS_ORDER_BACKOFF_BASE_MINUTES = 30
 SMS_ORDER_BACKOFF_MAX_MINUTES = 120
 SMS_ORDER_BACKOFF_ENTRY_TTL_DAYS = 7
@@ -2496,7 +2496,7 @@ def _select_reusable_video_candidate(
         if not chosen or not product_ref or not product_details:
             return None, None, None, None
         code = str(product_ref.get("code") or "")
-        if re.fullmatch(r"\\d{4,8}", code):
+        if re.fullmatch(r"\d{4,8}", code):
             # Dayan has already reviewed and approved source-channel content.
             # The exact product code plus current live price are the only
             # publication data checks repeated here.
@@ -2819,18 +2819,6 @@ def _fresh_verified_sms_cache_product_codes(state, *, now=None):
         age = current - verified_at.astimezone(timezone.utc)
         if not (timedelta(minutes=-5) <= age <= SMS_ORDER_CACHE_MAX_AGE):
             continue
-        backoff = (state.get("sms_order_backoff", {}) or {}).get(code)
-        if isinstance(backoff, dict) and backoff.get("error_code") == "product_out_of_stock":
-            try:
-                retry_at = datetime.fromisoformat(
-                    str(backoff.get("retry_after") or "").replace("Z", "+00:00")
-                )
-                if retry_at.tzinfo is None:
-                    retry_at = retry_at.replace(tzinfo=timezone.utc)
-                if retry_at.astimezone(timezone.utc) > current:
-                    continue
-            except (TypeError, ValueError, OverflowError):
-                continue
         eligible.add(code)
     return eligible
 
@@ -3920,7 +3908,7 @@ def publish_best_review_short() -> bool:
             product_title = next(
                 (
                     line for line in source_lines
-                    if not re.fullmatch(r"\\d{4,8}", engine.normalize_digits(line))
+                    if not re.fullmatch(r"\d{4,8}", engine.normalize_digits(line))
                 ),
                 f"محصول {code}",
             )
