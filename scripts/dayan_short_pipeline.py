@@ -40,9 +40,9 @@ SMS_ORDER_BACKOFF_BASE_MINUTES = 30
 SMS_ORDER_BACKOFF_MAX_MINUTES = 120
 SMS_ORDER_BACKOFF_ENTRY_TTL_DAYS = 7
 SMS_ORDER_BACKOFF_MAX_ENTRIES = 500
-# A normal scheduled run must never spend its full 40-minute allowance scanning
-# hundreds of distinct products with missing/unreadable SMS banners.
-SMS_ORDER_MAX_LOOKUPS_PER_RUN = 24
+# Keep each scheduled run bounded, but inspect a meaningful batch so the archive
+# rotation can reach currently orderable products without burning the 40-minute job limit.
+SMS_ORDER_MAX_LOOKUPS_PER_RUN = 36
 SMS_ORDER_NO_IMAGE_BACKOFF_MINUTES = 360
 SMS_ORDER_OUT_OF_STOCK_BACKOFF_MINUTES = 180
 SMS_ORDER_UNREADABLE_CAPTION_BACKOFF_MINUTES = 120
