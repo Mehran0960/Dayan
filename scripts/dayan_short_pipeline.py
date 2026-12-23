@@ -286,6 +286,7 @@ class DayanProductShopResolver:
         self.state = state
         self.default_host = (urlparse(default_store_base).hostname or "").lower()
         self.lookups_this_run = 0
+        self.verified_sms_orders = {}
         self.client = None
         self.shop_domains = []
         self.shop_list_failed = False
@@ -397,6 +398,10 @@ class DayanProductShopResolver:
             self.cache.pop(str(product_code), None)
         return None
 
+    def pop_sms_order(self, product_code):
+        """Return a just-verified order instruction once; values remain memory-only."""
+        return self.verified_sms_orders.pop(str(product_code), None)
+
     def _shop_has_verified_sms_banner(self, shop_domain, product_code):
         products_raw = self.client.search_products(
             title=str(product_code),
@@ -407,7 +412,7 @@ class DayanProductShopResolver:
             if str(product.product_id) == str(product_code)
         ]
         if not exact_products:
-            return False
+            return None
 
         banners_raw = self.client.get_banners(
             advertise_area="1",
@@ -415,7 +420,7 @@ class DayanProductShopResolver:
             shop_domain=shop_domain,
             product_ids=[str(product_code)],
         )
-        verified_orders = set()
+        verified_orders = {}
         for banner in collection_items(banners_raw):
             if not isinstance(banner, dict):
                 continue
@@ -429,11 +434,14 @@ class DayanProductShopResolver:
             parsed = extract_sms_order_details(caption)
             if not parsed:
                 continue
-            verified_orders.add(
-                (str(parsed.get("sms_code") or ""), str(parsed.get("sms_number") or ""))
+            key = (
+                str(parsed.get("sms_code") or ""),
+                str(parsed.get("sms_number") or ""),
             )
+            parsed["banner_caption"] = caption
+            verified_orders[key] = parsed
         # Conflicting banner instructions for one exact product/shop are ambiguous.
-        return len(verified_orders) == 1
+        return next(iter(verified_orders.values())) if len(verified_orders) == 1 else None
 
     def resolve(self, product_ref, candidate):
         code = str((product_ref or {}).get("code") or "").strip()
@@ -454,7 +462,8 @@ class DayanProductShopResolver:
         had_api_error = False
         for shop_domain in self.shop_domains:
             try:
-                if not self._shop_has_verified_sms_banner(shop_domain, code):
+                verified_order = self._shop_has_verified_sms_banner(shop_domain, code)
+                if not verified_order:
                     continue
             except DayanAPIError:
                 had_api_error = True
@@ -481,6 +490,7 @@ class DayanProductShopResolver:
             ):
                 availability.pop(code, None)
 
+            self.verified_sms_orders[code] = verified_order
             self._remember(code, status="verified", shop_domain=shop_domain)
             print(
                 f"DAYAN_PRODUCT_SHOP_RESOLVED source={candidate.get('source_message_id')} "
@@ -3548,7 +3558,17 @@ def publish_best_review_short() -> bool:
             product_store_host = (urlparse(product_store_base).hostname or "").lower()
             affiliate_url = engine.make_affiliate_url(product_store_base, product_ref)
             try:
-                if edit_message_id or rubika_only_test:
+                resolved_sms_order = (
+                    product_shop_resolver.pop_sms_order(code)
+                    if product_shop_resolver is not None else None
+                )
+                if resolved_sms_order:
+                    sms_order = resolved_sms_order
+                    print(
+                        f"DAYAN_SMS_ORDER_READY source={chosen.get('source_message_id')} "
+                        "source=exact_connected_shop_banner"
+                    )
+                elif edit_message_id or rubika_only_test:
                     sms_order = fetch_sms_order_details(code, product_store_base)
                 elif sms_access_token:
                     sms_order = fetch_sms_order_details(code, product_store_base, access_token=sms_access_token)
