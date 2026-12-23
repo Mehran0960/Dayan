@@ -845,14 +845,6 @@
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
     },
-    "39237": {
-      "status": "unknown",
-      "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T08:44:05.346391+03:30",
-      "out_of_stock_since": null,
-      "out_of_stock_confirmations": 0,
-      "long_term_out_of_stock": false
-    },
     "39238": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
@@ -2021,14 +2013,6 @@
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
     },
-    "41849": {
-      "status": "unknown",
-      "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T08:44:33.768349+03:30",
-      "out_of_stock_since": null,
-      "out_of_stock_confirmations": 0,
-      "long_term_out_of_stock": false
-    },
     "41850": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
@@ -2097,14 +2081,6 @@
       "status": "unknown",
       "source": "no_reliable_stock_signal",
       "checked_at": "2026-12-23T10:17:48.292148+03:30",
-      "out_of_stock_since": null,
-      "out_of_stock_confirmations": 0,
-      "long_term_out_of_stock": false
-    },
-    "41874": {
-      "status": "unknown",
-      "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T08:44:24.417582+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -3509,14 +3485,6 @@
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
     },
-    "46507": {
-      "status": "unknown",
-      "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T08:44:45.905746+03:30",
-      "out_of_stock_since": null,
-      "out_of_stock_confirmations": 0,
-      "long_term_out_of_stock": false
-    },
     "46515": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
@@ -3825,14 +3793,6 @@
       "status": "unknown",
       "source": "page_host_circuit_open",
       "checked_at": "2026-12-22T16:52:50.854821+03:30",
-      "out_of_stock_since": null,
-      "out_of_stock_confirmations": 0,
-      "long_term_out_of_stock": false
-    },
-    "47259": {
-      "status": "unknown",
-      "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T08:44:15.076835+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -4241,14 +4201,6 @@
       "status": "unknown",
       "source": "no_reliable_stock_signal",
       "checked_at": "2026-12-23T09:00:12.883973+03:30",
-      "out_of_stock_since": null,
-      "out_of_stock_confirmations": 0,
-      "long_term_out_of_stock": false
-    },
-    "48559": {
-      "status": "unknown",
-      "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T08:43:55.681450+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -4969,6 +4921,60 @@
       "source": "no_reliable_stock_signal",
       "shop_domain": "irangajet.affdn.ir",
       "checked_at": "2026-12-23T13:53:30.738276+03:30",
+      "out_of_stock_since": null,
+      "out_of_stock_confirmations": 0,
+      "long_term_out_of_stock": false
+    },
+    "48559": {
+      "status": "unknown",
+      "source": "no_reliable_stock_signal",
+      "shop_domain": "irangajet.affdn.ir",
+      "checked_at": "2026-12-23T13:56:17.845452+03:30",
+      "out_of_stock_since": null,
+      "out_of_stock_confirmations": 0,
+      "long_term_out_of_stock": false
+    },
+    "39237": {
+      "status": "unknown",
+      "source": "no_reliable_stock_signal",
+      "shop_domain": "irangajet.affdn.ir",
+      "checked_at": "2026-12-23T13:56:31.817124+03:30",
+      "out_of_stock_since": null,
+      "out_of_stock_confirmations": 0,
+      "long_term_out_of_stock": false
+    },
+    "47259": {
+      "status": "unknown",
+      "source": "no_reliable_stock_signal",
+      "shop_domain": "irangajet.affdn.ir",
+      "checked_at": "2026-12-23T13:56:44.411369+03:30",
+      "out_of_stock_since": null,
+      "out_of_stock_confirmations": 0,
+      "long_term_out_of_stock": false
+    },
+    "41874": {
+      "status": "unknown",
+      "source": "no_reliable_stock_signal",
+      "shop_domain": "irangajet.affdn.ir",
+      "checked_at": "2026-12-23T13:56:56.243670+03:30",
+      "out_of_stock_since": null,
+      "out_of_stock_confirmations": 0,
+      "long_term_out_of_stock": false
+    },
+    "41849": {
+      "status": "unknown",
+      "source": "no_reliable_stock_signal",
+      "shop_domain": "irangajet.affdn.ir",
+      "checked_at": "2026-12-23T13:57:07.700141+03:30",
+      "out_of_stock_since": null,
+      "out_of_stock_confirmations": 0,
+      "long_term_out_of_stock": false
+    },
+    "46507": {
+      "status": "unknown",
+      "source": "no_reliable_stock_signal",
+      "shop_domain": "irangajet.affdn.ir",
+      "checked_at": "2026-12-23T13:57:24.043905+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -12957,7 +12963,7 @@
     21764,
     21765
   ],
-  "consecutive_publish_failures": 38,
+  "consecutive_publish_failures": 39,
   "pending_review_caption_refresh_ids": [],
   "last_caption_refresh_at": "2026-12-18T22:58:41.244718+03:30",
   "last_caption_refresh_attempt_at": "2026-12-18T22:58:41.245238+03:30",
@@ -19768,11 +19774,6 @@
   "last_publish_success_at": "2026-12-22T23:37:04.323467+03:30",
   "publish_error_history": [
     {
-      "at": "2026-12-23T12:19:11.429656+03:30",
-      "error_type": "RuntimeError",
-      "summary": "No publication was completed; see DAYAN_NO_SMS_VERIFIED_PRODUCT and the candidate diagnostic codes above."
-    },
-    {
       "at": "2026-12-23T12:32:22.182786+03:30",
       "error_type": "RuntimeError",
       "summary": "No publication was completed; see DAYAN_NO_SMS_VERIFIED_PRODUCT and the candidate diagnostic codes above."
@@ -19814,6 +19815,11 @@
     },
     {
       "at": "2026-12-23T13:53:51.175711+03:30",
+      "error_type": "RuntimeError",
+      "summary": "No publication was completed; see DAYAN_NO_SMS_VERIFIED_PRODUCT and the candidate diagnostic codes above."
+    },
+    {
+      "at": "2026-12-23T13:57:36.972134+03:30",
       "error_type": "RuntimeError",
       "summary": "No publication was completed; see DAYAN_NO_SMS_VERIFIED_PRODUCT and the candidate diagnostic codes above."
     }
@@ -21157,46 +21163,52 @@
       "shop_domain": "irangajet.affdn.ir"
     },
     "48559": {
-      "attempts": 2,
-      "failed_at": "2026-12-23T05:14:04.139926+00:00",
-      "retry_after": "2026-12-23T08:14:04.139926+00:00",
+      "attempts": 3,
+      "failed_at": "2026-12-23T10:26:29.785198+00:00",
+      "retry_after": "2026-12-23T13:26:29.785198+00:00",
       "error_type": "SmsOrderLookupError",
-      "error_code": "product_out_of_stock"
+      "error_code": "product_out_of_stock",
+      "shop_domain": "irangajet.affdn.ir"
     },
     "39237": {
-      "attempts": 2,
-      "failed_at": "2026-12-23T05:14:13.867453+00:00",
-      "retry_after": "2026-12-23T08:14:13.867453+00:00",
+      "attempts": 3,
+      "failed_at": "2026-12-23T10:26:42.193169+00:00",
+      "retry_after": "2026-12-23T13:26:42.193169+00:00",
       "error_type": "SmsOrderLookupError",
-      "error_code": "product_out_of_stock"
+      "error_code": "product_out_of_stock",
+      "shop_domain": "irangajet.affdn.ir"
     },
     "47259": {
-      "attempts": 2,
-      "failed_at": "2026-12-23T05:14:23.096429+00:00",
-      "retry_after": "2026-12-23T08:14:23.096429+00:00",
+      "attempts": 3,
+      "failed_at": "2026-12-23T10:26:54.208343+00:00",
+      "retry_after": "2026-12-23T13:26:54.208343+00:00",
       "error_type": "SmsOrderLookupError",
-      "error_code": "product_out_of_stock"
+      "error_code": "product_out_of_stock",
+      "shop_domain": "irangajet.affdn.ir"
     },
     "41874": {
-      "attempts": 2,
-      "failed_at": "2026-12-23T05:14:32.575055+00:00",
-      "retry_after": "2026-12-23T08:14:32.575055+00:00",
+      "attempts": 3,
+      "failed_at": "2026-12-23T10:27:05.698339+00:00",
+      "retry_after": "2026-12-23T13:27:05.698339+00:00",
       "error_type": "SmsOrderLookupError",
-      "error_code": "product_out_of_stock"
+      "error_code": "product_out_of_stock",
+      "shop_domain": "irangajet.affdn.ir"
     },
     "41849": {
-      "attempts": 2,
-      "failed_at": "2026-12-23T05:14:44.717499+00:00",
-      "retry_after": "2026-12-23T08:14:44.717499+00:00",
+      "attempts": 3,
+      "failed_at": "2026-12-23T10:27:21.786906+00:00",
+      "retry_after": "2026-12-23T13:27:21.786906+00:00",
       "error_type": "SmsOrderLookupError",
-      "error_code": "product_out_of_stock"
+      "error_code": "product_out_of_stock",
+      "shop_domain": "irangajet.affdn.ir"
     },
     "46507": {
-      "attempts": 2,
-      "failed_at": "2026-12-23T05:14:56.503052+00:00",
-      "retry_after": "2026-12-23T08:14:56.503052+00:00",
+      "attempts": 3,
+      "failed_at": "2026-12-23T10:27:36.786517+00:00",
+      "retry_after": "2026-12-23T13:27:36.786517+00:00",
       "error_type": "SmsOrderLookupError",
-      "error_code": "product_out_of_stock"
+      "error_code": "product_out_of_stock",
+      "shop_domain": "irangajet.affdn.ir"
     },
     "46437": {
       "attempts": 2,
@@ -23565,7 +23577,7 @@
   "filo_login_backoff_until": "2026-12-22T21:05:54.617086+00:00",
   "filo_login_backoff_reason": "filo_login_api_rejected",
   "last_publish_error": {
-    "at": "2026-12-23T13:53:51.175711+03:30",
+    "at": "2026-12-23T13:57:36.972134+03:30",
     "error_type": "RuntimeError",
     "summary": "No publication was completed; see DAYAN_NO_SMS_VERIFIED_PRODUCT and the candidate diagnostic codes above."
   },
@@ -24196,6 +24208,108 @@
         "price_toman": 419000,
         "discount_price_toman": 269000,
         "discount_percent": 36,
+        "min_count": 0,
+        "max_count": 0
+      }
+    },
+    "48559": {
+      "status": "verified",
+      "checked_at": "2026-12-23T10:26:16.287526+00:00",
+      "shop_domain": "irangajet.affdn.ir",
+      "expires_at": "2026-12-23T22:26:16.287526+00:00",
+      "partner_api_product": {
+        "product_id": "48559",
+        "title": "چراغ دیواری خورشیدی مدل 48559",
+        "brand": "نیکا",
+        "category": "لوازم کاربردی",
+        "price_toman": 899000,
+        "discount_price_toman": 689000,
+        "discount_percent": 23,
+        "min_count": 0,
+        "max_count": 0
+      }
+    },
+    "39237": {
+      "status": "verified",
+      "checked_at": "2026-12-23T10:26:31.167005+00:00",
+      "shop_domain": "irangajet.affdn.ir",
+      "expires_at": "2026-12-23T22:26:31.167005+00:00",
+      "partner_api_product": {
+        "product_id": "39237",
+        "title": "دستگاه ویبره سیکس پک کامل مدل 39237",
+        "brand": "رایان",
+        "category": "لوازم کاربردی",
+        "price_toman": 589000,
+        "discount_price_toman": 549000,
+        "discount_percent": 7,
+        "min_count": 0,
+        "max_count": 0
+      }
+    },
+    "47259": {
+      "status": "verified",
+      "checked_at": "2026-12-23T10:26:43.769310+00:00",
+      "shop_domain": "irangajet.affdn.ir",
+      "expires_at": "2026-12-23T22:26:43.769310+00:00",
+      "partner_api_product": {
+        "product_id": "47259",
+        "title": "موبر کریستالی پا و بدن اپیلاتور Epilator مدل 47259",
+        "brand": "نیکا",
+        "category": "لوازم کاربردی",
+        "price_toman": 419000,
+        "discount_price_toman": 269000,
+        "discount_percent": 36,
+        "min_count": 0,
+        "max_count": 0
+      }
+    },
+    "41874": {
+      "status": "verified",
+      "checked_at": "2026-12-23T10:26:55.589429+00:00",
+      "shop_domain": "irangajet.affdn.ir",
+      "expires_at": "2026-12-23T22:26:55.589429+00:00",
+      "partner_api_product": {
+        "product_id": "41874",
+        "title": "برس شست و شوی چند منظوره مدل 41874",
+        "brand": "استارک",
+        "category": "لوازم کاربردی",
+        "price_toman": 199000,
+        "discount_price_toman": 189000,
+        "discount_percent": 5,
+        "min_count": 0,
+        "max_count": 0
+      }
+    },
+    "41849": {
+      "status": "verified",
+      "checked_at": "2026-12-23T10:27:07.061506+00:00",
+      "shop_domain": "irangajet.affdn.ir",
+      "expires_at": "2026-12-23T22:27:07.061506+00:00",
+      "partner_api_product": {
+        "product_id": "41849",
+        "title": "فرچه تابه شور مدل 41849",
+        "brand": "آلما",
+        "category": "لوازم کاربردی",
+        "price_toman": 389000,
+        "discount_price_toman": 239000,
+        "discount_percent": 39,
+        "min_count": 0,
+        "max_count": 0
+      }
+    },
+    "46507": {
+      "status": "verified",
+      "checked_at": "2026-12-23T10:27:23.393944+00:00",
+      "shop_domain": "irangajet.affdn.ir",
+      "expires_at": "2026-12-23T22:27:23.393944+00:00",
+      "partner_api_product": {
+        "product_id": "46507",
+        "title": "شارژ وایرلس گرین لاین 3 در 1  Green Lion Power Trio Green Lio مدل 46507",
+        "brand": "گرین لاین",
+        "category": "شارژر",
+        "price_toman": 7129000,
+        "discount_price_toman": 5059000,
+        "discount_percent": 29,
         "min_count": 0,
         "max_count": 0
       }
