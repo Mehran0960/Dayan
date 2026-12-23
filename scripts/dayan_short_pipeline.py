@@ -3181,12 +3181,13 @@ def _recent_published_product_categories(state, posts, overrides, now):
 def _prioritize_persian_speech_within_product_groups(
     candidates, overrides, *, recent_categories=None, now=None, state=None
 ):
-    """Rotate main product families, then rank by observed demand and source recency.
+    """Rotate main product families using category-market demand and source chronology.
 
     Categories seen in the last four publications are postponed while another
-    family has a candidate. Within each family, source-newest product groups come
-    first; demand and conversion-fit scores break ties. Product variants stay together.
-    The queue remains fully populated: this is a preference, never a publication block.
+    family has a candidate. Among eligible families, category-market demand is
+    the only score; within each family, newest source product groups come first.
+    Product variants stay together. The queue remains fully populated: rotation
+    is a preference, never a publication block.
     """
     now_utc = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     state = state if isinstance(state, dict) else {}
