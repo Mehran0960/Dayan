@@ -704,8 +704,7 @@ def select_next_candidate(queue, overrides, sent_product_codes=None, *, preserve
             source_publication_sort_key(item),
             int(item.get("cycle_product_repeat", 0) or 0),
             str(item.get("source_last_published_at") or "9999"),
-            -int(item.get("market_demand_score", item.get("popularity_score", 0)) or 0),
-            -int(item.get("popularity_score", 0) or 0),
+            -int(item.get("market_demand_score", 0) or 0),
         )
 
     # The normal default remains newest-source-first. The publisher's category
@@ -820,7 +819,6 @@ def rank_video_cycle_candidates(posts, overrides, cycle_seen_source_ids=None,
     ranked.sort(key=lambda item: (
         source_publication_sort_key(item),
         -int(item.get("market_demand_score", 0) or 0),
-        -int(item.get("popularity_score", 0) or 0),
     ))
     return ranked
 
