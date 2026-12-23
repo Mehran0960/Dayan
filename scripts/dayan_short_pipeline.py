@@ -2478,8 +2478,8 @@ def _active_sms_order_backoff_codes(state, *, now=None):
     return active
 
 
-def _record_sms_order_failure(state, product_code, exc, *, now=None):
-    """Persist a bounded exponential cooldown so repeated SMS API failures do not stall later cycles."""
+def _record_sms_order_failure(state, product_code, exc, *, now=None, shop_domain=None):
+    """Persist a bounded cooldown scoped to the exact partner shop."""
     code = str(product_code or "").strip()
     if not code:
         return None
@@ -2489,8 +2489,13 @@ def _record_sms_order_failure(state, product_code, exc, *, now=None):
     current = current.astimezone(timezone.utc)
     entries = _sms_order_backoff_entries(state)
     previous = entries.get(code) if isinstance(entries.get(code), dict) else {}
+    current_shop = str(shop_domain or "").lower()
+    previous_shop = str(previous.get("shop_domain") or "").lower()
     last_failed = _parse_publication_timestamp(previous.get("failed_at"), current)
-    if current - last_failed > timedelta(days=SMS_ORDER_BACKOFF_ENTRY_TTL_DAYS):
+    if (
+        current - last_failed > timedelta(days=SMS_ORDER_BACKOFF_ENTRY_TTL_DAYS)
+        or (current_shop and previous_shop and current_shop != previous_shop)
+    ):
         attempts = 0
     else:
         try:
@@ -2515,6 +2520,7 @@ def _record_sms_order_failure(state, product_code, exc, *, now=None):
         "retry_after": retry_at.isoformat(),
         "error_type": type(exc).__name__[:80],
         "error_code": _sms_order_failure_code(exc)[:96],
+        "shop_domain": current_shop or None,
     }
     if len(entries) > SMS_ORDER_BACKOFF_MAX_ENTRIES:
         ranked = sorted(
