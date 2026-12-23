@@ -183,6 +183,103 @@ def test_recent_categories_can_be_recovered_from_legacy_product_records():
     ) == ["tools"]
 
 
+def test_silent_video_without_audio_stream_is_eligible_for_gentle_music(monkeypatch):
+    monkeypatch.setattr(pipeline, "_has_audio", lambda _path: False)
+    assert pipeline._source_audio_is_silent(pipeline.Path("silent.mp4")) is True
+
+
+def test_silent_audio_stream_is_detected_by_peak_level(monkeypatch):
+    monkeypatch.setattr(pipeline, "_has_audio", lambda _path: True)
+
+    class Result:
+        returncode = 0
+        stdout = ""
+        stderr = " [Parsed_volumedetect] mean_volume: -inf dB\\n [Parsed_volumedetect] max_volume: -inf dB"
+
+    monkeypatch.setattr(pipeline.subprocess, "run", lambda *args, **kwargs: Result())
+    assert pipeline._source_audio_is_silent(pipeline.Path("muted.mp4")) is True
+
+
+def test_audible_source_audio_is_preserved_without_added_music(monkeypatch):
+    monkeypatch.setattr(pipeline, "_has_audio", lambda _path: True)
+
+    class Result:
+        returncode = 0
+        stdout = ""
+        stderr = " [Parsed_volumedetect] mean_volume: -22.4 dB\\n [Parsed_volumedetect] max_volume: -1.2 dB"
+
+    monkeypatch.setattr(pipeline.subprocess, "run", lambda *args, **kwargs: Result())
+    assert pipeline._source_audio_is_silent(pipeline.Path("spoken.mp4")) is False
+
+
+def test_source_audio_detection_fails_open_when_level_cannot_be_measured(monkeypatch):
+    monkeypatch.setattr(pipeline, "_has_audio", lambda _path: True)
+
+    class Result:
+        returncode = 0
+        stdout = ""
+        stderr = "no volume statistics"
+
+    monkeypatch.setattr(pipeline.subprocess, "run", lambda *args, **kwargs: Result())
+    try:
+        pipeline._source_audio_is_silent(pipeline.Path("unknown-audio.mp4"))
+    except RuntimeError as exc:
+        assert "preserved" in str(exc)
+    else:
+        raise AssertionError("unmeasurable audio must not be treated as silent")
+
+
+def test_gentle_original_music_is_a_valid_soft_pcm_track(tmp_path):
+    import wave
+
+    output = tmp_path / "gentle.wav"
+    pipeline._write_gentle_original_music(output, 2.0)
+
+    with wave.open(str(output), "rb") as track:
+        assert track.getnchannels() == 1
+        assert track.getsampwidth() == 2
+        assert track.getframerate() == pipeline.GENTLE_MUSIC_SAMPLE_RATE
+        assert track.getnframes() >= pipeline.GENTLE_MUSIC_SAMPLE_RATE * 2 - 1
+        samples = track.readframes(track.getnframes())
+        assert any(byte != 0 for byte in samples)
+
+
+def test_music_mux_failure_retries_render_without_music(monkeypatch, tmp_path):
+    source = tmp_path / "source.mp4"
+    music = tmp_path / "music.wav"
+    output = tmp_path / "rendered.mp4"
+    branding = tmp_path / "branding.png"
+    source.write_bytes(b"source")
+    music.write_bytes(b"music")
+    monkeypatch.setattr(pipeline, "_write_branding_text_png", lambda path: path.write_bytes(b"brand"))
+    monkeypatch.setattr(pipeline, "_probe_video_dimensions", lambda _path: (720, 1280))
+    monkeypatch.setattr(pipeline, "_foreground_fit_size", lambda *_args: (720, 950))
+    monkeypatch.setattr(
+        pipeline, "_write_sms_cta_fade_frames",
+        lambda *_args, **_kwargs: str(tmp_path / "cta-%03d.png"),
+    )
+    monkeypatch.setattr(pipeline, "_sms_cta_vertical_position", lambda _height: 900)
+    commands = []
+
+    def fake_run(command, timeout=180):
+        commands.append(list(command))
+        if str(music) in command:
+            raise RuntimeError("simulated optional music mux failure")
+        output.write_bytes(b"x" * 12000)
+        return ""
+
+    monkeypatch.setattr(pipeline, "_run", fake_run)
+    pipeline.render_vertical_sms_short(
+        source, output, "محصول آزمایشی", "61001", "ارسال عدد 123456 به 100081",
+        5.0, tmp_path, background_music_path=music,
+    )
+
+    assert len(commands) == 2
+    assert str(music) in commands[0]
+    assert str(music) not in commands[1]
+    assert output.exists() and output.stat().st_size >= 10000
+
+
 def test_video_title_is_compact_and_not_empty():
     assert build_video_title("   ").startswith("معرفی")
     assert len(build_video_title("محصول کاربردی " * 20)) <= 72
