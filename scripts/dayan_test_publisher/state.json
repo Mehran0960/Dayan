@@ -12812,7 +12812,7 @@
             "video_id": "74941158"
           },
           "completed_at": "2026-12-22T17:06:20.165170+00:00",
-          "last_verified_at": "2026-12-23T11:45:46.869577+00:00"
+          "last_verified_at": "2026-12-23T19:45:02.056217+00:00"
         },
         "filo": {
           "status": "retry",
@@ -13478,7 +13478,7 @@
             "video_id": "74956496"
           },
           "completed_at": "2026-12-23T15:21:00.988537+00:00",
-          "last_verified_at": "2026-12-23T15:23:20.285203+00:00"
+          "last_verified_at": "2026-12-23T19:44:57.123830+00:00"
         },
         "filo": {
           "status": "retry",
@@ -13928,11 +13928,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "سردوش حرفه ای چند حالته مدل 41183",
             "process": "done",
             "is_hidden": null,
             "video_id": "74960596"
           },
-          "completed_at": "2026-12-23T19:42:24.353214+00:00"
+          "completed_at": "2026-12-23T19:42:24.353214+00:00",
+          "last_verified_at": "2026-12-23T19:44:50.925565+00:00"
         },
         "filo": {
           "status": "retry",
@@ -16241,11 +16243,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "سردوش حرفه ای چند حالته مدل 41183",
             "process": "done",
             "is_hidden": null,
             "video_id": "74960596"
           },
-          "completed_at": "2026-12-23T19:42:24.353214+00:00"
+          "completed_at": "2026-12-23T19:42:24.353214+00:00",
+          "last_verified_at": "2026-12-23T19:44:50.925565+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -16258,7 +16262,7 @@
           "completed_at": "2026-12-23T19:41:40.677446+00:00"
         }
       },
-      "updated_at": "2026-12-23T19:42:24.353331+00:00"
+      "updated_at": "2026-12-23T19:44:50.925587+00:00"
     },
     "21451:47210": {
       "source_message_id": 21451,
@@ -20862,10 +20866,10 @@
             "video_id": "74941158"
           },
           "completed_at": "2026-12-22T17:06:20.165170+00:00",
-          "last_verified_at": "2026-12-23T11:45:46.869577+00:00"
+          "last_verified_at": "2026-12-23T19:45:02.056217+00:00"
         }
       },
-      "updated_at": "2026-12-23T11:45:46.869602+00:00"
+      "updated_at": "2026-12-23T19:45:02.056241+00:00"
     },
     "9254:39244": {
       "source_message_id": 9254,
@@ -21062,10 +21066,10 @@
             "video_id": "74956496"
           },
           "completed_at": "2026-12-23T15:21:00.988537+00:00",
-          "last_verified_at": "2026-12-23T15:23:20.285203+00:00"
+          "last_verified_at": "2026-12-23T19:44:57.123830+00:00"
         }
       },
-      "updated_at": "2026-12-23T15:24:08.427954+00:00"
+      "updated_at": "2026-12-23T19:44:57.123850+00:00"
     },
     "21759:51635": {
       "source_message_id": 21759,
@@ -21435,8 +21439,8 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-23T18:41:50.650500+00:00",
-  "delivery_self_heal_last_verify_count": 4,
+  "delivery_self_heal_last_verify_at": "2026-12-23T19:45:02.056324+00:00",
+  "delivery_self_heal_last_verify_count": 3,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
@@ -25031,8 +25035,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 52,
-  "rubino_route_probe_last_api_host": "rubinog2c52.iranlms.ir",
+  "rubino_route_probe_cursor": 56,
+  "rubino_route_probe_last_api_host": "rubinog2c56.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
