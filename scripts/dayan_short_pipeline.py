@@ -2019,6 +2019,10 @@ def render_vertical_sms_short(
         ]
         try:
             _run(music_command, timeout=900)
+            if not output.exists() or output.stat().st_size < 10_000:
+                raise RuntimeError("Optional music render did not produce a valid video file.")
+            if output.stat().st_size > MAX_OUTPUT_BYTES:
+                raise RuntimeError("Optional music render exceeded the safe upload size.")
             print("DAYAN_GENTLE_MUSIC_MUXED volume=low original_audio=absent_or_silent")
         except RuntimeError as exc:
             # Music is an optional polish step. Retry the identical render without
