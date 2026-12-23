@@ -2916,11 +2916,11 @@ def _fresh_verified_sms_cache_product_codes(state, *, now=None):
     eligible = set()
     for raw_code, entry in cache.items():
         code = str(raw_code or "").strip()
-        if not re.fullmatch(r"\\d{4,8}", code) or not isinstance(entry, dict):
+        if not re.fullmatch(r"\d{4,8}", code) or not isinstance(entry, dict):
             continue
         sms_code = str(entry.get("sms_code") or "").strip()
         sms_number = str(entry.get("sms_number") or "").strip()
-        if not re.fullmatch(r"\\d{4,12}", sms_code) or sms_number != "100081":
+        if not re.fullmatch(r"\d{4,12}", sms_code) or sms_number != "100081":
             continue
         if (code, sms_code, sms_number) not in confirmed:
             continue
