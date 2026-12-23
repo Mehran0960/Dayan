@@ -1972,6 +1972,33 @@ def test_out_of_stock_dayan_video_remains_publishable_when_live_price_exists(mon
     assert chosen["stock_confidence"] == "dayan_source_reviewed"
 
 
+def test_failed_live_price_defers_all_source_variants_for_the_same_product(monkeypatch):
+    from dayan_test_publisher import relay as engine
+
+    candidates = [
+        {"source_message_id": 21821, "video_url": "https://telesco.pe/a.mp4",
+         "product_refs": [{"route": "fastcart", "code": "51808"}]},
+        {"source_message_id": 21820, "video_url": "https://telesco.pe/b.mp4",
+         "product_refs": [{"route": "fastcart", "code": "51808"}]},
+    ]
+    monkeypatch.setattr(engine, "fetch_product_details", lambda _url: {
+        "page_found": True,
+        "title": "محصول آزمایشی",
+        "original_price": None,
+        "discounted_price": None,
+        "availability_status": "unknown",
+    })
+    state = {"product_price_backoff": {}}
+    chosen, ref, details, _ = engine.select_next_price_verified_candidate(
+        candidates, {}, set(), "https://irangajet.affdn.ir", state,
+        allow_published_product_repeats=True,
+        preserve_queue_order=True,
+    )
+    assert chosen is None and ref is None and details is None
+    assert candidates == []
+    assert engine.active_price_lookup_backoff_codes(state) == {"51808"}
+
+
 def test_sms_fallback_excludes_all_videos_for_a_product_without_verified_banner():
     from scripts import dayan_short_pipeline as pipeline
 
@@ -2130,31 +2157,38 @@ def test_rendered_duration_guard_blocks_material_truncation():
         pipeline._validate_rendered_duration(24.0, 0.0)
 
 
-def test_publication_cadence_uses_fixed_57_minute_target(monkeypatch):
+def test_publication_cadence_uses_fixed_47_minute_target_and_previous_runtime_lead(monkeypatch):
     from datetime import datetime, timedelta
     from dayan_test_publisher import relay as engine
 
     zone = engine.TIMEZONE
     now = datetime(2026, 12, 19, 10, 0, tzinfo=zone)
 
-    assert engine.MIN_PUBLISH_INTERVAL_MINUTES == 57
-    assert engine.MAX_PUBLISH_INTERVAL_MINUTES == 57
-    assert engine.DEFAULT_PUBLISH_INTERVAL_MINUTES == 57
-    assert engine.choose_next_publish_interval_minutes() == 57
+    assert engine.MIN_PUBLISH_INTERVAL_MINUTES == 47
+    assert engine.MAX_PUBLISH_INTERVAL_MINUTES == 47
+    assert engine.DEFAULT_PUBLISH_INTERVAL_MINUTES == 47
+    assert engine.choose_next_publish_interval_minutes() == 47
 
-    last_at_56_minutes = (now - timedelta(minutes=56)).isoformat()
-    last_at_57_minutes = (now - timedelta(minutes=57)).isoformat()
-    # Legacy state values are clamped to the new 57-minute target.
+    last_at_46_minutes = (now - timedelta(minutes=46)).isoformat()
+    last_at_47_minutes = (now - timedelta(minutes=47)).isoformat()
     assert engine.publish_cooldown_remaining_seconds(
-        {"last_published_at": last_at_56_minutes, "next_publish_interval_minutes": 15},
+        {"last_published_at": last_at_46_minutes, "next_publish_interval_minutes": 15},
         now=now,
     ) == 60
     assert engine.publish_cooldown_remaining_seconds(
-        {"last_published_at": last_at_57_minutes, "next_publish_interval_minutes": 15},
+        {"last_published_at": last_at_47_minutes, "next_publish_interval_minutes": 15},
         now=now,
     ) == 0
+
+    # A previous 15-minute cycle is dispatched 15 minutes early.
+    last_at_31_minutes = (now - timedelta(minutes=31)).isoformat()
+    last_at_32_minutes = (now - timedelta(minutes=32)).isoformat()
     assert engine.publish_cooldown_remaining_seconds(
-        {"last_published_at": last_at_57_minutes},
+        {"last_published_at": last_at_31_minutes, "last_publish_duration_seconds": 900},
+        now=now,
+    ) == 60
+    assert engine.publish_cooldown_remaining_seconds(
+        {"last_published_at": last_at_32_minutes, "last_publish_duration_seconds": 900},
         now=now,
     ) == 0
 
@@ -2717,9 +2751,9 @@ def test_global_sms_outage_uses_cache_only_for_other_candidates_when_transient()
 
 
 def test_sms_lookup_cycle_budget_bounds_normal_scan_but_not_pinned_product():
-    assert pipeline.SMS_ORDER_MAX_LOOKUPS_PER_RUN == 48
-    assert not pipeline._sms_lookup_cycle_limit_reached(47)
-    assert pipeline._sms_lookup_cycle_limit_reached(48)
+    assert pipeline.SMS_ORDER_MAX_LOOKUPS_PER_RUN == 72
+    assert not pipeline._sms_lookup_cycle_limit_reached(71)
+    assert pipeline._sms_lookup_cycle_limit_reached(72)
     assert not pipeline._sms_lookup_cycle_limit_reached(100, pinned_product=True)
 
 
