@@ -6,6 +6,7 @@ const GITHUB_API = "https://api.github.com/repos/" + REPOSITORY;
 const MIN_INTERVAL_MINUTES = 57;
 const MAX_INTERVAL_MINUTES = 57;
 const RECENT_RUN_GRACE_MINUTES = 6;
+const STALE_RUN_TIMEOUT_MINUTES = 45;
 
 function safeLog(message) {
   // Never log tokens, response bodies, or request headers.
@@ -115,9 +116,41 @@ async function runWatchdog(env, nowMs = Date.now(), fetchImpl = fetch) {
     return;
   }
 
-  if (runs.some(run =>
+  const activeRuns = runs.filter(run =>
     run && (run.status === "queued" || run.status === "in_progress")
-  )) {
+  );
+  const staleRun = activeRuns
+    .filter(run => run.status === "in_progress")
+    .map(run => ({
+      run,
+      startedAt: parseTimestamp(run.run_started_at) ?? parseTimestamp(run.created_at)
+    }))
+    .filter(item => item.startedAt !== null &&
+      nowMs - item.startedAt >= STALE_RUN_TIMEOUT_MINUTES * 60_000)
+    .sort((a, b) => a.startedAt - b.startedAt)[0];
+
+  if (staleRun) {
+    try {
+      const cancelResponse = await fetchImpl(
+        GITHUB_API + "/actions/runs/" + encodeURIComponent(String(staleRun.run.id)) + "/cancel",
+        { method: "POST", headers }
+      );
+      if (cancelResponse.status === 202 || cancelResponse.status === 200) {
+        safeLog(
+          "stale_publisher_cancel_requested age_minutes=" +
+          Math.floor((nowMs - staleRun.startedAt) / 60_000) +
+          " threshold_minutes=" + STALE_RUN_TIMEOUT_MINUTES
+        );
+      } else {
+        safeLog("stale_publisher_cancel_failed http_status=" + cancelResponse.status);
+      }
+    } catch (error) {
+      safeLog("stale_publisher_cancel_failed error_type=" + (error?.name || "Error"));
+    }
+    return;
+  }
+
+  if (activeRuns.length > 0) {
     safeLog("publisher_active; no_duplicate_dispatch");
     return;
   }

@@ -6,6 +6,7 @@ const FIXED_NOW = Date.parse("2026-12-20T16:00:00.000Z");
 const STATE_URL = "https://raw.githubusercontent.com/Mehran0960/Dayan/main/scripts/dayan_test_publisher/state.json";
 const RUNS_URL = "https://api.github.com/repos/Mehran0960/Dayan/actions/workflows/dayan-auto-publish.yml/runs?per_page=20&branch=main";
 const DISPATCH_URL = "https://api.github.com/repos/Mehran0960/Dayan/actions/workflows/dayan-auto-publish.yml/dispatches";
+const CANCEL_URL = "https://api.github.com/repos/Mehran0960/Dayan/actions/runs/12345/cancel";
 
 function jsonResponse(payload, status = 200) {
   return new Response(JSON.stringify(payload), {
@@ -72,7 +73,7 @@ test("does not dispatch before the fixed 57-minute interval is due", async () =>
   assert.equal(calls[0].url.startsWith(STATE_URL), true);
 });
 
-test("does not dispatch while the publisher workflow is queued or running", async () => {
+test("does not dispatch while a non-stale publisher workflow is running", async () => {
   const oldFetch = globalThis.fetch;
   const oldNow = Date.now;
   const old = new Date(FIXED_NOW - 60 * 60_000).toISOString();
@@ -81,7 +82,12 @@ test("does not dispatch while the publisher workflow is queued or running", asyn
     calls.push({ url: String(url), init });
     if (String(url).startsWith(STATE_URL)) return stateResponse(old, 25);
     return jsonResponse({
-      workflow_runs: [{ status: "in_progress", created_at: old }]
+      workflow_runs: [{
+        id: 12345,
+        status: "in_progress",
+        created_at: old,
+        run_started_at: new Date(FIXED_NOW - 20 * 60_000).toISOString()
+      }]
     });
   };
   Date.now = () => FIXED_NOW;
@@ -173,4 +179,45 @@ test("fails closed when the publication timestamp is invalid", async () => {
     Date.now = oldNow;
   }
   assert.equal(calls, 1);
+});
+
+test("requests cancellation for an in-progress publisher stuck beyond 45 minutes", async () => {
+  const oldFetch = globalThis.fetch;
+  const oldNow = Date.now;
+  const old = new Date(FIXED_NOW - 60 * 60_000).toISOString();
+  const calls = [];
+  globalThis.fetch = async (url, init = {}) => {
+    calls.push({url:String(url),init});
+    if (String(url).startsWith(STATE_URL)) return stateResponse(old,57);
+    if (String(url) === RUNS_URL) return jsonResponse({workflow_runs:[{
+      id:12345,status:"in_progress",created_at:old,run_started_at:old
+    }]});
+    if (String(url) === CANCEL_URL) {
+      assert.equal(init.method,"POST");
+      assert.equal(init.headers.Authorization,"Bearer test-token");
+      return new Response(null,{status:202});
+    }
+    throw new Error("unexpected URL");
+  };
+  Date.now=()=>FIXED_NOW;
+  try { await invokeScheduled({DAYAN_GITHUB_TOKEN:"test-token"}); }
+  finally { globalThis.fetch=oldFetch; Date.now=oldNow; }
+  assert.deepEqual(calls.map(x=>x.url),[STATE_URL+"?_="+FIXED_NOW,RUNS_URL,CANCEL_URL]);
+});
+
+test("does not cancel a queued publisher even when queue wait is old", async () => {
+  const oldFetch=globalThis.fetch;
+  const oldNow=Date.now;
+  const old=new Date(FIXED_NOW-60*60_000).toISOString();
+  const calls=[];
+  globalThis.fetch=async (url,init={}) => {
+    calls.push({url:String(url),init});
+    if(String(url).startsWith(STATE_URL)) return stateResponse(old,57);
+    return jsonResponse({workflow_runs:[{id:12345,status:"queued",created_at:old}]});
+  };
+  Date.now=()=>FIXED_NOW;
+  try { await invokeScheduled({DAYAN_GITHUB_TOKEN:"test-token"}); }
+  finally { globalThis.fetch=oldFetch; Date.now=oldNow; }
+  assert.equal(calls.length,2);
+  assert.equal(calls.some(x=>x.url.includes("/cancel")),false);
 });

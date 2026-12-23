@@ -33,6 +33,7 @@ VERIFY_LIMIT = 4
 FILO_LOGIN_BACKOFF_MINUTES = 60
 FILO_ACCOUNT_LOGIN_GUARD_MINUTES = 35
 WATCHDOG_RECENT_RUN_GRACE_MINUTES = 6
+WATCHDOG_STALE_RUN_TIMEOUT_MINUTES = 45
 RUBIKA_SAFE_ERRORS = {
     "rubika_video_upload_network_failure_before_publication",
     "rubika_video_upload_http_429",
@@ -602,7 +603,35 @@ def run_watchdog(state: dict) -> None:
             "GET", base + "/runs?per_page=20&branch=main"
         )
         runs = payload.get("workflow_runs", []) if isinstance(payload, dict) else []
-        if any(x.get("status") in {"queued", "in_progress"} for x in runs if isinstance(x, dict)):
+        active_runs = [
+            item for item in runs
+            if isinstance(item, dict) and item.get("status") in {"queued", "in_progress"}
+        ]
+        stale_runs = []
+        for item in active_runs:
+            if item.get("status") != "in_progress":
+                continue
+            started = parse_time(item.get("run_started_at")) or parse_time(item.get("created_at"))
+            if started and now() - started >= timedelta(minutes=WATCHDOG_STALE_RUN_TIMEOUT_MINUTES):
+                stale_runs.append((started, item))
+        if stale_runs:
+            started, stale = min(stale_runs, key=lambda pair: pair[0])
+            run_id = int(stale.get("id") or 0)
+            if run_id <= 0:
+                print("DAYAN_WATCHDOG_STALE_CANCEL_FAILED reason=missing_run_id")
+                return
+            cancel_url = f"https://api.github.com/repos/{repo}/actions/runs/{run_id}/cancel"
+            cancel_status, _cancel_result = api_request("POST", cancel_url)
+            if cancel_status in {200, 202}:
+                age_minutes = int((now() - started).total_seconds() // 60)
+                print(
+                    f"DAYAN_WATCHDOG_STALE_CANCEL_REQUESTED age_minutes={age_minutes} "
+                    f"threshold_minutes={WATCHDOG_STALE_RUN_TIMEOUT_MINUTES}; queued run left untouched."
+                )
+            else:
+                print(f"DAYAN_WATCHDOG_STALE_CANCEL_FAILED http_status={cancel_status}")
+            return
+        if active_runs:
             print("DAYAN_WATCHDOG_MAIN_ACTIVE; no duplicate dispatch.")
             return
         recent = [parse_time(x.get("created_at")) for x in runs if isinstance(x, dict)]

@@ -17,6 +17,7 @@ scheduler, not a replacement for the publisher or its existing concurrency lock.
 - Reads the public Dayan `state.json` publication clock.
 - Honors the fixed 57-minute publication target.
 - Checks the publisher workflow's recent runs before dispatching.
+- Requests cancellation of a genuinely stuck `in_progress` publisher after 45 minutes (the publisher job timeout is 40 minutes); queued and younger active jobs are left untouched.
 - Dispatches `dayan-auto-publish.yml` with `watchdog_dispatch=true` only when due.
 - Never uploads media itself and never bypasses destination credential or approval checks.
 - If the GitHub token is missing or GitHub is unavailable, it logs a sanitized reason and exits.
