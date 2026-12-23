@@ -59,6 +59,8 @@ PRODUCT_SHOP_LOOKUP_NEGATIVE_TTL = timedelta(hours=3)
 SOURCE_REPLAY_COOLDOWN_DAYS = 90  # A source post is not replayed within a quarter.
 PRODUCT_REPEAT_COOLDOWN_DAYS = 7  # Different creatives for one product stay separated by at least one week.
 CONTINUITY_REPLAY_PRODUCT_COOLDOWN_HOURS = 6  # A verified cached product may re-enter only during archive exhaustion.
+CATEGORY_DIVERSITY_RECENT_PUBLICATIONS = 2  # Prefer two intervening publications before repeating a use-category.
+CATEGORY_DIVERSITY_SOURCE_WINDOW_HOURS = 24  # Diversify within each 24-hour source-freshness band; newer bands stay first.
 ARCHIVE_RECHECK_INTERVAL_HOURS = 24  # Revisit prior price/alignment failures once a day during archive rotation.
 VIDEO_FINGERPRINT_HISTORY_MAX = 2000
 VIDEO_CATALOG_FILE = ROOT / "data" / "dayan_video_catalog.json"
@@ -2731,14 +2733,70 @@ def _select_next_sms_eligible_candidate(
     return chosen, product_ref, product_details, sanitized_photo_path, rest
 
 
-def _prioritize_persian_speech_within_product_groups(candidates, overrides):
-    """Keep product groups newest-first, but prefer Persian speech inside each group.
+def _recent_published_product_categories(state, posts, overrides, now):
+    """Recover the latest product-use categories from saved history and legacy review rows."""
+    categories_by_code = {}
+    for item in posts or []:
+        product_ref = engine.resolve_product_ref(item, overrides) or {}
+        code = str(product_ref.get("code") or "").strip()
+        if not code:
+            continue
+        category = str(
+            item.get("product_category")
+            or engine.classify_product_category(item.get("source_caption") or "")
+            or "other"
+        ).strip().lower()
+        if category and category != "other":
+            categories_by_code[code] = category
 
-    The input is already sorted by source publication time. Dict insertion order
-    therefore preserves the newest eligible post for each product as the group's
-    priority, while a known Persian-speaking variant can be selected before a
-    newer non-Persian/unknown variant of that same product.
+    events = []
+    seen = set()
+
+    def add_event(record):
+        if not isinstance(record, dict):
+            return
+        code = str(record.get("product_code") or "").strip()
+        category = str(
+            record.get("product_category")
+            or record.get("category")
+            or categories_by_code.get(code)
+            or ""
+        ).strip().lower()
+        if not category or category == "other":
+            return
+        timestamp = record.get("published_at") or record.get("at")
+        if not timestamp:
+            return
+        published_at = _parse_publication_timestamp(timestamp, now)
+        identity = (code, str(timestamp), category)
+        if identity in seen:
+            return
+        seen.add(identity)
+        events.append((published_at, category))
+
+    for record in state.get("product_category_publish_history", []) or []:
+        add_event(record)
+    for record in state.get("review_shorts", []) or []:
+        add_event(record)
+
+    events.sort(key=lambda entry: entry[0], reverse=True)
+    return [
+        category
+        for _published_at, category in events[:CATEGORY_DIVERSITY_RECENT_PUBLICATIONS]
+    ]
+
+
+def _prioritize_persian_speech_within_product_groups(
+    candidates, overrides, *, recent_categories=None, now=None
+):
+    """Balance category variety while keeping each product's creative variants together.
+
+    Newer 24-hour source windows always remain ahead of older windows. Within each
+    window, categories absent from the last two successful publications are preferred;
+    if only a recent category is available, it remains eligible so continuity is never
+    blocked. Newest-first order is retained inside each product/category group.
     """
+    now_utc = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     groups = {}
     ungrouped = []
     for item in candidates:
@@ -2747,80 +2805,87 @@ def _prioritize_persian_speech_within_product_groups(candidates, overrides):
         if not code:
             ungrouped.append(item)
             continue
-        groups.setdefault(code, []).append(item)
+        group = groups.setdefault(code, {"variants": [], "category": "other", "band": 0})
+        group["variants"].append(item)
+        category = str(
+            item.get("product_category")
+            or engine.classify_product_category(item.get("source_caption") or "")
+            or "other"
+        ).strip().lower()
+        if group["category"] == "other" and category:
+            group["category"] = category
+        source_date = item.get("source_date")
+        if source_date:
+            published_at = _parse_publication_timestamp(source_date, now or now_utc)
+            age_hours = max(0.0, (now_utc - published_at).total_seconds() / 3600)
+            band = int(age_hours // CATEGORY_DIVERSITY_SOURCE_WINDOW_HOURS)
+            group["band"] = min(group["band"], band) if len(group["variants"]) > 1 else band
 
+    def variant_key(item):
+        try:
+            confidence = float(item.get("speech_language_confidence", 0) or 0)
+        except (TypeError, ValueError, OverflowError):
+            confidence = 0.0
+        is_confident_persian = (
+            str(item.get("speech_language") or "").lower() == "fa"
+            and confidence >= 0.60
+        )
+        return (
+            0 if is_confident_persian else 1,
+            engine.source_publication_sort_key(item),
+        )
+
+    for group in groups.values():
+        group["variants"].sort(key=variant_key)
+
+    # Product group order follows the original newest-first order supplied by
+    # rank_video_cycle_candidates; category balancing never splits a product's variants.
+    bands = {}
+    for code, group in groups.items():
+        category = group["category"]
+        category_key = category if category and category != "other" else f"unknown:{code}"
+        bands.setdefault(group["band"], {}).setdefault(category_key, []).append(group)
+
+    recent_context = [
+        str(category).strip().lower()
+        for category in (recent_categories or [])
+        if str(category).strip() and str(category).strip().lower() != "other"
+    ][:CATEGORY_DIVERSITY_RECENT_PUBLICATIONS]
     ordered = []
-    for variants in groups.values():
-        def variant_key(item):
-            try:
-                confidence = float(item.get("speech_language_confidence", 0) or 0)
-            except (TypeError, ValueError, OverflowError):
-                confidence = 0.0
-            is_confident_persian = (
-                str(item.get("speech_language") or "").lower() == "fa"
-                and confidence >= 0.60
-            )
-            return (
-                0 if is_confident_persian else 1,
-                engine.source_publication_sort_key(item),
-            )
+    last_emitted_category = None
 
-        variants.sort(key=variant_key)
-        ordered.extend(variants)
+    for band in sorted(bands):
+        category_groups = bands[band]
+        while any(category_groups.values()):
+            available = [category for category, product_groups in category_groups.items() if product_groups]
+
+            def category_key(category):
+                if category.startswith("unknown:"):
+                    recent_rank = 0
+                elif category in recent_context:
+                    # An older category occurrence is less costly than the newest one.
+                    recent_rank = 1 + recent_context.index(category)
+                else:
+                    recent_rank = 0
+                repeat_penalty = 1 if category == last_emitted_category else 0
+                newest_group = category_groups[category][0]
+                newest_item = newest_group["variants"][0]
+                return (
+                    recent_rank,
+                    repeat_penalty,
+                    engine.source_publication_sort_key(newest_item),
+                )
+
+            category = min(available, key=category_key)
+            group = category_groups[category].pop(0)
+            ordered.extend(group["variants"])
+            if not category.startswith("unknown:"):
+                last_emitted_category = category
+                recent_context = [category] + recent_context[:CATEGORY_DIVERSITY_RECENT_PUBLICATIONS - 1]
 
     ungrouped.sort(key=engine.source_publication_sort_key)
     return ordered + ungrouped
 
-
-
-def _fresh_verified_sms_cache_product_codes(state, *, now=None):
-    """Return exact products with fresh SMS data confirmed by a prior QA publication."""
-    current = now or datetime.now(timezone.utc)
-    if current.tzinfo is None:
-        current = current.replace(tzinfo=timezone.utc)
-    current = current.astimezone(timezone.utc)
-
-    cache = engine.read_json(SMS_ORDER_CACHE_FILE, {})
-    if not isinstance(cache, dict):
-        return set()
-    records = state.get("review_shorts", []) if isinstance(state, dict) else []
-    if not isinstance(records, list):
-        return set()
-    confirmed = {
-        (
-            str(record.get("product_code") or "").strip(),
-            str(record.get("sms_code") or "").strip(),
-            str(record.get("sms_number") or "").strip(),
-        )
-        for record in records
-        if isinstance(record, dict)
-        and record.get("destination") == TARGET_CHANNEL
-    }
-
-    eligible = set()
-    for raw_code, entry in cache.items():
-        code = str(raw_code or "").strip()
-        if not re.fullmatch(r"\d{4,8}", code) or not isinstance(entry, dict):
-            continue
-        sms_code = str(entry.get("sms_code") or "").strip()
-        sms_number = str(entry.get("sms_number") or "").strip()
-        if not re.fullmatch(r"\d{4,12}", sms_code) or sms_number != "100081":
-            continue
-        if (code, sms_code, sms_number) not in confirmed:
-            continue
-        try:
-            verified_at = datetime.fromisoformat(
-                str(entry.get("verified_at") or "").replace("Z", "+00:00")
-            )
-        except (TypeError, ValueError, OverflowError):
-            continue
-        if verified_at.tzinfo is None:
-            verified_at = verified_at.replace(tzinfo=timezone.utc)
-        age = current - verified_at.astimezone(timezone.utc)
-        if not (timedelta(minutes=-5) <= age <= SMS_ORDER_CACHE_MAX_AGE):
-            continue
-        eligible.add(code)
-    return eligible
 
 
 def _rank_candidates_for_publication_cycle(
@@ -2992,7 +3057,22 @@ def _rank_candidates_for_publication_cycle(
     # across both never-published clips and eligible archive replays.
     combined = never_published + eligible_replays
     combined.sort(key=engine.source_publication_sort_key)
-    combined = _prioritize_persian_speech_within_product_groups(combined, overrides)
+    recent_categories = _recent_published_product_categories(
+        state, posts, overrides, now
+    )
+    combined = _prioritize_persian_speech_within_product_groups(
+        combined,
+        overrides,
+        recent_categories=recent_categories,
+        now=now,
+    )
+    print(
+        "DAYAN_CATEGORY_DIVERSITY "
+        f"recent_categories={recent_categories or []} "
+        f"spacing_publications={CATEGORY_DIVERSITY_RECENT_PUBLICATIONS} "
+        f"source_window_hours={CATEGORY_DIVERSITY_SOURCE_WINDOW_HOURS} "
+        "hard_category_block=false; continuity_priority=true"
+    )
     print(
         "DAYAN_VIDEO_ROTATION "
         f"mode={'archive_exhaustion_fallback' if exhaustion_fallback else 'standard'} "
@@ -4151,9 +4231,25 @@ def publish_best_review_short() -> bool:
         state["video_cycle_seen_product_codes"] = list(dict.fromkeys(
             str(value) for value in state["video_cycle_seen_product_codes"]
         ))[-engine.MAX_SENT_IDS:]
+        product_category = str(
+            chosen.get("product_category")
+            or engine.classify_product_category(chosen.get("source_caption") or "")
+            or "other"
+        ).strip().lower() or "other"
+        category_history = state.setdefault("product_category_publish_history", [])
+        if not isinstance(category_history, list):
+            category_history = []
+        category_history.append({
+            "product_code": code,
+            "product_category": product_category,
+            "published_at": edited_at,
+        })
+        state["product_category_publish_history"] = category_history[-100:]
+
         state.setdefault("review_shorts", []).append({
             "source_message_id": source_id,
             "product_code": code,
+            "product_category": product_category,
             "destination": TARGET_CHANNEL,
             "destination_message_id": message_id,
             "published_at": edited_at,
