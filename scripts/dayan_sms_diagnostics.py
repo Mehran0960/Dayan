@@ -1,5 +1,7 @@
 """Read-only inspection of Dayan's affiliate SMS order pages.
 
+The per-product SMS dissociation page is the canonical source for SMS codes.
+
 The script never creates orders, sends SMS, exports customer records, or prints
 credentials/tokens/customer phone numbers. It only reports short-code instructions
 visible on the partner's own SMS pages and the API route names used by the UI.
