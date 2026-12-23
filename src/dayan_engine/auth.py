@@ -16,7 +16,8 @@ from .config import DayanCredentials
 
 AUTH_API_BASE = "https://apipro.dayano.com/api/admin/v1/"
 SIGN_IN_PATH = "partner-accounts/signin"
-AUTH_MAX_ATTEMPTS = 6
+AUTH_MAX_ATTEMPTS = 8
+AUTH_MAX_DELAY_SECONDS = 15
 # The sign-in host has intermittently returned a transient 404 while other
 # authenticated panel workflows succeeded. Retry it briefly, but still fail
 # closed if the route remains unavailable after the bounded attempts.
@@ -60,7 +61,7 @@ def authenticate(
             except requests.RequestException:
                 if attempt + 1 >= AUTH_MAX_ATTEMPTS:
                     raise DayanAuthenticationError("Dayan sign-in request failed.") from None
-                time.sleep(2 ** attempt)
+                time.sleep(min(2 ** attempt, AUTH_MAX_DELAY_SECONDS))
                 continue
 
             retryable_status = (
