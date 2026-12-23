@@ -1488,7 +1488,9 @@ def test_archive_fallback_resumes_after_24_candidate_recheck_window():
     current_pass, _ = _rank_candidates_for_publication_cycle(
         posts, {}, state, now, exhaustion_fallback=True
     )
-    assert current_pass == []
+    # Historical OCR/title/clip rejections no longer suppress approved source videos.
+    assert [item["source_message_id"] for item in current_pass] == [21724]
+    assert current_pass[0]["archive_cycle_recheck"] is False
 
     state["archive_recheck_started_at"] = (now - timedelta(hours=25)).isoformat()
     next_pass, _ = _rank_candidates_for_publication_cycle(
@@ -1497,7 +1499,7 @@ def test_archive_fallback_resumes_after_24_candidate_recheck_window():
 
     assert [item["source_message_id"] for item in next_pass] == [21724]
     assert next_pass[0]["archive_cycle_recheck"] is True
-    # Ranking a due pass must not clear state until a fallback candidate is selected.
+    # The daily archive recheck marker remains independent of source eligibility.
     assert state["price_rejected_source_ids"] == [21724]
     assert state["price_rejected_product_codes"] == ["48671"]
 
@@ -1535,7 +1537,9 @@ def test_archive_fallback_preserves_short_clip_and_unresolved_destination_holds(
         posts, {}, state, now, exhaustion_fallback=True
     )
 
-    assert ranked == []
+    # The old short-clip quality gate is removed for already reviewed source videos.
+    # An unresolved Rubino receipt still quarantines only that exact product.
+    assert [item["source_message_id"] for item in ranked] == [21724]
 
 
 def test_archive_replay_ignores_own_fingerprint_but_not_cross_post_duplicate(monkeypatch, tmp_path):
@@ -1882,18 +1886,18 @@ def test_probe_video_dimensions_uses_structured_ffprobe_fallback(monkeypatch, tm
     assert len(calls) == 2
 
 
-def test_source_duration_guard_rejects_five_second_clips_but_preserves_full_longer_video():
+def test_source_duration_has_no_content_quality_minimum():
     import pytest
     from scripts import dayan_short_pipeline as pipeline
 
-    assert pipeline.MIN_SOURCE_DURATION_SECONDS == 10.0
-    with pytest.raises(pipeline.ShortSourceVideoError, match="10-second minimum") as exc:
-        pipeline._validate_source_duration(5.0)
-    assert exc.value.duration_seconds == 5.0
-    assert exc.value.minimum_seconds == 10.0
-
+    assert pipeline.MIN_SOURCE_DURATION_SECONDS == 0.0
+    assert pipeline._validate_source_duration(0.8) == 0.8
+    assert pipeline._validate_source_duration(5.0) == 5.0
     assert pipeline._validate_source_duration(10.0) == 10.0
     assert pipeline._validate_source_duration(137.5) == 137.5
+
+    with pytest.raises(RuntimeError, match="positive finite duration"):
+        pipeline._validate_source_duration(0.0)
 
 
 def test_rendered_duration_guard_blocks_material_truncation():
