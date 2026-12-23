@@ -2635,16 +2635,33 @@ def _select_reusable_video_candidate(
     recheck_archive_rejections: bool = False,
     product_store_resolver=None,
 ):
-    """Select a verified source; defer archive-only rejection resets until used."""
+    """Select the first price-verified candidate that respects the recent main-family rotation.
+
+    Product-page titles are used as a last-mile category correction. If a candidate
+    actually belongs to a recently used family (or remains unclassified), it is
+    deferred while another product-family candidate remains. One shared 48-item
+    budget covers all attempts; a deferred candidate is returned when alternatives
+    are exhausted, so category rotation never becomes a publication gate.
+    """
     if recheck_archive_rejections:
         _reset_retryable_archive_rejections(state)
-        # Consume the due-pass marker across the queue. Subsequent scheduled runs
-        # retain new rejection results and continue with not-yet-checked content.
         for item in candidates or []:
             if isinstance(item, dict):
                 item["archive_cycle_recheck"] = False
+
     remaining = list(candidates or [])
-    while remaining:
+    now = datetime.now(timezone.utc)
+    recent_categories = _recent_published_product_categories(
+        state, remaining, overrides, now
+    )
+    recent_families = set(recent_categories)
+    selection_budget = {
+        "used": 0,
+        "limit": engine.MAX_PRICE_CHECK_CANDIDATES_PER_RUN,
+    }
+    deferred = []
+
+    while remaining and selection_budget["used"] < selection_budget["limit"]:
         chosen, product_ref, product_details, sanitized_photo_path = (
             engine.select_next_price_verified_candidate(
                 remaining,
@@ -2655,17 +2672,71 @@ def _select_reusable_video_candidate(
                 allow_published_product_repeats=True,
                 product_store_resolver=product_store_resolver,
                 preserve_queue_order=True,
+                selection_budget=selection_budget,
             )
         )
         if not chosen or not product_ref or not product_details:
-            return None, None, None, None
-        code = str(product_ref.get("code") or "")
-        if re.fullmatch(r"\d{4,8}", code):
-            # Dayan has already reviewed and approved source-channel content.
-            # The exact product code plus current live price are the only
-            # publication data checks repeated here.
-            return chosen, product_ref, product_details, sanitized_photo_path
-        remaining = _remaining_video_candidates(remaining, chosen)
+            break
+
+        code = str(product_ref.get("code") or "").strip()
+        product_title = str(product_details.get("title") or "").strip()
+        detailed_category = _product_category_for_item(
+            chosen,
+            overrides,
+            state,
+            product_title=product_title,
+            product_ref=product_ref,
+        )
+        main_category = engine.main_product_category(detailed_category)
+
+        # A known recent family is postponed. An unclassified product is also
+        # postponed while another candidate remains, because its true family is
+        # not yet known and must not silently bypass the rotation.
+        should_defer = main_category in recent_families or main_category == "other"
+        if should_defer:
+            remaining_after_group = []
+            for item in remaining:
+                ref = engine.resolve_product_ref(item, overrides) or {}
+                item_code = str(ref.get("code") or "").strip()
+                if item_code != code:
+                    remaining_after_group.append(item)
+
+            has_alternative = False
+            for item in remaining_after_group:
+                category = _product_category_for_item(
+                    item, overrides, state
+                )
+                family = engine.main_product_category(category)
+                if family == "other" or family not in recent_families:
+                    has_alternative = True
+                    break
+
+            if has_alternative:
+                deferred.append(
+                    (chosen, product_ref, product_details, sanitized_photo_path)
+                )
+                remaining = remaining_after_group
+                print(
+                    "DAYAN_CATEGORY_ROTATION_DEFERRED "
+                    f"source={chosen.get('source_message_id')} "
+                    f"product_code={code} main_category={main_category} "
+                    f"recent_main_categories={recent_categories} "
+                    f"alternatives_remaining={len(remaining)} "
+                    f"price_checks_used={selection_budget['used']}"
+                )
+                continue
+
+        return chosen, product_ref, product_details, sanitized_photo_path
+
+    if deferred:
+        print(
+            "DAYAN_CATEGORY_ROTATION_CONTINUITY_FALLBACK "
+            f"main_category={engine.main_product_category(_product_category_for_item(deferred[0][0], overrides, state, product_title=(deferred[0][2] or {}).get('title'), product_ref=deferred[0][1]))} "
+            f"alternatives_exhausted_or_budget_reached=true "
+            f"price_checks_used={selection_budget['used']} "
+            "continuity_priority=true"
+        )
+        return deferred[0]
 
     return None, None, None, None
 
