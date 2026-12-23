@@ -13426,7 +13426,7 @@
             "video_id": "74955506"
           },
           "completed_at": "2026-12-23T14:17:28.731658+00:00",
-          "last_verified_at": "2026-12-23T18:41:44.141248+00:00"
+          "last_verified_at": "2026-12-23T23:20:49.568739+00:00"
         },
         "filo": {
           "status": "retry",
@@ -13774,7 +13774,7 @@
             "video_id": "74958682"
           },
           "completed_at": "2026-12-23T17:37:11.615261+00:00",
-          "last_verified_at": "2026-12-23T18:41:37.953894+00:00"
+          "last_verified_at": "2026-12-23T23:20:44.395009+00:00"
         },
         "filo": {
           "status": "retry",
@@ -13881,7 +13881,7 @@
             "video_id": "74959617"
           },
           "completed_at": "2026-12-23T18:38:50.480320+00:00",
-          "last_verified_at": "2026-12-23T18:41:29.011728+00:00"
+          "last_verified_at": "2026-12-23T23:20:39.164123+00:00"
         },
         "filo": {
           "status": "retry",
@@ -14340,11 +14340,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "هولدر موبایل وکیوم دار مگنتی و مکشی مدل 47324",
             "process": "done",
             "is_hidden": null,
             "video_id": "74962926"
           },
-          "completed_at": "2026-12-23T23:19:05.880789+00:00"
+          "completed_at": "2026-12-23T23:19:05.880789+00:00",
+          "last_verified_at": "2026-12-23T23:20:34.018554+00:00"
         },
         "filo": {
           "status": "retry",
@@ -21160,7 +21162,7 @@
             "video_id": "74955506"
           },
           "completed_at": "2026-12-23T14:17:28.731658+00:00",
-          "last_verified_at": "2026-12-23T18:41:44.141248+00:00"
+          "last_verified_at": "2026-12-23T23:20:49.568739+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -21183,7 +21185,7 @@
           ]
         }
       },
-      "updated_at": "2026-12-23T18:41:44.141271+00:00"
+      "updated_at": "2026-12-23T23:20:49.568763+00:00"
     },
     "10817:47221": {
       "source_message_id": 10817,
@@ -21678,10 +21680,10 @@
             "video_id": "74958682"
           },
           "completed_at": "2026-12-23T17:37:11.615261+00:00",
-          "last_verified_at": "2026-12-23T18:41:37.953894+00:00"
+          "last_verified_at": "2026-12-23T23:20:44.395009+00:00"
         }
       },
-      "updated_at": "2026-12-23T18:41:37.953917+00:00"
+      "updated_at": "2026-12-23T23:20:44.395031+00:00"
     },
     "21677:50428": {
       "source_message_id": 21677,
@@ -21791,10 +21793,10 @@
             "video_id": "74959617"
           },
           "completed_at": "2026-12-23T18:38:50.480320+00:00",
-          "last_verified_at": "2026-12-23T18:41:29.011728+00:00"
+          "last_verified_at": "2026-12-23T23:20:39.164123+00:00"
         }
       },
-      "updated_at": "2026-12-23T19:45:57.695506+00:00"
+      "updated_at": "2026-12-23T23:20:39.164144+00:00"
     },
     "21353:45272": {
       "source_message_id": 21353,
@@ -22090,14 +22092,16 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "هولدر موبایل وکیوم دار مگنتی و مکشی مدل 47324",
             "process": "done",
             "is_hidden": null,
             "video_id": "74962926"
           },
-          "completed_at": "2026-12-23T23:19:05.880789+00:00"
+          "completed_at": "2026-12-23T23:19:05.880789+00:00",
+          "last_verified_at": "2026-12-23T23:20:34.018554+00:00"
         }
       },
-      "updated_at": "2026-12-23T23:19:05.880890+00:00"
+      "updated_at": "2026-12-23T23:20:34.018575+00:00"
     }
   },
   "last_published_at": "2026-12-24T02:49:05.925724+03:30",
@@ -22159,8 +22163,8 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-23T21:46:36.666454+00:00",
-  "delivery_self_heal_last_verify_count": 3,
+  "delivery_self_heal_last_verify_at": "2026-12-23T23:20:49.568836+00:00",
+  "delivery_self_heal_last_verify_count": 4,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
@@ -25954,8 +25958,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 64,
-  "rubino_route_probe_last_api_host": "rubinog2c64.iranlms.ir",
+  "rubino_route_probe_cursor": 68,
+  "rubino_route_probe_last_api_host": "rubinog2c68.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
