@@ -13002,7 +13002,7 @@
             "video_id": "74951799"
           },
           "completed_at": "2026-12-23T10:40:41.351117+00:00",
-          "last_verified_at": "2026-12-23T11:45:41.742911+00:00"
+          "last_verified_at": "2026-12-23T16:24:45.433213+00:00"
         },
         "filo": {
           "status": "retry",
@@ -13102,12 +13102,12 @@
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
             "title": "دستگاه پلمپ حرارتی کاتر دار مدل 47321",
-            "process": "transferring",
+            "process": "done",
             "is_hidden": null,
             "video_id": "74952907"
           },
           "completed_at": "2026-12-23T11:43:21.371800+00:00",
-          "last_verified_at": "2026-12-23T11:45:36.620990+00:00"
+          "last_verified_at": "2026-12-23T16:24:40.268396+00:00"
         },
         "filo": {
           "status": "retry",
@@ -13570,11 +13570,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "کاپشن یقه ایستاده مردانه نرمال ساده چرم مصنوعی مشکی مدل 51635",
             "process": "transferring",
             "is_hidden": null,
             "video_id": "74957520"
           },
-          "completed_at": "2026-12-23T16:22:16.010184+00:00"
+          "completed_at": "2026-12-23T16:22:16.010184+00:00",
+          "last_verified_at": "2026-12-23T16:24:34.870350+00:00"
         },
         "filo": {
           "status": "retry",
@@ -15889,7 +15891,7 @@
             "video_id": "74951799"
           },
           "completed_at": "2026-12-23T10:40:41.351117+00:00",
-          "last_verified_at": "2026-12-23T11:45:41.742911+00:00"
+          "last_verified_at": "2026-12-23T16:24:45.433213+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -15902,7 +15904,7 @@
           "completed_at": "2026-12-23T10:41:09.275118+00:00"
         }
       },
-      "updated_at": "2026-12-23T11:45:41.742934+00:00"
+      "updated_at": "2026-12-23T16:24:45.433231+00:00"
     },
     "21451:47210": {
       "source_message_id": 21451,
@@ -16620,12 +16622,12 @@
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
             "title": "دستگاه پلمپ حرارتی کاتر دار مدل 47321",
-            "process": "transferring",
+            "process": "done",
             "is_hidden": null,
             "video_id": "74952907"
           },
           "completed_at": "2026-12-23T11:43:21.371800+00:00",
-          "last_verified_at": "2026-12-23T11:45:36.620990+00:00"
+          "last_verified_at": "2026-12-23T16:24:40.268396+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -16648,7 +16650,7 @@
           ]
         }
       },
-      "updated_at": "2026-12-23T11:47:04.574381+00:00"
+      "updated_at": "2026-12-23T16:24:40.268414+00:00"
     },
     "20868:39832": {
       "source_message_id": 20868,
@@ -20796,14 +20798,16 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "کاپشن یقه ایستاده مردانه نرمال ساده چرم مصنوعی مشکی مدل 51635",
             "process": "transferring",
             "is_hidden": null,
             "video_id": "74957520"
           },
-          "completed_at": "2026-12-23T16:22:16.010184+00:00"
+          "completed_at": "2026-12-23T16:22:16.010184+00:00",
+          "last_verified_at": "2026-12-23T16:24:34.870350+00:00"
         }
       },
-      "updated_at": "2026-12-23T16:22:16.010291+00:00"
+      "updated_at": "2026-12-23T16:24:34.870369+00:00"
     }
   },
   "last_published_at": "2026-12-23T19:52:16.040491+03:30",
@@ -20865,7 +20869,7 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-23T15:23:30.365251+00:00",
+  "delivery_self_heal_last_verify_at": "2026-12-23T16:24:45.433316+00:00",
   "delivery_self_heal_last_verify_count": 3,
   "delivery_repair_history": {
     "21731:49741:rubika": [
@@ -24420,8 +24424,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 44,
-  "rubino_route_probe_last_api_host": "rubinog2c44.iranlms.ir",
+  "rubino_route_probe_cursor": 48,
+  "rubino_route_probe_last_api_host": "rubinog2c48.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
