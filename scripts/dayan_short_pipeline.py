@@ -3048,8 +3048,18 @@ def _prioritize_persian_speech_within_product_groups(
         if not code:
             ungrouped.append(item)
             continue
-        group = groups.setdefault(code, {"variants": [], "category": "other", "band": 0})
+        group = groups.setdefault(
+            code,
+            {"variants": [], "category": "other", "band": 0, "newest_source": None},
+        )
         group["variants"].append(item)
+        current_newest = group.get("newest_source")
+        if (
+            current_newest is None
+            or engine.source_publication_sort_key(item)
+            < engine.source_publication_sort_key(current_newest)
+        ):
+            group["newest_source"] = item
         category = _product_category_for_item(
             item, overrides, state, product_ref=product_ref
         )
@@ -3112,7 +3122,12 @@ def _prioritize_persian_speech_within_product_groups(
                     recent_rank = 0
                 repeat_penalty = 1 if category == last_emitted_category else 0
                 newest_group = category_groups[category][0]
-                newest_item = newest_group["variants"][0]
+                # Group priority follows its newest source publication. Persian
+                # speech preference is only applied to variants after the group wins.
+                newest_item = (
+                    newest_group.get("newest_source")
+                    or newest_group["variants"][0]
+                )
                 return (
                     recent_rank,
                     repeat_penalty,
