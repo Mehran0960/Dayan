@@ -16213,14 +16213,15 @@
           "completed_at": "2026-12-24T20:42:47.074398+00:00"
         },
         "rubika": {
-          "status": "retry",
+          "status": "manual_attention",
           "attempted_at": "2026-12-24T20:42:43.241766+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_video_upload_request_rejected",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2026-12-24T20:43:50.611923+00:00"
+          "completed_at": "2026-12-24T20:43:50.611923+00:00",
+          "manual_attention_at": "2026-12-24T20:45:44.826723+00:00"
         },
         "eitaa": {
           "status": "pending_credentials",
@@ -25976,14 +25977,15 @@
           "completed_at": "2026-12-24T20:42:47.074398+00:00"
         },
         "rubika": {
-          "status": "retry",
+          "status": "manual_attention",
           "attempted_at": "2026-12-24T20:42:43.241766+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_video_upload_request_rejected",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2026-12-24T20:43:50.611923+00:00"
+          "completed_at": "2026-12-24T20:43:50.611923+00:00",
+          "manual_attention_at": "2026-12-24T20:45:44.826723+00:00"
         },
         "aparat": {
           "status": "uploaded_unverified_visibility",
@@ -26006,7 +26008,7 @@
           "last_verified_at": "2026-12-24T20:45:41.424353+00:00"
         }
       },
-      "updated_at": "2026-12-24T20:45:41.424376+00:00"
+      "updated_at": "2026-12-24T20:45:44.826739+00:00"
     }
   },
   "last_published_at": "2026-12-25T00:13:52.044517+03:30",
@@ -27016,7 +27018,22 @@
       }
     ]
   },
-  "delivery_repair_claim": null,
+  "delivery_repair_claim": {
+    "key": "20579:47321",
+    "source_message_id": 20579,
+    "product_code": "47321",
+    "qa_message_id": 78,
+    "claim_id": "4bb2d654-470a-4bc4-9cb9-9a61c3935584",
+    "claimed_at": "2026-12-24T20:45:44.826836+00:00",
+    "status": "claimed",
+    "items": [
+      {
+        "destination": "rubika",
+        "attempt_number": 4,
+        "previous_status": "retry"
+      }
+    ]
+  },
   "delivery_self_heal_last_attempt_at": "2026-12-24T19:59:58.312588+00:00",
   "delivery_self_heal_last_attempt": {
     "key": "20804:47210",
