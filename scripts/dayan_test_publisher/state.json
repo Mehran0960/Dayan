@@ -15328,11 +15328,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "پشتی صندلی مدل 41283",
             "process": "done",
             "is_hidden": null,
             "video_id": "74966557"
           },
-          "completed_at": "2026-12-24T08:23:17.013303+00:00"
+          "completed_at": "2026-12-24T08:23:17.013303+00:00",
+          "last_verified_at": "2026-12-24T08:25:29.556226+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -23585,11 +23587,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "پشتی صندلی مدل 41283",
             "process": "done",
             "is_hidden": null,
             "video_id": "74966557"
           },
-          "completed_at": "2026-12-24T08:23:17.013303+00:00"
+          "completed_at": "2026-12-24T08:23:17.013303+00:00",
+          "last_verified_at": "2026-12-24T08:25:29.556226+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -23602,7 +23606,7 @@
           "completed_at": "2026-12-24T08:23:43.385541+00:00"
         }
       },
-      "updated_at": "2026-12-24T08:23:43.385679+00:00"
+      "updated_at": "2026-12-24T08:25:29.556246+00:00"
     }
   },
   "last_published_at": "2026-12-24T11:53:43.424375+03:30",
@@ -23664,8 +23668,8 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-24T07:36:39.408933+00:00",
-  "delivery_self_heal_last_verify_count": 4,
+  "delivery_self_heal_last_verify_at": "2026-12-24T08:25:30.907069+00:00",
+  "delivery_self_heal_last_verify_count": 1,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
@@ -27627,8 +27631,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 3,
-  "rubino_route_probe_last_api_host": "rubinog2c2.iranlms.ir",
+  "rubino_route_probe_cursor": 7,
+  "rubino_route_probe_last_api_host": "rubinog2c7.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
