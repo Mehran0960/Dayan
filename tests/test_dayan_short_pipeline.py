@@ -2721,10 +2721,63 @@ def test_unreadable_live_banner_uses_only_exact_fresh_verified_sms_cache(tmp_pat
     assert [result["sms_code"] for result in results] == ["1189607", "1189607"]
     assert [result["sms_number"] for result in results] == ["100081", "100081"]
     assert all(result["banner_caption"] is None for result in results)
-    assert len(requested_urls) == 2
+    assert len(requested_urls) == 4
     assert all("productIds=49932" in url for url in requested_urls)
+    assert all("advertiseArea=1" in url for url in requested_urls)
+    assert "advertiseKind=2" in requested_urls[0]
+    assert "advertiseKind=4" in requested_urls[1]
     assert "shopDomain=shop-a.affdn.ir" in requested_urls[0]
-    assert "shopDomain=shop-b.affdn.ir" in requested_urls[1]
+    assert "shopDomain=shop-b.affdn.ir" in requested_urls[2]
+
+
+def test_sms_lookup_falls_back_to_instagram_no_size_when_post_sms_requires_product_image(tmp_path, monkeypatch):
+    import json
+    from scripts import dayan_short_pipeline as pipeline
+
+    cache_path = tmp_path / "sms-cache.json"
+    monkeypatch.setattr(pipeline, "SMS_ORDER_CACHE_FILE", cache_path)
+    monkeypatch.setattr(
+        pipeline, "_load_verified_sms_order_cache",
+        lambda *_args, **_kwargs: None,
+    )
+
+    requested_urls = []
+
+    class FakeResponse:
+        def __init__(self, no_size=False):
+            self.no_size = no_size
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            if not self.no_size:
+                return {"data": [{
+                    "productId": "51668",
+                    "caption": "",
+                    "errors": [{"title": "بنر عکسی ندارد"}],
+                }]}
+            return {"data": [{
+                "productId": "51668",
+                "caption": "روش خرید: کد ۱۲۳۴۵۶ را برای شماره ۱۰۰۰۸۱ پیامک کنید",
+            }]}
+
+    def fake_get(url, **kwargs):
+        requested_urls.append(url)
+        return FakeResponse(no_size="advertiseKind=4" in url)
+
+    monkeypatch.setattr(pipeline.requests, "get", fake_get)
+    result = pipeline.fetch_sms_order_details(
+        "51668", "https://irangajet.affdn.ir", access_token="test-token"
+    )
+
+    assert [url.split("advertiseKind=")[1].split("&", 1)[0] for url in requested_urls] == ["2", "4"]
+    assert result["sms_code"] == "123456"
+    assert result["sms_number"] == "100081"
+    assert result["instruction"] == "ثبت سفارش : ارسال عدد ۱۲۳۴۵۶ به شماره ۱۰۰۰۸۱"
+    stored = json.loads(cache_path.read_text(encoding="utf-8"))
+    assert stored["51668"]["sms_code"] == "123456"
+    assert stored["51668"]["shop_domain"] == "irangajet.affdn.ir"
 
 
 def test_sms_global_and_product_failures_are_distinguished():
