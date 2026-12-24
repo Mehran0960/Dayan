@@ -580,7 +580,14 @@ def _sms_banner_shape_diagnostic(item: dict, caption: str, field, raw_value) -> 
     sms_keyword = bool(re.search(r"اس\s*ام\s*اس|پیامک|\bsms\b|\btext\b", normalized, re.IGNORECASE))
     send_keyword = bool(re.search(r"ارسال|ثبت\s*سفارش|(?:\bsend\b|\bto\b)", normalized, re.IGNORECASE))
     return (
-        f"banner_keys={keys}; text_field=def fetch_sms_order_details(
+        f"banner_keys={keys}; text_field={field or 'none'}; "
+        f"text_type={type(raw_value).__name__}; text_length={len(caption)}; "
+        f"digit_groups={digit_groups}; sms_keyword={'yes' if sms_keyword else 'no'}; "
+        f"send_keyword={'yes' if send_keyword else 'no'}"
+    )
+
+
+def fetch_sms_order_details(
     product_code: str,
     store_base: str,
     *,
