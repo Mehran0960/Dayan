@@ -14516,7 +14516,7 @@
             "video_id": "74963195"
           },
           "completed_at": "2026-12-24T00:00:52.426428+00:00",
-          "last_verified_at": "2026-12-24T07:36:34.212230+00:00"
+          "last_verified_at": "2026-12-24T13:18:54.051645+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -14624,7 +14624,7 @@
             "video_id": "74963837"
           },
           "completed_at": "2026-12-24T03:28:56.077186+00:00",
-          "last_verified_at": "2026-12-24T07:36:28.853403+00:00"
+          "last_verified_at": "2026-12-24T13:18:48.736868+00:00"
         },
         "filo": {
           "status": "retry",
@@ -15395,7 +15395,7 @@
             "video_id": "74967350"
           },
           "completed_at": "2026-12-24T09:12:29.226461+00:00",
-          "last_verified_at": "2026-12-24T09:14:07.946236+00:00"
+          "last_verified_at": "2026-12-24T13:18:43.388413+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -15934,11 +15934,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "ماساژور پروانه ای مدل 39353",
             "process": "done",
             "is_hidden": null,
             "video_id": "74971241"
           },
-          "completed_at": "2026-12-24T13:16:29.173539+00:00"
+          "completed_at": "2026-12-24T13:16:29.173539+00:00",
+          "last_verified_at": "2026-12-24T13:18:38.277759+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -18253,7 +18255,7 @@
             "video_id": "74963837"
           },
           "completed_at": "2026-12-24T03:28:56.077186+00:00",
-          "last_verified_at": "2026-12-24T07:36:28.853403+00:00"
+          "last_verified_at": "2026-12-24T13:18:48.736868+00:00"
         },
         "rubika": {
           "status": "uploaded",
@@ -18266,7 +18268,7 @@
           "completed_at": "2026-12-24T03:27:57.431767+00:00"
         }
       },
-      "updated_at": "2026-12-24T07:36:28.853422+00:00"
+      "updated_at": "2026-12-24T13:18:48.736888+00:00"
     },
     "21451:47210": {
       "source_message_id": 21451,
@@ -23842,10 +23844,10 @@
             "video_id": "74963195"
           },
           "completed_at": "2026-12-24T00:00:52.426428+00:00",
-          "last_verified_at": "2026-12-24T07:36:34.212230+00:00"
+          "last_verified_at": "2026-12-24T13:18:54.051645+00:00"
         }
       },
-      "updated_at": "2026-12-24T07:36:34.212251+00:00"
+      "updated_at": "2026-12-24T13:18:54.051666+00:00"
     },
     "21686:39833": {
       "source_message_id": 21686,
@@ -24346,10 +24348,10 @@
             "video_id": "74967350"
           },
           "completed_at": "2026-12-24T09:12:29.226461+00:00",
-          "last_verified_at": "2026-12-24T09:14:07.946236+00:00"
+          "last_verified_at": "2026-12-24T13:18:43.388413+00:00"
         }
       },
-      "updated_at": "2026-12-24T09:14:24.225916+00:00"
+      "updated_at": "2026-12-24T13:18:43.388432+00:00"
     },
     "21676:46287": {
       "source_message_id": 21676,
@@ -24824,14 +24826,16 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "ماساژور پروانه ای مدل 39353",
             "process": "done",
             "is_hidden": null,
             "video_id": "74971241"
           },
-          "completed_at": "2026-12-24T13:16:29.173539+00:00"
+          "completed_at": "2026-12-24T13:16:29.173539+00:00",
+          "last_verified_at": "2026-12-24T13:18:38.277759+00:00"
         }
       },
-      "updated_at": "2026-12-24T13:16:29.173661+00:00"
+      "updated_at": "2026-12-24T13:18:38.277779+00:00"
     }
   },
   "last_published_at": "2026-12-24T16:46:29.208918+03:30",
@@ -24893,7 +24897,7 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-24T12:28:38.375408+00:00",
+  "delivery_self_heal_last_verify_at": "2026-12-24T13:18:54.051773+00:00",
   "delivery_self_heal_last_verify_count": 4,
   "delivery_repair_history": {
     "21731:49741:rubika": [
@@ -28870,8 +28874,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 19,
-  "rubino_route_probe_last_api_host": "rubinog2c19.iranlms.ir",
+  "rubino_route_probe_cursor": 23,
+  "rubino_route_probe_last_api_host": "rubinog2c23.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
