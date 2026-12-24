@@ -1338,7 +1338,8 @@
     "39981": {
       "status": "unknown",
       "source": "no_reliable_stock_signal",
-      "checked_at": "2026-12-23T10:33:05.260071+03:30",
+      "shop_domain": "irangajet.affdn.ir",
+      "checked_at": "2026-12-24T06:56:51.016240+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -1634,7 +1635,7 @@
       "status": "unknown",
       "source": "no_reliable_stock_signal",
       "shop_domain": "irangajet.affdn.ir",
-      "checked_at": "2026-12-23T23:10:07.076955+03:30",
+      "checked_at": "2026-12-24T06:56:55.392990+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -14576,6 +14577,112 @@
           "completed_at": "2026-12-23T23:59:48.691983+00:00"
         }
       }
+    },
+    {
+      "source_message_id": 21452,
+      "product_code": "41183",
+      "product_title": "سردوش حرفه ای چند حالته مدل 41183",
+      "product_category": "beauty_personal_care",
+      "product_main_category": "personal_care",
+      "destination": "@testeentesharedayan",
+      "destination_message_id": 97,
+      "published_at": "2026-12-24T06:58:56.110541+03:30",
+      "source_republish_count": 3,
+      "is_source_replay": true,
+      "archive_cycle_replay": true,
+      "sms_code": "1117522",
+      "sms_number": "100081",
+      "quality_status": "awaiting_owner_review",
+      "qa_delivery_status": "sent",
+      "qa_delivery_error": "",
+      "external_deliveries": {
+        "aparat": {
+          "status": "uploaded_unverified_visibility",
+          "attempted_at": "2026-12-24T03:27:51.819212+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "title_or_public_processing_check_failed",
+          "attempt_started": true,
+          "video_id": "74963837",
+          "video_hash": "vsm44zv",
+          "verification": {
+            "verified": false,
+            "reason": "title_or_public_processing_check_failed",
+            "process": "done",
+            "is_hidden": null,
+            "video_id": "74963837"
+          },
+          "completed_at": "2026-12-24T03:28:56.077186+00:00"
+        },
+        "filo": {
+          "status": "retry",
+          "attempted_at": "2026-12-24T03:27:51.819545+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "filo_login_api_rejected",
+          "attempt_started": true,
+          "submission_started": false,
+          "completed_at": "2026-12-24T03:28:05.328447+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-24T03:27:51.819954+00:00",
+          "url": "https://www.youtube.com/shorts/4W6urBx2mOk",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "4W6urBx2mOk",
+          "completed_at": "2026-12-24T03:27:53.280045+00:00"
+        },
+        "telegram": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-24T03:27:51.821434+00:00",
+          "url": "https://t.me/OfferChin/2582",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "2582",
+          "completed_at": "2026-12-24T03:27:53.747346+00:00"
+        },
+        "bale": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-24T03:27:51.822185+00:00",
+          "url": "",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "3621",
+          "completed_at": "2026-12-24T03:27:54.567065+00:00"
+        },
+        "rubika": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-24T03:27:51.822887+00:00",
+          "url": "https://rubika.ir/offerchin",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "2018075581042588651",
+          "completed_at": "2026-12-24T03:27:57.431767+00:00"
+        },
+        "eitaa": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-24T03:27:51.823571+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-24T03:27:51.823588+00:00"
+        },
+        "rubino": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-24T03:27:51.828789+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-24T03:27:51.828801+00:00"
+        }
+      }
     }
   ],
   "short_rejected_source_ids": [
@@ -14693,7 +14800,7 @@
     21764,
     21765
   ],
-  "consecutive_publish_failures": 1,
+  "consecutive_publish_failures": 0,
   "pending_review_caption_refresh_ids": [],
   "last_caption_refresh_at": "2026-12-18T22:58:41.244718+03:30",
   "last_caption_refresh_attempt_at": "2026-12-18T22:58:41.245238+03:30",
@@ -16746,94 +16853,92 @@
       "destinations": {
         "eitaa": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-23T19:41:10.978796+00:00",
+          "attempted_at": "2026-12-24T03:27:51.823571+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-23T19:41:10.978813+00:00"
+          "completed_at": "2026-12-24T03:27:51.823588+00:00"
         },
         "filo": {
           "status": "retry",
-          "attempted_at": "2026-12-23T19:41:10.973215+00:00",
+          "attempted_at": "2026-12-24T03:27:51.819545+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "filo_login_api_rejected",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2026-12-23T19:41:25.570238+00:00"
+          "completed_at": "2026-12-24T03:28:05.328447+00:00"
         },
         "rubino": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-23T19:41:10.989820+00:00",
+          "attempted_at": "2026-12-24T03:27:51.828789+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-23T19:41:10.989832+00:00"
+          "completed_at": "2026-12-24T03:27:51.828801+00:00"
         },
         "youtube": {
           "status": "uploaded",
-          "attempted_at": "2026-12-23T19:41:10.973793+00:00",
-          "url": "https://www.youtube.com/shorts/avtAY8liOG0",
+          "attempted_at": "2026-12-24T03:27:51.819954+00:00",
+          "url": "https://www.youtube.com/shorts/4W6urBx2mOk",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "avtAY8liOG0",
-          "completed_at": "2026-12-23T19:41:12.964266+00:00"
+          "video_id": "4W6urBx2mOk",
+          "completed_at": "2026-12-24T03:27:53.280045+00:00"
         },
         "telegram": {
           "status": "uploaded",
-          "attempted_at": "2026-12-23T19:41:10.974171+00:00",
-          "url": "https://t.me/OfferChin/2577",
+          "attempted_at": "2026-12-24T03:27:51.821434+00:00",
+          "url": "https://t.me/OfferChin/2582",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "2577",
-          "completed_at": "2026-12-23T19:41:13.327924+00:00"
+          "message_id": "2582",
+          "completed_at": "2026-12-24T03:27:53.747346+00:00"
         },
         "bale": {
           "status": "uploaded",
-          "attempted_at": "2026-12-23T19:41:10.977096+00:00",
+          "attempted_at": "2026-12-24T03:27:51.822185+00:00",
           "url": "",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "3611",
-          "completed_at": "2026-12-23T19:41:14.781282+00:00"
+          "message_id": "3621",
+          "completed_at": "2026-12-24T03:27:54.567065+00:00"
         },
         "aparat": {
           "status": "uploaded_unverified_visibility",
-          "attempted_at": "2026-12-23T19:41:10.973023+00:00",
+          "attempted_at": "2026-12-24T03:27:51.819212+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "title_or_public_processing_check_failed",
           "attempt_started": true,
-          "video_id": "74960596",
-          "video_hash": "pmayn2q",
+          "video_id": "74963837",
+          "video_hash": "vsm44zv",
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
-            "title": "سردوش حرفه ای چند حالته مدل 41183",
             "process": "done",
             "is_hidden": null,
-            "video_id": "74960596"
+            "video_id": "74963837"
           },
-          "completed_at": "2026-12-23T19:42:24.353214+00:00",
-          "last_verified_at": "2026-12-23T19:44:50.925565+00:00"
+          "completed_at": "2026-12-24T03:28:56.077186+00:00"
         },
         "rubika": {
-          "status": "retry",
-          "attempted_at": "2026-12-23T19:41:10.978539+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "rubika_video_upload_request_rejected",
+          "status": "uploaded",
+          "attempted_at": "2026-12-24T03:27:51.822887+00:00",
+          "url": "https://rubika.ir/offerchin",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
-          "submission_started": false,
-          "completed_at": "2026-12-23T19:41:40.677446+00:00"
+          "message_id": "2018075581042588651",
+          "completed_at": "2026-12-24T03:27:57.431767+00:00"
         }
       },
-      "updated_at": "2026-12-23T19:44:50.925587+00:00"
+      "updated_at": "2026-12-24T03:28:56.077312+00:00"
     },
     "21451:47210": {
       "source_message_id": 21451,
@@ -22364,9 +22469,9 @@
       "updated_at": "2026-12-24T00:00:52.426778+00:00"
     }
   },
-  "last_published_at": "2026-12-24T03:30:52.450130+03:30",
-  "last_destination_message_id": "96",
-  "last_publish_success_at": "2026-12-24T03:30:52.449945+03:30",
+  "last_published_at": "2026-12-24T06:58:56.110800+03:30",
+  "last_destination_message_id": "97",
+  "last_publish_success_at": "2026-12-24T06:58:56.110541+03:30",
   "publish_error_history": [
     {
       "at": "2026-12-23T13:37:53.436438+03:30",
@@ -23282,7 +23387,7 @@
     "21409": "2026-12-22T08:32:31.804670+03:30",
     "21437": "2026-12-22T03:42:59.727900+03:30",
     "21451": "2026-12-21T04:55:12.401660+03:30",
-    "21452": "2026-12-23T23:12:24.388565+03:30",
+    "21452": "2026-12-24T06:58:56.110541+03:30",
     "21481": "2026-12-21T23:31:22.348195+03:30",
     "21484": "2026-12-21T03:19:55.742091+03:30",
     "21485": "2026-12-21T01:51:05.814653+03:30",
@@ -23362,7 +23467,7 @@
     "21409": 0,
     "21437": 0,
     "21451": 0,
-    "21452": 2,
+    "21452": 3,
     "21481": 0,
     "21484": 0,
     "21485": 0,
@@ -23381,15 +23486,15 @@
     "21762": 0,
     "5704": 0
   },
-  "filo_account_login_attempted_at": "2026-12-23T23:18:00.666346+00:00",
-  "filo_login_last_failure_at": "2026-12-23T23:59:48.686893+00:00",
+  "filo_account_login_attempted_at": "2026-12-24T03:27:51.819545+00:00",
+  "filo_login_last_failure_at": "2026-12-24T03:28:05.328562+00:00",
   "product_last_published_at": {
     "39223": "2026-12-21T00:28:38.410961+03:30",
     "39224": "2026-12-20T22:04:34.870127+03:30",
     "39244": "2026-12-22T23:37:04.323467+03:30",
     "39401": "2026-12-22T05:05:04.204570+03:30",
     "39832": "2026-12-21T14:57:06.626414+03:30",
-    "41183": "2026-12-23T23:12:24.388565+03:30",
+    "41183": "2026-12-24T06:58:56.110541+03:30",
     "41442": "2026-12-22T10:10:07.206366+03:30",
     "41445": "2026-12-21T18:00:48.872074+03:30",
     "41669": "2026-12-22T09:37:16.538973+03:30",
@@ -23935,11 +24040,12 @@
       "error_code": "product_out_of_stock"
     },
     "39981": {
-      "attempts": 1,
-      "failed_at": "2026-12-23T07:03:15.492207+00:00",
-      "retry_after": "2026-12-23T13:03:15.492207+00:00",
+      "attempts": 2,
+      "failed_at": "2026-12-24T03:26:54.549844+00:00",
+      "retry_after": "2026-12-24T09:26:54.549844+00:00",
       "error_type": "SmsOrderLookupError",
-      "error_code": "product_banner_image_missing"
+      "error_code": "product_banner_image_missing",
+      "shop_domain": "irangajet.affdn.ir"
     },
     "40438": {
       "attempts": 1,
@@ -28830,11 +28936,16 @@
       "product_category": "clothing",
       "product_main_category": "fashion",
       "published_at": "2026-12-24T03:30:52.449945+03:30"
+    },
+    {
+      "product_code": "41183",
+      "product_title": "سردوش حرفه ای چند حالته مدل 41183",
+      "product_category": "beauty_personal_care",
+      "product_main_category": "personal_care",
+      "published_at": "2026-12-24T06:58:56.110541+03:30"
     }
   ],
-  "filo_login_backoff_until": "2026-12-24T00:59:48.686885+00:00",
-  "filo_login_backoff_reason": "filo_login_backoff_active",
-  "last_publish_duration_seconds": 522,
+  "last_publish_duration_seconds": 147,
   "product_price_backoff": {
     "51668": {
       "failed_at": "2026-12-24T02:03:10.291178+00:00",
@@ -28877,9 +28988,6 @@
       "status": "live_price_missing"
     }
   },
-  "last_publish_error": {
-    "at": "2026-12-24T06:02:48.678847+03:30",
-    "error_type": "RuntimeError",
-    "summary": "No publication was completed; see DAYAN_NO_SMS_VERIFIED_PRODUCT and the candidate diagnostic codes above."
-  }
+  "filo_login_backoff_until": "2026-12-24T04:28:05.328553+00:00",
+  "filo_login_backoff_reason": "filo_login_api_rejected"
 }
