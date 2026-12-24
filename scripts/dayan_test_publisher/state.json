@@ -23741,9 +23741,21 @@
         "error_code": "rubika_video_upload_request_rejected",
         "submission_started": false
       }
-    ]
+    ],
+    "21686:39833:rubika": []
   },
-  "delivery_repair_claim": null,
+  "delivery_repair_claim": {
+    "key": "21686:39833",
+    "destination": "rubika",
+    "source_message_id": 21686,
+    "product_code": "39833",
+    "qa_message_id": 100,
+    "attempt_number": 1,
+    "previous_status": "retry",
+    "claim_id": "ee64331d-b13f-4e68-b211-aa4088e59b59",
+    "claimed_at": "2026-12-24T05:58:47.130532+00:00",
+    "status": "claimed"
+  },
   "delivery_self_heal_last_attempt_at": "2026-12-24T05:09:23.065214+00:00",
   "delivery_self_heal_last_attempt": {
     "key": "20913:48655",
