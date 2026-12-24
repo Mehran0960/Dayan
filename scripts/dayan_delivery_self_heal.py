@@ -180,7 +180,7 @@ def retryable_before_submission(dest: str, row: dict) -> bool:
         return False
     if code.startswith("repair_preparation_"):
         return True
-    http_match = re.search(r"(?:^|_)http[_-]?(\\d{3})(?:_|$)", code)
+    http_match = re.search(r"(?:^|_)http[_-]?(\d{3})(?:_|$)", code)
     if http_match:
         return int(http_match.group(1)) in RETRYABLE_HTTP_STATUSES
     if any(marker in code for marker in PERMANENT_PRE_SUBMIT_ERROR_MARKERS):
