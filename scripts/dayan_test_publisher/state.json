@@ -94,7 +94,8 @@
     21570,
     21676,
     21574,
-    21583
+    21583,
+    21575
   ],
   "sent_product_codes": [
     "48671",
@@ -156,7 +157,8 @@
     "45162",
     "46287",
     "43765",
-    "45757"
+    "45757",
+    "44273"
   ],
   "price_rejected_source_ids": [
     3593,
@@ -252,7 +254,8 @@
     21570,
     21676,
     21574,
-    21583
+    21583,
+    21575
   ],
   "video_cycle_seen_product_codes": [
     "49741",
@@ -312,7 +315,8 @@
     "45162",
     "46287",
     "43765",
-    "45757"
+    "45757",
+    "44273"
   ],
   "video_cycle_number": 3,
   "video_cycle_initialized": true,
@@ -3372,7 +3376,7 @@
       "status": "unknown",
       "source": "no_reliable_stock_signal",
       "shop_domain": "irangajet.affdn.ir",
-      "checked_at": "2026-12-24T15:07:06.930117+03:30",
+      "checked_at": "2026-12-24T15:55:23.611021+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -5236,48 +5240,6 @@
     }
   },
   "review_shorts": [
-    {
-      "source_message_id": 21764,
-      "product_code": "48671",
-      "destination": "@testeentesharedayan",
-      "destination_message_id": 9,
-      "published_at": "2026-12-19T08:35:26.654079+03:30",
-      "sms_code": "1143506",
-      "sms_number": "100081",
-      "quality_status": "awaiting_owner_review",
-      "qa_delivery_status": "sent",
-      "qa_delivery_error": "",
-      "external_deliveries": {
-        "aparat": {
-          "status": "uploaded_unverified_visibility",
-          "attempted_at": "2026-12-19T05:04:45.853662+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "aparat_public_record_not_verified",
-          "attempt_started": true,
-          "completed_at": "2026-12-19T05:04:50.119811+00:00"
-        },
-        "filo": {
-          "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-19T05:04:50.120135+00:00",
-          "url": "https://ifilo.net/v/yCKC63U",
-          "visibility": "pending_review",
-          "error_code": "",
-          "attempt_started": true,
-          "completed_at": "2026-12-19T05:05:24.766156+00:00"
-        },
-        "youtube": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-19T05:05:24.766425+00:00",
-          "url": "https://www.youtube.com/shorts/VAaRyjRDvBI",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "VAaRyjRDvBI",
-          "completed_at": "2026-12-19T05:05:26.652673+00:00"
-        }
-      }
-    },
     {
       "source_message_id": 21731,
       "product_code": "49741",
@@ -15888,6 +15850,112 @@
           "completed_at": "2026-12-24T11:37:51.906641+00:00"
         }
       }
+    },
+    {
+      "source_message_id": 21575,
+      "product_code": "44273",
+      "product_title": "جارو شارژی خودرو مدل AS-228 مدل 44273",
+      "product_category": "cleaning",
+      "product_main_category": "home_living",
+      "destination": "@testeentesharedayan",
+      "destination_message_id": 108,
+      "published_at": "2026-12-24T15:57:08.953686+03:30",
+      "source_republish_count": 0,
+      "is_source_replay": false,
+      "archive_cycle_replay": false,
+      "sms_code": "1123125",
+      "sms_number": "100081",
+      "quality_status": "awaiting_owner_review",
+      "qa_delivery_status": "sent",
+      "qa_delivery_error": "",
+      "external_deliveries": {
+        "aparat": {
+          "status": "uploaded_unverified_visibility",
+          "attempted_at": "2026-12-24T12:26:04.249627+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "title_or_public_processing_check_failed",
+          "attempt_started": true,
+          "video_id": "74970472",
+          "video_hash": "gfu18ky",
+          "verification": {
+            "verified": false,
+            "reason": "title_or_public_processing_check_failed",
+            "process": "done",
+            "is_hidden": null,
+            "video_id": "74970472"
+          },
+          "completed_at": "2026-12-24T12:27:08.918531+00:00"
+        },
+        "filo": {
+          "status": "login_cooldown_hold",
+          "attempted_at": "2026-12-24T12:26:04.249852+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "filo_login_backoff_active",
+          "attempt_started": false,
+          "submission_started": false,
+          "completed_at": "2026-12-24T12:26:04.249862+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-24T12:26:04.250135+00:00",
+          "url": "https://www.youtube.com/shorts/KeuMCF3fQ9k",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "KeuMCF3fQ9k",
+          "completed_at": "2026-12-24T12:26:05.991096+00:00"
+        },
+        "telegram": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-24T12:26:04.250274+00:00",
+          "url": "https://t.me/OfferChin/2592",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "2592",
+          "completed_at": "2026-12-24T12:26:06.582622+00:00"
+        },
+        "bale": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-24T12:26:04.250531+00:00",
+          "url": "",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "3635",
+          "completed_at": "2026-12-24T12:26:07.928471+00:00"
+        },
+        "rubika": {
+          "status": "retry",
+          "attempted_at": "2026-12-24T12:26:04.250676+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "rubika_video_upload_request_rejected",
+          "attempt_started": true,
+          "submission_started": false,
+          "completed_at": "2026-12-24T12:26:21.421221+00:00"
+        },
+        "eitaa": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-24T12:26:04.251966+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-24T12:26:04.251978+00:00"
+        },
+        "rubino": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-24T12:26:04.258275+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-24T12:26:04.258288+00:00"
+        }
+      }
     }
   ],
   "short_rejected_source_ids": [
@@ -24509,11 +24577,105 @@
         }
       },
       "updated_at": "2026-12-24T11:39:00.493189+00:00"
+    },
+    "21575:44273": {
+      "source_message_id": 21575,
+      "product_code": "44273",
+      "first_attempted_at": "2026-12-24T12:26:04.253237+00:00",
+      "destinations": {
+        "filo": {
+          "status": "login_cooldown_hold",
+          "attempted_at": "2026-12-24T12:26:04.249852+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "filo_login_backoff_active",
+          "attempt_started": false,
+          "submission_started": false,
+          "completed_at": "2026-12-24T12:26:04.249862+00:00"
+        },
+        "eitaa": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-24T12:26:04.251966+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-24T12:26:04.251978+00:00"
+        },
+        "rubino": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-24T12:26:04.258275+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-24T12:26:04.258288+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-24T12:26:04.250135+00:00",
+          "url": "https://www.youtube.com/shorts/KeuMCF3fQ9k",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "KeuMCF3fQ9k",
+          "completed_at": "2026-12-24T12:26:05.991096+00:00"
+        },
+        "telegram": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-24T12:26:04.250274+00:00",
+          "url": "https://t.me/OfferChin/2592",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "2592",
+          "completed_at": "2026-12-24T12:26:06.582622+00:00"
+        },
+        "bale": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-24T12:26:04.250531+00:00",
+          "url": "",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "3635",
+          "completed_at": "2026-12-24T12:26:07.928471+00:00"
+        },
+        "rubika": {
+          "status": "retry",
+          "attempted_at": "2026-12-24T12:26:04.250676+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "rubika_video_upload_request_rejected",
+          "attempt_started": true,
+          "submission_started": false,
+          "completed_at": "2026-12-24T12:26:21.421221+00:00"
+        },
+        "aparat": {
+          "status": "uploaded_unverified_visibility",
+          "attempted_at": "2026-12-24T12:26:04.249627+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "title_or_public_processing_check_failed",
+          "attempt_started": true,
+          "video_id": "74970472",
+          "video_hash": "gfu18ky",
+          "verification": {
+            "verified": false,
+            "reason": "title_or_public_processing_check_failed",
+            "process": "done",
+            "is_hidden": null,
+            "video_id": "74970472"
+          },
+          "completed_at": "2026-12-24T12:27:08.918531+00:00"
+        }
+      },
+      "updated_at": "2026-12-24T12:27:08.918645+00:00"
     }
   },
-  "last_published_at": "2026-12-24T15:09:00.534713+03:30",
-  "last_destination_message_id": "107",
-  "last_publish_success_at": "2026-12-24T15:09:00.534542+03:30",
+  "last_published_at": "2026-12-24T15:57:08.953815+03:30",
+  "last_destination_message_id": "108",
+  "last_publish_success_at": "2026-12-24T15:57:08.953686+03:30",
   "publish_error_history": [
     {
       "at": "2026-12-23T13:37:53.436438+03:30",
@@ -25535,7 +25697,8 @@
     "21570": "2026-12-24T12:42:29.265048+03:30",
     "21676": "2026-12-24T13:31:45.329684+03:30",
     "21574": "2026-12-24T14:20:06.690757+03:30",
-    "21583": "2026-12-24T15:09:00.534542+03:30"
+    "21583": "2026-12-24T15:09:00.534542+03:30",
+    "21575": "2026-12-24T15:57:08.953686+03:30"
   },
   "source_republish_counts": {
     "9254": 0,
@@ -25616,10 +25779,11 @@
     "21570": 0,
     "21676": 0,
     "21574": 0,
-    "21583": 0
+    "21583": 0,
+    "21575": 0
   },
   "filo_account_login_attempted_at": "2026-12-24T03:27:51.819545+00:00",
-  "filo_login_last_failure_at": "2026-12-24T11:37:51.901357+00:00",
+  "filo_login_last_failure_at": "2026-12-24T12:26:04.253253+00:00",
   "product_last_published_at": {
     "39223": "2026-12-21T00:28:38.410961+03:30",
     "39224": "2026-12-20T22:04:34.870127+03:30",
@@ -25680,7 +25844,8 @@
     "45162": "2026-12-24T12:42:29.265048+03:30",
     "46287": "2026-12-24T13:31:45.329684+03:30",
     "43765": "2026-12-24T14:20:06.690757+03:30",
-    "45757": "2026-12-24T15:09:00.534542+03:30"
+    "45757": "2026-12-24T15:09:00.534542+03:30",
+    "44273": "2026-12-24T15:57:08.953686+03:30"
   },
   "content_rejected_source_ids": [
     430,
@@ -27283,14 +27448,6 @@
       "retry_after": "2026-12-23T09:04:42.976871+00:00",
       "error_type": "SmsOrderLookupError",
       "error_code": "product_out_of_stock"
-    },
-    "44273": {
-      "attempts": 10,
-      "failed_at": "2026-12-24T02:31:02.251186+00:00",
-      "retry_after": "2026-12-24T08:31:02.251186+00:00",
-      "error_type": "SmsOrderLookupError",
-      "error_code": "product_banner_image_missing",
-      "shop_domain": "irangajet.affdn.ir"
     },
     "44661": {
       "attempts": 2,
@@ -31089,9 +31246,16 @@
       "product_category": "audio_wearables",
       "product_main_category": "technology",
       "published_at": "2026-12-24T15:09:00.534542+03:30"
+    },
+    {
+      "product_code": "44273",
+      "product_title": "جارو شارژی خودرو مدل AS-228 مدل 44273",
+      "product_category": "cleaning",
+      "product_main_category": "home_living",
+      "published_at": "2026-12-24T15:57:08.953686+03:30"
     }
   ],
-  "last_publish_duration_seconds": 200,
+  "last_publish_duration_seconds": 138,
   "product_price_backoff": {
     "51668": {
       "failed_at": "2026-12-24T11:36:14.092555+00:00",
@@ -31099,7 +31263,7 @@
       "status": "live_price_missing"
     }
   },
-  "filo_login_backoff_until": "2026-12-24T12:37:51.901349+00:00",
+  "filo_login_backoff_until": "2026-12-24T13:26:04.253246+00:00",
   "filo_login_backoff_reason": "filo_login_backoff_active",
   "delivery_self_heal_last_batch_at": "2026-12-24T10:52:07.068025+00:00",
   "delivery_self_heal_last_batch": {
