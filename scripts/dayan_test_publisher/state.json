@@ -10939,16 +10939,22 @@
       "qa_delivery_error": "",
       "external_deliveries": {
         "rubino": {
-          "status": "repair_in_progress",
-          "attempted_at": "2026-12-22T02:52:14.797856+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "rubino_api_v1_preflight_hosts_exhausted_rubino_asset_upload_rubino_asset_upload_networkerror_Connect",
-          "attempt_started": true,
+          "status": "retry",
+          "error_code": "repair_preparation_RuntimeError",
           "submission_started": false,
-          "completed_at": "2026-12-22T02:54:01.847308+00:00",
-          "repair_attempt_number": 1,
-          "repair_claimed_at": "2026-12-24T12:28:40.113936+00:00"
+          "attempt_started": false,
+          "attempted_at": "2026-12-24T12:28:44.325740+00:00",
+          "completed_at": "2026-12-24T12:28:44.325753+00:00",
+          "repair_attempt_count": 1,
+          "repair_history": [
+            {
+              "at": "2026-12-24T12:28:44.325760+00:00",
+              "attempt_number": 1,
+              "status": "retry",
+              "error_code": "repair_preparation_RuntimeError",
+              "submission_started": false
+            }
+          ]
         }
       }
     },
@@ -20929,19 +20935,25 @@
       "first_attempted_at": "2026-12-22T02:54:01.847389+00:00",
       "destinations": {
         "rubino": {
-          "status": "repair_in_progress",
-          "attempted_at": "2026-12-22T02:52:14.797856+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "rubino_api_v1_preflight_hosts_exhausted_rubino_asset_upload_rubino_asset_upload_networkerror_Connect",
-          "attempt_started": true,
+          "status": "retry",
+          "error_code": "repair_preparation_RuntimeError",
           "submission_started": false,
-          "completed_at": "2026-12-22T02:54:01.847308+00:00",
-          "repair_attempt_number": 1,
-          "repair_claimed_at": "2026-12-24T12:28:40.113936+00:00"
+          "attempt_started": false,
+          "attempted_at": "2026-12-24T12:28:44.325740+00:00",
+          "completed_at": "2026-12-24T12:28:44.325753+00:00",
+          "repair_attempt_count": 1,
+          "repair_history": [
+            {
+              "at": "2026-12-24T12:28:44.325760+00:00",
+              "attempt_number": 1,
+              "status": "retry",
+              "error_code": "repair_preparation_RuntimeError",
+              "submission_started": false
+            }
+          ]
         }
       },
-      "updated_at": "2026-12-24T12:28:41.835670+00:00"
+      "updated_at": "2026-12-24T12:28:44.325771+00:00"
     },
     "19700:48299": {
       "source_message_id": 19700,
@@ -25620,29 +25632,21 @@
     ],
     "19983:48526:rubino": [],
     "19982:48527:rubino": [],
-    "20967:41442:rubino": []
-  },
-  "delivery_repair_claim": {
-    "key": "20967:41442",
-    "source_message_id": 20967,
-    "product_code": "41442",
-    "qa_message_id": 63,
-    "claim_id": "f2612b07-7e93-4469-8b40-ed3ec68c4641",
-    "claimed_at": "2026-12-24T12:28:40.113936+00:00",
-    "status": "attempting",
-    "items": [
+    "20967:41442:rubino": [
       {
-        "destination": "rubino",
+        "at": "2026-12-24T12:28:44.325760+00:00",
         "attempt_number": 1,
-        "previous_status": "retry"
+        "status": "retry",
+        "error_code": "repair_preparation_RuntimeError",
+        "submission_started": false
       }
-    ],
-    "armed_at": "2026-12-24T12:28:41.835698+00:00"
+    ]
   },
-  "delivery_self_heal_last_attempt_at": "2026-12-24T10:52:07.067993+00:00",
+  "delivery_repair_claim": null,
+  "delivery_self_heal_last_attempt_at": "2026-12-24T12:28:44.325797+00:00",
   "delivery_self_heal_last_attempt": {
-    "key": "20348:48279",
-    "destination": "rubika",
+    "key": "20967:41442",
+    "destination": "rubino",
     "status": "retry",
     "error_code": "repair_preparation_RuntimeError"
   },
@@ -31300,14 +31304,14 @@
   },
   "filo_login_backoff_until": "2026-12-24T13:26:04.253246+00:00",
   "filo_login_backoff_reason": "filo_login_backoff_active",
-  "delivery_self_heal_last_batch_at": "2026-12-24T10:52:07.068025+00:00",
+  "delivery_self_heal_last_batch_at": "2026-12-24T12:28:44.325818+00:00",
   "delivery_self_heal_last_batch": {
-    "key": "20348:48279",
+    "key": "20967:41442",
     "destinations": [
-      "rubika"
+      "rubino"
     ],
     "results": {
-      "rubika": "unknown"
+      "rubino": "unknown"
     }
   }
 }
