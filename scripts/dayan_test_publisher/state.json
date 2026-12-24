@@ -16120,11 +16120,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "دستگاه فشار سنج الکترونیکی دیجیتالی مدل 44820",
             "process": "done",
             "is_hidden": null,
             "video_id": "74973661"
           },
-          "completed_at": "2026-12-24T15:46:28.680637+00:00"
+          "completed_at": "2026-12-24T15:46:28.680637+00:00",
+          "last_verified_at": "2026-12-24T15:48:46.171541+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -25314,11 +25316,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "دستگاه فشار سنج الکترونیکی دیجیتالی مدل 44820",
             "process": "done",
             "is_hidden": null,
             "video_id": "74973661"
           },
-          "completed_at": "2026-12-24T15:46:28.680637+00:00"
+          "completed_at": "2026-12-24T15:46:28.680637+00:00",
+          "last_verified_at": "2026-12-24T15:48:46.171541+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -25331,7 +25335,7 @@
           "completed_at": "2026-12-24T15:46:55.637043+00:00"
         }
       },
-      "updated_at": "2026-12-24T15:46:55.637166+00:00"
+      "updated_at": "2026-12-24T15:48:46.171551+00:00"
     }
   },
   "last_published_at": "2026-12-24T19:16:55.676285+03:30",
@@ -25393,8 +25397,8 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-24T14:57:28.547080+00:00",
-  "delivery_self_heal_last_verify_count": 3,
+  "delivery_self_heal_last_verify_at": "2026-12-24T15:48:49.536073+00:00",
+  "delivery_self_heal_last_verify_count": 1,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
@@ -29377,8 +29381,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 31,
-  "rubino_route_probe_last_api_host": "rubinog2c31.iranlms.ir",
+  "rubino_route_probe_cursor": 35,
+  "rubino_route_probe_last_api_host": "rubinog2c35.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
