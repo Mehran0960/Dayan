@@ -15144,7 +15144,7 @@
             "video_id": "74965137"
           },
           "completed_at": "2026-12-24T06:44:43.964500+00:00",
-          "last_verified_at": "2026-12-24T06:46:24.842914+00:00"
+          "last_verified_at": "2026-12-24T10:51:58.402525+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -15692,11 +15692,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "مجموعه 47 عددی دریل پیچ گوشتی شارژی مدل 43765",
             "process": "done",
             "is_hidden": null,
             "video_id": "74968897"
           },
-          "completed_at": "2026-12-24T10:49:21.199074+00:00"
+          "completed_at": "2026-12-24T10:49:21.199074+00:00",
+          "last_verified_at": "2026-12-24T10:51:53.048642+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -23788,10 +23790,10 @@
             "video_id": "74965137"
           },
           "completed_at": "2026-12-24T06:44:43.964500+00:00",
-          "last_verified_at": "2026-12-24T06:46:24.842914+00:00"
+          "last_verified_at": "2026-12-24T10:51:58.402525+00:00"
         }
       },
-      "updated_at": "2026-12-24T06:46:49.496662+00:00"
+      "updated_at": "2026-12-24T10:51:58.402544+00:00"
     },
     "20909:45641": {
       "source_message_id": 20909,
@@ -24265,11 +24267,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "مجموعه 47 عددی دریل پیچ گوشتی شارژی مدل 43765",
             "process": "done",
             "is_hidden": null,
             "video_id": "74968897"
           },
-          "completed_at": "2026-12-24T10:49:21.199074+00:00"
+          "completed_at": "2026-12-24T10:49:21.199074+00:00",
+          "last_verified_at": "2026-12-24T10:51:53.048642+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -24282,7 +24286,7 @@
           "completed_at": "2026-12-24T10:50:06.662711+00:00"
         }
       },
-      "updated_at": "2026-12-24T10:50:06.662804+00:00"
+      "updated_at": "2026-12-24T10:51:53.048661+00:00"
     }
   },
   "last_published_at": "2026-12-24T14:20:06.690877+03:30",
@@ -24344,8 +24348,8 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-24T10:03:44.036122+00:00",
-  "delivery_self_heal_last_verify_count": 4,
+  "delivery_self_heal_last_verify_at": "2026-12-24T10:52:00.185813+00:00",
+  "delivery_self_heal_last_verify_count": 2,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
@@ -28317,8 +28321,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 15,
-  "rubino_route_probe_last_api_host": "rubinog2c15.iranlms.ir",
+  "rubino_route_probe_cursor": 19,
+  "rubino_route_probe_last_api_host": "rubinog2c19.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
