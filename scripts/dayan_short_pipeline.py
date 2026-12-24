@@ -65,9 +65,10 @@ PRODUCT_SHOP_LOOKUP_SUCCESS_TTL = timedelta(hours=12)
 PRODUCT_SHOP_LOOKUP_NEGATIVE_TTL = timedelta(hours=3)
 
 # [DAYAN_SCHEDULE_REPAIR] retry the due publisher once with the validated frame-probe fallback.
-SOURCE_REPLAY_COOLDOWN_DAYS = 90  # A source post is not replayed within a quarter.
+SOURCE_REPLAY_COOLDOWN_DAYS = 90  # A source post is not replayed within a quarter during normal rotation.
+ARCHIVE_REPLAY_SOURCE_COOLDOWN_DAYS = 7  # Previously published source clips stay out of archive rotation for one week.
 PRODUCT_REPEAT_COOLDOWN_DAYS = 7  # Different creatives for one product stay separated by at least one week.
-CONTINUITY_REPLAY_PRODUCT_COOLDOWN_HOURS = 6  # A verified cached product may re-enter only during archive exhaustion.
+CONTINUITY_REPLAY_PRODUCT_COOLDOWN_HOURS = 48  # Exact cached products may re-enter only after 48 hours during archive exhaustion.
 CATEGORY_DIVERSITY_RECENT_PUBLICATIONS = 4  # Rotate across main product families using the last four publications.
 CATEGORY_DIVERSITY_SOURCE_WINDOW_HOURS = 168  # Retained for compatibility; no hard source-age bands are used.
 ARCHIVE_RECHECK_INTERVAL_HOURS = 24  # Revisit prior price/alignment failures once a day during archive rotation.
@@ -3502,6 +3503,13 @@ def _rank_candidates_for_publication_cycle(
     cooling_down_ids = set()
     cooling_down_product_codes = set()
     eligible_replay_times = {}
+    replay_cooldown = timedelta(
+        days=(
+            ARCHIVE_REPLAY_SOURCE_COOLDOWN_DAYS
+            if exhaustion_fallback
+            else SOURCE_REPLAY_COOLDOWN_DAYS
+        )
+    )
     for raw_id, timestamp in history.items():
         try:
             source_id = int(raw_id)
@@ -3509,7 +3517,7 @@ def _rank_candidates_for_publication_cycle(
             continue
         published_at = _parse_publication_timestamp(timestamp, now)
         eligible_replay_times[source_id] = published_at
-        if not exhaustion_fallback and now_utc - published_at < cooldown:
+        if now_utc - published_at < replay_cooldown:
             cooling_down_ids.add(source_id)
 
     # Product identity spans every source clip carrying the same product code.
@@ -3586,6 +3594,23 @@ def _rank_candidates_for_publication_cycle(
             rejected_product_codes=rejected_product_codes,
             now=now,
         )
+        source_replay_emergency_override = False
+        if not emergency_pool and cooling_down_ids:
+            # Final continuity-only escape hatch: if every remaining source clip
+            # is itself inside the archive replay cooldown, relax that one filter
+            # only after the stricter archive queue has produced nothing.
+            # Product selection still chooses the oldest available product group.
+            emergency_pool = engine.rank_video_cycle_candidates(
+                posts,
+                overrides,
+                cycle_seen_source_ids=(),
+                cycle_seen_product_codes=(),
+                rejected_source_ids=rejected_source_ids,
+                rejected_product_codes=rejected_product_codes,
+                now=now,
+            )
+            source_replay_emergency_override = bool(emergency_pool)
+
         emergency_groups = {}
         for candidate in emergency_pool:
             product_ref = engine.resolve_product_ref(candidate, overrides)
@@ -3612,13 +3637,34 @@ def _rank_candidates_for_publication_cycle(
                 emergency_groups.items(),
                 key=_emergency_group_key,
             )
+
+            def _emergency_source_key(candidate):
+                source_id = int(candidate.get("source_message_id", 0) or 0)
+                raw_published_at = history.get(str(source_id))
+                if not raw_published_at:
+                    # Prefer a never-published video from the selected product.
+                    return (0, datetime.min.replace(tzinfo=timezone.utc), engine.source_publication_sort_key(candidate))
+                # When every variant is old, replay the one published longest ago.
+                return (
+                    1,
+                    _parse_publication_timestamp(raw_published_at, now),
+                    engine.source_publication_sort_key(candidate),
+                )
+
+            ranked.sort(key=_emergency_source_key)
             for candidate in ranked:
                 candidate["product_repeat_emergency_override"] = True
+                if source_replay_emergency_override and int(
+                    candidate.get("source_message_id", 0) or 0
+                ) in history:
+                    candidate["source_repeat_emergency_override"] = True
             print(
                 "DAYAN_PRODUCT_REPEAT_EMERGENCY_OVERRIDE "
                 f"product_code={emergency_product_code} "
                 f"last_published_at={product_history.get(emergency_product_code, 'unknown')} "
                 f"cooldown_days={PRODUCT_REPEAT_COOLDOWN_DAYS} "
+                f"source_replay_emergency_override={str(source_replay_emergency_override).lower()} "
+                f"archive_source_cooldown_days={ARCHIVE_REPLAY_SOURCE_COOLDOWN_DAYS} "
                 f"available_product_groups={len(emergency_groups)} "
                 "reason=no_other_eligible_product_group; continuity_priority=true"
             )

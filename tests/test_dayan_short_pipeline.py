@@ -1487,6 +1487,123 @@ def test_publication_cycle_holds_a_previously_published_source_inside_90_day_coo
     assert reset is False
 
 
+def test_archive_replay_keeps_recent_source_clips_out_of_rotation():
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime(2026, 12, 24, 9, 0, tzinfo=timezone.utc)
+    posts = [
+        {
+            "source_message_id": 21901,
+            "source_date": "2026-12-24T08:00:00+00:00",
+            "video_url": "https://telesco.pe/recently-published.mp4",
+            "product_refs": [{"route": "fastcart", "code": "51366"}],
+        },
+        {
+            "source_message_id": 21902,
+            "source_date": "2026-12-24T07:00:00+00:00",
+            "video_url": "https://telesco.pe/unpublished-variant.mp4",
+            "product_refs": [{"route": "fastcart", "code": "51366"}],
+        },
+    ]
+    state = {
+        "review_shorts": [{
+            "source_message_id": 21901,
+            "product_code": "51366",
+            "published_at": (now - timedelta(days=2)).isoformat(),
+        }],
+        "price_rejected_source_ids": [],
+        "short_rejected_source_ids": [],
+        "price_rejected_product_codes": [],
+    }
+
+    ranked, _ = _rank_candidates_for_publication_cycle(
+        posts, {}, state, now, exhaustion_fallback=True
+    )
+
+    assert [item["source_message_id"] for item in ranked] == [21902]
+    assert ranked[0]["is_source_replay"] is False
+
+
+def test_archive_continuity_cache_does_not_repeat_a_product_inside_48_hours(monkeypatch):
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime(2026, 12, 24, 9, 0, tzinfo=timezone.utc)
+    posts = [
+        {
+            "source_message_id": 21911,
+            "source_date": "2026-12-24T08:00:00+00:00",
+            "video_url": "https://telesco.pe/recent-product.mp4",
+            "product_refs": [{"route": "fastcart", "code": "51366"}],
+        },
+        {
+            "source_message_id": 21912,
+            "source_date": "2026-12-24T07:00:00+00:00",
+            "video_url": "https://telesco.pe/older-product.mp4",
+            "product_refs": [{"route": "fastcart", "code": "51367"}],
+        },
+    ]
+    state = {
+        "review_shorts": [
+            {
+                "source_message_id": 21891,
+                "product_code": "51366",
+                "published_at": (now - timedelta(hours=24)).isoformat(),
+            },
+            {
+                "source_message_id": 21892,
+                "product_code": "51367",
+                "published_at": (now - timedelta(hours=55)).isoformat(),
+            },
+        ],
+        "price_rejected_source_ids": [],
+        "short_rejected_source_ids": [],
+        "price_rejected_product_codes": [],
+    }
+    monkeypatch.setattr(
+        pipeline,
+        "_fresh_verified_sms_cache_product_codes",
+        lambda *_args, **_kwargs: {"51366", "51367"},
+    )
+
+    ranked, _ = _rank_candidates_for_publication_cycle(
+        posts, {}, state, now, exhaustion_fallback=True
+    )
+
+    assert [item["product_refs"][0]["code"] for item in ranked] == ["51367"]
+    assert all(item.get("product_repeat_emergency_override") is not True for item in ranked)
+
+
+def test_archive_emergency_replay_relaxes_source_cooldown_only_after_other_sources_exhaust():
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime(2026, 12, 24, 9, 0, tzinfo=timezone.utc)
+    posts = [{
+        "source_message_id": 21921,
+        "source_date": "2026-12-24T08:00:00+00:00",
+        "video_url": "https://telesco.pe/last-resort-video.mp4",
+        "product_refs": [{"route": "fastcart", "code": "51368"}],
+    }]
+    state = {
+        "review_shorts": [{
+            "source_message_id": 21921,
+            "product_code": "51368",
+            "published_at": (now - timedelta(days=2)).isoformat(),
+        }],
+        "price_rejected_source_ids": [],
+        "short_rejected_source_ids": [],
+        "price_rejected_product_codes": [],
+    }
+
+    ranked, _ = _rank_candidates_for_publication_cycle(
+        posts, {}, state, now, exhaustion_fallback=True
+    )
+
+    assert [item["source_message_id"] for item in ranked] == [21921]
+    assert ranked[0]["is_source_replay"] is True
+    assert ranked[0]["product_repeat_emergency_override"] is True
+    assert ranked[0]["source_repeat_emergency_override"] is True
+
+
 def test_publication_cycle_allows_replay_after_90_day_cooldown():
     from datetime import datetime, timezone
 
