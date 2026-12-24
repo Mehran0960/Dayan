@@ -50,6 +50,7 @@ SMS_ORDER_BACKOFF_MAX_ENTRIES = 500
 # Two bounded HTTP attempts per lookup; 72 product checks fit the 40-minute
 # publisher budget with headroom for rendering and independent destination uploads.
 SMS_ORDER_MAX_LOOKUPS_PER_RUN = 72
+SMS_CACHE_CONTINUITY_MAX_PRODUCTS_PER_SWITCH = 8
 SMS_ORDER_NO_IMAGE_BACKOFF_MINUTES = 360
 SMS_ORDER_OUT_OF_STOCK_BACKOFF_MINUTES = 180
 SMS_ORDER_UNREADABLE_CAPTION_BACKOFF_MINUTES = 120
@@ -2928,11 +2929,7 @@ def _sms_global_failure_allows_cache_only_fallback(exc, *, auth_cache_allowed=Fa
     code = _sms_order_failure_code(exc)
     return (
         code == "banner_api_transient"
-        or code.startswith("banner_api_transient_http_")
-    )
-
-
-def _select_next_sms_eligible_candidate(
+        or code.def _select_next_sms_eligible_candidate(
     candidates,
     overrides,
     sent_codes,
@@ -2944,7 +2941,7 @@ def _select_next_sms_eligible_candidate(
     recheck_archive_rejections: bool = False,
     product_store_resolver=None,
 ):
-    """Try another distinct product after a missing or ambiguous SMS order banner."""
+    """Try exact cached-SMS continuity products before spending time on unknown codes."""
     remaining = _without_unavailable_sms_products(
         candidates, overrides, unavailable_product_codes, state=state
     )
@@ -2960,6 +2957,70 @@ def _select_next_sms_eligible_candidate(
         ]
     if not remaining:
         return None, None, None, None, []
+
+    # After one candidate's SMS banner fails, prefer a previously confirmed code
+    # for that exact product ID. During archive continuity this is the safe path
+    # that avoids scanning dozens of new SKUs whose banners may be unavailable.
+    # Current product price is still fetched and verified before publication.
+    verified_cache_codes = _fresh_verified_sms_cache_product_codes(state)
+    continuity_candidates = []
+    continuity_codes_seen = set()
+    for item in remaining:
+        product_ref = engine.resolve_product_ref(item, overrides) or {}
+        code = str(product_ref.get("code") or "").strip()
+        if code and code in verified_cache_codes and code not in continuity_codes_seen:
+            continuity_candidates.append(item)
+            continuity_codes_seen.add(code)
+            if len(continuity_candidates) >= SMS_CACHE_CONTINUITY_MAX_PRODUCTS_PER_SWITCH:
+                break
+
+    if continuity_candidates:
+        continuity_budget = {
+            "used": 0,
+            "limit": min(
+                SMS_CACHE_CONTINUITY_MAX_PRODUCTS_PER_SWITCH,
+                len(continuity_candidates),
+            ),
+        }
+        continuity_choice = engine.select_next_price_verified_candidate(
+            continuity_candidates,
+            overrides,
+            sent_codes,
+            store_base,
+            state,
+            allow_published_product_repeats=True,
+            product_store_resolver=product_store_resolver,
+            preserve_queue_order=True,
+            selection_budget=continuity_budget,
+        )
+        cached_chosen, cached_ref, cached_details, cached_photo = continuity_choice
+        if cached_chosen and cached_ref and cached_details:
+            rest = _remaining_video_candidates(remaining, cached_chosen)
+            rest = _without_unavailable_sms_products(
+                rest, overrides, unavailable_product_codes, state=state
+            )
+            print(
+                "DAYAN_VERIFIED_SMS_CONTINUITY_PRIORITY "
+                f"source={cached_chosen.get('source_message_id')} "
+                f"product_code={cached_ref.get('code')} "
+                f"eligible_exact_cache_products={len(continuity_candidates)} "
+                f"price_checks_used={continuity_budget['used']} "
+                "exact_product_sms_cache=true live_price_verified=true"
+            )
+            return cached_chosen, cached_ref, cached_details, cached_photo, rest
+
+        # Do not repeat failed price requests for the cache-priority candidates
+        # in the general queue later in this same publication cycle.
+        newly_blocked = engine.active_price_lookup_backoff_codes(state)
+        if newly_blocked:
+            remaining = [
+                item for item in remaining
+                if str((engine.resolve_product_ref(item, overrides) or {}).get("code") or "").strip()
+                not in newly_blocked
+            ]
+        if not remaining:
+            return None, None, None, None, []
+
     chosen, product_ref, product_details, sanitized_photo_path = _select_reusable_video_candidate(
         remaining,
         overrides,
