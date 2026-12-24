@@ -12258,14 +12258,16 @@
           "completed_at": "2026-12-22T11:22:24.938008+00:00"
         },
         "rubika": {
-          "status": "retry",
+          "status": "repair_in_progress",
           "attempted_at": "2026-12-22T11:22:20.433763+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_video_upload_network_failure_before_publication",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2026-12-22T11:23:54.204460+00:00"
+          "completed_at": "2026-12-22T11:23:54.204460+00:00",
+          "repair_attempt_number": 1,
+          "repair_claimed_at": "2026-12-24T07:36:41.344750+00:00"
         },
         "eitaa": {
           "status": "pending_credentials",
@@ -21474,17 +21476,19 @@
           "last_verified_at": "2026-12-23T14:23:47.332629+00:00"
         },
         "rubika": {
-          "status": "retry",
+          "status": "repair_in_progress",
           "attempted_at": "2026-12-22T11:22:20.433763+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_video_upload_network_failure_before_publication",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2026-12-22T11:23:54.204460+00:00"
+          "completed_at": "2026-12-22T11:23:54.204460+00:00",
+          "repair_attempt_number": 1,
+          "repair_claimed_at": "2026-12-24T07:36:41.344750+00:00"
         }
       },
-      "updated_at": "2026-12-23T14:23:47.332656+00:00"
+      "updated_at": "2026-12-24T07:36:43.680312+00:00"
     },
     "20638:48312": {
       "source_message_id": 20638,
@@ -24281,14 +24285,15 @@
     "qa_message_id": 76,
     "claim_id": "da7ea620-76af-4b07-a8f3-ce19263e782d",
     "claimed_at": "2026-12-24T07:36:41.344750+00:00",
-    "status": "claimed",
+    "status": "attempting",
     "items": [
       {
         "destination": "rubika",
         "attempt_number": 1,
         "previous_status": "retry"
       }
-    ]
+    ],
+    "armed_at": "2026-12-24T07:36:43.680346+00:00"
   },
   "delivery_self_heal_last_attempt_at": "2026-12-24T06:46:53.916296+00:00",
   "delivery_self_heal_last_attempt": {
