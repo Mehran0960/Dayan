@@ -11641,7 +11641,7 @@
           "completed_at": "2026-12-22T12:51:01.375659+00:00"
         },
         "rubika": {
-          "status": "retry",
+          "status": "repair_in_progress",
           "error_code": "repair_preparation_RuntimeError",
           "submission_started": false,
           "attempt_started": false,
@@ -11670,7 +11670,9 @@
               "error_code": "repair_preparation_RuntimeError",
               "submission_started": false
             }
-          ]
+          ],
+          "repair_attempt_number": 4,
+          "repair_claimed_at": "2026-12-24T20:45:44.826836+00:00"
         },
         "eitaa": {
           "status": "pending_credentials",
@@ -22700,7 +22702,7 @@
           "last_verified_at": "2026-12-23T14:23:36.501878+00:00"
         },
         "rubika": {
-          "status": "retry",
+          "status": "repair_in_progress",
           "error_code": "repair_preparation_RuntimeError",
           "submission_started": false,
           "attempt_started": false,
@@ -22729,10 +22731,12 @@
               "error_code": "repair_preparation_RuntimeError",
               "submission_started": false
             }
-          ]
+          ],
+          "repair_attempt_number": 4,
+          "repair_claimed_at": "2026-12-24T20:45:44.826836+00:00"
         }
       },
-      "updated_at": "2026-12-24T19:11:27.663106+00:00"
+      "updated_at": "2026-12-24T20:45:46.407308+00:00"
     },
     "20551:41183": {
       "source_message_id": 20551,
@@ -27025,14 +27029,15 @@
     "qa_message_id": 78,
     "claim_id": "4bb2d654-470a-4bc4-9cb9-9a61c3935584",
     "claimed_at": "2026-12-24T20:45:44.826836+00:00",
-    "status": "claimed",
+    "status": "attempting",
     "items": [
       {
         "destination": "rubika",
         "attempt_number": 4,
         "previous_status": "retry"
       }
-    ]
+    ],
+    "armed_at": "2026-12-24T20:45:46.407377+00:00"
   },
   "delivery_self_heal_last_attempt_at": "2026-12-24T19:59:58.312588+00:00",
   "delivery_self_heal_last_attempt": {
