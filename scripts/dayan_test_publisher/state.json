@@ -90,7 +90,8 @@
     21686,
     20872,
     20909,
-    21314
+    21314,
+    21570
   ],
   "sent_product_codes": [
     "48671",
@@ -148,7 +149,8 @@
     "39833",
     "43335",
     "45641",
-    "41283"
+    "41283",
+    "45162"
   ],
   "price_rejected_source_ids": [
     3593,
@@ -240,7 +242,8 @@
     21686,
     20872,
     20909,
-    21314
+    21314,
+    21570
   ],
   "video_cycle_seen_product_codes": [
     "49741",
@@ -296,7 +299,8 @@
     "39833",
     "43335",
     "45641",
-    "41283"
+    "41283",
+    "45162"
   ],
   "video_cycle_number": 3,
   "video_cycle_initialized": true,
@@ -3502,7 +3506,7 @@
       "status": "unknown",
       "source": "no_reliable_stock_signal",
       "shop_domain": "irangajet.affdn.ir",
-      "checked_at": "2026-12-24T06:01:03.086233+03:30",
+      "checked_at": "2026-12-24T12:40:26.269045+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -3677,7 +3681,7 @@
       "status": "unknown",
       "source": "no_reliable_stock_signal",
       "shop_domain": "irangajet.affdn.ir",
-      "checked_at": "2026-12-24T11:02:30.489327+03:30",
+      "checked_at": "2026-12-24T12:40:25.495526+03:30",
       "out_of_stock_since": null,
       "out_of_stock_confirmations": 0,
       "long_term_out_of_stock": false
@@ -15415,6 +15419,112 @@
           "completed_at": "2026-12-24T08:22:10.516655+00:00"
         }
       }
+    },
+    {
+      "source_message_id": 21570,
+      "product_code": "45162",
+      "product_title": "پنکه شارژی گردنی مدل 45162",
+      "product_category": "fashion_accessories",
+      "product_main_category": "fashion",
+      "destination": "@testeentesharedayan",
+      "destination_message_id": 104,
+      "published_at": "2026-12-24T12:42:29.265048+03:30",
+      "source_republish_count": 0,
+      "is_source_replay": false,
+      "archive_cycle_replay": false,
+      "sms_code": "1124711",
+      "sms_number": "100081",
+      "quality_status": "awaiting_owner_review",
+      "qa_delivery_status": "sent",
+      "qa_delivery_error": "",
+      "external_deliveries": {
+        "aparat": {
+          "status": "uploaded_unverified_visibility",
+          "attempted_at": "2026-12-24T09:11:16.411996+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "title_or_public_processing_check_failed",
+          "attempt_started": true,
+          "video_id": "74967350",
+          "video_hash": "zql1lae",
+          "verification": {
+            "verified": false,
+            "reason": "title_or_public_processing_check_failed",
+            "process": "done",
+            "is_hidden": null,
+            "video_id": "74967350"
+          },
+          "completed_at": "2026-12-24T09:12:29.226461+00:00"
+        },
+        "filo": {
+          "status": "login_cooldown_hold",
+          "attempted_at": "2026-12-24T09:11:16.412139+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "filo_login_backoff_active",
+          "attempt_started": false,
+          "submission_started": false,
+          "completed_at": "2026-12-24T09:11:16.412147+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-24T09:11:16.412421+00:00",
+          "url": "https://www.youtube.com/shorts/ZDRMz9UA_8A",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "ZDRMz9UA_8A",
+          "completed_at": "2026-12-24T09:11:18.400522+00:00"
+        },
+        "telegram": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-24T09:11:16.412475+00:00",
+          "url": "https://t.me/OfferChin/2588",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "2588",
+          "completed_at": "2026-12-24T09:11:19.199258+00:00"
+        },
+        "bale": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-24T09:11:16.412698+00:00",
+          "url": "",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "3629",
+          "completed_at": "2026-12-24T09:11:21.042377+00:00"
+        },
+        "rubika": {
+          "status": "retry",
+          "attempted_at": "2026-12-24T09:11:16.413038+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "rubika_video_upload_request_rejected",
+          "attempt_started": true,
+          "submission_started": false,
+          "completed_at": "2026-12-24T09:11:48.041395+00:00"
+        },
+        "eitaa": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-24T09:11:16.414562+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-24T09:11:16.414574+00:00"
+        },
+        "rubino": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-24T09:11:16.431011+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-24T09:11:16.431028+00:00"
+        }
+      }
     }
   ],
   "short_rejected_source_ids": [
@@ -23627,11 +23737,105 @@
         }
       },
       "updated_at": "2026-12-24T08:27:08.583413+00:00"
+    },
+    "21570:45162": {
+      "source_message_id": 21570,
+      "product_code": "45162",
+      "first_attempted_at": "2026-12-24T09:11:16.416247+00:00",
+      "destinations": {
+        "filo": {
+          "status": "login_cooldown_hold",
+          "attempted_at": "2026-12-24T09:11:16.412139+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "filo_login_backoff_active",
+          "attempt_started": false,
+          "submission_started": false,
+          "completed_at": "2026-12-24T09:11:16.412147+00:00"
+        },
+        "eitaa": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-24T09:11:16.414562+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-24T09:11:16.414574+00:00"
+        },
+        "rubino": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-24T09:11:16.431011+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-24T09:11:16.431028+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-24T09:11:16.412421+00:00",
+          "url": "https://www.youtube.com/shorts/ZDRMz9UA_8A",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "ZDRMz9UA_8A",
+          "completed_at": "2026-12-24T09:11:18.400522+00:00"
+        },
+        "telegram": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-24T09:11:16.412475+00:00",
+          "url": "https://t.me/OfferChin/2588",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "2588",
+          "completed_at": "2026-12-24T09:11:19.199258+00:00"
+        },
+        "bale": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-24T09:11:16.412698+00:00",
+          "url": "",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "3629",
+          "completed_at": "2026-12-24T09:11:21.042377+00:00"
+        },
+        "rubika": {
+          "status": "retry",
+          "attempted_at": "2026-12-24T09:11:16.413038+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "rubika_video_upload_request_rejected",
+          "attempt_started": true,
+          "submission_started": false,
+          "completed_at": "2026-12-24T09:11:48.041395+00:00"
+        },
+        "aparat": {
+          "status": "uploaded_unverified_visibility",
+          "attempted_at": "2026-12-24T09:11:16.411996+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "title_or_public_processing_check_failed",
+          "attempt_started": true,
+          "video_id": "74967350",
+          "video_hash": "zql1lae",
+          "verification": {
+            "verified": false,
+            "reason": "title_or_public_processing_check_failed",
+            "process": "done",
+            "is_hidden": null,
+            "video_id": "74967350"
+          },
+          "completed_at": "2026-12-24T09:12:29.226461+00:00"
+        }
+      },
+      "updated_at": "2026-12-24T09:12:29.226575+00:00"
     }
   },
-  "last_published_at": "2026-12-24T11:53:43.424375+03:30",
-  "last_destination_message_id": "103",
-  "last_publish_success_at": "2026-12-24T11:53:43.424209+03:30",
+  "last_published_at": "2026-12-24T12:42:29.265287+03:30",
+  "last_destination_message_id": "104",
+  "last_publish_success_at": "2026-12-24T12:42:29.265048+03:30",
   "publish_error_history": [
     {
       "at": "2026-12-23T13:37:53.436438+03:30",
@@ -24625,7 +24829,8 @@
     "21686": "2026-12-24T09:27:04.079654+03:30",
     "20872": "2026-12-24T10:14:44.000863+03:30",
     "20909": "2026-12-24T11:04:42.300314+03:30",
-    "21314": "2026-12-24T11:53:43.424209+03:30"
+    "21314": "2026-12-24T11:53:43.424209+03:30",
+    "21570": "2026-12-24T12:42:29.265048+03:30"
   },
   "source_republish_counts": {
     "9254": 0,
@@ -24702,10 +24907,11 @@
     "21686": 0,
     "20872": 0,
     "20909": 0,
-    "21314": 0
+    "21314": 0,
+    "21570": 0
   },
   "filo_account_login_attempted_at": "2026-12-24T03:27:51.819545+00:00",
-  "filo_login_last_failure_at": "2026-12-24T08:22:10.511640+00:00",
+  "filo_login_last_failure_at": "2026-12-24T09:11:16.416264+00:00",
   "product_last_published_at": {
     "39223": "2026-12-21T00:28:38.410961+03:30",
     "39224": "2026-12-20T22:04:34.870127+03:30",
@@ -24762,7 +24968,8 @@
     "39833": "2026-12-24T09:27:04.079654+03:30",
     "43335": "2026-12-24T10:14:44.000863+03:30",
     "45641": "2026-12-24T11:04:42.300314+03:30",
-    "41283": "2026-12-24T11:53:43.424209+03:30"
+    "41283": "2026-12-24T11:53:43.424209+03:30",
+    "45162": "2026-12-24T12:42:29.265048+03:30"
   },
   "content_rejected_source_ids": [
     430,
@@ -26440,14 +26647,6 @@
       "retry_after": "2026-12-23T12:03:20.075583+00:00",
       "error_type": "SmsOrderLookupError",
       "error_code": "product_banner_image_missing"
-    },
-    "45162": {
-      "attempts": 10,
-      "failed_at": "2026-12-24T02:31:56.763890+00:00",
-      "retry_after": "2026-12-24T08:31:56.763890+00:00",
-      "error_type": "SmsOrderLookupError",
-      "error_code": "product_banner_image_missing",
-      "shop_domain": "irangajet.affdn.ir"
     },
     "45186": {
       "attempts": 3,
@@ -30175,17 +30374,18 @@
       "product_category": "home_living",
       "product_main_category": "home_living",
       "published_at": "2026-12-24T11:53:43.424209+03:30"
+    },
+    {
+      "product_code": "45162",
+      "product_title": "پنکه شارژی گردنی مدل 45162",
+      "product_category": "fashion_accessories",
+      "product_main_category": "fashion",
+      "published_at": "2026-12-24T12:42:29.265048+03:30"
     }
   ],
-  "last_publish_duration_seconds": 183,
-  "product_price_backoff": {
-    "51668": {
-      "failed_at": "2026-12-24T07:32:07.496633+00:00",
-      "retry_after": "2026-12-24T09:02:07.496633+00:00",
-      "status": "live_price_missing"
-    }
-  },
-  "filo_login_backoff_until": "2026-12-24T09:22:10.511633+00:00",
+  "last_publish_duration_seconds": 160,
+  "product_price_backoff": {},
+  "filo_login_backoff_until": "2026-12-24T10:11:16.416257+00:00",
   "filo_login_backoff_reason": "filo_login_backoff_active",
   "delivery_self_heal_last_batch_at": "2026-12-24T08:27:08.583511+00:00",
   "delivery_self_heal_last_batch": {
