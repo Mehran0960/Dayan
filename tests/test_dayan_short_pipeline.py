@@ -3278,11 +3278,12 @@ def test_make_affiliate_url_uses_verified_product_shop_and_stock_cache_is_shop_s
             }
         }
     }
+    fixed_now = datetime.fromisoformat("2026-12-24T01:00:00+00:00")
     assert not relay.availability_cache_is_blocked(
-        state, "51668", shop_domain="verified-shop.affdn.ir"
+        state, "51668", now=fixed_now, shop_domain="verified-shop.affdn.ir"
     )
     assert relay.availability_cache_is_blocked(
-        state, "51668", shop_domain="old-shop.affdn.ir"
+        state, "51668", now=fixed_now, shop_domain="old-shop.affdn.ir"
     )
 
 

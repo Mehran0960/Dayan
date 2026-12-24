@@ -171,6 +171,8 @@ def safe_retry(dest: str, row: dict) -> bool:
     status = str(row.get("status") or "")
     if status == "pending_credentials":
         return row.get("attempt_started") is False and configured(dest)
+    if status == "login_cooldown_hold":
+        return dest == "filo" and row.get("attempt_started") is False and configured(dest)
     if status != "retry":
         return False
     if dest == "rubino":
@@ -201,8 +203,39 @@ def expire_claim(state: dict) -> None:
     created = parse_time(claim.get("claimed_at"))
     if created and now() - created < timedelta(minutes=CLAIM_TTL_MINUTES):
         return
+
+    batch_items = claim.get("items")
+    if isinstance(batch_items, list):
+        key = str(claim.get("key") or "")
+        if claim.get("status") == "attempting" and key:
+            for item in batch_items:
+                if not isinstance(item, dict):
+                    continue
+                dest = str(item.get("destination") or "")
+                if not dest:
+                    continue
+                old = ledger_entry(state, key)["destinations"].get(dest, {})
+                old = dict(old) if isinstance(old, dict) else {}
+                old.update({
+                    "status": "upload_result_unknown",
+                    "visibility": "unknown",
+                    "submission_started": None,
+                    "error_code": "self_heal_batch_interrupted_after_send_boundary",
+                })
+                set_delivery(state, key, dest, old)
+        state["delivery_repair_claim"] = None
+        state["delivery_repair_last_expired"] = {
+            "key": key,
+            "destination": ",".join(
+                str(item.get("destination") or "")
+                for item in batch_items if isinstance(item, dict)
+            ),
+            "at": stamp(),
+        }
+        return
+
     key, dest = str(claim.get("key") or ""), str(claim.get("destination") or "")
-    if claim.get("status") == "attempting":
+    if claim.get("status") == "attempting" and key and dest:
         old = ledger_entry(state, key)["destinations"].get(dest, {})
         old = dict(old) if isinstance(old, dict) else {}
         old.update({
@@ -213,7 +246,9 @@ def expire_claim(state: dict) -> None:
         })
         set_delivery(state, key, dest, old)
     state["delivery_repair_claim"] = None
-    state["delivery_repair_last_expired"] = {"key": key, "destination": dest, "at": stamp()}
+    state["delivery_repair_last_expired"] = {
+        "key": key, "destination": dest, "at": stamp()
+    }
 
 def filo_login_backoff_active(state: dict, current: datetime | None = None) -> bool:
     current = current or now()
@@ -415,9 +450,15 @@ def candidates(state: dict) -> list[dict]:
                 "attempt_number": count + 1,
                 "previous_status": row.get("status"),
             })
-    # The latest public post gets first chance at one safe destination repair.
-    # Older eligible retries remain queued for later self-heal runs.
-    choices.sort(key=lambda x: (x["published_at"], x["destination"]), reverse=True)
+    # Prefer destinations with fewer repair attempts; within the same attempt
+    # count, newest publications are handled first.
+    choices.sort(
+        key=lambda x: (
+            int(x["attempt_number"]),
+            -x["published_at"].timestamp(),
+            x["destination"],
+        )
+    )
     return choices
 
 def claim_one(state: dict) -> dict | None:
@@ -435,16 +476,99 @@ def claim_one(state: dict) -> dict | None:
     print(f"DAYAN_HEAL_CLAIMED destination={target['destination']} key={target['key']} attempt={target['attempt_number']}; commit before send.")
     return state["delivery_repair_claim"]
 
+def claim_batch(state: dict) -> dict | None:
+    """Claim all safe destination retries belonging to the newest eligible video."""
+    choices = candidates(state)
+    if not choices:
+        print("DAYAN_HEAL_NO_SAFE_RETRY; ambiguous and post-submit results remain blocked.")
+        return
+    target_key = str(choices[0]["key"])
+    targets = [item for item in choices if str(item["key"]) == target_key]
+    if not targets:
+        print("DAYAN_HEAL_NO_SAFE_RETRY")
+        return
+    first = targets[0]
+    claim = {
+        "key": target_key,
+        "source_message_id": first["source_message_id"],
+        "product_code": first["product_code"],
+        "qa_message_id": first["qa_message_id"],
+        "claim_id": str(uuid.uuid4()),
+        "claimed_at": stamp(),
+        "status": "claimed",
+        "items": [
+            {
+                "destination": item["destination"],
+                "attempt_number": item["attempt_number"],
+                "previous_status": item["previous_status"],
+            }
+            for item in targets
+        ],
+    }
+    state["delivery_repair_claim"] = claim
+    destinations = [item["destination"] for item in claim["items"]]
+    print(
+        f"DAYAN_HEAL_BATCH_CLAIMED key={target_key} "
+        f"destinations={','.join(destinations)} count={len(destinations)}; commit before send."
+    )
+    return claim
+
 def arm_claim(state: dict) -> None:
     claim = state.get("delivery_repair_claim")
     if not isinstance(claim, dict) or claim.get("status") != "claimed":
         print("DAYAN_HEAL_NO_CLAIM_TO_ARM")
         return
+
+    batch_items = claim.get("items")
+    if isinstance(batch_items, list):
+        key = str(claim.get("key") or "")
+        armed_items = []
+        current = now()
+        for item in batch_items:
+            if not isinstance(item, dict):
+                continue
+            dest = str(item.get("destination") or "")
+            row = ledger_entry(state, key)["destinations"].get(dest, {})
+            if not dest or not isinstance(row, dict) or not safe_retry(dest, row):
+                continue
+            if dest == "filo" and (
+                filo_login_backoff_active(state, current)
+                or filo_account_login_guard_active(state, current)
+            ):
+                continue
+            armed = dict(row)
+            armed.update({
+                "status": "repair_in_progress",
+                "repair_attempt_number": item["attempt_number"],
+                "repair_claimed_at": claim["claimed_at"],
+            })
+            set_delivery(state, key, dest, armed)
+            armed_items.append(item)
+        if not armed_items:
+            state["delivery_repair_claim"] = None
+            print("DAYAN_HEAL_BATCH_CLAIM_CANCELLED; no destination remains safe to retry.")
+            return
+        claim["items"] = armed_items
+        claim["status"] = "attempting"
+        claim["armed_at"] = stamp()
+        destinations = [item["destination"] for item in armed_items]
+        print(
+            f"DAYAN_HEAL_BATCH_ARMED key={key} "
+            f"destinations={','.join(destinations)}; persist every send boundary before provider calls."
+        )
+        return
+
     key, dest = str(claim["key"]), str(claim["destination"])
     row = ledger_entry(state, key)["destinations"].get(dest, {})
     if not isinstance(row, dict) or not safe_retry(dest, row):
         state["delivery_repair_claim"] = None
         print("DAYAN_HEAL_CLAIM_CANCELLED; no longer safe to retry.")
+        return
+    if dest == "filo" and (
+        filo_login_backoff_active(state) or filo_account_login_guard_active(state)
+    ):
+        state["delivery_repair_claim"] = None
+        print("DAYAN_HEAL_CLAIM_CANCELLED; Filo login guard is active.")
         return
     claim["status"] = "attempting"
     claim["armed_at"] = stamp()
@@ -457,7 +581,13 @@ def arm_claim(state: dict) -> None:
     set_delivery(state, key, dest, armed)
     print(f"DAYAN_HEAL_ARMED destination={dest} key={key}; commit lease before provider call.")
 
-def record_result(state: dict, claim: dict, result: dict) -> None:
+def record_result(
+    state: dict,
+    claim: dict,
+    result: dict,
+    *,
+    clear_claim: bool = True,
+) -> None:
     key, dest = str(claim["key"]), str(claim["destination"])
     history = repair_history(state, key, dest)
     history.append({
@@ -481,17 +611,130 @@ def record_result(state: dict, claim: dict, result: dict) -> None:
             updated["status"] = "manual_attention"
             updated["error_code"] = updated.get("error_code") or "delivery_retry_limit_reached"
     set_delivery(state, key, dest, updated)
-    state["delivery_repair_claim"] = None
+    if clear_claim:
+        state["delivery_repair_claim"] = None
     state["delivery_self_heal_last_attempt_at"] = stamp()
     state["delivery_self_heal_last_attempt"] = {
         "key": key, "destination": dest, "status": updated.get("status"),
         "error_code": updated.get("error_code", ""),
     }
 
+def attempt_batch_claim(state: dict, claim: dict) -> None:
+    """Repair all safely claimed destinations for one QA video in parallel."""
+    key = str(claim.get("key") or "")
+    items = [item for item in claim.get("items", []) if isinstance(item, dict)]
+    destinations = [str(item.get("destination") or "") for item in items]
+    review = find_review(state, key)
+    if not items:
+        state["delivery_repair_claim"] = None
+        print("DAYAN_HEAL_EMPTY_BATCH; no upload attempted.")
+        return
+
+    provider_call_started = False
+    outcomes: dict[str, dict] = {}
+    try:
+        if review is None:
+            raise RuntimeError("repair_review_missing")
+        media_url, caption, title, description = qa_context(review)
+        data = _read_url(media_url, max_bytes=MAX_MEDIA_BYTES, timeout=120)
+        if len(data) < 1024 or len(data) < 8 or data[4:8] != b"ftyp":
+            raise RuntimeError("qa_media_not_valid_mp4")
+        with tempfile.TemporaryDirectory(prefix="dayan-delivery-heal-") as directory:
+            video = Path(directory) / f"dayan-{claim['source_message_id']}.mp4"
+            video.write_bytes(data)
+            env = dict(os.environ)
+            env["DAYAN_DESTINATION_ALLOWLIST"] = ",".join(destinations)
+            preferred_api_host = str(
+                state.get("rubino_route_probe_success_api_host") or ""
+            ).strip().lower()
+            if "rubino" in destinations and re.fullmatch(
+                r"rubinog2c(?:[0-9]|[1-7][0-9]|8[0-5])\.iranlms\.ir",
+                preferred_api_host,
+            ):
+                env["RUBINO_PREFERRED_API_HOST"] = preferred_api_host
+                print(f"DAYAN_RUBINO_PREFERRED_API_HOST {preferred_api_host}")
+
+            # All provider adapters execute independently and concurrently.
+            # From the call boundary onward an unexpected aggregate failure is ambiguous.
+            provider_call_started = True
+            results = publish_to_destinations(
+                video, title, description, env=env, messenger_caption=caption
+            )
+            if isinstance(results, dict):
+                outcomes = {
+                    str(dest): value
+                    for dest, value in results.items()
+                    if isinstance(value, dict)
+                }
+
+        for item in items:
+            dest = str(item.get("destination") or "")
+            result = outcomes.get(dest)
+            if result is None:
+                result = {
+                    "status": "upload_result_unknown",
+                    "error_code": "repair_destination_result_missing",
+                    "submission_started": None,
+                    "attempt_started": True,
+                    "completed_at": stamp(),
+                }
+            single_claim = {
+                **claim,
+                "destination": dest,
+                "attempt_number": item.get("attempt_number"),
+            }
+            record_result(state, single_claim, result, clear_claim=False)
+            print(
+                f"DAYAN_HEAL_BATCH_RESULT destination={dest} key={key} "
+                f"status={result.get('status') or 'unknown'} "
+                f"error_code={result.get('error_code') or 'none'}"
+            )
+    except Exception as exc:
+        # Media/QA failures happen before provider calls and are safe to retry.
+        # Failures after the dispatcher boundary are ambiguous for every missing outcome.
+        for item in items:
+            dest = str(item.get("destination") or "")
+            result = {
+                "status": "upload_result_unknown" if provider_call_started else "retry",
+                "error_code": (
+                    f"repair_batch_after_provider_start_{type(exc).__name__}"
+                    if provider_call_started else f"repair_preparation_{type(exc).__name__}"
+                ),
+                "submission_started": None if provider_call_started else False,
+                "attempt_started": provider_call_started,
+                "attempted_at": stamp(),
+                "completed_at": stamp(),
+            }
+            single_claim = {
+                **claim,
+                "destination": dest,
+                "attempt_number": item.get("attempt_number"),
+            }
+            record_result(state, single_claim, result, clear_claim=False)
+            print(
+                f"DAYAN_HEAL_BATCH_RESULT destination={dest} key={key} "
+                f"status={result['status']} error_code={result['error_code']}"
+            )
+
+    state["delivery_repair_claim"] = None
+    state["delivery_self_heal_last_batch_at"] = stamp()
+    state["delivery_self_heal_last_batch"] = {
+        "key": key,
+        "destinations": destinations,
+        "results": {
+            dest: str(outcomes.get(dest, {}).get("status") or "unknown")
+            for dest in destinations
+        },
+    }
+
+
 def attempt_claim(state: dict) -> None:
     claim = state.get("delivery_repair_claim")
     if not isinstance(claim, dict) or claim.get("status") != "attempting":
         print("DAYAN_HEAL_NO_ARMED_CLAIM; no public upload attempted.")
+        return
+    if isinstance(claim.get("items"), list):
+        attempt_batch_claim(state, claim)
         return
     key, dest = str(claim["key"]), str(claim["destination"])
     review = find_review(state, key)
@@ -685,7 +928,7 @@ def main() -> int:
         checked = verify_existing(state)
         print(f"DAYAN_HEAL_VERIFY_COMPLETE checked={checked}; read-only.")
     elif mode == "claim":
-        claim_one(state)
+        claim_batch(state)
     elif mode == "arm":
         arm_claim(state)
     elif mode == "attempt":

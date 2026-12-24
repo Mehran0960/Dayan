@@ -487,7 +487,22 @@ def test_self_heal_workflow_runs_only_after_a_verified_publication():
     assert "DAYAN_RUBIKA_TEST:" in workflow
     assert "DAYAN_RUBINO_NETWORK_PROBE_URL" in workflow
     assert 'RUBINO_ENABLE_PUBLISHING: "true"' in workflow
-    assert "DAYAN_RUBINO_RECOVERY_TARGET_KEY" in workflow
+    assert "DAYAN_RUBINO_RECOVERY_TARGET_KEY" not in workflow
+    assert "DAYAN_SELF_HEAL_DESTINATION_FILTER" not in workflow
+    claim_step = workflow.split("Claim safe retries for all destinations", 1)[1].split(
+        "Persist repair claim before any upload", 1
+    )[0]
+    for credential_name in (
+        "APARAT_COOKIE_HEADER:",
+        "FILO_USER:",
+        "YOUTUBE_CLIENT_ID:",
+        "OFFERCHIN_TELEGRAM_BOT_TOKEN:",
+        "BALE_BOT_TOKEN:",
+        "RUBIKA_BOT_TOKEN:",
+        "EITAA_BOT_TOKEN:",
+        "RUBINO_AUTH:",
+    ):
+        assert credential_name in claim_step
     assert "publication-gate:" in workflow
 
 
@@ -615,3 +630,237 @@ def test_aparat_verification_prioritizes_newest_publications(monkeypatch):
         "عنوان محصول 51662",
         "عنوان محصول 51661",
     ]
+
+
+
+def test_claim_batch_groups_every_safe_destination_for_the_newest_video(monkeypatch):
+    current = datetime.now(timezone.utc)
+    monkeypatch.setenv("APARAT_COOKIE_HEADER", "AuthV1=test")
+    monkeypatch.setenv("OFFERCHIN_TELEGRAM_BOT_TOKEN", "telegram-test")
+    monkeypatch.setenv("OFFERCHIN_TELEGRAM_CHAT_ID", "@OfferChin")
+    monkeypatch.delenv("DAYAN_SELF_HEAL_DESTINATION_FILTER", raising=False)
+    reviews = [
+        {
+            "source_message_id": 21901,
+            "product_code": "52001",
+            "destination_message_id": 101,
+            "published_at": (current - timedelta(hours=1)).isoformat(),
+        },
+        {
+            "source_message_id": 21900,
+            "product_code": "52000",
+            "destination_message_id": 100,
+            "published_at": (current - timedelta(hours=2)).isoformat(),
+        },
+    ]
+    retry = {
+        "status": "retry",
+        "submission_started": False,
+        "error_code": "pre_submit_network_error",
+    }
+    state = {
+        "review_shorts": reviews,
+        "external_delivery_ledger": {
+            "21901:52001": {"destinations": {
+                "aparat": dict(retry),
+                "telegram": dict(retry),
+                "bale": {
+                    "status": "upload_result_unknown",
+                    "submission_started": True,
+                    "error_code": "response_lost_after_submit",
+                },
+            }},
+            "21900:52000": {"destinations": {"aparat": dict(retry)}},
+        },
+    }
+
+    claim = heal.claim_batch(state)
+
+    assert claim is not None
+    assert claim["key"] == "21901:52001"
+    assert {item["destination"] for item in claim["items"]} == {"aparat", "telegram"}
+    assert "bale" not in {item["destination"] for item in claim["items"]}
+    assert len(claim["items"]) == 2
+
+
+def test_batch_arm_and_attempt_upload_each_destination_independently(monkeypatch):
+    current = datetime.now(timezone.utc)
+    monkeypatch.setenv("APARAT_COOKIE_HEADER", "AuthV1=test")
+    monkeypatch.setenv("OFFERCHIN_TELEGRAM_BOT_TOKEN", "telegram-test")
+    monkeypatch.setenv("OFFERCHIN_TELEGRAM_CHAT_ID", "@OfferChin")
+    state = {
+        "review_shorts": [{
+            "source_message_id": 21902,
+            "product_code": "52002",
+            "destination_message_id": 102,
+            "published_at": (current - timedelta(minutes=30)).isoformat(),
+        }],
+        "external_delivery_ledger": {
+            "21902:52002": {"destinations": {
+                "aparat": {
+                    "status": "retry",
+                    "submission_started": False,
+                    "error_code": "aparat_connection_timeout",
+                },
+                "telegram": {
+                    "status": "retry",
+                    "submission_started": False,
+                    "error_code": "telegram_connection_timeout",
+                },
+            }},
+        },
+    }
+    claim = heal.claim_batch(state)
+    assert claim is not None
+    heal.arm_claim(state)
+    assert state["delivery_repair_claim"]["status"] == "attempting"
+    assert all(
+        state["external_delivery_ledger"]["21902:52002"]["destinations"][dest]["status"]
+        == "repair_in_progress"
+        for dest in ("aparat", "telegram")
+    )
+
+    monkeypatch.setattr(
+        heal, "qa_context",
+        lambda _review: ("https://qa.example/video.mp4", "caption", "عنوان محصول", "شرح"),
+    )
+    monkeypatch.setattr(
+        heal, "_read_url",
+        lambda *args, **kwargs: bytes.fromhex("000000186674797069736f6d") + b"x" * 2048,
+    )
+    observed = {}
+    def fake_publish(video, title, description, *, env=None, messenger_caption=None):
+        observed["allowlist"] = env.get("DAYAN_DESTINATION_ALLOWLIST")
+        return {
+            "aparat": {
+                "status": "uploaded",
+                "url": "https://aparat.example/v/ok",
+                "visibility": "public",
+                "submission_started": True,
+            },
+            "telegram": {
+                "status": "retry",
+                "error_code": "telegram_failed_before_send",
+                "submission_started": False,
+            },
+        }
+    monkeypatch.setattr(heal, "publish_to_destinations", fake_publish)
+
+    heal.attempt_claim(state)
+
+    ledger = state["external_delivery_ledger"]["21902:52002"]["destinations"]
+    assert observed["allowlist"] == "aparat,telegram"
+    assert ledger["aparat"]["status"] == "uploaded"
+    assert ledger["telegram"]["status"] == "retry"
+    assert state["delivery_repair_claim"] is None
+    assert len(state["delivery_repair_history"]["21902:52002:aparat"]) == 1
+    assert len(state["delivery_repair_history"]["21902:52002:telegram"]) == 1
+
+
+def test_expired_batch_after_send_boundary_marks_every_destination_unknown(monkeypatch):
+    current = datetime.now(timezone.utc)
+    monkeypatch.setattr(heal, "now", lambda: current)
+    state = {
+        "delivery_repair_claim": {
+            "key": "21903:52003",
+            "status": "attempting",
+            "claimed_at": (current - timedelta(minutes=31)).isoformat(),
+            "items": [{"destination": "aparat"}, {"destination": "telegram"}],
+        },
+        "review_shorts": [],
+        "external_delivery_ledger": {
+            "21903:52003": {
+                "destinations": {
+                    "aparat": {"status": "repair_in_progress"},
+                    "telegram": {"status": "repair_in_progress"},
+                }
+            }
+        },
+    }
+
+    heal.expire_claim(state)
+
+    rows = state["external_delivery_ledger"]["21903:52003"]["destinations"]
+    assert rows["aparat"]["status"] == "upload_result_unknown"
+    assert rows["telegram"]["status"] == "upload_result_unknown"
+    assert state["delivery_repair_claim"] is None
+
+
+def test_filo_login_cooldown_hold_becomes_retryable_after_guard_expires(monkeypatch):
+    current = datetime.now(timezone.utc)
+    monkeypatch.setattr(heal, "now", lambda: current)
+    monkeypatch.setenv("FILO_USER", "user-test")
+    monkeypatch.setenv("FILO_PASS", "pass-test")
+    state = {
+        "review_shorts": [{
+            "source_message_id": 21904,
+            "product_code": "52004",
+            "destination_message_id": 104,
+            "published_at": (current - timedelta(hours=1)).isoformat(),
+        }],
+        "external_delivery_ledger": {
+            "21904:52004": {"destinations": {
+                "filo": {
+                    "status": "login_cooldown_hold",
+                    "attempt_started": False,
+                    "submission_started": False,
+                    "error_code": "filo_login_backoff_active",
+                },
+            }},
+        },
+    }
+
+    assert len(heal.candidates(state)) == 1
+
+    guarded = {
+        **state,
+        "filo_account_login_attempted_at": (current - timedelta(minutes=5)).isoformat(),
+        "filo_login_backoff_until": (current + timedelta(minutes=20)).isoformat(),
+        "delivery_repair_claim": None,
+    }
+    assert heal.candidates(guarded) == []
+
+
+def test_rubika_request_rejected_before_send_is_safe_to_recover():
+    assert heal.safe_retry("rubika", {
+        "status": "retry",
+        "submission_started": False,
+        "error_code": "rubika_video_upload_request_rejected",
+    })
+
+
+def test_repair_queue_prioritizes_unattempted_items_before_repeat_attempts(monkeypatch):
+    current = datetime.now(timezone.utc)
+    monkeypatch.setattr(heal, "now", lambda: current)
+    retry = {
+        "status": "retry",
+        "submission_started": False,
+        "error_code": "known_pre_submit_failure",
+    }
+    state = {
+        "review_shorts": [
+            {
+                "source_message_id": 21905,
+                "product_code": "52005",
+                "destination_message_id": 105,
+                "published_at": (current - timedelta(minutes=30)).isoformat(),
+            },
+            {
+                "source_message_id": 21906,
+                "product_code": "52006",
+                "destination_message_id": 106,
+                "published_at": (current - timedelta(minutes=5)).isoformat(),
+            },
+        ],
+        "external_delivery_ledger": {
+            "21905:52005": {"destinations": {"aparat": dict(retry)}},
+            "21906:52006": {"destinations": {"aparat": dict(retry)}},
+        },
+        "delivery_repair_history": {
+            "21906:52006:aparat": [{"at": (current - timedelta(minutes=20)).isoformat()}],
+        },
+    }
+
+    choices = heal.candidates(state)
+
+    assert [item["key"] for item in choices] == ["21905:52005", "21906:52006"]
