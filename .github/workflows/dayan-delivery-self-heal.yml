@@ -35,8 +35,8 @@ jobs:
 
   self-heal:
     needs: publication-gate
-    # Destination verification/retries are paused after routine publication runs.
-    # Only explicit owner-marked repair pushes may acquire the shared publisher lock.
+    # A real persisted publication is the only trigger for delivery recovery.
+    # Provider-specific probes are best-effort; one outage must not block other safe retries.
     concurrency:
       group: dayan-affiliate-publication
       cancel-in-progress: false
@@ -47,12 +47,16 @@ jobs:
       needs.publication-gate.outputs.eligible == 'true' &&
       github.event.workflow_run.head_branch == 'main' &&
       (
-        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.event == 'schedule' ||
+        github.event.workflow_run.event == 'workflow_dispatch' ||
         (
-          contains(github.event.workflow_run.head_commit.message, '[DAYAN_SCHEDULE_REPAIR]') ||
-          contains(github.event.workflow_run.head_commit.message, '[DAYAN_ONE_SHOT_REVIEW_') ||
-          contains(github.event.workflow_run.head_commit.message, '[DAYAN_ONE_SHOT_PRODUCT:') ||
-          contains(github.event.workflow_run.head_commit.message, '[DAYAN_RUBIKA_TEST:')
+          github.event.workflow_run.event == 'push' &&
+          (
+            contains(github.event.workflow_run.head_commit.message, '[DAYAN_SCHEDULE_REPAIR]') ||
+            contains(github.event.workflow_run.head_commit.message, '[DAYAN_ONE_SHOT_REVIEW_') ||
+            contains(github.event.workflow_run.head_commit.message, '[DAYAN_ONE_SHOT_PRODUCT:') ||
+            contains(github.event.workflow_run.head_commit.message, '[DAYAN_RUBIKA_TEST:')
+          )
         )
       )
     runs-on: ubuntu-latest
@@ -83,6 +87,7 @@ jobs:
 
       - name: Probe Rubino upload route (two egress paths plus rotating signed sessions)
         id: rubino_route
+        continue-on-error: true
         env:
           RUBINO_AUTH: ${{ secrets.RUBINO_AUTH }}
           RUBINO_PROFILE_ID: ${{ secrets.RUBINO_PROFILE_ID }}
@@ -91,6 +96,7 @@ jobs:
         run: python scripts/dayan_rubino_network_probe.py
 
       - name: Install Chromium for read-only Filo checks and safe delivery repairs
+        continue-on-error: true
         run: python -m playwright install --with-deps chromium
 
       - name: Verify existing Aparat and Filo submissions without resending
@@ -119,6 +125,7 @@ jobs:
           RUBINO_PROFILE_ID: ${{ secrets.RUBINO_PROFILE_ID }}
           RUBINO_USERNAME: ${{ vars.RUBINO_USERNAME || 'OfferChin' }}
           PYTHONUNBUFFERED: "1"
+        continue-on-error: true
         run: python scripts/dayan_delivery_self_heal.py verify
 
       - name: Persist verification results

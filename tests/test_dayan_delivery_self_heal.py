@@ -477,6 +477,10 @@ def test_self_heal_workflow_runs_only_after_a_verified_publication():
     assert "workflow_dispatch:" not in trigger_block
     assert "\\n  push:" not in trigger_block
     assert "needs.publication-gate.outputs.eligible == 'true'" in workflow
+    assert "github.event.workflow_run.event == 'schedule'" in workflow
+    assert "github.event.workflow_run.event == 'workflow_dispatch'" in workflow
+    assert "github.event.workflow_run.event == 'push'" in workflow
+    assert workflow.count("continue-on-error: true") >= 3
     assert "DAYAN_SCHEDULE_REPAIR" in workflow
     assert "DAYAN_ONE_SHOT_REVIEW_" in workflow
     assert "DAYAN_ONE_SHOT_PRODUCT:" in workflow
