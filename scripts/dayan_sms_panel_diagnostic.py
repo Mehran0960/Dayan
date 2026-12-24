@@ -27,11 +27,11 @@ def label_fields(value):
 def sms_present(value):
     raw = json.dumps(value, ensure_ascii=False) if isinstance(value, (dict, list)) else str(value or "")
     text = re.sub(r"<[^>]+>", " ", raw)
-    text = re.sub(r"\\s+", " ", text)
+    text = re.sub(r"\s+", " ", text)
     return bool(
-        re.search(r"(?:عدد|کد)\\s*[:：]?\\s*\\d{4,12}.*?(?:به|برای).*?100081", text)
-        or re.search(r"(?:ارسال|پیامک)\\s+\\d{4,12}\\s+(?:به|برای).*?100081", text)
-        or re.search(r"(?:sms|text)\\s+\\d{4,12}\\s+to\\s+100081", text, re.I)
+        re.search(r"(?:عدد|کد)\s*[:：]?\s*\d{4,12}.*?(?:به|برای).*?100081", text)
+        or re.search(r"(?:ارسال|پیامک)\s+\d{4,12}\s+(?:به|برای).*?100081", text)
+        or re.search(r"(?:sms|text)\s+\d{4,12}\s+to\s+100081", text, re.I)
     )
 
 
@@ -46,7 +46,7 @@ def item_summary(item):
             label = str(error.get("title") or error.get("message") or error.get("code") or "")
         else:
             label = str(error)
-        label = re.sub(r"\\d{4,}", "[code]", label)
+        label = re.sub(r"\d{4,}", "[code]", label)
         error_labels.append(label[:120])
     text_fields = []
     for key in ("caption", "captionText", "bannerCaption", "description", "text", "content", "message", "html"):
@@ -141,7 +141,7 @@ def run():
                     })
                 except Exception as exc:
                     label = type(exc).__name__
-                    match = re.search(r"HTTP (\\d{3})", str(exc), re.I)
+                    match = re.search(r"HTTP (\d{3})", str(exc), re.I)
                     banner_results.append({
                         "input_code": code,
                         "area_kind": [area, kind],
