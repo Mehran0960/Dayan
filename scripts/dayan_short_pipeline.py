@@ -41,6 +41,12 @@ SMS_OVERLAY_TEMPLATE_REVISION = 24  # Verified product title and SMS overlay lay
 SMS_ORDER_CACHE_MAX_AGE = timedelta(hours=24)
 SMS_BANNER_REQUEST_TIMEOUT = (4, 8)
 SMS_BANNER_REQUEST_MAX_ATTEMPTS = 2
+# The Dayan panel exposes a text-only/no-size Instagram format that can still
+# return the exact product SMS code when an image-based post banner cannot.
+SMS_BANNER_FORMATS = (
+    ("1", "2", "Instagram/SMSPost"),
+    ("1", "4", "Instagram/NoSize"),
+)
 CAPTION_TEMPLATE_VERSION = "verified_product_title_fixed_fields_no_source_description_v6"
 MIN_SOURCE_DURATION_SECONDS = 0.0  # Kept for compatibility; no content-duration threshold is applied.
 SMS_ORDER_BACKOFF_BASE_MINUTES = 90
@@ -574,14 +580,7 @@ def _sms_banner_shape_diagnostic(item: dict, caption: str, field, raw_value) -> 
     sms_keyword = bool(re.search(r"اس\s*ام\s*اس|پیامک|\bsms\b|\btext\b", normalized, re.IGNORECASE))
     send_keyword = bool(re.search(r"ارسال|ثبت\s*سفارش|(?:\bsend\b|\bto\b)", normalized, re.IGNORECASE))
     return (
-        f"banner_keys={keys}; text_field={field or 'none'}; "
-        f"text_type={type(raw_value).__name__}; text_length={len(caption)}; "
-        f"digit_groups={digit_groups}; sms_keyword={'yes' if sms_keyword else 'no'}; "
-        f"send_keyword={'yes' if send_keyword else 'no'}"
-    )
-
-
-def fetch_sms_order_details(
+        f"banner_keys={keys}; text_field=def fetch_sms_order_details(
     product_code: str,
     store_base: str,
     *,
@@ -614,206 +613,244 @@ def fetch_sms_order_details(
             failure_scope="global",
         )
 
-    # Dayan's banner endpoint requires shopDomain as request context. The value
-    # does not select or determine the SMS code: code extraction remains exact-product
-    # only, and the same product-level code is accepted irrespective of shop selection.
-    url = (
-        "https://newapi.dayanaffiliate.com/api/partner/v1/banners"
-        f"?advertiseArea=1&advertiseKind=2&shopDomain={host}&productIds={product_code}"
-    )
+    # The panel's Instagram area is 1. Its preferred SMS post format is kind 2,
+    # but a product without a photo rejects that format even though its exact
+    # product SMS code is available in Instagram's no-size format (kind 4).
+    # This is the same product ID in both requests; no code is inferred or copied.
     print(
         f"DAYAN_SMS_LOOKUP_FILTER product_code={product_code} "
-        "filter=exact_product_only shop_domain=request_context_only"
+        "filter=exact_product_only shop_domain=request_context_only "
+        "formats=Instagram/SMSPost,Instagram/NoSize"
     )
-    response = None
-    last_error = None
-    for attempt in range(SMS_BANNER_REQUEST_MAX_ATTEMPTS):
-        try:
-            response = requests.get(
-                url,
-                headers={
-                    "Accept": "application/json",
-                    "Authorization": f"Bearer {token}",
-                    "Origin": "https://dayanaffiliate.com",
-                    "Referer": "https://dayanaffiliate.com/panel/createBanner",
-                    "User-Agent": "Mozilla/5.0 (compatible; DayanSMSOrderLookup/1.0)",
-                },
-                timeout=SMS_BANNER_REQUEST_TIMEOUT,
-            )
-            response.raise_for_status()
-            break
-        except requests.RequestException as exc:
-            last_error = exc
-            response = None
-            if attempt + 1 < SMS_BANNER_REQUEST_MAX_ATTEMPTS:
-                time.sleep(1)
 
-    if response is None:
-        status = getattr(getattr(last_error, "response", None), "status_code", None)
-        transient = (
-            status is None
-            or status in {408, 429}
-            or (isinstance(status, int) and 500 <= status < 600)
+    matching_count = 0
+    banner_errors: list[str] = []
+    diagnostics: list[str] = []
+    saw_product_row = False
+    last_global_error: SmsOrderLookupError | None = None
+
+    for format_index, (advertise_area, advertise_kind, format_label) in enumerate(SMS_BANNER_FORMATS):
+        url = (
+            "https://newapi.dayanaffiliate.com/api/partner/v1/banners"
+            f"?advertiseArea={advertise_area}&advertiseKind={advertise_kind}"
+            f"&shopDomain={host}&productIds={product_code}"
         )
-        if transient:
-            cached = _load_verified_sms_order_cache(product_code, host)
-            if cached:
-                print(
-                    f"DAYAN_SMS_ORDER_CACHE_FALLBACK product_code={product_code} "
-                    "scope=exact_product_verified_state age_limit_hours=24"
+        response = None
+        last_error = None
+        # The primary format retains the bounded retry policy. The alternate
+        # no-size format is attempted once so continuity does not multiply the
+        # worst-case latency of every candidate.
+        max_attempts = (
+            SMS_BANNER_REQUEST_MAX_ATTEMPTS
+            if format_index == 0 else 1
+        )
+        for attempt in range(max_attempts):
+            try:
+                response = requests.get(
+                    url,
+                    headers={
+                        "Accept": "application/json",
+                        "Authorization": f"Bearer {token}",
+                        "Origin": "https://dayanaffiliate.com",
+                        "Referer": "https://dayanaffiliate.com/panel/createBanner",
+                        "User-Agent": "Mozilla/5.0 (compatible; DayanSMSOrderLookup/1.0)",
+                    },
+                    timeout=SMS_BANNER_REQUEST_TIMEOUT,
                 )
-                return cached
-        status_label = str(status) if status is not None else "none"
-        reason = "banner_api_transient" if transient else (
-            f"banner_api_auth_rejected_http_{status}"
-            if status in {401, 403} else f"banner_api_http_{status_label}"
-        )
-        raise SmsOrderLookupError(
-            "Live Dayan SMS Post lookup unavailable "
-            f"(http_status={status_label}; error_type={type(last_error).__name__}); "
-            "no unverified SMS code was used.",
-            reason,
-            failure_scope="global",
-        ) from None
-
-    try:
-        payload = response.json()
-    except ValueError:
-        raise SmsOrderLookupError(
-            "Dayan SMS Post lookup returned invalid JSON; no video was sent.",
-            "banner_api_invalid_json",
-            failure_scope="global",
-        ) from None
-
-    data = payload.get("data") if isinstance(payload, dict) else payload
-    if isinstance(data, dict) and isinstance(data.get("data"), (list, dict)):
-        data = data.get("data")
-    items = data if isinstance(data, list) else None
-    if items is None and isinstance(data, dict):
-        for key in ("items", "banners", "results", "records", "list"):
-            if isinstance(data.get(key), list):
-                items = data[key]
+                response.raise_for_status()
                 break
-    if items is None:
-        shape = ",".join(sorted(str(key) for key in data.keys())[:16]) if isinstance(data, dict) else type(data).__name__
-        raise SmsOrderLookupError(
-            f"Dayan banner API returned an unrecognized data shape (data_shape={shape}); no video was sent.",
-            "banner_api_unexpected_payload",
-            failure_scope="global",
+            except requests.RequestException as exc:
+                last_error = exc
+                response = None
+                if attempt + 1 < max_attempts:
+                    time.sleep(1)
+
+        if response is None:
+            status = getattr(getattr(last_error, "response", None), "status_code", None)
+            transient = (
+                status is None
+                or status in {408, 429}
+                or (isinstance(status, int) and 500 <= status < 600)
+            )
+            if transient:
+                cached = _load_verified_sms_order_cache(product_code, host)
+                if cached:
+                    print(
+                        f"DAYAN_SMS_ORDER_CACHE_FALLBACK product_code={product_code} "
+                        "scope=exact_product_verified_state age_limit_hours=24"
+                    )
+                    return cached
+            status_label = str(status) if status is not None else "none"
+            reason = "banner_api_transient" if transient else (
+                f"banner_api_auth_rejected_http_{status}"
+                if status in {401, 403} else f"banner_api_http_{status_label}"
+            )
+            last_global_error = SmsOrderLookupError(
+                "Live Dayan SMS Post lookup unavailable "
+                f"(http_status={status_label}; error_type={type(last_error).__name__}); "
+                "no unverified SMS code was used.",
+                reason,
+                failure_scope="global",
+            )
+            # A network/auth/schema failure affects the shared endpoint, not
+            # this product or format. Do not spend more requests on kind 4.
+            break
+
+        try:
+            payload = response.json()
+        except ValueError:
+            last_global_error = SmsOrderLookupError(
+                "Dayan SMS banner lookup returned invalid JSON; no video was sent.",
+                "banner_api_invalid_json",
+                failure_scope="global",
+            )
+            break
+
+        data = payload.get("data") if isinstance(payload, dict) else payload
+        if isinstance(data, dict) and isinstance(data.get("data"), (list, dict)):
+            data = data.get("data")
+        items = data if isinstance(data, list) else None
+        if items is None and isinstance(data, dict):
+            for key in ("items", "banners", "results", "records", "list"):
+                if isinstance(data.get(key), list):
+                    items = data[key]
+                    break
+        if items is None:
+            shape = ",".join(sorted(str(key) for key in data.keys())[:16]) if isinstance(data, dict) else type(data).__name__
+            last_global_error = SmsOrderLookupError(
+                f"Dayan banner API returned an unrecognized data shape (data_shape={shape}); no video was sent.",
+                "banner_api_unexpected_payload",
+                failure_scope="global",
+            )
+            break
+
+        product_fields = ("productId", "product_id", "productCode", "product_code")
+        id_bearing = [
+            item for item in items
+            if isinstance(item, dict) and any(key in item for key in product_fields)
+        ]
+        if items and not id_bearing:
+            keys = ",".join(sorted(str(key) for key in items[0].keys())[:16]) if isinstance(items[0], dict) else type(items[0]).__name__
+            last_global_error = SmsOrderLookupError(
+                f"Dayan banner API item schema changed (item_keys={keys}); no video was sent.",
+                "banner_api_item_schema_changed",
+                failure_scope="global",
+            )
+            break
+
+        matching = [
+            item for item in id_bearing
+            if str(next((item.get(key) for key in product_fields if item.get(key) is not None), "")) == str(product_code)
+        ]
+        if not matching:
+            print(
+                f"DAYAN_SMS_FORMAT_NO_PRODUCT_ROW product_code={product_code} "
+                f"format={format_label}; trying the next exact-product format."
+            )
+            continue
+
+        saw_product_row = True
+        matching_count += len(matching)
+        parsed, format_diagnostics = [], []
+        for item in matching:
+            caption, caption_field, raw_value = _banner_caption_source(item)
+            order = extract_sms_order_details(caption)
+            if order:
+                parsed.append((order, caption))
+            else:
+                format_diagnostics.append(
+                    _sms_banner_shape_diagnostic(item, caption, caption_field, raw_value)
+                )
+            for error in (item.get("errors") if isinstance(item.get("errors"), list) else []):
+                if isinstance(error, dict):
+                    label = str(error.get("title") or error.get("message") or "")
+                    if label and label not in banner_errors:
+                        banner_errors.append(label)
+
+        unique_orders = {
+            (entry[0]["sms_code"], entry[0]["sms_number"])
+            for entry in parsed
+        }
+        if len(unique_orders) > 1:
+            raise SmsOrderLookupError(
+                f"Conflicting SMS order codes found for product {product_code}; no video was sent.",
+                "conflicting_sms_orders",
+                failure_scope="product",
+            )
+        if parsed:
+            order, caption = parsed[0]
+            order["banner_caption"] = caption
+            cache = engine.read_json(SMS_ORDER_CACHE_FILE, {})
+            if not isinstance(cache, dict):
+                cache = {}
+            cache[str(product_code)] = {
+                "sms_code": order["sms_code"],
+                "sms_number": order["sms_number"],
+                "shop_domain": host,
+                "verified_at": datetime.now(timezone.utc).isoformat(),
+            }
+            SMS_ORDER_CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
+            SMS_ORDER_CACHE_FILE.write_text(
+                json.dumps(cache, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
+            print(
+                f"DAYAN_SMS_ORDER_READY product_code={product_code} "
+                f"settings={format_label}"
+            )
+            return order
+
+        diagnostics.extend(format_diagnostics)
+        print(
+            f"DAYAN_SMS_FORMAT_NO_CODE product_code={product_code} "
+            f"format={format_label}; trying the next exact-product format."
         )
 
-    product_fields = ("productId", "product_id", "productCode", "product_code")
-    id_bearing = [
-        item for item in items
-        if isinstance(item, dict) and any(key in item for key in product_fields)
-    ]
-    if items and not id_bearing:
-        keys = ",".join(sorted(str(key) for key in items[0].keys())[:16]) if isinstance(items[0], dict) else type(items[0]).__name__
-        raise SmsOrderLookupError(
-            f"Dayan banner API item schema changed (item_keys={keys}); no video was sent.",
-            "banner_api_item_schema_changed",
-            failure_scope="global",
+    if last_global_error is not None:
+        raise last_global_error
+
+    cached = _load_verified_sms_order_cache(product_code, host)
+    if cached:
+        reason = (
+            "live_product_out_of_stock"
+            if any("اتمام موجودی محصول درخواستی" in value for value in banner_errors)
+            else "live_banner_text_unparseable"
         )
-    matching = [
-        item for item in id_bearing
-        if str(next((item.get(key) for key in product_fields if item.get(key) is not None), "")) == str(product_code)
-    ]
-    if not matching:
-        # The SMS order code belongs to the exact product, not the shop selector.
-        # During archive recovery, use only a fresh code already confirmed in a
-        # previous Dayan publication record; never guess or transfer another code.
-        cached = _load_verified_sms_order_cache(product_code, host)
-        if cached:
-            print(
-                f"DAYAN_SMS_ORDER_CACHE_FALLBACK product_code={product_code} "
-                "scope=exact_product_verified_state reason=no_product_row_for_shop_context"
-            )
-            return cached
+        print(
+            f"DAYAN_SMS_ORDER_CACHE_FALLBACK product_code={product_code} "
+            f"scope=exact_product_verified_state reason={reason}"
+        )
+        return cached
+
+    if not saw_product_row:
         raise SmsOrderLookupError(
-            f"No product-matched live SMS Post banner (response_items={len(items)}); no video was sent.",
+            f"No product-matched Instagram SMS banner (response_items=0); no video was sent.",
             "no_product_matched_banner",
             failure_scope="product",
         )
 
-    parsed, diagnostics = [], []
-    for item in matching:
-        caption, caption_field, raw_value = _banner_caption_source(item)
-        order = extract_sms_order_details(caption)
-        if order:
-            parsed.append((order, caption))
-        else:
-            diagnostics.append(_sms_banner_shape_diagnostic(item, caption, caption_field, raw_value))
-    unique_orders = {(entry[0]["sms_code"], entry[0]["sms_number"]) for entry in parsed}
-
-    if not parsed:
-        detail = diagnostics[0] if diagnostics else f"matching_banners={len(matching)}"
-        banner_errors = [
-            str(error.get("title") or error.get("message") or "")
-            for item in matching
-            for error in (item.get("errors") if isinstance(item.get("errors"), list) else [])
-            if isinstance(error, dict)
-        ]
-        # Product availability is not a publication gate for pre-reviewed
-        # Dayan source videos. Reuse only a fresh, previously confirmed SMS
-        # record for this exact product ID; never borrow another product's code.
-        cached = _load_verified_sms_order_cache(product_code, host)
-        if cached:
-            reason = (
-                "live_product_out_of_stock"
-                if any("اتمام موجودی محصول درخواستی" in value for value in banner_errors)
-                else "live_banner_text_unparseable"
-            )
-            print(
-                f"DAYAN_SMS_ORDER_CACHE_FALLBACK product_code={product_code} "
-                f"scope=exact_product_verified_state reason={reason}"
-            )
-            return cached
-        if any("اتمام موجودی محصول درخواستی" in value for value in banner_errors):
-            raise SmsOrderLookupError(
-                "No current SMS details or fresh exact-product confirmation are available.",
-                "product_out_of_stock_without_verified_sms_cache",
-                failure_scope="product",
-                safe_detail="exact_product_sms_cache_missing",
-            )
-        if any("بنر عکسی ندارد" in value for value in banner_errors):
-            raise SmsOrderLookupError(
-                "Dayan cannot generate this product's banner because it has no product image; the SMS code was not judged invalid.",
-                "product_banner_image_missing",
-                failure_scope="product",
-                safe_detail="product_banner_image_missing",
-            )
+    detail = diagnostics[0] if diagnostics else f"matching_banners={matching_count}"
+    if any("اتمام موجودی محصول درخواستی" in value for value in banner_errors):
         raise SmsOrderLookupError(
-            "Product-matched live SMS Post banners had no readable SMS order details "
-            f"({detail}); no video was sent.",
-            "banner_without_readable_sms_details",
+            "No current SMS details or fresh exact-product confirmation are available.",
+            "product_out_of_stock_without_verified_sms_cache",
             failure_scope="product",
-            safe_detail=detail,
+            safe_detail="exact_product_sms_cache_missing",
         )
-    if len(unique_orders) != 1:
+    if any("بنر عکسی ندارد" in value for value in banner_errors):
         raise SmsOrderLookupError(
-            f"Conflicting SMS order codes found for product {product_code}; no video was sent.",
-            "conflicting_sms_orders",
+            "Dayan could not return an SMS code in either image-based or no-size Instagram format.",
+            "product_banner_image_missing",
             failure_scope="product",
+            safe_detail="product_banner_image_missing",
         )
-
-    order, caption = parsed[0]
-    order["banner_caption"] = caption
-    cache = engine.read_json(SMS_ORDER_CACHE_FILE, {})
-    if not isinstance(cache, dict):
-        cache = {}
-    cache[str(product_code)] = {
-        "sms_code": order["sms_code"],
-        "sms_number": order["sms_number"],
-        "shop_domain": host,
-        "verified_at": datetime.now(timezone.utc).isoformat(),
-    }
-    SMS_ORDER_CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
-    SMS_ORDER_CACHE_FILE.write_text(
-        json.dumps(cache, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
+    raise SmsOrderLookupError(
+        "Product-matched Instagram banner formats had no readable SMS order details "
+        f"({detail}); no video was sent.",
+        "banner_without_readable_sms_details",
+        failure_scope="product",
+        safe_detail=detail,
     )
-    print(f"DAYAN_SMS_ORDER_READY product_code={product_code} settings=Instagram/SMSPost")
-    return order
 
 def _extract_banner_copy(banner_caption: str | None) -> tuple[str | None, list[str], str | None]:
     """Extract the panel's exact product heading, verifiable features and delivery line."""
