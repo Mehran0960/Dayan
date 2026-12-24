@@ -14828,7 +14828,7 @@
             "video_id": "74970472"
           },
           "completed_at": "2026-12-24T12:27:08.918531+00:00",
-          "last_verified_at": "2026-12-24T16:52:24.351192+00:00"
+          "last_verified_at": "2026-12-24T22:51:48.054959+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -15046,7 +15046,7 @@
             "video_id": "74972019"
           },
           "completed_at": "2026-12-24T14:05:12.436019+00:00",
-          "last_verified_at": "2026-12-24T18:26:22.250194+00:00"
+          "last_verified_at": "2026-12-24T22:51:43.549012+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -15601,7 +15601,7 @@
             "video_id": "74976228"
           },
           "completed_at": "2026-12-24T18:24:33.572687+00:00",
-          "last_verified_at": "2026-12-24T18:26:17.019350+00:00"
+          "last_verified_at": "2026-12-24T22:51:39.029955+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -16140,11 +16140,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "هیتر HANDY HEATER مدل 45614",
             "process": "done",
             "is_hidden": null,
             "video_id": "74979328"
           },
-          "completed_at": "2026-12-24T22:49:53.346119+00:00"
+          "completed_at": "2026-12-24T22:49:53.346119+00:00",
+          "last_verified_at": "2026-12-24T22:51:34.250625+00:00"
         },
         "filo": {
           "status": "retry",
@@ -25012,10 +25014,10 @@
             "video_id": "74970472"
           },
           "completed_at": "2026-12-24T12:27:08.918531+00:00",
-          "last_verified_at": "2026-12-24T16:52:24.351192+00:00"
+          "last_verified_at": "2026-12-24T22:51:48.054959+00:00"
         }
       },
-      "updated_at": "2026-12-24T16:52:24.351212+00:00"
+      "updated_at": "2026-12-24T22:51:48.054979+00:00"
     },
     "20873:39353": {
       "source_message_id": 20873,
@@ -25206,10 +25208,10 @@
             "video_id": "74972019"
           },
           "completed_at": "2026-12-24T14:05:12.436019+00:00",
-          "last_verified_at": "2026-12-24T18:26:22.250194+00:00"
+          "last_verified_at": "2026-12-24T22:51:43.549012+00:00"
         }
       },
-      "updated_at": "2026-12-24T18:26:22.250213+00:00"
+      "updated_at": "2026-12-24T22:51:43.549031+00:00"
     },
     "21531:39844": {
       "source_message_id": 21531,
@@ -25701,10 +25703,10 @@
             "video_id": "74976228"
           },
           "completed_at": "2026-12-24T18:24:33.572687+00:00",
-          "last_verified_at": "2026-12-24T18:26:17.019350+00:00"
+          "last_verified_at": "2026-12-24T22:51:39.029955+00:00"
         }
       },
-      "updated_at": "2026-12-24T18:26:34.491649+00:00"
+      "updated_at": "2026-12-24T22:51:39.029973+00:00"
     },
     "20598:41264": {
       "source_message_id": 20598,
@@ -26179,14 +26181,16 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "هیتر HANDY HEATER مدل 45614",
             "process": "done",
             "is_hidden": null,
             "video_id": "74979328"
           },
-          "completed_at": "2026-12-24T22:49:53.346119+00:00"
+          "completed_at": "2026-12-24T22:49:53.346119+00:00",
+          "last_verified_at": "2026-12-24T22:51:34.250625+00:00"
         }
       },
-      "updated_at": "2026-12-24T22:49:53.346216+00:00"
+      "updated_at": "2026-12-24T22:51:34.250645+00:00"
     }
   },
   "last_published_at": "2026-12-25T02:19:53.399461+03:30",
@@ -26248,7 +26252,7 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-24T21:34:32.345806+00:00",
+  "delivery_self_heal_last_verify_at": "2026-12-24T22:51:48.055032+00:00",
   "delivery_self_heal_last_verify_count": 4,
   "delivery_repair_history": {
     "21731:49741:rubika": [
@@ -30307,8 +30311,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 63,
-  "rubino_route_probe_last_api_host": "rubinog2c63.iranlms.ir",
+  "rubino_route_probe_cursor": 67,
+  "rubino_route_probe_last_api_host": "rubinog2c67.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
