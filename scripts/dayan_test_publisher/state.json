@@ -15227,7 +15227,7 @@
             "video_id": "74965794"
           },
           "completed_at": "2026-12-24T07:34:42.261263+00:00",
-          "last_verified_at": "2026-12-24T07:36:23.588440+00:00"
+          "last_verified_at": "2026-12-24T12:28:38.375327+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -15336,7 +15336,7 @@
             "video_id": "74966557"
           },
           "completed_at": "2026-12-24T08:23:17.013303+00:00",
-          "last_verified_at": "2026-12-24T08:25:29.556226+00:00"
+          "last_verified_at": "2026-12-24T12:28:33.485685+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -15775,11 +15775,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "ایرپاد بلوتوثی Newest M10 V5.3 ORIG مدل 45757",
             "process": "done",
             "is_hidden": null,
             "video_id": "74969715"
           },
-          "completed_at": "2026-12-24T11:38:59.304118+00:00"
+          "completed_at": "2026-12-24T11:38:59.304118+00:00",
+          "last_verified_at": "2026-12-24T12:28:28.730594+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -15881,11 +15883,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "جارو شارژی خودرو مدل AS-228 مدل 44273",
             "process": "done",
             "is_hidden": null,
             "video_id": "74970472"
           },
-          "completed_at": "2026-12-24T12:27:08.918531+00:00"
+          "completed_at": "2026-12-24T12:27:08.918531+00:00",
+          "last_verified_at": "2026-12-24T12:28:24.082246+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -24082,10 +24086,10 @@
             "video_id": "74965794"
           },
           "completed_at": "2026-12-24T07:34:42.261263+00:00",
-          "last_verified_at": "2026-12-24T07:36:23.588440+00:00"
+          "last_verified_at": "2026-12-24T12:28:38.375327+00:00"
         }
       },
-      "updated_at": "2026-12-24T07:36:41.344682+00:00"
+      "updated_at": "2026-12-24T12:28:38.375338+00:00"
     },
     "21314:41283": {
       "source_message_id": 21314,
@@ -24168,7 +24172,7 @@
             "video_id": "74966557"
           },
           "completed_at": "2026-12-24T08:23:17.013303+00:00",
-          "last_verified_at": "2026-12-24T08:25:29.556226+00:00"
+          "last_verified_at": "2026-12-24T12:28:33.485685+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -24191,7 +24195,7 @@
           ]
         }
       },
-      "updated_at": "2026-12-24T08:27:08.583413+00:00"
+      "updated_at": "2026-12-24T12:28:33.485698+00:00"
     },
     "21570:45162": {
       "source_message_id": 21570,
@@ -24559,11 +24563,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "ایرپاد بلوتوثی Newest M10 V5.3 ORIG مدل 45757",
             "process": "done",
             "is_hidden": null,
             "video_id": "74969715"
           },
-          "completed_at": "2026-12-24T11:38:59.304118+00:00"
+          "completed_at": "2026-12-24T11:38:59.304118+00:00",
+          "last_verified_at": "2026-12-24T12:28:28.730594+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -24576,7 +24582,7 @@
           "completed_at": "2026-12-24T11:39:00.493021+00:00"
         }
       },
-      "updated_at": "2026-12-24T11:39:00.493189+00:00"
+      "updated_at": "2026-12-24T12:28:28.730608+00:00"
     },
     "21575:44273": {
       "source_message_id": 21575,
@@ -24663,14 +24669,16 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "جارو شارژی خودرو مدل AS-228 مدل 44273",
             "process": "done",
             "is_hidden": null,
             "video_id": "74970472"
           },
-          "completed_at": "2026-12-24T12:27:08.918531+00:00"
+          "completed_at": "2026-12-24T12:27:08.918531+00:00",
+          "last_verified_at": "2026-12-24T12:28:24.082246+00:00"
         }
       },
-      "updated_at": "2026-12-24T12:27:08.918645+00:00"
+      "updated_at": "2026-12-24T12:28:24.082259+00:00"
     }
   },
   "last_published_at": "2026-12-24T15:57:08.953815+03:30",
@@ -24732,8 +24740,8 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-24T10:52:00.185813+00:00",
-  "delivery_self_heal_last_verify_count": 2,
+  "delivery_self_heal_last_verify_at": "2026-12-24T12:28:38.375408+00:00",
+  "delivery_self_heal_last_verify_count": 4,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
