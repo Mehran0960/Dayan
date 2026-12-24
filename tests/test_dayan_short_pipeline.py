@@ -2045,6 +2045,43 @@ def test_sms_fallback_candidate_helper_tries_next_distinct_product(monkeypatch):
     assert rest == []
 
 
+def test_sms_fallback_prioritizes_fresh_exact_cache_before_unverified_products(monkeypatch):
+    from scripts import dayan_short_pipeline as pipeline
+
+    candidates = [
+        {"source_message_id": 21819, "product_refs": [{"route": "fastcart", "code": "39833"}]},
+        {"source_message_id": 21818, "product_refs": [{"route": "fastcart", "code": "51808"}]},
+    ]
+    observed = {}
+
+    monkeypatch.setattr(
+        pipeline, "_fresh_verified_sms_cache_product_codes",
+        lambda state, now=None: {"51808"},
+    )
+
+    def fake_price_select(queue, overrides, sent_codes, store_base, state, **kwargs):
+        observed["queue"] = [item["source_message_id"] for item in queue]
+        observed["allow_repeats"] = kwargs.get("allow_published_product_repeats")
+        return queue[0], {"route": "fastcart", "code": "51808"}, {"title": "Cached product"}, None
+
+    monkeypatch.setattr(pipeline.engine, "select_next_price_verified_candidate", fake_price_select)
+    monkeypatch.setattr(
+        pipeline, "_select_reusable_video_candidate",
+        lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("uncached products must not be checked first")),
+    )
+
+    chosen, ref, details, _, rest = pipeline._select_next_sms_eligible_candidate(
+        candidates, {}, set(), "https://irangajet.affdn.ir", {}, set(),
+    )
+
+    assert observed["queue"] == [21818]
+    assert observed["allow_repeats"] is True
+    assert chosen["source_message_id"] == 21818
+    assert ref["code"] == "51808"
+    assert details["title"] == "Cached product"
+    assert [item["source_message_id"] for item in rest] == [21819]
+
+
 def test_price_verified_selector_can_reuse_product_code_for_new_source_video(monkeypatch):
     from dayan_test_publisher import relay as engine
 
