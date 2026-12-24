@@ -34,14 +34,18 @@ FILO_LOGIN_BACKOFF_MINUTES = 60
 FILO_ACCOUNT_LOGIN_GUARD_MINUTES = 35
 WATCHDOG_RECENT_RUN_GRACE_MINUTES = 6
 WATCHDOG_STALE_RUN_TIMEOUT_MINUTES = 45
-RUBIKA_SAFE_ERRORS = {
-    "rubika_video_upload_network_failure_before_publication",
-    "rubika_video_upload_http_429",
-    "rubika_video_upload_http_500",
-    "rubika_video_upload_http_502",
-    "rubika_video_upload_http_503",
-    "rubika_video_upload_http_504",
-}
+RETRYABLE_HTTP_STATUSES = {408, 425, 429, 500, 502, 503, 504}
+PERMANENT_PRE_SUBMIT_ERROR_MARKERS = (
+    "request_rejected",
+    "credentials_rejected",
+    "captcha_required",
+    "otp_required",
+    "account_restricted",
+    "access_forbidden",
+    "channel_id_unresolved",
+    "upload_url_invalid",
+    "file_id_missing",
+)
 SUCCESS = {"uploaded", "published", "submitted_pending_approval"}
 
 def now() -> datetime:
@@ -167,6 +171,37 @@ def repair_history(state: dict, key: str, dest: str) -> list:
         history[record_key] = []
     return history[record_key]
 
+def retryable_before_submission(dest: str, row: dict) -> bool:
+    """Return true only for known recoverable errors before a public-send boundary."""
+    if row.get("submission_started") is not False:
+        return False
+    code = str(row.get("error_code") or "").strip().casefold()
+    if not code:
+        return False
+    if code.startswith("repair_preparation_"):
+        return True
+    http_match = re.search(r"(?:^|_)http[_-]?(\\d{3})(?:_|$)", code)
+    if http_match:
+        return int(http_match.group(1)) in RETRYABLE_HTTP_STATUSES
+    if any(marker in code for marker in PERMANENT_PRE_SUBMIT_ERROR_MARKERS):
+        return False
+    if dest == "rubika":
+        return any(token in code for token in (
+            "network_failure_before_publication",
+            "networkerror",
+            "connectionerror",
+            "connectiontimeout",
+            "timeouterror",
+            "timeout",
+            "ratelimit",
+            "too_many_requests",
+            "temporarily_unavailable",
+            "server_busy",
+            "try_again",
+        ))
+    return True
+
+
 def safe_retry(dest: str, row: dict) -> bool:
     status = str(row.get("status") or "")
     if status == "pending_credentials":
@@ -176,9 +211,6 @@ def safe_retry(dest: str, row: dict) -> bool:
     if status != "retry":
         return False
     if dest == "rubino":
-        # A Rubino retry is safe only when the public addPost boundary was
-        # definitely not crossed and the failure is a transient transport or
-        # retryable HTTP status. Unknown/invalid/permission errors stop here.
         if row.get("submission_started") is not False:
             return False
         code = re.sub(r"[^a-z0-9]", "", str(row.get("error_code") or "").casefold())
@@ -189,12 +221,9 @@ def safe_retry(dest: str, row: dict) -> bool:
                 "clientconnector", "clientoserror", "connectionreset",
                 "brokenpipe", "proxyerror", "sslerror",
             ))
-            or any(f"http{status}" in code for status in (408, 425, 429, 500, 502, 503, 504))
+            or any(f"http{status}" in code for status in RETRYABLE_HTTP_STATUSES)
         )
-    if row.get("submission_started") is False:
-        return True
-    code = str(row.get("error_code") or "")
-    return dest == "rubika" and code in RUBIKA_SAFE_ERRORS
+    return retryable_before_submission(dest, row)
 
 def expire_claim(state: dict) -> None:
     claim = state.get("delivery_repair_claim")
@@ -425,6 +454,20 @@ def candidates(state: dict) -> list[dict]:
                     continue
                 if os.environ.get("DAYAN_RUBINO_UPLOAD_ROUTE_AVAILABLE", "false").strip().lower() not in {"1", "true", "yes", "on"}:
                     continue
+            if (
+                str(row.get("status") or "") == "retry"
+                and row.get("submission_started") is False
+                and not retryable_before_submission(dest, row)
+            ):
+                migrated = dict(row)
+                migrated["status"] = "manual_attention"
+                migrated["manual_attention_at"] = stamp()
+                set_delivery(state, str(key), str(dest), migrated)
+                print(
+                    f"DAYAN_HEAL_NONRETRYABLE destination={dest} key={key} "
+                    f"error_code={migrated.get('error_code') or 'unknown'}; automatic retry disabled."
+                )
+                continue
             if not safe_retry(dest, row):
                 continue
             if dest == "filo" and (
@@ -602,11 +645,12 @@ def record_result(
     updated["repair_attempt_count"] = len(history)
     updated["repair_history"] = history[-MAX_ATTEMPTS:]
     if updated.get("status") == "retry":
-        if updated.get("submission_started") is not False and not (
-            dest == "rubika" and "network_failure_before_publication" in str(updated.get("error_code") or "")
-        ):
+        if updated.get("submission_started") is not False:
             updated["status"] = "upload_result_unknown"
             updated["error_code"] = updated.get("error_code") or "repair_submission_boundary_unknown"
+        elif not retryable_before_submission(dest, updated):
+            updated["status"] = "manual_attention"
+            updated["manual_attention_at"] = stamp()
         elif len(history) >= MAX_ATTEMPTS:
             updated["status"] = "manual_attention"
             updated["error_code"] = updated.get("error_code") or "delivery_retry_limit_reached"
