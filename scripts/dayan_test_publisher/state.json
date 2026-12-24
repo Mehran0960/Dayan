@@ -15636,7 +15636,7 @@
             "video_id": "74973661"
           },
           "completed_at": "2026-12-24T15:46:28.680637+00:00",
-          "last_verified_at": "2026-12-24T15:48:46.171541+00:00"
+          "last_verified_at": "2026-12-24T19:59:50.039907+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -16185,11 +16185,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "موزن اکلیلی 2 کاره مدل 41123",
             "process": "done",
             "is_hidden": null,
             "video_id": "74977580"
           },
-          "completed_at": "2026-12-24T19:57:45.941492+00:00"
+          "completed_at": "2026-12-24T19:57:45.941492+00:00",
+          "last_verified_at": "2026-12-24T19:59:44.615447+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -25413,7 +25415,7 @@
             "video_id": "74973661"
           },
           "completed_at": "2026-12-24T15:46:28.680637+00:00",
-          "last_verified_at": "2026-12-24T15:48:46.171541+00:00"
+          "last_verified_at": "2026-12-24T19:59:50.039907+00:00"
         },
         "rubika": {
           "status": "manual_attention",
@@ -25437,7 +25439,7 @@
           "manual_attention_at": "2026-12-24T15:49:09.946705+00:00"
         }
       },
-      "updated_at": "2026-12-24T15:49:09.946715+00:00"
+      "updated_at": "2026-12-24T19:59:50.039926+00:00"
     },
     "20298:39842": {
       "source_message_id": 20298,
@@ -25912,14 +25914,16 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "موزن اکلیلی 2 کاره مدل 41123",
             "process": "done",
             "is_hidden": null,
             "video_id": "74977580"
           },
-          "completed_at": "2026-12-24T19:57:45.941492+00:00"
+          "completed_at": "2026-12-24T19:57:45.941492+00:00",
+          "last_verified_at": "2026-12-24T19:59:44.615447+00:00"
         }
       },
-      "updated_at": "2026-12-24T19:57:45.941589+00:00"
+      "updated_at": "2026-12-24T19:59:44.615467+00:00"
     }
   },
   "last_published_at": "2026-12-24T23:27:45.981645+03:30",
@@ -25981,8 +25985,8 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-24T19:11:21.303917+00:00",
-  "delivery_self_heal_last_verify_count": 4,
+  "delivery_self_heal_last_verify_at": "2026-12-24T19:59:52.229950+00:00",
+  "delivery_self_heal_last_verify_count": 2,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
@@ -29977,8 +29981,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 51,
-  "rubino_route_probe_last_api_host": "rubinog2c51.iranlms.ir",
+  "rubino_route_probe_cursor": 55,
+  "rubino_route_probe_last_api_host": "rubinog2c55.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
