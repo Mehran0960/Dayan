@@ -13589,7 +13589,7 @@
             "video_id": "74956496"
           },
           "completed_at": "2026-12-23T15:21:00.988537+00:00",
-          "last_verified_at": "2026-12-23T19:44:57.123830+00:00"
+          "last_verified_at": "2026-12-24T05:08:09.443957+00:00"
         },
         "filo": {
           "status": "retry",
@@ -13705,7 +13705,7 @@
             "video_id": "74957520"
           },
           "completed_at": "2026-12-23T16:22:16.010184+00:00",
-          "last_verified_at": "2026-12-23T20:45:08.860156+00:00"
+          "last_verified_at": "2026-12-24T05:08:04.732865+00:00"
         },
         "filo": {
           "status": "retry",
@@ -13821,7 +13821,7 @@
             "video_id": "74958682"
           },
           "completed_at": "2026-12-23T17:37:11.615261+00:00",
-          "last_verified_at": "2026-12-23T23:20:44.395009+00:00"
+          "last_verified_at": "2026-12-24T05:07:59.908899+00:00"
         },
         "filo": {
           "status": "retry",
@@ -13928,7 +13928,7 @@
             "video_id": "74959617"
           },
           "completed_at": "2026-12-23T18:38:50.480320+00:00",
-          "last_verified_at": "2026-12-23T23:20:39.164123+00:00"
+          "last_verified_at": "2026-12-24T05:07:54.968469+00:00"
         },
         "filo": {
           "status": "retry",
@@ -21951,10 +21951,10 @@
             "video_id": "74956496"
           },
           "completed_at": "2026-12-23T15:21:00.988537+00:00",
-          "last_verified_at": "2026-12-23T19:44:57.123830+00:00"
+          "last_verified_at": "2026-12-24T05:08:09.443957+00:00"
         }
       },
-      "updated_at": "2026-12-23T19:44:57.123850+00:00"
+      "updated_at": "2026-12-24T05:08:09.443983+00:00"
     },
     "21759:51635": {
       "source_message_id": 21759,
@@ -22057,10 +22057,10 @@
             "video_id": "74957520"
           },
           "completed_at": "2026-12-23T16:22:16.010184+00:00",
-          "last_verified_at": "2026-12-23T20:45:08.860156+00:00"
+          "last_verified_at": "2026-12-24T05:08:04.732865+00:00"
         }
       },
-      "updated_at": "2026-12-23T20:45:08.860177+00:00"
+      "updated_at": "2026-12-24T05:08:04.732890+00:00"
     },
     "21685:46081": {
       "source_message_id": 21685,
@@ -22153,10 +22153,10 @@
             "video_id": "74958682"
           },
           "completed_at": "2026-12-23T17:37:11.615261+00:00",
-          "last_verified_at": "2026-12-23T23:20:44.395009+00:00"
+          "last_verified_at": "2026-12-24T05:07:59.908899+00:00"
         }
       },
-      "updated_at": "2026-12-23T23:20:44.395031+00:00"
+      "updated_at": "2026-12-24T05:07:59.908920+00:00"
     },
     "21677:50428": {
       "source_message_id": 21677,
@@ -22273,10 +22273,10 @@
             "video_id": "74959617"
           },
           "completed_at": "2026-12-23T18:38:50.480320+00:00",
-          "last_verified_at": "2026-12-23T23:20:39.164123+00:00"
+          "last_verified_at": "2026-12-24T05:07:54.968469+00:00"
         }
       },
-      "updated_at": "2026-12-24T03:31:24.421619+00:00"
+      "updated_at": "2026-12-24T05:07:54.968495+00:00"
     },
     "21353:45272": {
       "source_message_id": 21353,
@@ -22702,7 +22702,7 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-24T03:31:12.088331+00:00",
+  "delivery_self_heal_last_verify_at": "2026-12-24T05:08:09.444082+00:00",
   "delivery_self_heal_last_verify_count": 4,
   "delivery_repair_history": {
     "21731:49741:rubika": [
@@ -26651,8 +26651,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 72,
-  "rubino_route_probe_last_api_host": "rubinog2c72.iranlms.ir",
+  "rubino_route_probe_cursor": 76,
+  "rubino_route_probe_last_api_host": "rubinog2c76.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
