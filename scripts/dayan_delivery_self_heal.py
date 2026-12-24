@@ -173,10 +173,16 @@ def repair_history(state: dict, key: str, dest: str) -> list:
 
 def retryable_before_submission(dest: str, row: dict) -> bool:
     """Return true only for known recoverable errors before a public-send boundary."""
-    if row.get("submission_started") is not False:
-        return False
     code = str(row.get("error_code") or "").strip().casefold()
     if not code:
+        return False
+    # Backward-compatible legacy Rubika records sometimes omit the boolean
+    # boundary field, but this exact code is emitted only before sendFile.
+    explicit_pre_send_marker = (
+        dest == "rubika"
+        and "network_failure_before_publication" in code
+    )
+    if row.get("submission_started") is not False and not explicit_pre_send_marker:
         return False
     if code.startswith("repair_preparation_"):
         return True
