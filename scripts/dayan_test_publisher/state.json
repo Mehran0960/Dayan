@@ -13971,15 +13971,15 @@
           "completed_at": "2026-12-23T18:37:48.687820+00:00"
         },
         "rubika": {
-          "status": "repair_in_progress",
-          "attempted_at": "2026-12-23T19:45:09.396388+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "rubika_video_upload_request_rejected",
+          "status": "uploaded",
+          "attempted_at": "2026-12-24T03:31:19.311250+00:00",
+          "url": "https://rubika.ir/offerchin",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
-          "submission_started": false,
-          "completed_at": "2026-12-23T19:45:57.694852+00:00",
-          "repair_attempt_count": 2,
+          "message_id": "2018077581133588651",
+          "completed_at": "2026-12-24T03:31:24.420686+00:00",
+          "repair_attempt_count": 3,
           "repair_history": [
             {
               "at": "2026-12-23T18:42:32.091176+00:00",
@@ -13994,10 +13994,15 @@
               "status": "retry",
               "error_code": "rubika_video_upload_request_rejected",
               "submission_started": false
+            },
+            {
+              "at": "2026-12-24T03:31:24.421584+00:00",
+              "attempt_number": 3,
+              "status": "uploaded",
+              "error_code": "",
+              "submission_started": null
             }
-          ],
-          "repair_attempt_number": 3,
-          "repair_claimed_at": "2026-12-24T03:31:13.785939+00:00"
+          ]
         },
         "eitaa": {
           "status": "pending_credentials",
@@ -22021,15 +22026,15 @@
           "completed_at": "2026-12-23T18:38:00.829664+00:00"
         },
         "rubika": {
-          "status": "repair_in_progress",
-          "attempted_at": "2026-12-23T19:45:09.396388+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "rubika_video_upload_request_rejected",
+          "status": "uploaded",
+          "attempted_at": "2026-12-24T03:31:19.311250+00:00",
+          "url": "https://rubika.ir/offerchin",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
-          "submission_started": false,
-          "completed_at": "2026-12-23T19:45:57.694852+00:00",
-          "repair_attempt_count": 2,
+          "message_id": "2018077581133588651",
+          "completed_at": "2026-12-24T03:31:24.420686+00:00",
+          "repair_attempt_count": 3,
           "repair_history": [
             {
               "at": "2026-12-23T18:42:32.091176+00:00",
@@ -22044,10 +22049,15 @@
               "status": "retry",
               "error_code": "rubika_video_upload_request_rejected",
               "submission_started": false
+            },
+            {
+              "at": "2026-12-24T03:31:24.421584+00:00",
+              "attempt_number": 3,
+              "status": "uploaded",
+              "error_code": "",
+              "submission_started": null
             }
-          ],
-          "repair_attempt_number": 3,
-          "repair_claimed_at": "2026-12-24T03:31:13.785939+00:00"
+          ]
         },
         "aparat": {
           "status": "uploaded_unverified_visibility",
@@ -22070,7 +22080,7 @@
           "last_verified_at": "2026-12-23T23:20:39.164123+00:00"
         }
       },
-      "updated_at": "2026-12-24T03:31:15.297083+00:00"
+      "updated_at": "2026-12-24T03:31:24.421619+00:00"
     },
     "21353:45272": {
       "source_message_id": 21353,
@@ -23311,6 +23321,13 @@
         "status": "retry",
         "error_code": "rubika_video_upload_request_rejected",
         "submission_started": false
+      },
+      {
+        "at": "2026-12-24T03:31:24.421584+00:00",
+        "attempt_number": 3,
+        "status": "uploaded",
+        "error_code": "",
+        "submission_started": null
       }
     ],
     "21353:45272:rubika": [
@@ -23337,22 +23354,10 @@
       }
     ]
   },
-  "delivery_repair_claim": {
-    "key": "21677:50428",
-    "destination": "rubika",
-    "source_message_id": 21677,
-    "product_code": "50428",
-    "qa_message_id": 91,
-    "attempt_number": 3,
-    "previous_status": "retry",
-    "claim_id": "7d070105-906e-4689-8673-c9c39856c4a0",
-    "claimed_at": "2026-12-24T03:31:13.785939+00:00",
-    "status": "attempting",
-    "armed_at": "2026-12-24T03:31:15.297064+00:00"
-  },
-  "delivery_self_heal_last_attempt_at": "2026-12-23T23:21:06.413713+00:00",
+  "delivery_repair_claim": null,
+  "delivery_self_heal_last_attempt_at": "2026-12-24T03:31:24.421674+00:00",
   "delivery_self_heal_last_attempt": {
-    "key": "21353:45272",
+    "key": "21677:50428",
     "destination": "rubika",
     "status": "uploaded",
     "error_code": ""
