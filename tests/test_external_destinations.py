@@ -2441,3 +2441,45 @@ def test_rubino_host_selection_prioritizes_the_route_that_passed_probe(monkeypat
 
     monkeypatch.setenv("RUBINO_PREFERRED_API_HOST", "rubinog2c2.iranlms.ir")
     assert _verification_hosts(FakeClient)[0] == "https://rubinog2c2.iranlms.ir/"
+
+
+
+def test_rubika_application_rejection_preserves_public_send_boundary():
+    import pytest
+    from dayan_engine.destinations.messengers import (
+        MessengerDeliveryError,
+        _decode_rubika_response,
+    )
+
+    class FakeResponse:
+        status_code = 200
+
+        def __init__(self, payload):
+            self.payload = payload
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return self.payload
+
+    response = FakeResponse({
+        "status": "ERROR",
+        "error_code": "POST_REJECTED",
+    })
+
+    with pytest.raises(MessengerDeliveryError) as after_send:
+        _decode_rubika_response(
+            response,
+            "rubika_send_video",
+            submission_started_on_error=True,
+        )
+    assert after_send.value.submission_started is True
+
+    with pytest.raises(MessengerDeliveryError) as before_send:
+        _decode_rubika_response(
+            response,
+            "rubika_video_upload",
+            submission_started_on_error=False,
+        )
+    assert before_send.value.submission_started is False

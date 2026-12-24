@@ -503,6 +503,21 @@ def test_self_heal_workflow_runs_only_after_a_verified_publication():
         "RUBINO_AUTH:",
     ):
         assert credential_name in claim_step
+    arm_step = workflow.split("Arm claimed delivery", 1)[1].split(
+        "Persist send boundary before provider request", 1
+    )[0]
+    for credential_name in (
+        "APARAT_COOKIE_HEADER:",
+        "FILO_USER:",
+        "FILO_PASS:",
+        "YOUTUBE_CLIENT_ID:",
+        "OFFERCHIN_TELEGRAM_BOT_TOKEN:",
+        "BALE_BOT_TOKEN:",
+        "RUBIKA_BOT_TOKEN:",
+        "EITAA_BOT_TOKEN:",
+        "RUBINO_AUTH:",
+    ):
+        assert credential_name in arm_step
     assert "publication-gate:" in workflow
 
 
@@ -821,11 +836,45 @@ def test_filo_login_cooldown_hold_becomes_retryable_after_guard_expires(monkeypa
     assert heal.candidates(guarded) == []
 
 
-def test_rubika_request_rejected_before_send_is_safe_to_recover():
-    assert heal.safe_retry("rubika", {
+def test_rubika_application_request_rejection_is_not_automatically_retried():
+    row = {
         "status": "retry",
         "submission_started": False,
         "error_code": "rubika_video_upload_request_rejected",
+    }
+    assert not heal.safe_retry("rubika", row)
+
+    state = {
+        "review_shorts": [{
+            "source_message_id": 21907,
+            "product_code": "52007",
+            "destination_message_id": 107,
+            "published_at": (datetime.now(timezone.utc) - timedelta(minutes=10)).isoformat(),
+        }],
+        "external_delivery_ledger": {
+            "21907:52007": {"destinations": {"rubika": dict(row)}},
+        },
+    }
+    assert heal.candidates(state) == []
+    migrated = state["external_delivery_ledger"]["21907:52007"]["destinations"]["rubika"]
+    assert migrated["status"] == "manual_attention"
+
+
+def test_rubika_transient_pre_send_failures_remain_recoverable():
+    assert heal.safe_retry("rubika", {
+        "status": "retry",
+        "submission_started": False,
+        "error_code": "rubika_video_upload_network_failure_before_publication",
+    })
+    assert heal.safe_retry("rubika", {
+        "status": "retry",
+        "submission_started": False,
+        "error_code": "rubika_video_upload_http_429",
+    })
+    assert heal.safe_retry("rubika", {
+        "status": "retry",
+        "submission_started": False,
+        "error_code": "repair_preparation_TimeoutError",
     })
 
 
