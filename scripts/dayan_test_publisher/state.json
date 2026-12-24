@@ -15058,7 +15058,7 @@
             "video_id": "74966557"
           },
           "completed_at": "2026-12-24T08:23:17.013303+00:00",
-          "last_verified_at": "2026-12-24T12:28:33.485685+00:00"
+          "last_verified_at": "2026-12-24T16:52:34.379079+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -15511,7 +15511,7 @@
             "video_id": "74969715"
           },
           "completed_at": "2026-12-24T11:38:59.304118+00:00",
-          "last_verified_at": "2026-12-24T12:28:28.730594+00:00"
+          "last_verified_at": "2026-12-24T16:52:29.663291+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -15620,7 +15620,7 @@
             "video_id": "74970472"
           },
           "completed_at": "2026-12-24T12:27:08.918531+00:00",
-          "last_verified_at": "2026-12-24T12:28:24.082246+00:00"
+          "last_verified_at": "2026-12-24T16:52:24.351192+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -16169,11 +16169,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "چراغ قوه مگنتی مدل 39842",
             "process": "done",
             "is_hidden": null,
             "video_id": "74974667"
           },
-          "completed_at": "2026-12-24T16:50:17.759030+00:00"
+          "completed_at": "2026-12-24T16:50:17.759030+00:00",
+          "last_verified_at": "2026-12-24T16:52:19.320744+00:00"
         },
         "filo": {
           "status": "retry",
@@ -24479,7 +24481,7 @@
             "video_id": "74966557"
           },
           "completed_at": "2026-12-24T08:23:17.013303+00:00",
-          "last_verified_at": "2026-12-24T12:28:33.485685+00:00"
+          "last_verified_at": "2026-12-24T16:52:34.379079+00:00"
         },
         "rubika": {
           "status": "manual_attention",
@@ -24510,7 +24512,7 @@
           "manual_attention_at": "2026-12-24T14:08:11.323002+00:00"
         }
       },
-      "updated_at": "2026-12-24T14:08:11.323014+00:00"
+      "updated_at": "2026-12-24T16:52:34.379102+00:00"
     },
     "21570:45162": {
       "source_message_id": 21570,
@@ -24884,7 +24886,7 @@
             "video_id": "74969715"
           },
           "completed_at": "2026-12-24T11:38:59.304118+00:00",
-          "last_verified_at": "2026-12-24T12:28:28.730594+00:00"
+          "last_verified_at": "2026-12-24T16:52:29.663291+00:00"
         },
         "rubika": {
           "status": "manual_attention",
@@ -24898,7 +24900,7 @@
           "manual_attention_at": "2026-12-24T12:28:40.113849+00:00"
         }
       },
-      "updated_at": "2026-12-24T12:28:40.113854+00:00"
+      "updated_at": "2026-12-24T16:52:29.663315+00:00"
     },
     "21575:44273": {
       "source_message_id": 21575,
@@ -24992,10 +24994,10 @@
             "video_id": "74970472"
           },
           "completed_at": "2026-12-24T12:27:08.918531+00:00",
-          "last_verified_at": "2026-12-24T12:28:24.082246+00:00"
+          "last_verified_at": "2026-12-24T16:52:24.351192+00:00"
         }
       },
-      "updated_at": "2026-12-24T12:28:40.113900+00:00"
+      "updated_at": "2026-12-24T16:52:24.351212+00:00"
     },
     "20873:39353": {
       "source_message_id": 20873,
@@ -25480,14 +25482,16 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "چراغ قوه مگنتی مدل 39842",
             "process": "done",
             "is_hidden": null,
             "video_id": "74974667"
           },
-          "completed_at": "2026-12-24T16:50:17.759030+00:00"
+          "completed_at": "2026-12-24T16:50:17.759030+00:00",
+          "last_verified_at": "2026-12-24T16:52:19.320744+00:00"
         }
       },
-      "updated_at": "2026-12-24T16:50:17.759156+00:00"
+      "updated_at": "2026-12-24T16:52:19.320763+00:00"
     }
   },
   "last_published_at": "2026-12-24T20:20:17.802489+03:30",
@@ -25549,8 +25553,8 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-24T15:48:49.536073+00:00",
-  "delivery_self_heal_last_verify_count": 1,
+  "delivery_self_heal_last_verify_at": "2026-12-24T16:52:34.379144+00:00",
+  "delivery_self_heal_last_verify_count": 4,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
@@ -29537,8 +29541,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 35,
-  "rubino_route_probe_last_api_host": "rubinog2c35.iranlms.ir",
+  "rubino_route_probe_cursor": 39,
+  "rubino_route_probe_last_api_host": "rubinog2c39.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
