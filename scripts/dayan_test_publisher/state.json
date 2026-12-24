@@ -13544,7 +13544,7 @@
             "video_id": "74955506"
           },
           "completed_at": "2026-12-23T14:17:28.731658+00:00",
-          "last_verified_at": "2026-12-24T05:58:35.963740+00:00"
+          "last_verified_at": "2026-12-24T10:03:44.035995+00:00"
         },
         "filo": {
           "status": "retry",
@@ -13661,7 +13661,7 @@
             "video_id": "74956496"
           },
           "completed_at": "2026-12-23T15:21:00.988537+00:00",
-          "last_verified_at": "2026-12-24T05:08:09.443957+00:00"
+          "last_verified_at": "2026-12-24T10:03:39.357778+00:00"
         },
         "filo": {
           "status": "retry",
@@ -15013,7 +15013,7 @@
             "video_id": "74964669"
           },
           "completed_at": "2026-12-24T05:57:04.043351+00:00",
-          "last_verified_at": "2026-12-24T05:58:31.120615+00:00"
+          "last_verified_at": "2026-12-24T10:03:34.947165+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -15571,11 +15571,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "ماشین اصلاح شارژی مدل 46287",
             "process": "done",
             "is_hidden": null,
             "video_id": "74968105"
           },
-          "completed_at": "2026-12-24T10:01:45.309222+00:00"
+          "completed_at": "2026-12-24T10:01:45.309222+00:00",
+          "last_verified_at": "2026-12-24T10:03:30.438032+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -22436,7 +22438,7 @@
             "video_id": "74955506"
           },
           "completed_at": "2026-12-23T14:17:28.731658+00:00",
-          "last_verified_at": "2026-12-24T05:58:35.963740+00:00"
+          "last_verified_at": "2026-12-24T10:03:44.035995+00:00"
         },
         "rubika": {
           "status": "manual_attention",
@@ -22460,7 +22462,7 @@
           "manual_attention_at": "2026-12-24T06:46:49.495552+00:00"
         }
       },
-      "updated_at": "2026-12-24T06:46:49.495558+00:00"
+      "updated_at": "2026-12-24T10:03:44.036023+00:00"
     },
     "10817:47221": {
       "source_message_id": 10817,
@@ -22756,10 +22758,10 @@
             "video_id": "74956496"
           },
           "completed_at": "2026-12-23T15:21:00.988537+00:00",
-          "last_verified_at": "2026-12-24T05:08:09.443957+00:00"
+          "last_verified_at": "2026-12-24T10:03:39.357778+00:00"
         }
       },
-      "updated_at": "2026-12-24T06:46:49.495925+00:00"
+      "updated_at": "2026-12-24T10:03:39.357802+00:00"
     },
     "21759:51635": {
       "source_message_id": 21759,
@@ -23562,10 +23564,10 @@
             "video_id": "74964669"
           },
           "completed_at": "2026-12-24T05:57:04.043351+00:00",
-          "last_verified_at": "2026-12-24T05:58:31.120615+00:00"
+          "last_verified_at": "2026-12-24T10:03:34.947165+00:00"
         }
       },
-      "updated_at": "2026-12-24T06:46:49.496556+00:00"
+      "updated_at": "2026-12-24T10:03:34.947189+00:00"
     },
     "20872:43335": {
       "source_message_id": 20872,
@@ -24049,14 +24051,16 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "ماشین اصلاح شارژی مدل 46287",
             "process": "done",
             "is_hidden": null,
             "video_id": "74968105"
           },
-          "completed_at": "2026-12-24T10:01:45.309222+00:00"
+          "completed_at": "2026-12-24T10:01:45.309222+00:00",
+          "last_verified_at": "2026-12-24T10:03:30.438032+00:00"
         }
       },
-      "updated_at": "2026-12-24T10:01:45.309309+00:00"
+      "updated_at": "2026-12-24T10:03:30.438055+00:00"
     }
   },
   "last_published_at": "2026-12-24T13:31:45.329825+03:30",
@@ -24118,7 +24122,7 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-24T09:14:22.345809+00:00",
+  "delivery_self_heal_last_verify_at": "2026-12-24T10:03:44.036122+00:00",
   "delivery_self_heal_last_verify_count": 4,
   "delivery_repair_history": {
     "21731:49741:rubika": [
@@ -28088,8 +28092,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 11,
-  "rubino_route_probe_last_api_host": "rubinog2c11.iranlms.ir",
+  "rubino_route_probe_cursor": 15,
+  "rubino_route_probe_last_api_host": "rubinog2c15.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
