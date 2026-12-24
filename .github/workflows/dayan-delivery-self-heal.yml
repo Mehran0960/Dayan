@@ -169,6 +169,31 @@ jobs:
 
       - name: Arm claimed delivery with a durable send boundary
         if: success()
+        env:
+          APARAT_COOKIE_HEADER: ${{ secrets.APARAT_COOKIE_HEADER }}
+          FILO_USER: ${{ secrets.FILO_USER }}
+          FILO_PASS: ${{ secrets.FILO_PASS }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_PRIVACY_STATUS: "public"
+          OFFERCHIN_TELEGRAM_BOT_TOKEN: ${{ secrets.OFFERCHIN_TELEGRAM_BOT_TOKEN }}
+          OFFERCHIN_TELEGRAM_CHAT_ID: "@OfferChin"
+          BALE_BOT_TOKEN: ${{ secrets.BALE_BOT_TOKEN }}
+          BALE_CHANNEL_ID: ${{ secrets.BALE_CHANNEL_ID }}
+          RUBIKA_BOT_TOKEN: ${{ secrets.RUBIKA_BOT_TOKEN }}
+          RUBIKA_CHANNEL_ID: ${{ secrets.RUBIKA_CHANNEL_ID }}
+          RUBIKA_CHANNEL_USERNAME: "offerchin"
+          RUBIKA_CHANNEL_URL: ${{ vars.RUBIKA_CHANNEL_URL || 'https://rubika.ir/offerchin' }}
+          EITAA_ENABLE_PUBLISHING: "true"
+          EITAA_BOT_TOKEN: ${{ secrets.EITAA_BOT_TOKEN }}
+          EITAA_CHANNEL_ID: ${{ secrets.EITAA_CHANNEL_ID }}
+          EITAA_CHANNEL_URL: ${{ vars.EITAA_CHANNEL_URL || '' }}
+          RUBINO_ENABLE_PUBLISHING: "true"
+          RUBINO_AUTH: ${{ secrets.RUBINO_AUTH }}
+          RUBINO_PROFILE_ID: ${{ secrets.RUBINO_PROFILE_ID }}
+          RUBINO_USERNAME: ${{ vars.RUBINO_USERNAME || 'OfferChin' }}
+          PYTHONUNBUFFERED: "1"
         run: python scripts/dayan_delivery_self_heal.py arm
 
       - name: Persist send boundary before provider request
