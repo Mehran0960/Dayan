@@ -14350,7 +14350,7 @@
             "video_id": "74962926"
           },
           "completed_at": "2026-12-23T23:19:05.880789+00:00",
-          "last_verified_at": "2026-12-24T07:36:39.408820+00:00"
+          "last_verified_at": "2026-12-24T14:07:35.219750+00:00"
         },
         "filo": {
           "status": "retry",
@@ -14882,7 +14882,7 @@
             "video_id": "74964669"
           },
           "completed_at": "2026-12-24T05:57:04.043351+00:00",
-          "last_verified_at": "2026-12-24T10:03:34.947165+00:00"
+          "last_verified_at": "2026-12-24T14:07:29.134529+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -15446,7 +15446,7 @@
             "video_id": "74968105"
           },
           "completed_at": "2026-12-24T10:01:45.309222+00:00",
-          "last_verified_at": "2026-12-24T10:03:30.438032+00:00"
+          "last_verified_at": "2026-12-24T14:07:24.476462+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -15985,11 +15985,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "کاور کفش سیلیکونی مدل 41233",
             "process": "done",
             "is_hidden": null,
             "video_id": "74972019"
           },
-          "completed_at": "2026-12-24T14:05:12.436019+00:00"
+          "completed_at": "2026-12-24T14:05:12.436019+00:00",
+          "last_verified_at": "2026-12-24T14:07:19.676578+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -23805,10 +23807,10 @@
             "video_id": "74962926"
           },
           "completed_at": "2026-12-23T23:19:05.880789+00:00",
-          "last_verified_at": "2026-12-24T07:36:39.408820+00:00"
+          "last_verified_at": "2026-12-24T14:07:35.219750+00:00"
         }
       },
-      "updated_at": "2026-12-24T07:36:39.408841+00:00"
+      "updated_at": "2026-12-24T14:07:35.219776+00:00"
     },
     "5704:35144": {
       "source_message_id": 5704,
@@ -24008,10 +24010,10 @@
             "video_id": "74964669"
           },
           "completed_at": "2026-12-24T05:57:04.043351+00:00",
-          "last_verified_at": "2026-12-24T10:03:34.947165+00:00"
+          "last_verified_at": "2026-12-24T14:07:29.134529+00:00"
         }
       },
-      "updated_at": "2026-12-24T10:03:34.947189+00:00"
+      "updated_at": "2026-12-24T14:07:29.134554+00:00"
     },
     "20872:43335": {
       "source_message_id": 20872,
@@ -24502,10 +24504,10 @@
             "video_id": "74968105"
           },
           "completed_at": "2026-12-24T10:01:45.309222+00:00",
-          "last_verified_at": "2026-12-24T10:03:30.438032+00:00"
+          "last_verified_at": "2026-12-24T14:07:24.476462+00:00"
         }
       },
-      "updated_at": "2026-12-24T10:03:46.069140+00:00"
+      "updated_at": "2026-12-24T14:07:24.476484+00:00"
     },
     "21574:43765": {
       "source_message_id": 21574,
@@ -24980,14 +24982,16 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "کاور کفش سیلیکونی مدل 41233",
             "process": "done",
             "is_hidden": null,
             "video_id": "74972019"
           },
-          "completed_at": "2026-12-24T14:05:12.436019+00:00"
+          "completed_at": "2026-12-24T14:05:12.436019+00:00",
+          "last_verified_at": "2026-12-24T14:07:19.676578+00:00"
         }
       },
-      "updated_at": "2026-12-24T14:05:12.436136+00:00"
+      "updated_at": "2026-12-24T14:07:19.676598+00:00"
     }
   },
   "last_published_at": "2026-12-24T17:35:12.474152+03:30",
@@ -25049,7 +25053,7 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-24T13:18:54.051773+00:00",
+  "delivery_self_heal_last_verify_at": "2026-12-24T14:07:35.219857+00:00",
   "delivery_self_heal_last_verify_count": 4,
   "delivery_repair_history": {
     "21731:49741:rubika": [
@@ -29029,8 +29033,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 23,
-  "rubino_route_probe_last_api_host": "rubinog2c23.iranlms.ir",
+  "rubino_route_probe_cursor": 27,
+  "rubino_route_probe_last_api_host": "rubinog2c27.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
