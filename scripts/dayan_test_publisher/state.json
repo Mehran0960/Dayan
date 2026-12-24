@@ -15262,7 +15262,7 @@
           "completed_at": "2026-12-24T08:22:13.648761+00:00"
         },
         "rubika": {
-          "status": "retry",
+          "status": "repair_in_progress",
           "attempted_at": "2026-12-24T08:25:37.572288+00:00",
           "url": "",
           "visibility": "unknown",
@@ -15279,7 +15279,9 @@
               "error_code": "rubika_video_upload_network_failure_before_publication",
               "submission_started": false
             }
-          ]
+          ],
+          "repair_attempt_number": 2,
+          "repair_claimed_at": "2026-12-24T14:07:36.918445+00:00"
         },
         "eitaa": {
           "status": "pending_credentials",
@@ -24294,7 +24296,7 @@
           "last_verified_at": "2026-12-24T12:28:33.485685+00:00"
         },
         "rubika": {
-          "status": "retry",
+          "status": "repair_in_progress",
           "attempted_at": "2026-12-24T08:25:37.572288+00:00",
           "url": "",
           "visibility": "unknown",
@@ -24311,10 +24313,12 @@
               "error_code": "rubika_video_upload_network_failure_before_publication",
               "submission_started": false
             }
-          ]
+          ],
+          "repair_attempt_number": 2,
+          "repair_claimed_at": "2026-12-24T14:07:36.918445+00:00"
         }
       },
-      "updated_at": "2026-12-24T12:28:33.485698+00:00"
+      "updated_at": "2026-12-24T14:07:38.456210+00:00"
     },
     "21570:45162": {
       "source_message_id": 21570,
@@ -25952,14 +25956,15 @@
     "qa_message_id": 103,
     "claim_id": "7150d56d-a550-410f-9e97-9a47fb744b3b",
     "claimed_at": "2026-12-24T14:07:36.918445+00:00",
-    "status": "claimed",
+    "status": "attempting",
     "items": [
       {
         "destination": "rubika",
         "attempt_number": 2,
         "previous_status": "retry"
       }
-    ]
+    ],
+    "armed_at": "2026-12-24T14:07:38.456246+00:00"
   },
   "delivery_self_heal_last_attempt_at": "2026-12-24T13:19:00.235485+00:00",
   "delivery_self_heal_last_attempt": {
