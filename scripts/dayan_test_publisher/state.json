@@ -14858,7 +14858,7 @@
             "video_id": "74965794"
           },
           "completed_at": "2026-12-24T07:34:42.261263+00:00",
-          "last_verified_at": "2026-12-24T12:28:38.375327+00:00"
+          "last_verified_at": "2026-12-24T17:32:30.374661+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -15093,7 +15093,7 @@
             "video_id": "74967350"
           },
           "completed_at": "2026-12-24T09:12:29.226461+00:00",
-          "last_verified_at": "2026-12-24T13:18:43.388413+00:00"
+          "last_verified_at": "2026-12-24T17:32:25.087321+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -15638,7 +15638,7 @@
             "video_id": "74971241"
           },
           "completed_at": "2026-12-24T13:16:29.173539+00:00",
-          "last_verified_at": "2026-12-24T13:18:38.277759+00:00"
+          "last_verified_at": "2026-12-24T17:32:19.744705+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -16187,11 +16187,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
-            "process": "transferring",
+            "title": "استند آرایشی 3 کشو مدل 45645",
+            "process": "done",
             "is_hidden": null,
             "video_id": "74975323"
           },
-          "completed_at": "2026-12-24T17:30:27.645701+00:00"
+          "completed_at": "2026-12-24T17:30:27.645701+00:00",
+          "last_verified_at": "2026-12-24T17:32:14.394021+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -24418,10 +24420,10 @@
             "video_id": "74965794"
           },
           "completed_at": "2026-12-24T07:34:42.261263+00:00",
-          "last_verified_at": "2026-12-24T12:28:38.375327+00:00"
+          "last_verified_at": "2026-12-24T17:32:30.374661+00:00"
         }
       },
-      "updated_at": "2026-12-24T12:28:38.375338+00:00"
+      "updated_at": "2026-12-24T17:32:30.374680+00:00"
     },
     "21314:41283": {
       "source_message_id": 21314,
@@ -24629,10 +24631,10 @@
             "video_id": "74967350"
           },
           "completed_at": "2026-12-24T09:12:29.226461+00:00",
-          "last_verified_at": "2026-12-24T13:18:43.388413+00:00"
+          "last_verified_at": "2026-12-24T17:32:25.087321+00:00"
         }
       },
-      "updated_at": "2026-12-24T13:18:43.388432+00:00"
+      "updated_at": "2026-12-24T17:32:25.087343+00:00"
     },
     "21676:46287": {
       "source_message_id": 21676,
@@ -25114,10 +25116,10 @@
             "video_id": "74971241"
           },
           "completed_at": "2026-12-24T13:16:29.173539+00:00",
-          "last_verified_at": "2026-12-24T13:18:38.277759+00:00"
+          "last_verified_at": "2026-12-24T17:32:19.744705+00:00"
         }
       },
-      "updated_at": "2026-12-24T13:18:55.848660+00:00"
+      "updated_at": "2026-12-24T17:32:19.744725+00:00"
     },
     "20655:41233": {
       "source_message_id": 20655,
@@ -25602,14 +25604,16 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
-            "process": "transferring",
+            "title": "استند آرایشی 3 کشو مدل 45645",
+            "process": "done",
             "is_hidden": null,
             "video_id": "74975323"
           },
-          "completed_at": "2026-12-24T17:30:27.645701+00:00"
+          "completed_at": "2026-12-24T17:30:27.645701+00:00",
+          "last_verified_at": "2026-12-24T17:32:14.394021+00:00"
         }
       },
-      "updated_at": "2026-12-24T17:30:27.645826+00:00"
+      "updated_at": "2026-12-24T17:32:14.394040+00:00"
     }
   },
   "last_published_at": "2026-12-24T21:00:27.682885+03:30",
@@ -25671,7 +25675,7 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-24T16:52:34.379144+00:00",
+  "delivery_self_heal_last_verify_at": "2026-12-24T17:32:30.374738+00:00",
   "delivery_self_heal_last_verify_count": 4,
   "delivery_repair_history": {
     "21731:49741:rubika": [
@@ -29661,8 +29665,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 39,
-  "rubino_route_probe_last_api_host": "rubinog2c39.iranlms.ir",
+  "rubino_route_probe_cursor": 43,
+  "rubino_route_probe_last_api_host": "rubinog2c43.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
