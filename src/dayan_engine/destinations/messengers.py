@@ -378,7 +378,10 @@ def _decode_rubika_response(
     status = str(payload.get("status") or "").upper()
     if status not in {"OK", "SUCCESS"}:
         code = payload.get("error_code") or payload.get("code") or "request_rejected"
-        raise MessengerDeliveryError(f"{provider}_{code}")
+        raise MessengerDeliveryError(
+            f"{provider}_{code}",
+            submission_started=submission_started_on_error,
+        )
     result = payload.get("data")
     if not isinstance(result, dict):
         result = payload.get("result")
