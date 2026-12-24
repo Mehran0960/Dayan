@@ -15058,7 +15058,7 @@
             "video_id": "74971241"
           },
           "completed_at": "2026-12-24T13:16:29.173539+00:00",
-          "last_verified_at": "2026-12-24T17:32:19.744705+00:00"
+          "last_verified_at": "2026-12-24T21:34:32.345734+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -15504,7 +15504,7 @@
             "video_id": "74974667"
           },
           "completed_at": "2026-12-24T16:50:17.759030+00:00",
-          "last_verified_at": "2026-12-24T16:52:19.320744+00:00"
+          "last_verified_at": "2026-12-24T21:34:27.227142+00:00"
         },
         "filo": {
           "status": "retry",
@@ -15613,7 +15613,7 @@
             "video_id": "74975323"
           },
           "completed_at": "2026-12-24T17:30:27.645701+00:00",
-          "last_verified_at": "2026-12-24T17:32:14.394021+00:00"
+          "last_verified_at": "2026-12-24T21:34:22.175531+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -16152,11 +16152,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "کمربند اصلاح قوز کمر ضربدری مدل 46730",
             "process": "transferring",
             "is_hidden": null,
             "video_id": "74978663"
           },
-          "completed_at": "2026-12-24T21:32:42.196889+00:00"
+          "completed_at": "2026-12-24T21:32:42.196889+00:00",
+          "last_verified_at": "2026-12-24T21:34:17.142356+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -25114,10 +25116,10 @@
             "video_id": "74971241"
           },
           "completed_at": "2026-12-24T13:16:29.173539+00:00",
-          "last_verified_at": "2026-12-24T17:32:19.744705+00:00"
+          "last_verified_at": "2026-12-24T21:34:32.345734+00:00"
         }
       },
-      "updated_at": "2026-12-24T17:32:19.744725+00:00"
+      "updated_at": "2026-12-24T21:34:32.345753+00:00"
     },
     "20655:41233": {
       "source_message_id": 20655,
@@ -25512,10 +25514,10 @@
             "video_id": "74974667"
           },
           "completed_at": "2026-12-24T16:50:17.759030+00:00",
-          "last_verified_at": "2026-12-24T16:52:19.320744+00:00"
+          "last_verified_at": "2026-12-24T21:34:27.227142+00:00"
         }
       },
-      "updated_at": "2026-12-24T16:52:36.132879+00:00"
+      "updated_at": "2026-12-24T21:34:27.227162+00:00"
     },
     "6175:45645": {
       "source_message_id": 6175,
@@ -25609,10 +25611,10 @@
             "video_id": "74975323"
           },
           "completed_at": "2026-12-24T17:30:27.645701+00:00",
-          "last_verified_at": "2026-12-24T17:32:14.394021+00:00"
+          "last_verified_at": "2026-12-24T21:34:22.175531+00:00"
         }
       },
-      "updated_at": "2026-12-24T17:32:32.825236+00:00"
+      "updated_at": "2026-12-24T21:34:22.175550+00:00"
     },
     "18634:39699": {
       "source_message_id": 18634,
@@ -26087,14 +26089,16 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "کمربند اصلاح قوز کمر ضربدری مدل 46730",
             "process": "transferring",
             "is_hidden": null,
             "video_id": "74978663"
           },
-          "completed_at": "2026-12-24T21:32:42.196889+00:00"
+          "completed_at": "2026-12-24T21:32:42.196889+00:00",
+          "last_verified_at": "2026-12-24T21:34:17.142356+00:00"
         }
       },
-      "updated_at": "2026-12-24T21:32:42.197089+00:00"
+      "updated_at": "2026-12-24T21:34:17.142376+00:00"
     }
   },
   "last_published_at": "2026-12-25T01:02:42.220952+03:30",
@@ -26156,8 +26160,8 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-24T20:45:43.282447+00:00",
-  "delivery_self_heal_last_verify_count": 1,
+  "delivery_self_heal_last_verify_at": "2026-12-24T21:34:32.345806+00:00",
+  "delivery_self_heal_last_verify_count": 4,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
@@ -30156,8 +30160,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 59,
-  "rubino_route_probe_last_api_host": "rubinog2c59.iranlms.ir",
+  "rubino_route_probe_cursor": 63,
+  "rubino_route_probe_last_api_host": "rubinog2c63.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
