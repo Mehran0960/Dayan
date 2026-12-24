@@ -3654,8 +3654,8 @@ def _rank_candidates_for_publication_cycle(
             ranked.sort(key=_emergency_source_key)
             for candidate in ranked:
                 candidate["product_repeat_emergency_override"] = True
-                if source_replay_emergency_override and int(
-                    candidate.get("source_message_id", 0) or 0
+                if source_replay_emergency_override and str(
+                    int(candidate.get("source_message_id", 0) or 0)
                 ) in history:
                     candidate["source_repeat_emergency_override"] = True
             print(
