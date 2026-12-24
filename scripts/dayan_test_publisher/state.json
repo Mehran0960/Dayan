@@ -14292,7 +14292,7 @@
             "video_id": "74962092"
           },
           "completed_at": "2026-12-23T21:44:23.493851+00:00",
-          "last_verified_at": "2026-12-23T21:46:27.249812+00:00"
+          "last_verified_at": "2026-12-24T03:31:12.088213+00:00"
         },
         "filo": {
           "status": "retry",
@@ -14400,7 +14400,7 @@
             "video_id": "74962926"
           },
           "completed_at": "2026-12-23T23:19:05.880789+00:00",
-          "last_verified_at": "2026-12-23T23:20:34.018554+00:00"
+          "last_verified_at": "2026-12-24T03:31:07.478441+00:00"
         },
         "filo": {
           "status": "retry",
@@ -14502,11 +14502,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "کفش مردانه اسپرت بافت آبی تیره Skechers مدل 35144",
             "process": "done",
             "is_hidden": null,
             "video_id": "74963195"
           },
-          "completed_at": "2026-12-24T00:00:52.426428+00:00"
+          "completed_at": "2026-12-24T00:00:52.426428+00:00",
+          "last_verified_at": "2026-12-24T03:31:02.223536+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -14608,11 +14610,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "سردوش حرفه ای چند حالته مدل 41183",
             "process": "done",
             "is_hidden": null,
             "video_id": "74963837"
           },
-          "completed_at": "2026-12-24T03:28:56.077186+00:00"
+          "completed_at": "2026-12-24T03:28:56.077186+00:00",
+          "last_verified_at": "2026-12-24T03:30:57.673325+00:00"
         },
         "filo": {
           "status": "retry",
@@ -16921,11 +16925,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "سردوش حرفه ای چند حالته مدل 41183",
             "process": "done",
             "is_hidden": null,
             "video_id": "74963837"
           },
-          "completed_at": "2026-12-24T03:28:56.077186+00:00"
+          "completed_at": "2026-12-24T03:28:56.077186+00:00",
+          "last_verified_at": "2026-12-24T03:30:57.673325+00:00"
         },
         "rubika": {
           "status": "uploaded",
@@ -16938,7 +16944,7 @@
           "completed_at": "2026-12-24T03:27:57.431767+00:00"
         }
       },
-      "updated_at": "2026-12-24T03:28:56.077312+00:00"
+      "updated_at": "2026-12-24T03:30:57.673346+00:00"
     },
     "21451:47210": {
       "source_message_id": 21451,
@@ -22273,10 +22279,10 @@
             "video_id": "74962092"
           },
           "completed_at": "2026-12-23T21:44:23.493851+00:00",
-          "last_verified_at": "2026-12-23T21:46:27.249812+00:00"
+          "last_verified_at": "2026-12-24T03:31:12.088213+00:00"
         }
       },
-      "updated_at": "2026-12-23T21:46:27.249835+00:00"
+      "updated_at": "2026-12-24T03:31:12.088239+00:00"
     },
     "20585:47324": {
       "source_message_id": 20585,
@@ -22369,10 +22375,10 @@
             "video_id": "74962926"
           },
           "completed_at": "2026-12-23T23:19:05.880789+00:00",
-          "last_verified_at": "2026-12-23T23:20:34.018554+00:00"
+          "last_verified_at": "2026-12-24T03:31:07.478441+00:00"
         }
       },
-      "updated_at": "2026-12-23T23:20:34.018575+00:00"
+      "updated_at": "2026-12-24T03:31:07.478466+00:00"
     },
     "5704:35144": {
       "source_message_id": 5704,
@@ -22459,14 +22465,16 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "کفش مردانه اسپرت بافت آبی تیره Skechers مدل 35144",
             "process": "done",
             "is_hidden": null,
             "video_id": "74963195"
           },
-          "completed_at": "2026-12-24T00:00:52.426428+00:00"
+          "completed_at": "2026-12-24T00:00:52.426428+00:00",
+          "last_verified_at": "2026-12-24T03:31:02.223536+00:00"
         }
       },
-      "updated_at": "2026-12-24T00:00:52.426778+00:00"
+      "updated_at": "2026-12-24T03:31:02.223565+00:00"
     }
   },
   "last_published_at": "2026-12-24T06:58:56.110800+03:30",
@@ -22528,7 +22536,7 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-23T23:20:49.568836+00:00",
+  "delivery_self_heal_last_verify_at": "2026-12-24T03:31:12.088331+00:00",
   "delivery_self_heal_last_verify_count": 4,
   "delivery_repair_history": {
     "21731:49741:rubika": [
@@ -26470,8 +26478,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 68,
-  "rubino_route_probe_last_api_host": "rubinog2c68.iranlms.ir",
+  "rubino_route_probe_cursor": 72,
+  "rubino_route_probe_last_api_host": "rubinog2c72.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
