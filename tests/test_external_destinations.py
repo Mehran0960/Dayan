@@ -1019,6 +1019,58 @@ def test_telegram_and_bale_are_independent_dispatch_destinations(tmp_path):
     assert results["bale"]["message_id"] == "9"
 
 
+def test_aparat_upload_marks_pre_metadata_http_failure_safe_for_recovery(tmp_path):
+    import pytest
+    import requests
+    from dayan_engine.destinations.aparat import (
+        AparatUploadError,
+        upload_aparat_video,
+    )
+
+    class FakeSession:
+        headers = {}
+
+        def get(self, *args, **kwargs):
+            response = type("Response", (), {"status_code": 503})()
+            raise requests.HTTPError("temporary upload-config failure", response=response)
+
+    with pytest.raises(AparatUploadError) as caught:
+        upload_aparat_video(
+            _video(tmp_path),
+            "عنوان محصول",
+            session=FakeSession(),
+            env={
+                "APARAT_COOKIE_HEADER": "AuthV1=test-cookie",
+                "APARAT_VIDEO_PASS": "0",
+            },
+        )
+
+    assert caught.value.submission_started is False
+    assert caught.value.code == "aparat_http_503"
+
+
+def test_aparat_upload_marks_lost_metadata_response_unsafe_for_recovery(tmp_path, monkeypatch):
+    import pytest
+    import requests
+    from dayan_engine.destinations import aparat
+
+    def fake_impl(*args, _submission_boundary, **kwargs):
+        _submission_boundary["started"] = True
+        response = type("Response", (), {"status_code": 503})()
+        raise requests.HTTPError("metadata response lost", response=response)
+
+    monkeypatch.setattr(aparat, "_upload_aparat_video_impl", fake_impl)
+    with pytest.raises(aparat.AparatUploadError) as caught:
+        aparat.upload_aparat_video(
+            _video(tmp_path),
+            "عنوان محصول",
+            env={"APARAT_COOKIE_HEADER": "AuthV1=test-cookie"},
+        )
+
+    assert caught.value.submission_started is True
+    assert caught.value.code == "aparat_http_503"
+
+
 def test_aparat_lookup_prefers_exact_title_over_a_mismatched_record_id():
     from dayan_engine.destinations.aparat import (
         APARAT_MY_VIDEOS_URL,

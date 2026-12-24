@@ -37,6 +37,22 @@ class AparatPrivacyUpdateError(RuntimeError):
         super().__init__(f"Aparat {stage} request failed with HTTP {status_code or 'unknown'}")
 
 
+class AparatUploadError(RuntimeError):
+    """Upload failure carrying a conservative public-submission boundary."""
+
+    def __init__(self, original: Exception, *, submission_started: bool):
+        self.submission_started = bool(submission_started)
+        response = getattr(original, "response", None)
+        status = getattr(response, "status_code", None)
+        self.code = (
+            f"aparat_http_{int(status)}"
+            if isinstance(original, requests.exceptions.HTTPError)
+            and isinstance(status, int)
+            else type(original).__name__[:80]
+        )
+        super().__init__(self.code)
+
+
 def _safe_aparat_error_reason(value: object) -> str:
     """Extract a short provider reason while suppressing tokens, cookies and control chars."""
     if isinstance(value, dict):
@@ -530,7 +546,7 @@ def delete_aparat_video(
     return "deleted"
 
 
-def upload_aparat_video(
+def _upload_aparat_video_impl(
     video_path: str | Path,
     title: str,
     *,
@@ -538,6 +554,7 @@ def upload_aparat_video(
     tags: list[str] | None = None,
     session=None,
     env: Mapping[str, str] | None = None,
+    _submission_boundary: dict | None = None,
 ) -> dict:
     """Upload one MP4 to Aparat through its current web uploader endpoints.
 
@@ -683,6 +700,12 @@ def upload_aparat_video(
         "subtitle": "",
         "publish_date": "",
     }
+    # Only the authenticated metadata request can create the public account
+    # record. Upload-config, reservation and raw chunk failures are safe to retry.
+    # Mark the boundary before issuing the request so a lost response is never
+    # treated as proof that no video was created.
+    if _submission_boundary is not None:
+        _submission_boundary["started"] = True
     result = _read_json(
         site.post(
             f"{APARAT_ORIGIN}/api/fa/v1/video/upload/upload/uploadId/{upload_id}",
@@ -741,6 +764,36 @@ def upload_aparat_video(
         },
         "response": result,
     }
+
+
+
+def upload_aparat_video(
+    video_path: str | Path,
+    title: str,
+    *,
+    description: str | None = None,
+    tags: list[str] | None = None,
+    session=None,
+    env: Mapping[str, str] | None = None,
+) -> dict:
+    """Upload a video and expose whether the public metadata request began."""
+    boundary = {"started": False}
+    try:
+        return _upload_aparat_video_impl(
+            video_path,
+            title,
+            description=description,
+            tags=tags,
+            session=session,
+            env=env,
+            _submission_boundary=boundary,
+        )
+    except Exception as exc:
+        # Keep the original exception text out of logs; expose only a safe code
+        # and a boolean suitable for destination-specific recovery decisions.
+        raise AparatUploadError(
+            exc, submission_started=bool(boundary["started"])
+        ) from exc
 
 
 def set_aparat_video_private(
