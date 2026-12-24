@@ -14610,7 +14610,7 @@
             "video_id": "74969715"
           },
           "completed_at": "2026-12-24T11:38:59.304118+00:00",
-          "last_verified_at": "2026-12-24T16:52:29.663291+00:00"
+          "last_verified_at": "2026-12-24T23:25:02.937072+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -15046,7 +15046,7 @@
             "video_id": "74972816"
           },
           "completed_at": "2026-12-24T14:55:07.123744+00:00",
-          "last_verified_at": "2026-12-24T19:11:11.414397+00:00"
+          "last_verified_at": "2026-12-24T23:24:58.094856+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -15601,7 +15601,7 @@
             "video_id": "74976876"
           },
           "completed_at": "2026-12-24T19:09:17.515476+00:00",
-          "last_verified_at": "2026-12-24T19:11:05.762078+00:00"
+          "last_verified_at": "2026-12-24T23:24:53.760063+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -16139,11 +16139,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "دوربین مدار بسته گردان مدل 45636",
             "process": "done",
             "is_hidden": null,
             "video_id": "74979612"
           },
-          "completed_at": "2026-12-24T23:23:20.516257+00:00"
+          "completed_at": "2026-12-24T23:23:20.516257+00:00",
+          "last_verified_at": "2026-12-24T23:24:49.284192+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -24903,7 +24905,7 @@
             "video_id": "74969715"
           },
           "completed_at": "2026-12-24T11:38:59.304118+00:00",
-          "last_verified_at": "2026-12-24T16:52:29.663291+00:00"
+          "last_verified_at": "2026-12-24T23:25:02.937072+00:00"
         },
         "rubika": {
           "status": "manual_attention",
@@ -24917,7 +24919,7 @@
           "manual_attention_at": "2026-12-24T12:28:40.113849+00:00"
         }
       },
-      "updated_at": "2026-12-24T16:52:29.663315+00:00"
+      "updated_at": "2026-12-24T23:25:02.937090+00:00"
     },
     "21575:44273": {
       "source_message_id": 21575,
@@ -25302,10 +25304,10 @@
             "video_id": "74972816"
           },
           "completed_at": "2026-12-24T14:55:07.123744+00:00",
-          "last_verified_at": "2026-12-24T19:11:11.414397+00:00"
+          "last_verified_at": "2026-12-24T23:24:58.094856+00:00"
         }
       },
-      "updated_at": "2026-12-24T19:11:11.414418+00:00"
+      "updated_at": "2026-12-24T23:24:58.094871+00:00"
     },
     "21407:44820": {
       "source_message_id": 21407,
@@ -25797,10 +25799,10 @@
             "video_id": "74976876"
           },
           "completed_at": "2026-12-24T19:09:17.515476+00:00",
-          "last_verified_at": "2026-12-24T19:11:05.762078+00:00"
+          "last_verified_at": "2026-12-24T23:24:53.760063+00:00"
         }
       },
-      "updated_at": "2026-12-24T19:11:23.381865+00:00"
+      "updated_at": "2026-12-24T23:24:53.760078+00:00"
     },
     "20653:41123": {
       "source_message_id": 20653,
@@ -26274,14 +26276,16 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "دوربین مدار بسته گردان مدل 45636",
             "process": "done",
             "is_hidden": null,
             "video_id": "74979612"
           },
-          "completed_at": "2026-12-24T23:23:20.516257+00:00"
+          "completed_at": "2026-12-24T23:23:20.516257+00:00",
+          "last_verified_at": "2026-12-24T23:24:49.284192+00:00"
         }
       },
-      "updated_at": "2026-12-24T23:23:20.516373+00:00"
+      "updated_at": "2026-12-24T23:24:49.284210+00:00"
     }
   },
   "last_published_at": "2026-12-25T02:53:20.561939+03:30",
@@ -26343,7 +26347,7 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-24T22:51:48.055032+00:00",
+  "delivery_self_heal_last_verify_at": "2026-12-24T23:25:02.937139+00:00",
   "delivery_self_heal_last_verify_count": 4,
   "delivery_repair_history": {
     "21731:49741:rubika": [
@@ -30461,8 +30465,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 67,
-  "rubino_route_probe_last_api_host": "rubinog2c67.iranlms.ir",
+  "rubino_route_probe_cursor": 71,
+  "rubino_route_probe_last_api_host": "rubinog2c71.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
