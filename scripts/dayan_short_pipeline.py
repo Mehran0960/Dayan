@@ -2929,7 +2929,11 @@ def _sms_global_failure_allows_cache_only_fallback(exc, *, auth_cache_allowed=Fa
     code = _sms_order_failure_code(exc)
     return (
         code == "banner_api_transient"
-        or code.def _select_next_sms_eligible_candidate(
+        or code.startswith("banner_api_transient_http_")
+    )
+
+
+def _select_next_sms_eligible_candidate(
     candidates,
     overrides,
     sent_codes,
