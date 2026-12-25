@@ -109,7 +109,7 @@ jobs:
             adb shell settings get secure enabled_accessibility_services | grep -Fq "ir.dayan.aparatagent.debug/ir.dayan.aparatagent.AparatUiProbeService"
             adb shell monkey -p com.aparat 1 >/dev/null 2>&1 || true
             sleep 8
-            adb exec-out run-as ir.dayan.aparatagent.debug cat shared_prefs/aparat_probe.xml > "$RUNNER_TEMP/aparat-ui-probe.xml" 2>/dev/null || true
+            timeout 15 adb shell cat /data/user/0/ir.dayan.aparatagent.debug/shared_prefs/aparat_probe.xml > "$RUNNER_TEMP/aparat-ui-probe.xml" 2>/dev/null || true
             adb shell am force-stop com.aparat
             adb shell am force-stop ir.dayan.aparatagent.debug
             if [ -s "$RUNNER_TEMP/aparat-ui-probe.xml" ]; then
