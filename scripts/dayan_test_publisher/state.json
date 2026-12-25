@@ -14675,7 +14675,7 @@
             "video_id": "74979887"
           },
           "completed_at": "2026-12-25T00:08:30.607473+00:00",
-          "last_verified_at": "2026-12-25T06:21:19.379137+00:00"
+          "last_verified_at": "2026-12-25T12:54:52.359321+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -15540,7 +15540,7 @@
             "video_id": "74983207"
           },
           "completed_at": "2026-12-25T08:42:17.663614+00:00",
-          "last_verified_at": "2026-12-25T08:44:03.504113+00:00"
+          "last_verified_at": "2026-12-25T12:54:47.382791+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -16079,11 +16079,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "سرشیر متحرک مدل 39222",
             "process": "done",
             "is_hidden": null,
             "video_id": "74987672"
           },
-          "completed_at": "2026-12-25T12:52:32.703598+00:00"
+          "completed_at": "2026-12-25T12:52:32.703598+00:00",
+          "last_verified_at": "2026-12-25T12:54:42.312867+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -26316,10 +26318,10 @@
             "video_id": "74979887"
           },
           "completed_at": "2026-12-25T00:08:30.607473+00:00",
-          "last_verified_at": "2026-12-25T06:21:19.379137+00:00"
+          "last_verified_at": "2026-12-25T12:54:52.359321+00:00"
         }
       },
-      "updated_at": "2026-12-25T06:21:19.379152+00:00"
+      "updated_at": "2026-12-25T12:54:52.359342+00:00"
     },
     "20885:47050": {
       "source_message_id": 20885,
@@ -27075,7 +27077,7 @@
             "video_id": "74983207"
           },
           "completed_at": "2026-12-25T08:42:17.663614+00:00",
-          "last_verified_at": "2026-12-25T08:44:03.504113+00:00"
+          "last_verified_at": "2026-12-25T12:54:47.382791+00:00"
         },
         "rubika": {
           "status": "manual_attention",
@@ -27089,7 +27091,7 @@
           "manual_attention_at": "2026-12-25T08:44:12.704956+00:00"
         }
       },
-      "updated_at": "2026-12-25T08:44:12.704969+00:00"
+      "updated_at": "2026-12-25T12:54:47.382812+00:00"
     },
     "5436:40488": {
       "source_message_id": 5436,
@@ -27554,11 +27556,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "سرشیر متحرک مدل 39222",
             "process": "done",
             "is_hidden": null,
             "video_id": "74987672"
           },
-          "completed_at": "2026-12-25T12:52:32.703598+00:00"
+          "completed_at": "2026-12-25T12:52:32.703598+00:00",
+          "last_verified_at": "2026-12-25T12:54:42.312867+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -27571,7 +27575,7 @@
           "completed_at": "2026-12-25T12:53:00.264285+00:00"
         }
       },
-      "updated_at": "2026-12-25T12:53:00.264408+00:00"
+      "updated_at": "2026-12-25T12:54:42.312886+00:00"
     }
   },
   "last_published_at": "2026-12-25T16:23:00.313625+03:30",
@@ -27633,8 +27637,8 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-25T12:05:08.540505+00:00",
-  "delivery_self_heal_last_verify_count": 4,
+  "delivery_self_heal_last_verify_at": "2026-12-25T12:54:52.359396+00:00",
+  "delivery_self_heal_last_verify_count": 3,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
@@ -32067,8 +32071,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 46,
-  "rubino_route_probe_last_api_host": "rubinog2c46.iranlms.ir",
+  "rubino_route_probe_cursor": 50,
+  "rubino_route_probe_last_api_host": "rubinog2c50.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
