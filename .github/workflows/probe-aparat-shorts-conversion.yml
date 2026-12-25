@@ -83,17 +83,17 @@ jobs:
             exit 1
           fi
           BODY="$RUNNER_TEMP/convert-response.json"
-          STATUS="$(curl --silent --show-error --output "$BODY" --write-out '%{http_code}' \\
-            --connect-timeout 10 --max-time 90 \\
-            --request POST \\
-            --header "Cookie: $COOKIE" \\
-            --header "Authorization: Bearer $SESSION_TOKEN" \\
-            --header 'Accept: application/json' \\
-            --header 'Content-Type: application/json; charset=utf-8' \\
-            --header 'User-Agent: Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36' \\
-            --header 'Origin: https://shorts.aparat.com' \\
-            --header 'Referer: https://shorts.aparat.com/' \\
-            --data-binary @"$RUNNER_TEMP/request.json" \\
+          STATUS="$(curl --silent --show-error --output "$BODY" --write-out '%{http_code}' \
+            --connect-timeout 10 --max-time 90 \
+            --request POST \
+            --header "Cookie: $COOKIE" \
+            --header "Authorization: Bearer $SESSION_TOKEN" \
+            --header 'Accept: application/json' \
+            --header 'Content-Type: application/json; charset=utf-8' \
+            --header 'User-Agent: Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36' \
+            --header 'Origin: https://shorts.aparat.com' \
+            --header 'Referer: https://shorts.aparat.com/' \
+            --data-binary @"$RUNNER_TEMP/request.json" \
             'https://shorts.aparat.com/api/v1/upload/convert-command')"
           python - "$STATUS" "$BODY" <<'PY'
           import json, sys
