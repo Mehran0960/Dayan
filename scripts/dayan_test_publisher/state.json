@@ -14383,24 +14383,24 @@
       "qa_delivery_error": "",
       "external_deliveries": {
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-24T22:48:30.520120+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/asg06l7",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "74979328",
           "video_hash": "asg06l7",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
+            "verified": true,
+            "reason": "",
             "title": "هیتر HANDY HEATER مدل 45614",
             "process": "done",
-            "is_hidden": null,
+            "is_hidden": false,
             "video_id": "74979328"
           },
           "completed_at": "2026-12-24T22:49:53.346119+00:00",
-          "last_verified_at": "2026-12-25T07:05:24.851229+00:00"
+          "last_verified_at": "2026-12-25T13:56:25.823238+00:00"
         },
         "filo": {
           "status": "retry",
@@ -14491,24 +14491,24 @@
       "qa_delivery_error": "",
       "external_deliveries": {
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-24T23:22:15.850141+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/vnt7o18",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "74979612",
           "video_hash": "vnt7o18",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
+            "verified": true,
+            "reason": "",
             "title": "دوربین مدار بسته گردان مدل 45636",
             "process": "done",
-            "is_hidden": null,
+            "is_hidden": false,
             "video_id": "74979612"
           },
           "completed_at": "2026-12-24T23:23:20.516257+00:00",
-          "last_verified_at": "2026-12-25T07:47:24.357665+00:00"
+          "last_verified_at": "2026-12-25T13:56:24.274667+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -15573,24 +15573,24 @@
       "qa_delivery_error": "",
       "external_deliveries": {
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-25T09:21:12.855117+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/jke5n01",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "74983944",
           "video_hash": "jke5n01",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
+            "verified": true,
+            "reason": "",
             "title": "سرشلنگ کارواش مدل 40488",
             "process": "done",
-            "is_hidden": null,
+            "is_hidden": false,
             "video_id": "74983944"
           },
           "completed_at": "2026-12-25T09:22:19.155639+00:00",
-          "last_verified_at": "2026-12-25T09:24:01.006838+00:00"
+          "last_verified_at": "2026-12-25T13:56:22.787103+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -26168,27 +26168,27 @@
           "completed_at": "2026-12-24T22:48:44.475553+00:00"
         },
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-24T22:48:30.520120+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/asg06l7",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "74979328",
           "video_hash": "asg06l7",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
+            "verified": true,
+            "reason": "",
             "title": "هیتر HANDY HEATER مدل 45614",
             "process": "done",
-            "is_hidden": null,
+            "is_hidden": false,
             "video_id": "74979328"
           },
           "completed_at": "2026-12-24T22:49:53.346119+00:00",
-          "last_verified_at": "2026-12-25T07:05:24.851229+00:00"
+          "last_verified_at": "2026-12-25T13:56:25.823238+00:00"
         }
       },
-      "updated_at": "2026-12-25T07:05:24.851251+00:00"
+      "updated_at": "2026-12-25T13:56:25.823259+00:00"
     },
     "21680:45636": {
       "source_message_id": 21680,
@@ -26264,27 +26264,27 @@
           "completed_at": "2026-12-24T23:22:21.106541+00:00"
         },
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-24T23:22:15.850141+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/vnt7o18",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "74979612",
           "video_hash": "vnt7o18",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
+            "verified": true,
+            "reason": "",
             "title": "دوربین مدار بسته گردان مدل 45636",
             "process": "done",
-            "is_hidden": null,
+            "is_hidden": false,
             "video_id": "74979612"
           },
           "completed_at": "2026-12-24T23:23:20.516257+00:00",
-          "last_verified_at": "2026-12-25T07:47:24.357665+00:00"
+          "last_verified_at": "2026-12-25T13:56:24.274667+00:00"
         }
       },
-      "updated_at": "2026-12-25T07:47:24.357690+00:00"
+      "updated_at": "2026-12-25T13:56:24.274688+00:00"
     },
     "20908:43330": {
       "source_message_id": 20908,
@@ -27227,27 +27227,27 @@
           "manual_attention_at": "2026-12-25T09:24:08.946424+00:00"
         },
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-25T09:21:12.855117+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/jke5n01",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "74983944",
           "video_hash": "jke5n01",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
+            "verified": true,
+            "reason": "",
             "title": "سرشلنگ کارواش مدل 40488",
             "process": "done",
-            "is_hidden": null,
+            "is_hidden": false,
             "video_id": "74983944"
           },
           "completed_at": "2026-12-25T09:22:19.155639+00:00",
-          "last_verified_at": "2026-12-25T09:24:01.006838+00:00"
+          "last_verified_at": "2026-12-25T13:56:22.787103+00:00"
         }
       },
-      "updated_at": "2026-12-25T09:24:08.946440+00:00"
+      "updated_at": "2026-12-25T13:56:22.787124+00:00"
     },
     "5101:41304": {
       "source_message_id": 5101,
@@ -27802,7 +27802,7 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-25T12:54:52.359396+00:00",
+  "delivery_self_heal_last_verify_at": "2026-12-25T13:56:25.823333+00:00",
   "delivery_self_heal_last_verify_count": 3,
   "delivery_repair_history": {
     "21731:49741:rubika": [
@@ -32406,8 +32406,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 50,
-  "rubino_route_probe_last_api_host": "rubinog2c50.iranlms.ir",
+  "rubino_route_probe_cursor": 54,
+  "rubino_route_probe_last_api_host": "rubinog2c54.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
