@@ -101,12 +101,9 @@ def test_get_shorts_access_token_reads_token_without_exposing_it():
 def test_request_conversion_uses_exact_app_json_field_and_bearer_header(monkeypatch, tmp_path):
     media = tmp_path / "short.mp4"
     media.write_bytes(b"sample")
-    token = "shorts-test-token"
+    token = "account.session.token"
     session = _Session(
-        gets=[_Response({
-            "status": "ok",
-            "data": {"smarties": {"token": {"access_token": token}}},
-        })],
+        gets=[_criteria()],
         posts=[_Response({
             "status": "ok",
             "data": {"ffmpeg_params": ["-i", "input.mp4", "-c:v", "libx264"]},
@@ -121,6 +118,7 @@ def test_request_conversion_uses_exact_app_json_field_and_bearer_header(monkeypa
     params = shorts.request_conversion_plan(media, "AuthV1=opaque", session=session)
 
     assert params == ["-i", "input.mp4", "-c:v", "libx264"]
+    assert session.calls[0][0] == "GET"
     method, url, body, headers, _timeout = session.calls[1]
     assert method == "POST"
     assert url == shorts.CONVERT_COMMAND_URL
@@ -129,8 +127,15 @@ def test_request_conversion_uses_exact_app_json_field_and_bearer_header(monkeypa
     assert json.loads(body["ffprobe_result"]) == ffprobe_data
     assert headers["Authorization"] == f"Bearer {token}"
     assert "Cookie" not in headers
+    assert session.headers["Cookie"] == f"AuthV1={token}"
 
 
 def test_probe_media_rejects_missing_file(tmp_path):
     with pytest.raises(shorts.AparatShortsUploadError, match="missing or empty"):
         shorts.probe_media(tmp_path / "missing.mp4")
+
+
+
+def test_user_bearer_token_rejects_missing_or_non_jwt_cookie():
+    with pytest.raises(shorts.AparatShortsUploadError, match="valid account token"):
+        shorts._user_bearer_token("AuthV1=not-a-jwt")
