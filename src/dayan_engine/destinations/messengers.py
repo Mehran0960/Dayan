@@ -65,12 +65,14 @@ def _validate_video(video_path: str | Path, caption: str, caption_limit: int) ->
 
 
 def _bale_plain_caption(caption: str) -> str:
-    """Convert Dayan's HTML purchase link to a visible URL for Bale's video caption."""
+    """Convert the HTML purchase link to one visible URL and preserve caption spacing."""
     value = str(caption or "")
 
     def replace_anchor(match: re.Match) -> str:
         url = html.unescape(match.group(1).strip())
         label = html.unescape(re.sub(r"<[^>]+>", "", match.group(2))).strip()
+        if url and label.casefold() == url.casefold():
+            return url
         return f"{label}\n{url}" if url else label
 
     value = re.sub(
@@ -81,7 +83,8 @@ def _bale_plain_caption(caption: str) -> str:
     )
     value = re.sub(r"<[^>]+>", "", value)
     value = html.unescape(value)
-    return value.strip()
+    return value.lstrip("\n")
+
 
 
 def _decode_api_response(response, provider: str) -> dict:
