@@ -15171,7 +15171,7 @@
             "video_id": "74979328"
           },
           "completed_at": "2026-12-24T22:49:53.346119+00:00",
-          "last_verified_at": "2026-12-25T02:54:47.840513+00:00"
+          "last_verified_at": "2026-12-25T07:05:24.851229+00:00"
         },
         "filo": {
           "status": "retry",
@@ -15709,7 +15709,7 @@
             "video_id": "74980350"
           },
           "completed_at": "2026-12-25T02:53:02.919989+00:00",
-          "last_verified_at": "2026-12-25T02:54:43.346420+00:00"
+          "last_verified_at": "2026-12-25T07:05:19.603653+00:00"
         },
         "filo": {
           "status": "retry",
@@ -16028,11 +16028,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "ایرپاد بلوتوثی طرح Airpods Pro مدل 45740",
             "process": "done",
             "is_hidden": null,
             "video_id": "74981784"
           },
-          "completed_at": "2026-12-25T07:03:29.538450+00:00"
+          "completed_at": "2026-12-25T07:03:29.538450+00:00",
+          "last_verified_at": "2026-12-25T07:05:14.363156+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -26073,10 +26075,10 @@
             "video_id": "74979328"
           },
           "completed_at": "2026-12-24T22:49:53.346119+00:00",
-          "last_verified_at": "2026-12-25T02:54:47.840513+00:00"
+          "last_verified_at": "2026-12-25T07:05:24.851229+00:00"
         }
       },
-      "updated_at": "2026-12-25T02:54:47.840532+00:00"
+      "updated_at": "2026-12-25T07:05:24.851251+00:00"
     },
     "21680:45636": {
       "source_message_id": 21680,
@@ -26551,10 +26553,10 @@
             "video_id": "74980350"
           },
           "completed_at": "2026-12-25T02:53:02.919989+00:00",
-          "last_verified_at": "2026-12-25T02:54:43.346420+00:00"
+          "last_verified_at": "2026-12-25T07:05:19.603653+00:00"
         }
       },
-      "updated_at": "2026-12-25T02:54:43.346439+00:00"
+      "updated_at": "2026-12-25T07:05:19.603674+00:00"
     },
     "20862:42399": {
       "source_message_id": 20862,
@@ -26834,14 +26836,16 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "ایرپاد بلوتوثی طرح Airpods Pro مدل 45740",
             "process": "done",
             "is_hidden": null,
             "video_id": "74981784"
           },
-          "completed_at": "2026-12-25T07:03:29.538450+00:00"
+          "completed_at": "2026-12-25T07:03:29.538450+00:00",
+          "last_verified_at": "2026-12-25T07:05:14.363156+00:00"
         }
       },
-      "updated_at": "2026-12-25T07:03:29.538564+00:00"
+      "updated_at": "2026-12-25T07:05:14.363177+00:00"
     }
   },
   "last_published_at": "2026-12-25T10:33:29.582915+03:30",
@@ -26903,7 +26907,7 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-25T06:21:19.379192+00:00",
+  "delivery_self_heal_last_verify_at": "2026-12-25T07:05:24.851343+00:00",
   "delivery_self_heal_last_verify_count": 3,
   "delivery_repair_history": {
     "21731:49741:rubika": [
@@ -30890,8 +30894,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 14,
-  "rubino_route_probe_last_api_host": "rubinog2c14.iranlms.ir",
+  "rubino_route_probe_cursor": 18,
+  "rubino_route_probe_last_api_host": "rubinog2c18.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
