@@ -44,7 +44,7 @@ jobs:
           python -m pytest tests/test_dayan_short_pipeline.py -q
           python scripts/prepare_aparat_shorts_sample.py
 
-      - name: Probe FFprobe metadata with Aparat conversion endpoint (POST only to conversion)
+      - name: Probe FFprobe serialization variants (conversion only, no upload)
         shell: bash
         run: |
           set -euo pipefail
@@ -65,72 +65,89 @@ jobs:
           esac
           FILE="artifacts/aparat-shorts-sample/dayan-aparat-shorts-sample.mp4"
           ffprobe -v error -show_format -show_streams -of json "$FILE" > "$RUNNER_TEMP/ffprobe.json"
-          python - "$RUNNER_TEMP/ffprobe.json" "$RUNNER_TEMP/request.json" <<'PY'
-          import json, sys
+          python - "$RUNNER_TEMP/ffprobe.json" "$RUNNER_TEMP" <<'PY'
+          import json, pathlib, sys
           with open(sys.argv[1], encoding="utf-8") as f:
               probe = json.load(f)
-          with open(sys.argv[2], "w", encoding="utf-8") as f:
-              json.dump({"ff_probe_result": json.dumps(probe, separators=(",", ":"), ensure_ascii=False)}, f, ensure_ascii=False)
+          root = pathlib.Path(sys.argv[2])
+          compact = json.dumps(probe, separators=(",", ":"), ensure_ascii=False)
+          variants = {
+              "snake_string": {"ff_probe_result": compact},
+              "snake_object": {"ff_probe_result": probe},
+              "camel_string": {"ffProbeResult": compact},
+          }
+          for name, payload in variants.items():
+              (root / f"request-{name}.json").write_text(
+                  json.dumps(payload, ensure_ascii=False), encoding="utf-8"
+              )
           PY
-          BODY="$RUNNER_TEMP/convert-response.json"
-          STATUS="$(curl --silent --show-error --output "$BODY" --write-out '%{http_code}' \
-            --connect-timeout 10 --max-time 60 \
-            --request POST \
-            --header "Cookie: $COOKIE" \
-            --header 'Accept: application/json' \
-            --header 'Content-Type: application/json; charset=utf-8' \
-            --header 'User-Agent: Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36' \
-            --header 'Origin: https://shorts.aparat.com' \
-            --header 'Referer: https://shorts.aparat.com/' \
-            --data-binary @"$RUNNER_TEMP/request.json" \
-            'https://shorts.aparat.com/api/v1/upload/convert-command')"
-          unset COOKIE APARAT_COOKIE_HEADER
-          python - "$STATUS" "$BODY" <<'PY'
+          unset APARAT_COOKIE_HEADER
+          for VARIANT in snake_string snake_object camel_string; do
+            BODY="$RUNNER_TEMP/convert-response-$VARIANT.json"
+            STATUS="$(curl --silent --show-error --output "$BODY" --write-out '%{http_code}' \
+              --connect-timeout 10 --max-time 60 \
+              --request POST \
+              --header "Cookie: $COOKIE" \
+              --header 'Accept: application/json' \
+              --header 'Content-Type: application/json; charset=utf-8' \
+              --header 'User-Agent: Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36' \
+              --header 'Origin: https://shorts.aparat.com' \
+              --header 'Referer: https://shorts.aparat.com/' \
+              --data-binary @"$RUNNER_TEMP/request-$VARIANT.json" \
+              'https://shorts.aparat.com/api/v1/upload/convert-command')"
+            python - "$VARIANT" "$STATUS" "$BODY" <<'PY'
           import json, sys
-          status, path = sys.argv[1:]
+          variant, status, path = sys.argv[1:]
           try:
               with open(path, encoding="utf-8") as f:
                   data = json.load(f)
           except Exception:
-              print(f"SHORTS_CONVERT_RESULT http={status} json=false")
-              raise SystemExit(1)
+              print(f"SHORTS_CONVERT_RESULT variant={variant} http={status} json=false")
+              raise SystemExit(0)
           outer = data.get("data") if isinstance(data.get("data"), dict) else {}
           params = outer.get("ffmpeg_params")
-          error_text = data.get("message") or data.get("error") or data.get("errors")
-          if isinstance(error_text, (dict, list)):
-              error_text = json.dumps(error_text, ensure_ascii=False)
-          if error_text is not None:
-              error_text = str(error_text)[:500]
+          errors = data.get("errors")
+          if isinstance(errors, (dict, list)):
+              errors = json.dumps(errors, ensure_ascii=False)
+          if errors is not None:
+              errors = str(errors)[:800]
           print("SHORTS_CONVERT_RESULT " + json.dumps({
+              "variant": variant,
               "http": status,
               "status": data.get("status"),
-              "message": error_text,
+              "message": str(data.get("message") or "")[:200],
+              "errors": errors,
               "response_top_keys": sorted(str(k) for k in data.keys())[:30],
               "response_data_keys": sorted(str(k) for k in outer.keys())[:30],
-              "ffprobe_stream_types": [
-                  s.get("codec_type") for s in json.loads(
-                      json.load(open(sys.argv[2], encoding="utf-8")).get("ff_probe_result", "{}")
-                  ).get("streams", []) if isinstance(s, dict)
-              ] if False else None,
               "ffmpeg_params_type": type(params).__name__,
               "ffmpeg_params_count": len(params) if isinstance(params, list) else None,
               "ffmpeg_params_nonempty": bool(params) if isinstance(params, list) else False,
               "private_fields_redacted": True,
           }, ensure_ascii=False, sort_keys=True))
-          if status != "200" or str(data.get("status") or "").lower() not in ("ok", "success"):
-              raise SystemExit(1)
-          if not isinstance(params, list) or not params:
-              raise SystemExit(2)
-          safe = {"status": data.get("status"), "data": {"ffmpeg_params": params}}
-          with open("shorts-convert-plan.json", "w", encoding="utf-8") as f:
-              json.dump(safe, f, ensure_ascii=False, indent=2)
+          if status == "200" and str(data.get("status") or "").lower() in ("ok", "success") and isinstance(params, list) and params:
+              safe = {"status": data.get("status"), "data": {"ffmpeg_params": params}}
+              with open("shorts-convert-plan.json", "w", encoding="utf-8") as f:
+                  json.dump(safe, f, ensure_ascii=False, indent=2)
+              with open("shorts-convert-success.txt", "w", encoding="utf-8") as f:
+                  f.write(variant)
           PY
+            if [[ -s shorts-convert-plan.json ]]; then
+              break
+            fi
+          done
+          unset COOKIE
+          if [[ ! -s shorts-convert-plan.json ]]; then
+            echo "SHORTS_CONVERT_NO_VALID_REQUEST_SHAPE"
+            exit 1
+          fi
 
       - name: Preserve the redacted conversion plan for adapter work
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: aparat-shorts-convert-plan
-          path: shorts-convert-plan.json
+          path: |
+            shorts-convert-plan.json
+            shorts-convert-success.txt
           if-no-files-found: error
           retention-days: 7
 
