@@ -14984,7 +14984,7 @@
             "video_id": "74976876"
           },
           "completed_at": "2026-12-24T19:09:17.515476+00:00",
-          "last_verified_at": "2026-12-24T23:24:53.760063+00:00"
+          "last_verified_at": "2026-12-25T03:40:21.834757+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -15528,7 +15528,7 @@
             "video_id": "74979612"
           },
           "completed_at": "2026-12-24T23:23:20.516257+00:00",
-          "last_verified_at": "2026-12-24T23:24:49.284192+00:00"
+          "last_verified_at": "2026-12-25T03:40:17.588408+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -16060,11 +16060,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "پرزگیر دستی لباس و فرش دسته چوبی مدل 42399",
             "process": "done",
             "is_hidden": null,
             "video_id": "74980469"
           },
-          "completed_at": "2026-12-25T03:38:41.572836+00:00"
+          "completed_at": "2026-12-25T03:38:41.572836+00:00",
+          "last_verified_at": "2026-12-25T03:40:13.294111+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -25718,10 +25720,10 @@
             "video_id": "74976876"
           },
           "completed_at": "2026-12-24T19:09:17.515476+00:00",
-          "last_verified_at": "2026-12-24T23:24:53.760063+00:00"
+          "last_verified_at": "2026-12-25T03:40:21.834757+00:00"
         }
       },
-      "updated_at": "2026-12-24T23:24:53.760078+00:00"
+      "updated_at": "2026-12-25T03:40:21.834779+00:00"
     },
     "20653:41123": {
       "source_message_id": 20653,
@@ -26201,10 +26203,10 @@
             "video_id": "74979612"
           },
           "completed_at": "2026-12-24T23:23:20.516257+00:00",
-          "last_verified_at": "2026-12-24T23:24:49.284192+00:00"
+          "last_verified_at": "2026-12-25T03:40:17.588408+00:00"
         }
       },
-      "updated_at": "2026-12-24T23:24:49.284210+00:00"
+      "updated_at": "2026-12-25T03:40:17.588427+00:00"
     },
     "20908:43330": {
       "source_message_id": 20908,
@@ -26673,14 +26675,16 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "پرزگیر دستی لباس و فرش دسته چوبی مدل 42399",
             "process": "done",
             "is_hidden": null,
             "video_id": "74980469"
           },
-          "completed_at": "2026-12-25T03:38:41.572836+00:00"
+          "completed_at": "2026-12-25T03:38:41.572836+00:00",
+          "last_verified_at": "2026-12-25T03:40:13.294111+00:00"
         }
       },
-      "updated_at": "2026-12-25T03:38:41.572953+00:00"
+      "updated_at": "2026-12-25T03:40:13.294129+00:00"
     }
   },
   "last_published_at": "2026-12-25T07:08:41.638395+03:30",
@@ -26742,7 +26746,7 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-25T02:54:52.545024+00:00",
+  "delivery_self_heal_last_verify_at": "2026-12-25T03:40:21.834839+00:00",
   "delivery_self_heal_last_verify_count": 3,
   "delivery_repair_history": {
     "21731:49741:rubika": [
@@ -30688,8 +30692,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 2,
-  "rubino_route_probe_last_api_host": "rubinog2c1.iranlms.ir",
+  "rubino_route_probe_cursor": 6,
+  "rubino_route_probe_last_api_host": "rubinog2c6.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
