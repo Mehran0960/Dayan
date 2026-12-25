@@ -755,12 +755,12 @@ CTA_FADE_FPS = 30
 CTA_FADE_IN_FRAMES = 6  # Keep the smooth 0.2-second switch-on.
 CTA_FADE_HOLD_FRAMES = 48  # Fully readable for 1.6 seconds (+1 second).
 CTA_FADE_OUT_FRAMES = 6  # Keep the smooth 0.2-second switch-off.
-CTA_FADE_OFF_FRAMES = 10  # Keep fully off for 0.33 seconds.
+CTA_FADE_OFF_FRAMES = 10  # Hold at low opacity for 0.33 seconds.
 CTA_FADE_ON_FRAMES = (
     CTA_FADE_IN_FRAMES + CTA_FADE_HOLD_FRAMES + CTA_FADE_OUT_FRAMES
-)  # 2 seconds of visible presence.
+)  # 2 seconds of full/transition visibility.
 CTA_FADE_CYCLE_FRAMES = CTA_FADE_ON_FRAMES + CTA_FADE_OFF_FRAMES  # 2.33-second cycle.
-CTA_FADE_MIN_ALPHA = 0.0  # The CTA fully switches off between flashes.
+CTA_FADE_MIN_ALPHA = 0.40  # Keep the CTA visibly present during the low-opacity interval.
 
 
 def _sms_cta_vertical_position(panel_height: int = CTA_PANEL_HEIGHT) -> int:
@@ -807,7 +807,8 @@ def _sms_cta_fade_alpha(frame_index: int, fps: int = CTA_FADE_FPS) -> float:
     # Smoothly switch on; after this short ramp the instruction stays at full opacity.
     if phase < fade_in_frames:
         progress = (phase + 1) / fade_in_frames
-        return 0.5 - 0.5 * math.cos(math.pi * progress)
+        eased = 0.5 - 0.5 * math.cos(math.pi * progress)
+        return CTA_FADE_MIN_ALPHA + (1.0 - CTA_FADE_MIN_ALPHA) * eased
 
     phase -= fade_in_frames
     if phase < hold_frames:
@@ -818,10 +819,11 @@ def _sms_cta_fade_alpha(frame_index: int, fps: int = CTA_FADE_FPS) -> float:
         # Keep the final fade frame faintly visible; the following off phase
         # performs the actual switch-off and preserves the exact 2:1 frame ratio.
         progress = (phase + 1) / (fade_out_frames + 1)
-        return 0.5 + 0.5 * math.cos(math.pi * progress)
+        eased = 0.5 + 0.5 * math.cos(math.pi * progress)
+        return CTA_FADE_MIN_ALPHA + (1.0 - CTA_FADE_MIN_ALPHA) * eased
 
-    # The indicator remains completely dark for the final third of the cycle.
-    return 0.0
+    # Keep a dim but still readable presence instead of hiding the order panel.
+    return CTA_FADE_MIN_ALPHA
 
 
 def _draw_sms_cta_order_terms(image, font_file: str, font_size: int) -> None:
