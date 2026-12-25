@@ -1587,6 +1587,74 @@ def test_rubika_upload_host_reports_status_when_error_code_is_missing():
     assert caught.value.submission_started is False
 
 
+def test_rubika_retries_upload_host_server_error_before_publication(tmp_path, monkeypatch):
+    import dayan_engine.destinations.messengers as messengers
+
+    delays = []
+    monkeypatch.setattr(messengers.time, "sleep", delays.append)
+
+    class FakeResponse:
+        status_code = 200
+        headers = {}
+
+        def __init__(self, payload):
+            self.payload = payload
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return self.payload
+
+    class FakeSession:
+        def __init__(self):
+            self.request_calls = 0
+            self.upload_calls = 0
+            self.send_calls = 0
+
+        def post(self, url, **kwargs):
+            if url.endswith("/requestSendFile"):
+                self.request_calls += 1
+                return FakeResponse({
+                    "status": "OK",
+                    "data": {"upload_url": "https://upload.rubika.example/video"},
+                })
+            if url == "https://upload.rubika.example/video":
+                self.upload_calls += 1
+                if self.upload_calls == 1:
+                    return FakeResponse({"status": "SERVER_ERROR"})
+                return FakeResponse({
+                    "status": "OK",
+                    "data": {"file_id": "file-after-retry"},
+                })
+            if url.endswith("/sendFile"):
+                self.send_calls += 1
+                return FakeResponse({
+                    "status": "OK",
+                    "data": {"message_id": "msg-after-retry"},
+                })
+            raise AssertionError(f"Unexpected Rubika endpoint: {url}")
+
+    session = FakeSession()
+    result = messengers.upload_rubika_video(
+        _video(tmp_path),
+        "عنوان",
+        "کپشن",
+        session=session,
+        env={
+            "RUBIKA_BOT_TOKEN": "test-token",
+            "RUBIKA_CHANNEL_ID": "channel-guid",
+        },
+    )
+
+    assert result["status"] == "uploaded"
+    assert result["message_id"] == "msg-after-retry"
+    assert session.request_calls == 1
+    assert session.upload_calls == 2
+    assert session.send_calls == 1
+    assert delays == [1]
+
+
 def test_rubika_video_upload_rejects_explicit_upload_host_errors(tmp_path):
     import pytest
     from dayan_engine.destinations.messengers import (
