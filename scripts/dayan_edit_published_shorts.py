@@ -313,6 +313,9 @@ def main() -> int:
     records = state.get("review_shorts", []) if isinstance(state, dict) else []
     store_base = engine.normalize_store_host(os.environ.get("DAYAN_STORE_HOST", ""))
     print(f"DAYAN_EDIT_CAPTION_TEMPLATE={pipeline.CAPTION_TEMPLATE_VERSION}")
+    only = os.environ.get("DAYAN_EDIT_ONLY_DESTINATIONS", "").strip()
+    if only:
+        print(f"DAYAN_EDIT_ONLY_DESTINATIONS={only}")
     if not store_base:
         print("DAYAN_EDIT_ABORT store_host_not_configured")
         return 2
