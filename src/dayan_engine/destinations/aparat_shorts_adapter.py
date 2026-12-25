@@ -75,6 +75,10 @@ def _reconcile_submission(
     snapshot = list_channel_shorts(username, count=50)
     for post in snapshot.get("posts", []):
         post_id = str(post.get("post_id") or "")
+        # A description match alone is insufficient: require an actual
+        # short_videos entry from the public Shorts profile API.
+        if not post.get("video_ids"):
+            continue
         if expected_post_id and post_id == expected_post_id:
             return post
         if _post_description_matches(post, description):
