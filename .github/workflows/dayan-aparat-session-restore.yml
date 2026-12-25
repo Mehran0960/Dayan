@@ -430,8 +430,21 @@ jobs:
           echo "no" | "$AVDMANAGER" create avd -n "dayan_restore" -k "system-images;android-35;google_apis;x86_64" -d "pixel_7_pro" --force
           "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx "dayan_restore"
           "$ANDROID_HOME/emulator/emulator" -avd "dayan_restore" -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -port 5556 > "$RUNNER_TEMP/aparat-fresh-runner-emulator.log" 2>&1 &
+          EMULATOR_PID=$!
+          sleep 3
+          if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
+            echo "RESTORE: emulator process exited before ADB became ready"
+            tail -n 240 "$RUNNER_TEMP/aparat-fresh-runner-emulator.log" || true
+            exit 1
+          fi
           adb start-server
-          timeout 180 adb -s emulator-5556 wait-for-device
+          timeout 240 adb -s emulator-5556 wait-for-device || {
+            echo "RESTORE: ADB did not observe emulator-5556 within 240 seconds"
+            adb devices -l || true
+            tail -n 240 "$RUNNER_TEMP/aparat-fresh-runner-emulator.log" || true
+            exit 1
+          }
+          adb -s emulator-5556 get-state
           BOOTED=""
           for attempt in $(seq 1 60); do
             BOOTED="$(timeout 20 adb -s emulator-5556 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
