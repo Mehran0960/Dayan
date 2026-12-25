@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   publish-one-rubino-test:
-    if: github.actor == 'Mehran0960' && github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, '[DAYAN_ONE_SHOT_REVIEW_20261222_0550]')
+    if: ${{ false }} # TEMP: Dayan publishing paused pending visual template confirmation
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
