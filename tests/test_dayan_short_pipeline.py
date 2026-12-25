@@ -2311,38 +2311,38 @@ def test_rendered_duration_guard_blocks_material_truncation():
         pipeline._validate_rendered_duration(24.0, 0.0)
 
 
-def test_publication_cadence_uses_fixed_47_minute_target_and_previous_runtime_lead(monkeypatch):
+def test_publication_cadence_uses_fixed_40_minute_minimum_and_previous_runtime_lead(monkeypatch):
     from datetime import datetime, timedelta
     from dayan_test_publisher import relay as engine
 
     zone = engine.TIMEZONE
     now = datetime(2026, 12, 19, 10, 0, tzinfo=zone)
 
-    assert engine.MIN_PUBLISH_INTERVAL_MINUTES == 47
-    assert engine.MAX_PUBLISH_INTERVAL_MINUTES == 47
-    assert engine.DEFAULT_PUBLISH_INTERVAL_MINUTES == 47
-    assert engine.choose_next_publish_interval_minutes() == 47
+    assert engine.MIN_PUBLISH_INTERVAL_MINUTES == 40
+    assert engine.MAX_PUBLISH_INTERVAL_MINUTES == 40
+    assert engine.DEFAULT_PUBLISH_INTERVAL_MINUTES == 40
+    assert engine.choose_next_publish_interval_minutes() == 40
 
-    last_at_46_minutes = (now - timedelta(minutes=46)).isoformat()
-    last_at_47_minutes = (now - timedelta(minutes=47)).isoformat()
+    last_at_39_minutes = (now - timedelta(minutes=39)).isoformat()
+    last_at_40_minutes = (now - timedelta(minutes=40)).isoformat()
     assert engine.publish_cooldown_remaining_seconds(
-        {"last_published_at": last_at_46_minutes, "next_publish_interval_minutes": 15},
+        {"last_published_at": last_at_39_minutes, "next_publish_interval_minutes": 15},
         now=now,
     ) == 60
     assert engine.publish_cooldown_remaining_seconds(
-        {"last_published_at": last_at_47_minutes, "next_publish_interval_minutes": 15},
+        {"last_published_at": last_at_40_minutes, "next_publish_interval_minutes": 15},
         now=now,
     ) == 0
 
     # A previous 15-minute cycle is dispatched 15 minutes early.
-    last_at_31_minutes = (now - timedelta(minutes=31)).isoformat()
-    last_at_32_minutes = (now - timedelta(minutes=32)).isoformat()
+    last_at_24_minutes = (now - timedelta(minutes=24)).isoformat()
+    last_at_25_minutes = (now - timedelta(minutes=25)).isoformat()
     assert engine.publish_cooldown_remaining_seconds(
-        {"last_published_at": last_at_31_minutes, "last_publish_duration_seconds": 900},
+        {"last_published_at": last_at_24_minutes, "last_publish_duration_seconds": 900},
         now=now,
     ) == 60
     assert engine.publish_cooldown_remaining_seconds(
-        {"last_published_at": last_at_32_minutes, "last_publish_duration_seconds": 900},
+        {"last_published_at": last_at_25_minutes, "last_publish_duration_seconds": 900},
         now=now,
     ) == 0
 
@@ -3417,6 +3417,9 @@ def test_archive_exhaustion_replays_only_products_with_fresh_confirmed_sms_cache
 
 
 def test_same_product_new_source_can_reuse_prior_verified_shop_only_with_fresh_exact_sms_cache(tmp_path, monkeypatch):
+    from datetime import datetime, timezone
+
+    verified_at = datetime.now(timezone.utc).isoformat()
     cache_path = tmp_path / "sms-cache.json"
     state_path = tmp_path / "state.json"
     cache_path.write_text(json.dumps({
@@ -3424,7 +3427,7 @@ def test_same_product_new_source_can_reuse_prior_verified_shop_only_with_fresh_e
             "sms_code": "1189607",
             "sms_number": "100081",
             "shop_domain": "shop-a.affdn.ir",
-            "verified_at": "2026-12-23T09:00:00+00:00",
+            "verified_at": verified_at,
         }
     }), encoding="utf-8")
     state_path.write_text(json.dumps({
