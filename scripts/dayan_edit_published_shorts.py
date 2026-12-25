@@ -267,7 +267,26 @@ def prepare_content(target: dict, state_record: dict, store_base: str):
     )
     if not product_title:
         raise RuntimeError("verified_product_title_missing")
-    sms = pipeline.fetch_sms_order_details(product_code, store_base)
+    try:
+        sms = pipeline.fetch_sms_order_details(product_code, store_base)
+        print(
+            f"DAYAN_EDIT_SMS_VERIFIED source={source_id} "
+            f"product_code={product_code} exact_product_sms=true"
+        )
+    except Exception as exc:
+        # SMS details are optional for metadata correction. Never let a missing,
+        # out-of-stock or unreadable banner block valid title/price/link updates.
+        sms = {
+            "sms_code": "",
+            "sms_number": "",
+            "instruction": "",
+            "banner_caption": None,
+        }
+        print(
+            f"DAYAN_EDIT_SMS_OPTIONAL_FALLBACK source={source_id} "
+            f"product_code={product_code} error={type(exc).__name__}; "
+            "caption_and_metadata_updates_continue_without_unverified_digits."
+        )
     caption = pipeline.build_short_caption(
         product_title,
         item.get("source_caption", ""),
