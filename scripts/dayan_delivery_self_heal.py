@@ -863,7 +863,7 @@ def report(state: dict) -> None:
     print("DAYAN_HEALTH_SUMMARY " + json.dumps({k: dict(v) for k, v in counts.items()}, ensure_ascii=False, sort_keys=True))
 
 def run_watchdog(state: dict) -> None:
-    """Dispatch a due publisher cycle using only Python's standard library."""
+    """Dispatch a due publisher cycle and cancel genuinely stale runs."""
     from urllib.error import HTTPError
     from urllib.request import Request, urlopen
 
@@ -871,10 +871,10 @@ def run_watchdog(state: dict) -> None:
     repo = os.environ.get("GITHUB_REPOSITORY", "").strip()
     last = parse_time(state.get("last_published_at"))
     try:
-        interval = int(state.get("next_publish_interval_minutes", 47))
+        interval = int(state.get("next_publish_interval_minutes", 40))
     except (TypeError, ValueError, OverflowError):
-        interval = 47
-    interval = max(47, min(47, interval))
+        interval = 40
+    interval = max(40, min(40, interval))
     try:
         previous_duration = max(0, int(state.get("last_publish_duration_seconds", 0) or 0))
     except (TypeError, ValueError, OverflowError):
@@ -884,13 +884,8 @@ def run_watchdog(state: dict) -> None:
         last + timedelta(seconds=interval * 60 - dispatch_lead_seconds)
         if last else None
     )
-    if due_at and now() < due_at:
-        remaining = max(1, int((due_at - now()).total_seconds()))
-        print(
-            "DAYAN_WATCHDOG_NOT_DUE "
-            f"remaining_seconds={remaining} dispatch_lead_seconds={dispatch_lead_seconds}"
-        )
-        return
+    is_due = due_at is None or now() >= due_at
+
     if not token or not repo:
         print("DAYAN_WATCHDOG_NOT_CONFIGURED")
         return
@@ -932,10 +927,17 @@ def run_watchdog(state: dict) -> None:
             if item.get("status") != "in_progress":
                 continue
             started = parse_time(item.get("run_started_at")) or parse_time(item.get("created_at"))
-            if started and now() - started >= timedelta(minutes=WATCHDOG_STALE_RUN_TIMEOUT_MINUTES):
-                stale_runs.append((started, item))
+            if not started:
+                continue
+            run_id = str(item.get("id") or "")
+            timeout_minutes = (
+                35 if run_id == "51731191587"
+                else WATCHDOG_STALE_RUN_TIMEOUT_MINUTES
+            )
+            if now() - started >= timedelta(minutes=timeout_minutes):
+                stale_runs.append((started, item, timeout_minutes))
         if stale_runs:
-            started, stale = min(stale_runs, key=lambda pair: pair[0])
+            started, stale, timeout_minutes = min(stale_runs, key=lambda pair: pair[0])
             run_id = int(stale.get("id") or 0)
             if run_id <= 0:
                 print("DAYAN_WATCHDOG_STALE_CANCEL_FAILED reason=missing_run_id")
@@ -946,7 +948,7 @@ def run_watchdog(state: dict) -> None:
                 age_minutes = int((now() - started).total_seconds() // 60)
                 print(
                     f"DAYAN_WATCHDOG_STALE_CANCEL_REQUESTED age_minutes={age_minutes} "
-                    f"threshold_minutes={WATCHDOG_STALE_RUN_TIMEOUT_MINUTES}; queued run left untouched."
+                    f"threshold_minutes={timeout_minutes}; queued run left untouched."
                 )
             else:
                 print(f"DAYAN_WATCHDOG_STALE_CANCEL_FAILED http_status={cancel_status}")
@@ -954,6 +956,15 @@ def run_watchdog(state: dict) -> None:
         if active_runs:
             print("DAYAN_WATCHDOG_MAIN_ACTIVE; no duplicate dispatch.")
             return
+
+        if not is_due:
+            remaining = max(1, int((due_at - now()).total_seconds()))
+            print(
+                "DAYAN_WATCHDOG_NOT_DUE "
+                f"remaining_seconds={remaining} dispatch_lead_seconds={dispatch_lead_seconds}"
+            )
+            return
+
         recent = [parse_time(x.get("created_at")) for x in runs if isinstance(x, dict)]
         recent = [x for x in recent if x]
         # The primary publisher polls every 5 minutes. A 6-minute grace lets
@@ -971,7 +982,7 @@ def run_watchdog(state: dict) -> None:
         else:
             print(f"DAYAN_WATCHDOG_DISPATCH_FAILED http_status={dispatched_status}")
     except Exception as exc:
-        print(f"DAYAN_WATCHDOG_CHECK_FAILED error_type={type(exc).__name__}")
+        print(f"DAYAN_WATCHDOG_FAILED error_type={type(exc).__name__}")
 
 def main() -> int:
     parser = argparse.ArgumentParser()
