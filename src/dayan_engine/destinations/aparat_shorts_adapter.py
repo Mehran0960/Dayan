@@ -115,7 +115,10 @@ def publish_aparat_shorts_video(
     if not video.is_file() or video.stat().st_size <= 0:
         raise AparatShortsUploadError("Dayan's rendered Shorts video is missing.")
     source_sha = hashlib.sha256(video.read_bytes()).hexdigest()
-    publication_key = f"{run_id}:{source_id}:{product_code}"
+    # Idempotency is global across GitHub runs, not scoped to a workflow run.
+    # A new run must reconcile the previous result instead of creating a
+    # duplicate public post after an interrupted/failed runner.
+    publication_key = f"{source_id}:{product_code}"
     ledger_path = Path(source_env.get("DAYAN_APARAT_SHORTS_LEDGER", str(DEFAULT_LEDGER)))
     ledger = _read_ledger(ledger_path)
     deliveries = ledger["deliveries"]
