@@ -47,7 +47,7 @@ SMS_BANNER_FORMATS = (
     ("1", "2", "Instagram/SMSPost"),
     ("1", "4", "Instagram/NoSize"),
 )
-CAPTION_TEMPLATE_VERSION = "verified_product_title_fixed_fields_no_source_description_v6"
+CAPTION_TEMPLATE_VERSION = "offerchin_exact_order_visible_url_signoff_v7"
 MIN_SOURCE_DURATION_SECONDS = 0.0  # Kept for compatibility; no content-duration threshold is applied.
 SMS_ORDER_BACKOFF_BASE_MINUTES = 90
 SMS_ORDER_BACKOFF_MAX_MINUTES = 120
@@ -1107,10 +1107,8 @@ def build_short_caption(
     sms_instruction: str | None = None,
     banner_caption: str | None = None,
 ) -> str:
-    """Build a source-trusted title/optional-price/link/purchase-terms caption."""
+    """Build the standard OfferChin caption with verified order details and visible URL."""
     details = product_details if isinstance(product_details, dict) else {}
-    # The trusted source-derived product title is the publication title authority.
-    # A banner headline is untrusted promotional copy and must never override it.
     page_title = str(details.get("title") or "").strip()
     requested_title = str(product_title or "").strip()
     page_tokens = _product_title_tokens(page_title)
@@ -1122,28 +1120,45 @@ def build_short_caption(
         else (page_title or requested_title)
     )
     title = html.escape(build_video_title(verified_title, 90))
-    # Source captions are not visual proof that their free-form copy describes
-    # the selected video. Never copy unverified source text into public captions.
 
-    current_price = (
-        details.get("discounted_price")
-        or details.get("original_price")
-    )
+    current_price = details.get("discounted_price") or details.get("original_price")
     full_price = _format_full_price_toman(current_price)
 
-    safe_url = html.escape(affiliate_url, quote=True)
+    # Never invent, borrow or reuse another product's SMS digits.
+    sms_order = extract_sms_order_details(str(sms_instruction or ""))
+    if not sms_order and banner_caption:
+        sms_order = extract_sms_order_details(str(banner_caption))
+    if sms_order:
+        sms_code = _fa_digits(str(sms_order["sms_code"]))
+        sms_number = _fa_digits(str(sms_order["sms_number"]))
+        order_instruction = f"📩 ارسال عدد {sms_code} به شماره {sms_number}"
+    else:
+        order_instruction = "📩 ثبت سفارش از طریق لینک اختصاصی خرید"
+
+    safe_url = html.escape(str(affiliate_url or "").strip(), quote=True)
+    visible_url = html.escape(str(affiliate_url or "").strip(), quote=False)
     divider = "────────────"
-    sections = [f"🛍 {title}"]
+    lines = [f"🛍 {title}", "", divider]
     if full_price:
-        sections.extend([divider, f"💰 قیمت: {full_price}"])
-    sections.extend([
+        lines.extend(["", f"💰 قیمت: {full_price}", "", divider])
+    lines.extend([
+        "",
+        "✅ ثبت سفارش :",
+        order_instruction,
+        "",
+        "🔗 لینک اختصاصی خرید",
+        f'<a href="{safe_url}">{visible_url}</a>',
+        "",
         divider,
-        f'🔗 <a href="{safe_url}">لینک اختصاصی خرید</a>',
-        divider,
-        "💳 پرداخت درب منزل\n🔁 ضمانت مرجوعی",
-        "\u200b",
+        "",
+        "💳 پرداخت درب منزل",
+        "🔁 ضمانت مرجوعی",
+        "",
+        "@OfferChin",
+        "",
+        "",
     ])
-    caption = "\n\n".join(sections)
+    caption = "\n".join(lines)
     assert_public_content_allowed(caption=caption)
     if len(caption) > 1000:
         raise RuntimeError("The generated ad caption exceeds the safe Telegram caption length.")
@@ -4503,9 +4518,10 @@ def publish_best_review_short() -> bool:
                         "external destination attempts continue independently."
                     )
 
+            # Preserve the requested final blank line after @OfferChin.
             external_description = html.unescape(
                 re.sub(r"<[^>]+>", "", caption)
-            ).strip()
+            ).lstrip("\\n")
 
             def _persist_external_delivery(destination: str, outcome: dict) -> None:
                 try:
