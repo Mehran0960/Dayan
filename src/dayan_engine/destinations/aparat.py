@@ -435,7 +435,7 @@ def verify_uploaded_aparat_video(
         "reason": "" if verified else "title_or_public_processing_check_failed",
         "title": actual_title,
         "process": process,
-        "is_hidden": is_hidden if hidden_value is not None else None,
+        "is_hidden": is_hidden if visibility_known else None,
         "video_id": str(record.get("id") or attrs.get("id") or ""),
     }
 
