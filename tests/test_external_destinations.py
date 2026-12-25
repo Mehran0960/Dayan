@@ -99,7 +99,7 @@ def test_one_provider_failure_does_not_skip_other_destinations(tmp_path):
 def test_unavailable_credentials_are_pending_not_a_pipeline_failure(tmp_path):
     results = publish_to_destinations(_video(tmp_path), "عنوان", "توضیح", env={})
 
-    assert set(results) == {"aparat", "filo", "youtube", "telegram", "bale", "rubika", "eitaa", "rubino"}
+    assert set(results) == {"aparat", "aparat_shorts", "filo", "youtube", "telegram", "bale", "rubika", "eitaa", "rubino"}
     assert all(item["status"] == "pending_credentials" for item in results.values())
 
 
@@ -2498,3 +2498,83 @@ def test_rubika_application_rejection_preserves_public_send_boundary():
             submission_started_on_error=False,
         )
     assert before_send.value.submission_started is False
+
+
+def test_aparat_shorts_is_opt_in_and_locked_to_offerchin(tmp_path, monkeypatch):
+    from dayan_engine.destinations import aparat_shorts_adapter
+
+    calls = []
+
+    def fake_publish(*args, **kwargs):
+        calls.append((args, kwargs))
+        return {
+            "status": "published",
+            "post_id": "shorts-101",
+            "source_post_id": "21765",
+            "product_code": "51792",
+            "visibility": "public",
+        }
+
+    monkeypatch.setattr(aparat_shorts_adapter, "publish_aparat_shorts_video", fake_publish)
+    video = _video(tmp_path)
+
+    disabled = publish_to_destinations(
+        video, "عنوان", "کپشن",
+        env={
+            "APARAT_COOKIE_HEADER": "AuthV1=test",
+            "APARAT_SHORTS_TARGET_USERNAME": "OfferChin",
+        },
+    )
+    wrong_target = publish_to_destinations(
+        video, "عنوان", "کپشن",
+        env={
+            "DAYAN_APARAT_SHORTS_PUBLISH_ENABLED": "true",
+            "APARAT_COOKIE_HEADER": "AuthV1=test",
+            "APARAT_SHORTS_TARGET_USERNAME": "OtherChannel",
+        },
+    )
+    assert disabled["aparat_shorts"]["status"] == "pending_credentials"
+    assert wrong_target["aparat_shorts"]["status"] == "pending_credentials"
+    assert calls == []
+
+    enabled = publish_to_destinations(
+        video, "عنوان", "کپشن",
+        env={
+            "DAYAN_APARAT_SHORTS_PUBLISH_ENABLED": "true",
+            "APARAT_COOKIE_HEADER": "AuthV1=test",
+            "APARAT_SHORTS_TARGET_USERNAME": "OfferChin",
+            "DAYAN_APARAT_SHORTS_SOURCE_ID": "21765",
+            "DAYAN_APARAT_SHORTS_PRODUCT_CODE": "51792",
+        },
+    )
+    assert len(calls) == 1
+    assert enabled["aparat_shorts"]["status"] == "uploaded"
+    assert enabled["aparat_shorts"]["visibility"] == "public"
+    assert enabled["aparat_shorts"]["post_id"] == "shorts-101"
+
+
+def test_aparat_shorts_ambiguous_submission_is_not_marked_success(tmp_path, monkeypatch):
+    from dayan_engine.destinations import aparat_shorts_adapter
+
+    monkeypatch.setattr(
+        aparat_shorts_adapter,
+        "publish_aparat_shorts_video",
+        lambda *_args, **_kwargs: {
+            "status": "submission_unknown",
+            "error_code": "post_submission_may_have_been_accepted",
+            "visibility": "unknown",
+        },
+    )
+    results = publish_to_destinations(
+        _video(tmp_path),
+        "عنوان",
+        "کپشن",
+        env={
+            "DAYAN_APARAT_SHORTS_PUBLISH_ENABLED": "true",
+            "APARAT_COOKIE_HEADER": "AuthV1=test",
+            "APARAT_SHORTS_TARGET_USERNAME": "OfferChin",
+        },
+    )
+    assert results["aparat_shorts"]["status"] == "upload_result_unknown"
+    assert results["aparat_shorts"]["submission_started"] is True
+    assert results["aparat_shorts"]["visibility"] == "unknown"
