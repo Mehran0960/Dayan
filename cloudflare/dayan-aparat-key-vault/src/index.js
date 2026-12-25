@@ -10,8 +10,8 @@ const EXPECTED = {
   ],
   eventNames: ["push", "workflow_dispatch", "schedule"]
 };
-const CHUNK_BYTES = 524288;
-const MAX_CIPHERTEXT_BYTES = 125829120;
+const CHUNK_BYTES = 786432;
+const MAX_CIPHERTEXT_BYTES = 188743680;
 const MAX_CHUNKS = 240;
 const KEEP_SNAPSHOTS = 2;
 const utf8 = new TextEncoder();
@@ -222,7 +222,7 @@ async function handleSnapshotBegin(request, env) {
 }
 async function handleSnapshotChunk(request, env) {
   if (!await authorized(request)) return reply({ ok: false, error: "unauthorized" }, 401);
-  const parsed = await parseJson(request, 800000);
+  const parsed = await parseJson(request, 1100000);
   if (parsed.error) return reply({ ok: false, error: parsed.error }, parsed.status);
   const value = parsed.value;
   if (!validSnapshotId(value.snapshot_id) || !Number.isInteger(value.chunk_index) ||
@@ -231,7 +231,7 @@ async function handleSnapshotChunk(request, env) {
   }
   let bytes;
   try {
-    bytes = decodeBase64(value.data_b64, 700000);
+    bytes = decodeBase64(value.data_b64, 1050000);
   } catch {
     return reply({ ok: false, error: "invalid_chunk_data" }, 400);
   }
