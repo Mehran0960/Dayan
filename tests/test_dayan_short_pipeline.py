@@ -1285,8 +1285,12 @@ def test_caption_omits_price_when_source_has_no_verified_price():
         product_code="49932",
     )
     assert "💰 قیمت:" not in caption
-    assert "لینک اختصاصی خرید" in caption
-    assert caption.endswith("\n\n\u200b")
+    assert "✅ ثبت سفارش :" in caption
+    assert "📩 ثبت سفارش از طریق لینک اختصاصی خرید" in caption
+    assert "🔗 لینک اختصاصی خرید" in caption
+    assert "https://irangajet.affdn.ir/fastcart/49932</a>" in caption
+    assert "@OfferChin" in caption
+    assert caption.endswith("\n\n")
 
 
 
