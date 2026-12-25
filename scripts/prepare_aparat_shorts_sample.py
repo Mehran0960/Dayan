@@ -33,9 +33,9 @@ def main() -> None:
         source_video = work_dir / f"source-{SOURCE_POST_ID}.mp4"
         print(f"Preparing existing Dayan source post {SOURCE_POST_ID}; build-only mode.")
         pipeline._download_source(SOURCE_POST_ID, source_video)
-        source_duration = pipeline._validate_source_duration(
-            pipeline._probe_duration(source_video)
-        )
+        source_duration = float(pipeline._probe_duration(source_video))
+        if not (source_duration > 0):
+            raise RuntimeError("Downloaded source video has no valid positive duration.")
         title = pipeline.build_video_title(PRODUCT_TITLE)
         pipeline.render_vertical_sms_short(
             source_video,
@@ -50,7 +50,11 @@ def main() -> None:
 
     rendered_duration = pipeline._probe_duration(output_video)
     expected_duration = min(source_duration, pipeline.MAX_SHORT_SECONDS)
-    pipeline._validate_rendered_duration(expected_duration, rendered_duration)
+    if rendered_duration <= 0 or abs(expected_duration - rendered_duration) > max(1.0, expected_duration * 0.02):
+        raise RuntimeError(
+            f"Rendered sample duration mismatch: expected about {expected_duration:.2f}s, "
+            f"got {rendered_duration:.2f}s."
+        )
 
     digest = hashlib.sha256(output_video.read_bytes()).hexdigest()
     manifest = {
