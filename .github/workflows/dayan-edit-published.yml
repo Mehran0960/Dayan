@@ -68,6 +68,7 @@ jobs:
           OFFERCHIN_TELEGRAM_CHAT_ID: "@OfferChin"
           BALE_BOT_TOKEN: ${{ secrets.BALE_BOT_TOKEN }}
           BALE_CHANNEL_ID: ${{ secrets.BALE_CHANNEL_ID }}
+          DAYAN_EDIT_ONLY_DESTINATIONS: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[DAYAN_EDIT_RETRY_YOUTUBE_ONLY]') && 'youtube' || '' }}
           APARAT_COOKIE_HEADER: ${{ secrets.APARAT_COOKIE_HEADER }}
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
