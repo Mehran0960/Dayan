@@ -119,25 +119,20 @@ jobs:
             adb shell settings put secure accessibility_enabled 1
             adb shell settings get secure enabled_accessibility_services | grep -Fq "ir.dayan.aparatagent.debug/ir.dayan.aparatagent.AparatUiProbeService"
             adb logcat -c >/dev/null 2>&1 || true
-            adb logcat -v threadtime > "$RUNNER_TEMP/aparat-logcat.txt" 2>&1 &
-            LOGCAT_PID=$!
-            adb shell dumpsys accessibility > "$RUNNER_TEMP/accessibility-state-before-launch.txt" || true
+            adb shell dumpsys accessibility > "$RUNNER_TEMP/accessibility-state-before-launch.txt" 2>&1 || true
             timeout 15 adb shell monkey -p com.aparat 1 || true
             sleep 6
-            {
-              echo "=== ADB devices ==="
-              adb devices -l || true
-              echo "=== Aparat PID ==="
-              adb shell pidof com.aparat || true
-              echo "=== Resumed activity ==="
-              adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | tail -n 5 || true
-              echo "=== Window focus ==="
-              adb shell dumpsys window windows | grep -E "mCurrentFocus|mFocusedApp" | tail -n 5 || true
-            } > "$RUNNER_TEMP/aparat-launch-state.txt" 2>&1
+            echo "=== ADB devices ===" > "$RUNNER_TEMP/aparat-launch-state.txt"
+            adb devices -l >> "$RUNNER_TEMP/aparat-launch-state.txt" 2>&1 || true
+            echo "=== Aparat PID ===" >> "$RUNNER_TEMP/aparat-launch-state.txt"
+            adb shell pidof com.aparat >> "$RUNNER_TEMP/aparat-launch-state.txt" 2>&1 || true
+            echo "=== Resumed activity ===" >> "$RUNNER_TEMP/aparat-launch-state.txt"
+            adb shell dumpsys activity activities 2>&1 | grep -E "mResumedActivity|topResumedActivity" | tail -n 5 >> "$RUNNER_TEMP/aparat-launch-state.txt" || true
+            echo "=== Window focus ===" >> "$RUNNER_TEMP/aparat-launch-state.txt"
+            adb shell dumpsys window windows 2>&1 | grep -E "mCurrentFocus|mFocusedApp" | tail -n 5 >> "$RUNNER_TEMP/aparat-launch-state.txt" || true
             timeout 12 adb exec-out screencap -p > "$RUNNER_TEMP/aparat-ui-before-back.png" 2> "$RUNNER_TEMP/screencap.stderr" || true
             timeout 8 adb shell run-as ir.dayan.aparatagent.debug cat shared_prefs/aparat_probe.xml > "$RUNNER_TEMP/aparat-ui-probe-initial.xml" 2> "$RUNNER_TEMP/run-as.stderr" || true
-            kill "$LOGCAT_PID" >/dev/null 2>&1 || true
-            wait "$LOGCAT_PID" >/dev/null 2>&1 || true
+            timeout 15 adb logcat -d -v threadtime > "$RUNNER_TEMP/aparat-logcat.txt" 2>&1 || true
             if [ -s "$RUNNER_TEMP/aparat-ui-probe-initial.xml" ]; then echo "Sanitized Aparat UI tree captured."; else echo "UI tree not available; launch state, logcat and screenshots are retained."; fi
 
       - name: Collect smoke-test evidence
