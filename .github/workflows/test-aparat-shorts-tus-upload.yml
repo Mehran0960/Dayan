@@ -1,0 +1,174 @@
+name: Aparat Shorts One-time TUS Upload Test (No Public Post)
+
+on:
+  push:
+    branches:
+      - feat/aparat-shorts-public-verification
+    paths:
+      - ".github/workflows/test-aparat-shorts-tus-upload.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aparat-shorts-one-time-tus-upload
+  cancel-in-progress: false
+
+jobs:
+  upload-one-approved-sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      APARAT_COOKIE_HEADER: ${{ secrets.APARAT_COOKIE_HEADER }}
+      PYTHONPATH: ${{ github.workspace }}/src
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - name: Check out the isolated Shorts uploader
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: feat/aparat-shorts-public-verification
+          persist-credentials: false
+
+      - name: Check out the approved Dayan sample builder
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: feat/aparat-shorts-pipeline-foundation
+          path: sample-source
+          persist-credentials: false
+
+      - name: Install FFmpeg and isolated Python dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get install -y ffmpeg fontconfig fonts-noto-core fonts-dejavu-core
+          fc-cache -f
+          python -m pip install --disable-pip-version-check --retries 3 --timeout 60 "requests>=2.32,<3"
+
+      - name: Build one existing approved Dayan sample
+        working-directory: sample-source
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check --retries 3 --timeout 60 "pytest>=8,<10"
+          python -m pip install --disable-pip-version-check --retries 3 --timeout 60 -e ".[dev]"
+          python -m pip install --disable-pip-version-check --retries 3 --timeout 60 -r scripts/dayan_test_publisher/requirements.txt
+          python -m pytest tests/test_dayan_short_pipeline.py -q
+          python scripts/prepare_aparat_shorts_sample.py
+
+      - name: Convert, create one TUS upload, and upload its cover (no public post)
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${APARAT_COOKIE_HEADER:-}" ]]; then
+            echo "SHORTS_TUS_TEST cookie_configured=false"
+            exit 1
+          fi
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import sys
+
+          from dayan_engine.destinations.aparat_shorts_upload import (
+              create_cover_image,
+              read_upload_criteria,
+              request_conversion_plan,
+              run_conversion,
+              upload_short_cover,
+              upload_video_tus,
+              validate_media_against_criteria,
+              verify_authenticated_aparat_username,
+          )
+
+          cookie = os.environ["APARAT_COOKIE_HEADER"]
+          work = Path("artifacts/aparat-shorts-tus-test")
+          work.mkdir(parents=True, exist_ok=True)
+          source = Path("sample-source/artifacts/aparat-shorts-sample/dayan-aparat-shorts-sample.mp4")
+          output = work / "dayan-aparat-shorts-converted.mp4"
+          cover = work / "dayan-aparat-shorts-cover.jpg"
+          state_path = work / "upload-result.json"
+          state = {
+              "target_username": "OfferChin",
+              "source_channel": "@Dayan_video",
+              "source_post_id": 3809,
+              "product_code": "39243",
+              "status": "started",
+              "public_post_created": False,
+          }
+
+          def persist():
+              state_path.write_text(
+                  json.dumps(state, ensure_ascii=False, indent=2) + "\n",
+                  encoding="utf-8",
+              )
+
+          try:
+              verified_username = verify_authenticated_aparat_username(
+                  cookie, "OfferChin"
+              )
+              state["authenticated_username"] = verified_username
+              criteria = read_upload_criteria(cookie)
+              if not criteria.can_upload:
+                  raise RuntimeError("Account permission check did not allow Shorts upload.")
+              state["can_upload"] = True
+              state["criteria_confirmed"] = True
+
+              validate_media_against_criteria(source, criteria)
+              plan = request_conversion_plan(source, cookie)
+              run_conversion(source, output, plan, timeout_seconds=600)
+              converted_meta = validate_media_against_criteria(output, criteria)
+              state["conversion"] = "success"
+              state["converted_size_bytes"] = output.stat().st_size
+              state["converted_sha256"] = hashlib.sha256(output.read_bytes()).hexdigest()
+              state["converted_media"] = converted_meta
+
+              create_cover_image(output, cover, criteria, at_seconds=1.0)
+              state["cover_image"] = "created"
+              state["cover_size_bytes"] = cover.stat().st_size
+              persist()
+
+              tus = upload_video_tus(output, criteria, cookie)
+              state["tus_upload"] = "complete"
+              state["server_file_id"] = tus.server_file_id
+              state["uploaded_bytes"] = tus.bytes_uploaded
+              state["uploaded_sha256"] = tus.sha256
+              persist()
+
+              cover_id = upload_short_cover(cover, criteria, cookie)
+              state["cover_upload"] = "complete"
+              state["cover_id"] = cover_id
+              state["status"] = "uploaded_pending_public_post"
+              state["public_post_created"] = False
+              persist()
+              print("SHORTS_TUS_TEST_RESULT " + json.dumps({
+                  "status": state["status"],
+                  "target_username": verified_username,
+                  "source_post_id": 3809,
+                  "conversion": state["conversion"],
+                  "tus_upload": state["tus_upload"],
+                  "uploaded_bytes": tus.bytes_uploaded,
+                  "media_sha256": tus.sha256,
+                  "cover_upload": state["cover_upload"],
+                  "public_post_created": False,
+                  "schedule_enabled": False,
+              }, ensure_ascii=False, sort_keys=True))
+          except Exception as exc:
+              state["status"] = "failed"
+              state["error_type"] = type(exc).__name__
+              persist()
+              raise
+          finally:
+              # Never print, serialize or artifact the authentication cookie.
+              cookie = ""
+              os.environ.pop("APARAT_COOKIE_HEADER", None)
+          PY
+
+      - name: Preserve the one-time upload result without credentials
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: aparat-shorts-one-time-upload-result
+          path: artifacts/aparat-shorts-tus-test/
+          if-no-files-found: ignore
+          retention-days: 2
