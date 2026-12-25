@@ -395,7 +395,6 @@ def _decode_rubika_response(
 
 # [DAYAN_RUBIKA_TEST:45638:21653] isolated destination-only diagnostic after safe status reporting
 def _decode_rubika_upload_response(response) -> dict:
-    # Owner-authorized Rubika-only replay verifies this parser without touching sibling destinations.
     """Decode the separate file-upload host response.
 
     Rubika's Bot API file-upload hand-off is distinct from its Bot API JSON
@@ -458,6 +457,19 @@ def _decode_rubika_pre_send_response(response, provider: str) -> dict:
     )
 
 
+def _rubika_upload_host_status(response) -> tuple[str, str]:
+    """Return sanitized enum-like upload-host status and error code."""
+    try:
+        payload = response.json()
+    except (ValueError, TypeError):
+        return "", ""
+    if not isinstance(payload, dict):
+        return "", ""
+    status = str(payload.get("status") or "").strip().upper()
+    code = str(payload.get("error_code") or payload.get("code") or "").strip().upper()
+    return status, code
+
+
 def _rubika_pre_send_post(
     session,
     url: str,
@@ -490,6 +502,31 @@ def _rubika_pre_send_post(
             continue
 
         status_code = getattr(response, "status_code", None)
+        if provider == "rubika_video_upload":
+            upload_status, upload_code = _rubika_upload_host_status(response)
+            retryable_upload_statuses = {
+                "SERVER_ERROR", "INTERNAL_SERVER_ERROR",
+                "SERVICE_UNAVAILABLE", "TEMPORARY_ERROR", "TIMEOUT",
+            }
+            retryable_upload_codes = {
+                "SERVER_ERROR", "INTERNAL_SERVER_ERROR",
+                "SERVICE_UNAVAILABLE", "TEMPORARY_FAILURE", "TIMEOUT",
+            }
+            if (
+                upload_status in retryable_upload_statuses
+                or upload_code in retryable_upload_codes
+            ):
+                if attempt + 1 >= attempts:
+                    return _decode_rubika_pre_send_response(response, provider)
+                headers = getattr(response, "headers", {}) or {}
+                try:
+                    retry_after = float(headers.get("Retry-After", ""))
+                except (TypeError, ValueError):
+                    retry_after = None
+                delay = min(8, max(1, retry_after if retry_after is not None else 2**attempt))
+                time.sleep(delay)
+                continue
+
         if status_code in retryable_http_statuses:
             if attempt + 1 >= attempts:
                 return _decode_rubika_pre_send_response(response, provider)
