@@ -83,13 +83,13 @@ jobs:
               )
           PY
           CONFIG_BODY="$RUNNER_TEMP/shorts-configs.json"
-          CONFIG_STATUS="$(curl --silent --show-error --output "$CONFIG_BODY" --write-out '%{http_code}' \\
-            --connect-timeout 10 --max-time 25 \\
-            --header "Cookie: $COOKIE" \\
-            --header 'Accept: application/json' \\
-            --header 'User-Agent: Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36' \\
-            --header 'Origin: https://shorts.aparat.com' \\
-            --header 'Referer: https://shorts.aparat.com/' \\
+          CONFIG_STATUS="$(curl --silent --show-error --output "$CONFIG_BODY" --write-out '%{http_code}' \
+            --connect-timeout 10 --max-time 25 \
+            --header "Cookie: $COOKIE" \
+            --header 'Accept: application/json' \
+            --header 'User-Agent: Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36' \
+            --header 'Origin: https://shorts.aparat.com' \
+            --header 'Referer: https://shorts.aparat.com/' \
             'https://shorts.aparat.com/api/v1/configs')"
           ACCESS_TOKEN="$(python - "$CONFIG_STATUS" "$CONFIG_BODY" <<'PY'
           import json, sys
@@ -119,6 +119,7 @@ jobs:
               --connect-timeout 10 --max-time 60 \
               --request POST \
               --header "Cookie: $COOKIE" \
+              --header "Authorization: Bearer $ACCESS_TOKEN" \
               --header 'Accept: application/json' \
               --header 'Content-Type: application/json; charset=utf-8' \
               --header 'User-Agent: Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36' \
