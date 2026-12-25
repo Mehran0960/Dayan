@@ -150,10 +150,12 @@ def upload_youtube_video(
     except (TypeError, ValueError, OverflowError):
         pass
     video_title = (title_clean + suffix)[:100]
-    description_text = normalize_brand_display_name(str(description or "").strip()) or (
-        "ویدئوهای معرفی محصول و پیشنهادهای منتخب دایان.\n\n"
-        "اطلاعات سفارش و لینک اختصاصی خرید در توضیحات ویدئو درج می‌شود."
-    )
+    description_text = str(description or "")
+    if not description_text.strip():
+        description_text = (
+            "ویدئوهای معرفی محصول و پیشنهادهای منتخب دایان.\n\n"
+            "اطلاعات سفارش و لینک اختصاصی خرید در توضیحات ویدئو درج می‌شود."
+        )
     video = {
         "snippet": {
             "title": video_title,
