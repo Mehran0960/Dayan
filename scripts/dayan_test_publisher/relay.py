@@ -1166,7 +1166,7 @@ def resolve_product_ref(item, overrides):
     return {"route": route, "code": code}
 
 def choose_next_publish_interval_minutes():
-    """Use the 47-minute successful-publication target across all schedulers."""
+    """Use the 40-minute minimum successful-publication interval across all schedulers."""
     return MIN_PUBLISH_INTERVAL_MINUTES
 
 
