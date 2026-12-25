@@ -112,35 +112,77 @@ jobs:
       - name: Run existing Dayan source, price, SMS and Shorts publishing pipeline
         run: python scripts/dayan_aparat_shorts_pipeline.py
 
-      - name: Commit only Dayan publication state and Shorts idempotency ledger
+      - name: Persist the Shorts idempotency ledger on the experiment branch
         if: always()
         shell: bash
         run: |
           set -euo pipefail
+          if [[ ! -f data/aparat_shorts_delivery_ledger.json ]]; then
+            echo "No Shorts ledger was created in this run."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/aparat_shorts_delivery_ledger.json
+          if git diff --cached --quiet; then
+            echo "Shorts idempotency ledger is unchanged."
+            exit 0
+          fi
+          git commit -m "Save Aparat Shorts idempotency ledger [skip ci]"
+          git fetch origin feat/aparat-shorts-public-verification
+          git rebase origin/feat/aparat-shorts-public-verification
+          git push origin HEAD:feat/aparat-shorts-public-verification
+
+      - name: Preserve publication state and ledger for artifacts
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/dayan-aparat-shorts-publication-diagnostics"
+          if [[ -f scripts/dayan_test_publisher/state.json ]]; then
+            cp scripts/dayan_test_publisher/state.json "$RUNNER_TEMP/dayan-aparat-shorts-publication-diagnostics/state.json"
+          fi
+          if [[ -f data/aparat_shorts_delivery_ledger.json ]]; then
+            cp data/aparat_shorts_delivery_ledger.json "$RUNNER_TEMP/dayan-aparat-shorts-publication-diagnostics/shorts-ledger.json"
+          fi
+
+      - name: Sync shared Dayan publication state to main
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          STATE_BACKUP="$RUNNER_TEMP/dayan-aparat-shorts-publication-diagnostics/state.json"
+          if [[ ! -s "$STATE_BACKUP" ]]; then
+            echo "No Dayan state file is available; nothing to sync."
+            exit 0
+          fi
+
+          git fetch origin main
+          git checkout --detach origin/main
+          cp "$STATE_BACKUP" scripts/dayan_test_publisher/state.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add scripts/dayan_test_publisher/state.json
-          if [[ -f data/aparat_shorts_delivery_ledger.json ]]; then
-            git add data/aparat_shorts_delivery_ledger.json
-          fi
           if git diff --cached --quiet; then
-            echo "No Dayan Shorts state changes to save."
+            echo "Shared Dayan publication state is unchanged."
             exit 0
           fi
-          git commit -m "Save Dayan Aparat Shorts delivery state [skip ci]"
+          git commit -m "Sync Dayan publication state after Aparat Shorts cycle [skip ci]"
+
           for attempt in 1 2 3 4; do
-            git fetch origin feat/aparat-shorts-public-verification
-            if ! git rebase origin/feat/aparat-shorts-public-verification; then
+            git fetch origin main
+            if ! git rebase origin/main; then
               git rebase --abort || true
-              echo "State commit conflicts with experiment branch; refusing to discard state."
+              echo "Main state changed concurrently; refusing to overwrite the shared cadence state."
               exit 1
             fi
-            if git push origin HEAD:feat/aparat-shorts-public-verification; then
+            if git push origin HEAD:main; then
+              echo "DAYAN_SHARED_STATE_SYNCED target=main"
               exit 0
             fi
             sleep $((attempt * 2))
           done
-          echo "Could not persist Dayan Shorts state after four attempts."
+          echo "Could not sync Dayan state to main after four attempts."
           exit 1
 
       - name: Preserve sanitized publication diagnostics
@@ -148,8 +190,6 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: dayan-aparat-shorts-publication-diagnostics
-          path: |
-            data/aparat_shorts_delivery_ledger.json
-            scripts/dayan_test_publisher/state.json
+          path: ${{ runner.temp }}/dayan-aparat-shorts-publication-diagnostics/
           if-no-files-found: ignore
           retention-days: 7
