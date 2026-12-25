@@ -971,6 +971,54 @@ def select_next_price_verified_candidate(
         code = str(product_ref.get("code") or "")
         is_video = bool(chosen.get("video_url") or chosen.get("source_video_available"))
 
+        if is_video:
+            source_caption = str(chosen.get("source_caption") or "")
+            clean_lines = [
+                line.strip()
+                for line in clean_caption(source_caption).splitlines()
+                if line.strip()
+            ]
+            title = next(
+                (
+                    line for line in clean_lines
+                    if len(line) <= 100
+                    and not URL_RE.search(line)
+                    and not re.fullmatch(r"\\d{4,8}", normalize_digits(line))
+                    and not re.search(r"قیمت|تومان|ریال|پیامک|ثبت سفارش|ارسال عدد|شماره", line)
+                ),
+                "",
+            )
+            source_price = None
+            for line in source_caption.splitlines():
+                normalized_line = normalize_digits(line).replace("٬", ",").replace("،", ",")
+                if "تومان" not in normalized_line:
+                    continue
+                price_match = re.search(
+                    r"(?<!\\d)(\\d{1,3}(?:,\\d{3})+|\\d{5,})(?!\\d)",
+                    normalized_line,
+                )
+                if price_match:
+                    source_price = re.sub(r"\\D", "", price_match.group(1))
+                    break
+            product_details = {
+                "title": title or "",
+                "discounted_price": source_price,
+                "original_price": None,
+                "features": [],
+                "availability_status": "unknown",
+                "availability_source": "dayan_source_channel",
+                "page_found": False,
+                "source_details_trusted": True,
+                "partner_api_verified": False,
+            }
+            chosen["stock_confidence"] = "dayan_source_channel_trusted"
+            print(
+                f"DAYAN_SOURCE_FACTS_ACCEPTED source={int(chosen.get('source_message_id', 0) or 0)} "
+                f"product_code={code} price_from_source={'yes' if source_price else 'not_provided'} "
+                "external_product_checks=disabled"
+            )
+            return chosen, product_ref, product_details, None
+
         if product_store_resolver is not None:
             try:
                 resolved_shop = product_store_resolver(product_ref, chosen)
