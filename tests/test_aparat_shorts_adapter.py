@@ -146,3 +146,41 @@ def test_adapter_quarantines_ambiguous_post_and_never_blindly_retries(monkeypatc
     row = next(iter(ledger["deliveries"].values()))
     assert row["status"] == "submission_unknown"
     assert row["public_post_created"] is False
+
+
+def test_adapter_quarantines_ambiguous_tus_create_without_retry(monkeypatch, tmp_path):
+    source = tmp_path / "rendered.mp4"
+    source.write_bytes(b"dayan-rendered-video")
+    create_calls = []
+    posts = []
+    _patch_preparation(monkeypatch, tmp_path, create_calls=create_calls, posts=posts)
+    upload_calls = {"count": 0}
+
+    def ambiguous_upload(*_args, **_kwargs):
+        upload_calls["count"] += 1
+        raise TimeoutError("simulated TUS create timeout")
+
+    monkeypatch.setattr(adapter, "upload_video_tus", ambiguous_upload)
+    monkeypatch.setattr(adapter, "list_channel_shorts", lambda *_args, **_kwargs: {
+        "posts": [],
+        "count": 0,
+    })
+    description = "عنوان محصول\nقیمت\nثبت سفارش از سایت"
+
+    first = adapter.publish_aparat_shorts_video(
+        source, "عنوان", description, env=_env(tmp_path)
+    )
+    second_env = _env(tmp_path)
+    second_env["GITHUB_RUN_ID"] = "different-run-id-after-timeout"
+    second = adapter.publish_aparat_shorts_video(
+        source, "عنوان", description, env=second_env
+    )
+
+    assert first["status"] == "submission_unknown"
+    assert second["status"] == "submission_unknown"
+    assert upload_calls["count"] == 1
+    assert create_calls == []
+    ledger = json.loads((tmp_path / "ledger.json").read_text(encoding="utf-8"))
+    row = next(iter(ledger["deliveries"].values()))
+    assert row["status"] == "submission_unknown"
+    assert row["public_post_created"] is False
