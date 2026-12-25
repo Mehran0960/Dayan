@@ -49,7 +49,8 @@ jobs:
           from html import unescape
           import requests
           from dayan_engine.destinations.aparat import (
-              APARAT_ORIGIN, _cookie_header, _site_session
+              APARAT_ORIGIN, _cookie_header, _site_session,
+              verify_uploaded_aparat_video,
           )
 
           state = json.loads(
@@ -131,6 +132,24 @@ jobs:
                       "entry": entry["key"], "video_hash": video_hash,
                       "details_error": type(exc).__name__,
                   }
+
+              expected_title = entry["stored_title"]
+              if not expected_title:
+                  expected_title = str(attrs.get("title") or "")
+              try:
+                  verification = verify_uploaded_aparat_video(
+                      video_hash, expected_title, env=__import__("os").environ
+                  )
+                  detail["canonical_verification"] = {
+                      "verified": bool(verification.get("verified")),
+                      "reason": str(verification.get("reason") or ""),
+                      "title": str(verification.get("title") or "")[:100],
+                      "process": str(verification.get("process") or ""),
+                      "is_hidden": verification.get("is_hidden"),
+                      "video_id": str(verification.get("video_id") or ""),
+                  }
+              except Exception as exc:
+                  detail["canonical_verification_error"] = type(exc).__name__
 
               try:
                   page = session.get(
