@@ -66,7 +66,7 @@ class AparatUiProbeService : AccessibilityService() {
     private fun redact(value: String): String {
         val trimmed = value.replace(Regex("\\s+"), " ").trim()
         if (trimmed.isEmpty()) return ""
-        if (trimmed.contains('@') || Regex("\\+?\\d[\\d\\s-]{4,}").containsMatchIn(trimmed)) {
+        if (trimmed.contains('@') || Regex("\\+?\\d[\\d\\s-]{3,}").containsMatchIn(trimmed)) {
             return "[possible contact/code value omitted]"
         }
         if (Regex("https?://\\S+", RegexOption.IGNORE_CASE).containsMatchIn(trimmed)) {
