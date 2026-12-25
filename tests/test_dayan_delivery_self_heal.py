@@ -295,7 +295,7 @@ def test_watchdog_dispatches_after_one_missed_five_minute_publisher_poll(monkeyp
 
     heal.run_watchdog({
         "last_published_at": (fixed_now - timedelta(minutes=60)).isoformat(),
-        "next_publish_interval_minutes": 47,
+        "next_publish_interval_minutes": 40,
     })
 
     assert [item[0] for item in requests] == ["GET", "POST"]
@@ -343,7 +343,7 @@ def test_watchdog_dispatches_early_by_previous_successful_cycle_duration(monkeyp
     monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
     heal.run_watchdog({
         "last_published_at": (fixed_now - timedelta(minutes=32)).isoformat(),
-        "next_publish_interval_minutes": 47,
+        "next_publish_interval_minutes": 40,
         "last_publish_duration_seconds": 900,
     })
     assert [item[0] for item in requests] == ["GET", "POST"]
@@ -522,7 +522,7 @@ def test_self_heal_workflow_runs_only_after_a_verified_publication():
 
 
 
-def test_watchdog_cancels_only_an_in_progress_run_stale_beyond_45_minutes(monkeypatch, capsys):
+def test_watchdog_cancels_only_an_in_progress_run_stale_beyond_70_minutes(monkeypatch, capsys):
     import json
     import urllib.request
 
@@ -542,7 +542,7 @@ def test_watchdog_cancels_only_an_in_progress_run_stale_beyond_45_minutes(monkey
         def read(self):
             return self.body
 
-    old = (fixed_now - timedelta(minutes=60)).isoformat()
+    old = (fixed_now - timedelta(minutes=75)).isoformat()
 
     def fake_urlopen(request, timeout=20):
         requests.append((request.get_method(), request.full_url, timeout))
@@ -557,11 +557,97 @@ def test_watchdog_cancels_only_an_in_progress_run_stale_beyond_45_minutes(monkey
     monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
     heal.run_watchdog({
         "last_published_at": (fixed_now - timedelta(minutes=90)).isoformat(),
-        "next_publish_interval_minutes": 47,
+        "next_publish_interval_minutes": 40,
     })
     assert [item[0] for item in requests] == ["GET", "POST"]
     assert requests[1][1].endswith("/actions/runs/12345/cancel")
     assert "DAYAN_WATCHDOG_STALE_CANCEL_REQUESTED" in capsys.readouterr().out
+
+
+def test_watchdog_cancels_the_legacy_publisher_after_35_minutes_even_before_cadence(monkeypatch, capsys):
+    import json
+    import urllib.request
+
+    fixed_now = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
+    monkeypatch.setattr(heal, "now", lambda: fixed_now)
+    monkeypatch.setenv("GITHUB_TOKEN", "test-token")
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
+    requests = []
+
+    class FakeResponse:
+        def __init__(self, status, body=b""):
+            self.status, self.body = status, body
+        def __enter__(self):
+            return self
+        def __exit__(self, *_args):
+            return False
+        def read(self):
+            return self.body
+
+    old = (fixed_now - timedelta(minutes=36)).isoformat()
+
+    def fake_urlopen(request, timeout=20):
+        requests.append((request.get_method(), request.full_url, timeout))
+        if request.get_method() == "GET":
+            payload = {"workflow_runs":[{
+                "id": 51731191587, "status": "in_progress",
+                "created_at": old, "run_started_at": old,
+            }]}
+            return FakeResponse(200, json.dumps(payload).encode())
+        return FakeResponse(202)
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    heal.run_watchdog({
+        "last_published_at": (fixed_now - timedelta(minutes=10)).isoformat(),
+        "next_publish_interval_minutes": 40,
+    })
+    assert [item[0] for item in requests] == ["GET", "POST"]
+    assert requests[1][1].endswith("/actions/runs/51731191587/cancel")
+    output = capsys.readouterr().out
+    assert "DAYAN_WATCHDOG_STALE_CANCEL_REQUESTED" in output
+    assert "threshold_minutes=35" in output
+
+
+def test_watchdog_does_not_cancel_the_legacy_publisher_before_35_minutes(monkeypatch, capsys):
+    import json
+    import urllib.request
+
+    fixed_now = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
+    monkeypatch.setattr(heal, "now", lambda: fixed_now)
+    monkeypatch.setenv("GITHUB_TOKEN", "test-token")
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
+    requests = []
+
+    class FakeResponse:
+        def __init__(self, status, body=b""):
+            self.status, self.body = status, body
+        def __enter__(self):
+            return self
+        def __exit__(self, *_args):
+            return False
+        def read(self):
+            return self.body
+
+    old = (fixed_now - timedelta(minutes=34)).isoformat()
+
+    def fake_urlopen(request, timeout=20):
+        requests.append((request.get_method(), request.full_url, timeout))
+        if request.get_method() == "GET":
+            payload = {"workflow_runs":[{
+                "id": 51731191587, "status": "in_progress",
+                "created_at": old, "run_started_at": old,
+            }]}
+            return FakeResponse(200, json.dumps(payload).encode())
+        return FakeResponse(202)
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    heal.run_watchdog({
+        "last_published_at": (fixed_now - timedelta(minutes=10)).isoformat(),
+        "next_publish_interval_minutes": 40,
+    })
+    assert [item[0] for item in requests] == ["GET"]
+    output = capsys.readouterr().out
+    assert "DAYAN_WATCHDOG_MAIN_ACTIVE" in output
 
 
 def test_safe_repair_candidates_prioritize_newest_published_video(monkeypatch):
