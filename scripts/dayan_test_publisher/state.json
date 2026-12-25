@@ -14729,24 +14729,24 @@
       "qa_delivery_error": "",
       "external_deliveries": {
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-25T02:51:53.822805+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/mhpxv26",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "74980350",
           "video_hash": "mhpxv26",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
+            "verified": true,
+            "reason": "",
             "title": "هدفون بلوتوثی JBL مدل 48486",
             "process": "done",
-            "is_hidden": null,
+            "is_hidden": false,
             "video_id": "74980350"
           },
           "completed_at": "2026-12-25T02:53:02.919989+00:00",
-          "last_verified_at": "2026-12-25T11:21:43.491984+00:00"
+          "last_verified_at": "2026-12-25T15:29:32.766542+00:00"
         },
         "filo": {
           "status": "retry",
@@ -14945,24 +14945,24 @@
       "qa_delivery_error": "",
       "external_deliveries": {
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-25T06:18:43.745429+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/arar4fk",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "74981297",
           "video_hash": "arar4fk",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
+            "verified": true,
+            "reason": "",
             "title": "ماساژور شارژی کف پا مدل 39981",
             "process": "done",
-            "is_hidden": null,
+            "is_hidden": false,
             "video_id": "74981297"
           },
           "completed_at": "2026-12-25T06:19:48.547722+00:00",
-          "last_verified_at": "2026-12-25T11:21:38.534134+00:00"
+          "last_verified_at": "2026-12-25T15:29:31.335455+00:00"
         },
         "filo": {
           "status": "retry",
@@ -15054,24 +15054,24 @@
       "qa_delivery_error": "",
       "external_deliveries": {
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-25T07:02:12.124308+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/hoz4r14",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "74981784",
           "video_hash": "hoz4r14",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
+            "verified": true,
+            "reason": "",
             "title": "ایرپاد بلوتوثی طرح Airpods Pro مدل 45740",
             "process": "done",
-            "is_hidden": null,
+            "is_hidden": false,
             "video_id": "74981784"
           },
           "completed_at": "2026-12-25T07:03:29.538450+00:00",
-          "last_verified_at": "2026-12-25T11:21:33.878015+00:00"
+          "last_verified_at": "2026-12-25T15:29:29.817550+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -16180,11 +16180,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "برس تمیز کننده ماری مدل 42273",
             "process": "transferring",
             "is_hidden": false,
             "video_id": "74990352"
           },
-          "completed_at": "2026-12-25T15:27:57.294033+00:00"
+          "completed_at": "2026-12-25T15:27:57.294033+00:00",
+          "last_verified_at": "2026-12-25T15:29:28.392386+00:00"
         },
         "filo": {
           "status": "submitted_pending_approval",
@@ -26687,27 +26689,27 @@
           "completed_at": "2026-12-25T02:52:08.002380+00:00"
         },
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-25T02:51:53.822805+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/mhpxv26",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "74980350",
           "video_hash": "mhpxv26",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
+            "verified": true,
+            "reason": "",
             "title": "هدفون بلوتوثی JBL مدل 48486",
             "process": "done",
-            "is_hidden": null,
+            "is_hidden": false,
             "video_id": "74980350"
           },
           "completed_at": "2026-12-25T02:53:02.919989+00:00",
-          "last_verified_at": "2026-12-25T11:21:43.491984+00:00"
+          "last_verified_at": "2026-12-25T15:29:32.766542+00:00"
         }
       },
-      "updated_at": "2026-12-25T11:21:43.491997+00:00"
+      "updated_at": "2026-12-25T15:29:32.766553+00:00"
     },
     "20862:42399": {
       "source_message_id": 20862,
@@ -26880,27 +26882,27 @@
           "completed_at": "2026-12-25T06:18:57.906220+00:00"
         },
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-25T06:18:43.745429+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/arar4fk",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "74981297",
           "video_hash": "arar4fk",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
+            "verified": true,
+            "reason": "",
             "title": "ماساژور شارژی کف پا مدل 39981",
             "process": "done",
-            "is_hidden": null,
+            "is_hidden": false,
             "video_id": "74981297"
           },
           "completed_at": "2026-12-25T06:19:48.547722+00:00",
-          "last_verified_at": "2026-12-25T11:21:38.534134+00:00"
+          "last_verified_at": "2026-12-25T15:29:31.335455+00:00"
         }
       },
-      "updated_at": "2026-12-25T11:21:38.534148+00:00"
+      "updated_at": "2026-12-25T15:29:31.335466+00:00"
     },
     "6251:45740": {
       "source_message_id": 6251,
@@ -26977,27 +26979,27 @@
           "manual_attention_at": "2026-12-25T07:05:26.714450+00:00"
         },
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-25T07:02:12.124308+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/hoz4r14",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "74981784",
           "video_hash": "hoz4r14",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
+            "verified": true,
+            "reason": "",
             "title": "ایرپاد بلوتوثی طرح Airpods Pro مدل 45740",
             "process": "done",
-            "is_hidden": null,
+            "is_hidden": false,
             "video_id": "74981784"
           },
           "completed_at": "2026-12-25T07:03:29.538450+00:00",
-          "last_verified_at": "2026-12-25T11:21:33.878015+00:00"
+          "last_verified_at": "2026-12-25T15:29:29.817550+00:00"
         }
       },
-      "updated_at": "2026-12-25T11:21:33.878028+00:00"
+      "updated_at": "2026-12-25T15:29:29.817561+00:00"
     },
     "19580:46739": {
       "source_message_id": 19580,
@@ -27983,14 +27985,16 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "برس تمیز کننده ماری مدل 42273",
             "process": "transferring",
             "is_hidden": false,
             "video_id": "74990352"
           },
-          "completed_at": "2026-12-25T15:27:57.294033+00:00"
+          "completed_at": "2026-12-25T15:27:57.294033+00:00",
+          "last_verified_at": "2026-12-25T15:29:28.392386+00:00"
         }
       },
-      "updated_at": "2026-12-25T15:27:57.294143+00:00"
+      "updated_at": "2026-12-25T15:29:28.392398+00:00"
     }
   },
   "last_published_at": "2026-12-25T18:57:57.341438+03:30",
@@ -28052,8 +28056,8 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-25T14:41:09.822895+00:00",
-  "delivery_self_heal_last_verify_count": 2,
+  "delivery_self_heal_last_verify_at": "2026-12-25T15:29:32.766608+00:00",
+  "delivery_self_heal_last_verify_count": 4,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
@@ -32713,8 +32717,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 58,
-  "rubino_route_probe_last_api_host": "rubinog2c58.iranlms.ir",
+  "rubino_route_probe_cursor": 62,
+  "rubino_route_probe_last_api_host": "rubinog2c62.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
