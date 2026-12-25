@@ -67,6 +67,8 @@ def plain_description(caption: str) -> str:
     def link_text(match: re.Match) -> str:
         label = html.unescape(re.sub(r"<[^>]+>", "", match.group(2))).strip()
         url = html.unescape(match.group(1)).strip()
+        if url and label.casefold() == url.casefold():
+            return url
         return f"{label}\n{url}" if url else label
 
     value = re.sub(
@@ -77,7 +79,8 @@ def plain_description(caption: str) -> str:
     )
     value = html.unescape(re.sub(r"<[^>]+>", "", value))
     value = re.sub(r"\n{3,}", "\n\n", value)
-    return value.strip()
+    return value.lstrip("\n")
+
 
 
 def update_youtube(video_id: str, title: str, description: str) -> None:
@@ -371,7 +374,7 @@ def main() -> int:
             ("youtube", lambda: update_youtube(target["youtube_id"], title, description)),
             ("aparat", lambda: update_aparat(target["aparat_video_hash"], target["aparat_video_id"], title, description)),
             ("telegram", lambda: update_telegram(target["telegram_message_id"], caption, affiliate_url)),
-            ("bale", lambda: update_bale(target["bale_message_id"], pipeline.html.unescape(re.sub(r"<[^>]+>", "", caption)) + "\n" + affiliate_url)),
+            ("bale", lambda: update_bale(target["bale_message_id"], plain_description(caption))),
         )
         for destination, action in tasks:
             try:
