@@ -16854,7 +16854,11 @@
       "source_date": "2026-08-02T08:32:45+00:00",
       "source_message_id": 21437,
       "source_url": "https://t.me/Dayan_video/21437",
-      "source_video_available": true
+      "source_video_available": true,
+      "speech_language": "other",
+      "speech_language_checked_at": "2026-12-25T06:02:26+00:00",
+      "speech_language_confidence": 0.6775,
+      "speech_language_model": "faster-whisper-tiny-v1.3"
     },
     "21447": {
       "first_indexed_at": "2026-12-20T16:23:49+00:00",
@@ -16869,7 +16873,11 @@
       "source_date": "2026-08-02T08:45:11+00:00",
       "source_message_id": 21447,
       "source_url": "https://t.me/Dayan_video/21447",
-      "source_video_available": true
+      "source_video_available": true,
+      "speech_language": "fa",
+      "speech_language_checked_at": "2026-12-25T06:02:24+00:00",
+      "speech_language_confidence": 0.9609,
+      "speech_language_model": "faster-whisper-tiny-v1.3"
     },
     "21449": {
       "first_indexed_at": "2026-12-20T16:23:49+00:00",
@@ -16884,7 +16892,11 @@
       "source_date": "2026-08-02T08:46:05+00:00",
       "source_message_id": 21449,
       "source_url": "https://t.me/Dayan_video/21449",
-      "source_video_available": true
+      "source_video_available": true,
+      "speech_language": "other",
+      "speech_language_checked_at": "2026-12-25T06:02:22+00:00",
+      "speech_language_confidence": 0.7883,
+      "speech_language_model": "faster-whisper-tiny-v1.3"
     },
     "21450": {
       "first_indexed_at": "2026-12-20T16:23:49+00:00",
@@ -16899,7 +16911,11 @@
       "source_date": "2026-08-02T08:46:36+00:00",
       "source_message_id": 21450,
       "source_url": "https://t.me/Dayan_video/21450",
-      "source_video_available": true
+      "source_video_available": true,
+      "speech_language": "fa",
+      "speech_language_checked_at": "2026-12-25T06:02:19+00:00",
+      "speech_language_confidence": 0.9476,
+      "speech_language_model": "faster-whisper-tiny-v1.3"
     },
     "21451": {
       "first_indexed_at": "2026-12-20T16:23:49+00:00",
@@ -16955,10 +16971,10 @@
       "source_url": "https://t.me/Dayan_video/21453",
       "source_video_available": true,
       "speech_language": "unknown",
-      "speech_language_checked_at": "2026-12-24T20:03:49+00:00",
-      "speech_language_confidence": 0.5277,
+      "speech_language_checked_at": "2026-12-25T06:02:17+00:00",
+      "speech_language_confidence": 0.4548,
       "speech_language_model": "faster-whisper-tiny-v1.3",
-      "speech_language_retry_after": "2026-12-25T02:03:49+00:00"
+      "speech_language_retry_after": "2026-12-25T12:02:17+00:00"
     },
     "21455": {
       "first_indexed_at": "2026-12-20T16:23:49+00:00",
@@ -16975,10 +16991,10 @@
       "source_url": "https://t.me/Dayan_video/21455",
       "source_video_available": true,
       "speech_language": "unknown",
-      "speech_language_checked_at": "2026-12-24T20:03:47+00:00",
-      "speech_language_confidence": 0.331,
+      "speech_language_checked_at": "2026-12-25T06:02:14+00:00",
+      "speech_language_confidence": 0.2967,
       "speech_language_model": "faster-whisper-tiny-v1.3",
-      "speech_language_retry_after": "2026-12-25T02:03:47+00:00"
+      "speech_language_retry_after": "2026-12-25T12:02:14+00:00"
     },
     "21480": {
       "first_indexed_at": "2026-12-20T16:23:49+00:00",
@@ -17598,7 +17614,7 @@
     },
     "21724": {
       "first_indexed_at": "2026-12-20T16:23:49+00:00",
-      "last_seen_at": "2026-12-25T00:09:59+00:00",
+      "last_seen_at": "2026-12-25T06:02:13+00:00",
       "product_refs": [
         {
           "code": "48671",
@@ -17617,7 +17633,7 @@
     },
     "21727": {
       "first_indexed_at": "2026-12-20T16:23:49+00:00",
-      "last_seen_at": "2026-12-25T00:09:59+00:00",
+      "last_seen_at": "2026-12-25T06:02:13+00:00",
       "product_refs": [
         {
           "code": "50713",
@@ -17636,7 +17652,7 @@
     },
     "21729": {
       "first_indexed_at": "2026-12-20T16:23:49+00:00",
-      "last_seen_at": "2026-12-25T00:09:59+00:00",
+      "last_seen_at": "2026-12-25T06:02:13+00:00",
       "product_refs": [
         {
           "code": "51808",
@@ -17655,7 +17671,7 @@
     },
     "21731": {
       "first_indexed_at": "2026-12-20T16:23:49+00:00",
-      "last_seen_at": "2026-12-25T00:09:59+00:00",
+      "last_seen_at": "2026-12-25T06:02:13+00:00",
       "product_refs": [
         {
           "code": "49741",
@@ -17694,7 +17710,7 @@
     },
     "21752": {
       "first_indexed_at": "2026-12-20T16:23:49+00:00",
-      "last_seen_at": "2026-12-25T00:09:59+00:00",
+      "last_seen_at": "2026-12-25T06:02:13+00:00",
       "product_refs": [
         {
           "code": "51668",
@@ -17713,7 +17729,7 @@
     },
     "21757": {
       "first_indexed_at": "2026-12-20T16:23:49+00:00",
-      "last_seen_at": "2026-12-25T00:09:59+00:00",
+      "last_seen_at": "2026-12-25T06:02:13+00:00",
       "product_refs": [
         {
           "code": "51635",
@@ -17732,7 +17748,7 @@
     },
     "21759": {
       "first_indexed_at": "2026-12-20T16:23:49+00:00",
-      "last_seen_at": "2026-12-25T00:09:59+00:00",
+      "last_seen_at": "2026-12-25T06:02:13+00:00",
       "product_refs": [
         {
           "code": "51635",
@@ -17751,7 +17767,7 @@
     },
     "21762": {
       "first_indexed_at": "2026-12-20T16:23:49+00:00",
-      "last_seen_at": "2026-12-25T00:09:59+00:00",
+      "last_seen_at": "2026-12-25T06:02:13+00:00",
       "product_refs": [
         {
           "code": "51240",
@@ -17770,7 +17786,7 @@
     },
     "21764": {
       "first_indexed_at": "2026-12-20T16:23:49+00:00",
-      "last_seen_at": "2026-12-25T00:09:59+00:00",
+      "last_seen_at": "2026-12-25T06:02:13+00:00",
       "product_refs": [
         {
           "code": "48671",
@@ -17789,7 +17805,7 @@
     },
     "21765": {
       "first_indexed_at": "2026-12-20T16:23:49+00:00",
-      "last_seen_at": "2026-12-25T00:09:59+00:00",
+      "last_seen_at": "2026-12-25T06:02:13+00:00",
       "product_refs": [
         {
           "code": "51792",
@@ -30124,6 +30140,6 @@
     }
   },
   "schema_version": 1,
-  "speech_language_index_updated_at": "2026-12-25T00:10:15+00:00",
-  "updated_at": "2026-12-25T00:10:15+00:00"
+  "speech_language_index_updated_at": "2026-12-25T06:02:28+00:00",
+  "updated_at": "2026-12-25T06:02:28+00:00"
 }
