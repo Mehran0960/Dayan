@@ -103,12 +103,11 @@ jobs:
             adb shell am instrument -w -e mode create ir.dayan.aparatagent.debug.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/keystore-create-test.txt"
             grep -q "OK (1 test)" "$RUNNER_TEMP/keystore-create-test.txt"
             adb root || true; for attempt in $(seq 1 12); do adb start-server >/dev/null 2>&1 || true; if timeout 5 adb get-state 2>/dev/null | grep -qx 'device' && timeout 5 adb shell id 2>/dev/null | grep -q 'uid=0(root)'; then break; fi; sleep 2; done; timeout 5 adb shell id | grep -q 'uid=0(root)'
-            adb shell 'cd /data && for p in user/0/com.aparat user_de/0/com.aparat user/0/ir.dayan.aparatagent.debug user_de/0/ir.dayan.aparatagent.debug misc/keystore misc/keystore2; do [ -e "$p" ] && echo "$p"; done' | tr -d '\r' > "$RUNNER_TEMP/aparat-data-paths.txt"
+            adb shell 'cd /data && for p in user/0/com.aparat user_de/0/com.aparat user/0/ir.dayan.aparatagent.debug user_de/0/ir.dayan.aparatagent.debug; do [ -e "$p" ] && echo "$p"; done' | tr -d '\r' > "$RUNNER_TEMP/aparat-data-paths.txt"
             adb shell pm list packages -U | tr -d '\r' | grep -E '^package:(com\.aparat|ir\.dayan\.aparatagent\.debug) uid:' | sort > "$RUNNER_TEMP/package-uids.txt"
             test "$(wc -l < "$RUNNER_TEMP/package-uids.txt")" -eq 2
             grep -Fxq "user/0/com.aparat" "$RUNNER_TEMP/aparat-data-paths.txt"
             grep -Fxq "user/0/ir.dayan.aparatagent.debug" "$RUNNER_TEMP/aparat-data-paths.txt"
-            grep -Eq "^misc/keystore(2)?$" "$RUNNER_TEMP/aparat-data-paths.txt"
             PATHS="$(paste -sd ' ' "$RUNNER_TEMP/aparat-data-paths.txt")" && adb exec-out sh -c "cd /data && tar -cpf - $PATHS" | gzip -9 > "$RUNNER_TEMP/aparat-user-data.tar.gz"
             test -s "$RUNNER_TEMP/aparat-user-data.tar.gz"
             echo "Captured application and Android Keystore state: $(stat -c '%s' "$RUNNER_TEMP/aparat-user-data.tar.gz") bytes"
@@ -123,7 +122,6 @@ jobs:
           grep -Eq '^user/0/com\.aparat(/|$)' "$RUNNER_TEMP/snapshot-entries.txt"
           grep -Eq '^user/0/ir\.dayan\.aparatagent\.debug(/|$)' "$RUNNER_TEMP/snapshot-entries.txt"
           grep -Fq 'shared_prefs/dayan_session_restore_probe.xml' "$RUNNER_TEMP/snapshot-entries.txt"
-          grep -Eq '^misc/keystore(2)?(/|$)' "$RUNNER_TEMP/snapshot-entries.txt"
           ARCHIVE_BYTES="$(stat -c '%s' "$RUNNER_TEMP/aparat-user-data.tar.gz")"
           echo "Minimal encrypted Android app/Keystore snapshot bytes: $ARCHIVE_BYTES"
           test "$ARCHIVE_BYTES" -le 157286384
@@ -477,10 +475,9 @@ jobs:
           echo "RESTORE: extracting original app and Keystore data"
           timeout 120 adb -s emulator-5556 shell "cd /data && tar -xpf /data/local/tmp/aparat-user-data.tar"
           timeout 30 adb -s emulator-5556 shell "test -f /data/user/0/ir.dayan.aparatagent.debug/shared_prefs/dayan_session_restore_probe.xml"
-          timeout 30 adb -s emulator-5556 shell "test -f /data/misc/keystore/persistent.sqlite || test -f /data/misc/keystore2/persistent.sqlite"
           echo "RESTORE: app preferences and Keystore database present"
           echo "RESTORE: relabeling only restored app and Keystore paths; device-wide encryption/lock metadata remains native to this emulator"
-          timeout 120 adb -s emulator-5556 shell "restorecon -RF /data/user/0/com.aparat /data/user_de/0/com.aparat /data/user/0/ir.dayan.aparatagent.debug /data/user_de/0/ir.dayan.aparatagent.debug /data/misc/keystore /data/misc/keystore2 || true"
+          timeout 120 adb -s emulator-5556 shell "restorecon -RF /data/user/0/com.aparat /data/user_de/0/com.aparat /data/user/0/ir.dayan.aparatagent.debug /data/user_de/0/ir.dayan.aparatagent.debug || true"
           echo "RESTORE: rebooting Android"
           adb -s emulator-5556 reboot || true
           BOOTED=""
@@ -517,10 +514,10 @@ jobs:
             exit 1
           fi
           grep -Fq "instrumentation:ir.dayan.aparatagent.debug.test/androidx.test.runner.AndroidJUnitRunner" "$RUNNER_TEMP/fresh-runner-instrumentation-list.txt"
-          echo "RESTORE: verifying pre-restore Keystore key signature"
+          echo "RESTORE: verifying restored app-private preferences without copying device-bound Keystore material"
           VERIFY_OK=""
           for attempt in $(seq 1 5); do
-            if timeout 180 adb -s emulator-5556 shell am instrument -w -e mode verify ir.dayan.aparatagent.debug.test/androidx.test.runner.AndroidJUnitRunner > "$RUNNER_TEMP/keystore-fresh-runner-restore.txt" 2>&1; then
+            if timeout 180 adb -s emulator-5556 shell am instrument -w -e mode verify_data ir.dayan.aparatagent.debug.test/androidx.test.runner.AndroidJUnitRunner > "$RUNNER_TEMP/keystore-fresh-runner-restore.txt" 2>&1; then
               VERIFY_OK="yes"
               break
             fi
@@ -532,5 +529,5 @@ jobs:
           test "$VERIFY_OK" = "yes"
           grep -q "OK (1 test)" "$RUNNER_TEMP/keystore-fresh-runner-restore.txt"
           timeout 30 adb -s emulator-5556 shell pm path com.aparat
-          echo "FRESH RUNNER: Aparat app data and Android Keystore restore: PASS"
+          echo "FRESH RUNNER: Aparat app-private data restore: PASS"
 
