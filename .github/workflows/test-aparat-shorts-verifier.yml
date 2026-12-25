@@ -9,13 +9,6 @@ on:
       - "tests/test_aparat_shorts.py"
       - "scripts/inspect_aparat_shorts.py"
       - ".github/workflows/test-aparat-shorts-verifier.yml"
-  workflow_dispatch:
-    inputs:
-      username:
-        description: Public Aparat channel username to inspect
-        required: true
-        default: OfferChin
-        type: string
 
 permissions:
   contents: read
@@ -31,7 +24,7 @@ jobs:
     env:
       PYTHONPATH: src
       PYTHONDONTWRITEBYTECODE: "1"
-      SHORTS_USERNAME: \${{ inputs.username || 'OfferChin' }}
+      SHORTS_USERNAME: OfferChin
     steps:
       - name: Check out experimental branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
