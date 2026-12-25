@@ -10,11 +10,11 @@ from dayan_test_publisher import relay
 import dayan_short_pipeline as pipeline
 
 
-def test_publication_cycle_target_is_47_minutes() -> None:
-    assert relay.MIN_PUBLISH_INTERVAL_MINUTES == 47
-    assert relay.MAX_PUBLISH_INTERVAL_MINUTES == 47
-    assert relay.DEFAULT_PUBLISH_INTERVAL_MINUTES == 47
-    assert relay.choose_next_publish_interval_minutes() == 47
+def test_publication_cycle_minimum_is_40_minutes() -> None:
+    assert relay.MIN_PUBLISH_INTERVAL_MINUTES == 40
+    assert relay.MAX_PUBLISH_INTERVAL_MINUTES == 40
+    assert relay.DEFAULT_PUBLISH_INTERVAL_MINUTES == 40
+    assert relay.choose_next_publish_interval_minutes() == 40
 
 
 def test_sms_and_price_lookup_budgets_are_wider_but_bounded() -> None:
