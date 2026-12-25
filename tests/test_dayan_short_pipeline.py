@@ -704,7 +704,7 @@ def test_caption_uses_banner_features_without_rewriting_the_sms_instruction():
     assert "https://irangajet.affdn.ir/fastcart/41669</a>" in caption
     assert "💳 پرداخت درب منزل\n🔁 ضمانت مرجوعی" in caption
     assert "قیمت: ۹۶۹،۰۰۰ تومان" in caption
-    assert caption.endswith("\n\n\u200b")
+    assert caption.endswith("\n\n")
     assert "موجودی نهایی را در صفحهٔ خرید بررسی کنید." not in caption
     assert "برای بررسی موجودی و قیمت لحظه‌ای، لینک خرید را باز کنید." not in caption
 
@@ -1261,7 +1261,7 @@ def test_caption_uses_key_features_full_price_and_requested_sms_layout():
     assert "💳 پرداخت درب منزل\n🔁 ضمانت مرجوعی" in caption
     assert "ضمانت تعویض و برگشت" not in caption
     assert 'href="https://irangajet.affdn.ir/fastcart/49932"' in caption
-    assert caption.endswith("\n\n\u200b")
+    assert caption.endswith("\n\n")
     assert "کد محصول:" not in caption
 
 
@@ -1366,7 +1366,7 @@ def test_caption_does_not_require_product_features_and_keeps_a_blank_final_line(
     assert "قیمت: ۱،۴۹۹،۰۰۰ تومان" in caption
     assert "ویژگی" not in caption
     assert "💳 پرداخت درب منزل\n🔁 ضمانت مرجوعی" in caption
-    assert caption.endswith("\n\n\u200b")
+    assert caption.endswith("\n\n")
 
 
 
