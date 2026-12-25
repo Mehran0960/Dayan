@@ -104,18 +104,6 @@ jobs:
             grep -q "OK (1 test)" "$RUNNER_TEMP/keystore-create-test.txt"
             adb root
             adb wait-for-device
-            adb shell settings put secure enabled_accessibility_services ir.dayan.aparatagent.debug/ir.dayan.aparatagent.AparatUiProbeService
-            adb shell settings put secure accessibility_enabled 1
-            adb shell settings get secure enabled_accessibility_services | grep -Fq "ir.dayan.aparatagent.debug/ir.dayan.aparatagent.AparatUiProbeService"
-            adb shell monkey -p com.aparat 1 >/dev/null 2>&1 || true
-            sleep 8
-            timeout 15 adb shell cat /data/user/0/ir.dayan.aparatagent.debug/shared_prefs/aparat_probe.xml > "$RUNNER_TEMP/aparat-ui-probe.xml" 2>/dev/null || true
-            adb shell am force-stop com.aparat
-            adb shell am force-stop ir.dayan.aparatagent.debug
-            if [ -s "$RUNNER_TEMP/aparat-ui-probe.xml" ]; then echo "Sanitized Aparat UI tree captured by accessibility probe."; else echo "Aparat UI tree not available yet; session snapshot continues without UI diagnostic."; fi
-            adb wait-for-device
-            adb shell am force-stop com.aparat
-            adb shell am force-stop ir.dayan.aparatagent.debug
             adb shell 'cd /data && for p in user/0/com.aparat user_de/0/com.aparat user/0/ir.dayan.aparatagent.debug user_de/0/ir.dayan.aparatagent.debug misc/keystore misc/keystore2 misc/vold misc/gatekeeper system_de/0/spblob system/locksettings.db system/locksettings.db-wal system/locksettings.db-shm system_de/0/locksettings.db system_de/0/locksettings.db-wal system_de/0/locksettings.db-shm system/users/0; do [ -e "$p" ] && echo "$p"; done' | tr -d '\r' > "$RUNNER_TEMP/aparat-data-paths.txt"
             adb shell pm list packages -U | tr -d '\r' | grep -E '^package:(com\.aparat|ir\.dayan\.aparatagent\.debug) uid:' | sort > "$RUNNER_TEMP/package-uids.txt"
             test "$(wc -l < "$RUNNER_TEMP/package-uids.txt")" -eq 2
@@ -149,10 +137,6 @@ jobs:
           cp "$RUNNER_TEMP/aparat-data-paths.txt" artifacts/aparat-session-test/snapshot-paths.txt
           cp "$RUNNER_TEMP/package-uids.txt" artifacts/aparat-session-test/package-uids.txt
           cp "$RUNNER_TEMP/snapshot-entries.txt" artifacts/aparat-session-test/snapshot-entries.txt
-          if [ -s "$RUNNER_TEMP/aparat-ui-probe.xml" ]; then
-            cp "$RUNNER_TEMP/aparat-ui-probe.xml" artifacts/aparat-session-test/aparat-ui-probe.xml
-          fi
-
       - name: Upload official and diagnostic APKs for independent restore runner
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -463,7 +447,7 @@ jobs:
           adb -s emulator-5556 shell am force-stop ir.dayan.aparatagent.debug
           adb -s emulator-5556 push "$RUNNER_TEMP/aparat-user-data.tar" /data/local/tmp/aparat-user-data.tar
           adb -s emulator-5556 shell "cd /data && tar -xpf /data/local/tmp/aparat-user-data.tar"
-          adb -s emulator-5556 shell "restorecon -RF /data/user/0/com.aparat /data/user_de/0/com.aparat /data/user/0/ir.dayan.aparatagent.debug /data/user_de/0/ir.dayan.aparatagent.debug /data/misc/keystore /data/misc/keystore2 /data/misc/vold /data/system_de/0/spblob || true"
+          adb -s emulator-5556 shell "restorecon -RF /data/user/0/com.aparat /data/user_de/0/com.aparat /data/user/0/ir.dayan.aparatagent.debug /data/user_de/0/ir.dayan.aparatagent.debug /data/misc/keystore /data/misc/keystore2 /data/misc/vold /data/misc/gatekeeper /data/system_de/0/spblob /data/system/locksettings.db* /data/system_de/0/locksettings.db* /data/system/users/0 || true"
           adb -s emulator-5556 reboot
           adb -s emulator-5556 wait-for-device
           BOOTED=""
