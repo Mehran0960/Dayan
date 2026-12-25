@@ -14730,7 +14730,7 @@
             "video_id": "74978168"
           },
           "completed_at": "2026-12-24T20:43:52.009280+00:00",
-          "last_verified_at": "2026-12-25T01:25:01.209865+00:00"
+          "last_verified_at": "2026-12-25T08:44:10.961031+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -16023,11 +16023,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "مینی فن ایستاده مدل 45143",
             "process": "done",
             "is_hidden": null,
             "video_id": "74983207"
           },
-          "completed_at": "2026-12-25T08:42:17.663614+00:00"
+          "completed_at": "2026-12-25T08:42:17.663614+00:00",
+          "last_verified_at": "2026-12-25T08:44:03.504113+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -25875,10 +25877,10 @@
             "video_id": "74978168"
           },
           "completed_at": "2026-12-24T20:43:52.009280+00:00",
-          "last_verified_at": "2026-12-25T01:25:01.209865+00:00"
+          "last_verified_at": "2026-12-25T08:44:10.961031+00:00"
         }
       },
-      "updated_at": "2026-12-25T01:25:01.209883+00:00"
+      "updated_at": "2026-12-25T08:44:10.961071+00:00"
     },
     "21415:46730": {
       "source_message_id": 21415,
@@ -27013,11 +27015,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "مینی فن ایستاده مدل 45143",
             "process": "done",
             "is_hidden": null,
             "video_id": "74983207"
           },
-          "completed_at": "2026-12-25T08:42:17.663614+00:00"
+          "completed_at": "2026-12-25T08:42:17.663614+00:00",
+          "last_verified_at": "2026-12-25T08:44:03.504113+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -27030,7 +27034,7 @@
           "completed_at": "2026-12-25T08:42:23.517573+00:00"
         }
       },
-      "updated_at": "2026-12-25T08:42:23.517731+00:00"
+      "updated_at": "2026-12-25T08:44:03.504133+00:00"
     }
   },
   "last_published_at": "2026-12-25T12:12:23.568963+03:30",
@@ -27092,8 +27096,8 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-25T07:47:24.357741+00:00",
-  "delivery_self_heal_last_verify_count": 3,
+  "delivery_self_heal_last_verify_at": "2026-12-25T08:44:10.961125+00:00",
+  "delivery_self_heal_last_verify_count": 2,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
@@ -31168,8 +31172,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 22,
-  "rubino_route_probe_last_api_host": "rubinog2c22.iranlms.ir",
+  "rubino_route_probe_cursor": 26,
+  "rubino_route_probe_last_api_host": "rubinog2c26.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
