@@ -21,7 +21,7 @@ import java.security.spec.X509EncodedKeySpec
 @RunWith(AndroidJUnit4::class)
 class KeystoreRestoreTest {
     @Test
-    fun keyAndAppDataSurviveUserdataImageRestore() {
+    fun requestedRestoreModeCanBeVerified() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val arguments = InstrumentationRegistry.getArguments()
