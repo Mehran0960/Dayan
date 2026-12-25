@@ -38,6 +38,14 @@ def _shorts_only_dispatch(
     )
     if on_result is not None:
         on_result("aparat_shorts", outcome)
+    print("APARAT_SHORTS_DELIVERY_RESULT " + json.dumps({
+        "status": outcome.get("status"),
+        "post_id": outcome.get("post_id"),
+        "source_post_id": source_env.get("DAYAN_APARAT_SHORTS_SOURCE_ID"),
+        "product_code": source_env.get("DAYAN_APARAT_SHORTS_PRODUCT_CODE"),
+        "visibility": outcome.get("visibility"),
+        "error_code": outcome.get("error_code"),
+    }, ensure_ascii=False, sort_keys=True))
     status = str(outcome.get("status") or "unknown")
     if status not in {"published", "published_unverified", "submission_unknown"}:
         # Keep Dayan source/product history unchanged so a failed media transfer
