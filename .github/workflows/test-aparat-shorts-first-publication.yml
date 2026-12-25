@@ -15,7 +15,6 @@ on:
       - "src/dayan_engine/telegram.py"
       - "data/dayan_video_catalog.json"
       - "data/dayan_product*"
-      - "data/aparat_shorts_delivery_ledger.json"
   workflow_dispatch:
 
 permissions:
