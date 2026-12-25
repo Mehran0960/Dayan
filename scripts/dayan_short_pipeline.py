@@ -4607,7 +4607,7 @@ def publish_best_review_short() -> bool:
                 )
             else:
                 external_env = dict(os.environ)
-                    if not rubika_only_test:
+                if not rubika_only_test:
                     raw_filo_hold = str(state.get("filo_login_backoff_until") or "").strip()
                     try:
                         filo_hold_until = datetime.fromisoformat(
@@ -4628,25 +4628,25 @@ def publish_best_review_short() -> bool:
                         state.pop("filo_login_backoff_until", None)
                         state.pop("filo_login_backoff_reason", None)
     
-                    raw_youtube_hold = str(state.get("youtube_upload_hold_until") or "").strip()
-                    try:
-                        youtube_hold_until = datetime.fromisoformat(
-                            raw_youtube_hold.replace("Z", "+00:00")
-                        ) if raw_youtube_hold else None
-                        if youtube_hold_until and youtube_hold_until.tzinfo is None:
-                            youtube_hold_until = youtube_hold_until.replace(tzinfo=timezone.utc)
-                    except (TypeError, ValueError, OverflowError):
-                        youtube_hold_until = None
-                    if youtube_hold_until and datetime.now(timezone.utc) < youtube_hold_until:
-                        external_env["DAYAN_YOUTUBE_UPLOAD_PAUSED"] = "true"
-                        print(
-                            "DAYAN_YOUTUBE_DAILY_LIMIT_HOLD active_until="
-                            + youtube_hold_until.isoformat()
-                            + "; other destinations remain enabled."
-                        )
-                    else:
-                        state.pop("youtube_upload_hold_until", None)
-                        state.pop("youtube_upload_hold_reason", None)
+                raw_youtube_hold = str(state.get("youtube_upload_hold_until") or "").strip()
+                try:
+                    youtube_hold_until = datetime.fromisoformat(
+                        raw_youtube_hold.replace("Z", "+00:00")
+                    ) if raw_youtube_hold else None
+                    if youtube_hold_until and youtube_hold_until.tzinfo is None:
+                        youtube_hold_until = youtube_hold_until.replace(tzinfo=timezone.utc)
+                except (TypeError, ValueError, OverflowError):
+                    youtube_hold_until = None
+                if youtube_hold_until and datetime.now(timezone.utc) < youtube_hold_until:
+                    external_env["DAYAN_YOUTUBE_UPLOAD_PAUSED"] = "true"
+                    print(
+                        "DAYAN_YOUTUBE_DAILY_LIMIT_HOLD active_until="
+                        + youtube_hold_until.isoformat()
+                        + "; other destinations remain enabled."
+                    )
+                else:
+                    state.pop("youtube_upload_hold_until", None)
+                    state.pop("youtube_upload_hold_reason", None)
                 if rubika_only_test:
                     external_env["DAYAN_DESTINATION_ALLOWLIST"] = "rubika"
                 external_delivery_results = publish_to_destinations(
