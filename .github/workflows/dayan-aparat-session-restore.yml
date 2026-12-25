@@ -417,6 +417,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          echo "RESTORE: decrypting AES-GCM snapshot"
           node scripts/aparat_session_crypto.mjs decrypt \
             "$RUNNER_TEMP/restored-ciphertext.bin" \
             "$RUNNER_TEMP/restored-userdata.tar.gz" \
@@ -425,25 +426,29 @@ jobs:
           test -s "$RUNNER_TEMP/aparat-user-data.tar"
           AVDMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name avdmanager -print -quit)"
           test -n "$AVDMANAGER"
+          echo "RESTORE: creating clean Android 35 AVD"
           echo "no" | "$AVDMANAGER" create avd -n "dayan_restore" -k "system-images;android-35;google_apis;x86_64" -d "pixel_7_pro" --force
           "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx "dayan_restore"
           "$ANDROID_HOME/emulator/emulator" -avd "dayan_restore" -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -port 5556 > "$RUNNER_TEMP/aparat-fresh-runner-emulator.log" 2>&1 &
           adb start-server
-          adb -s emulator-5556 wait-for-device
+          timeout 180 adb -s emulator-5556 wait-for-device
           BOOTED=""
           for attempt in $(seq 1 60); do
-            BOOTED="$(timeout 20 adb -s emulator-5556 shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r' || true)"
+            BOOTED="$(timeout 20 adb -s emulator-5556 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
             [ "$BOOTED" = "1" ] && break
             sleep 5
           done
           if [ "$BOOTED" != "1" ]; then tail -n 200 "$RUNNER_TEMP/aparat-fresh-runner-emulator.log" || true; adb devices -l || true; exit 1; fi
-          adb -s emulator-5556 install -r "$RUNNER_TEMP/aparat-restore-apks/aparat.apk"
-          adb -s emulator-5556 install -r "$RUNNER_TEMP/aparat-restore-apks/aparat-agent-debug.apk"
-          adb -s emulator-5556 install -r "$RUNNER_TEMP/aparat-restore-apks/aparat-agent-test.apk"
+          echo "RESTORE: fresh Android 35 boot completed"
+          echo "RESTORE: installing official and diagnostic APKs"
+          timeout 90 adb -s emulator-5556 install -r "$RUNNER_TEMP/aparat-restore-apks/aparat.apk"
+          timeout 90 adb -s emulator-5556 install -r "$RUNNER_TEMP/aparat-restore-apks/aparat-agent-debug.apk"
+          timeout 90 adb -s emulator-5556 install -r "$RUNNER_TEMP/aparat-restore-apks/aparat-agent-test.apk"
           adb -s emulator-5556 shell pm list packages | grep -Fx "package:com.aparat"
           adb -s emulator-5556 shell pm list packages | grep -Fx "package:ir.dayan.aparatagent.debug"
           adb -s emulator-5556 shell pm list packages -U | tr -d '\r' | grep -E '^package:(com\.aparat|ir\.dayan\.aparatagent\.debug) uid:' | sort > "$RUNNER_TEMP/fresh-package-uids.txt"
           diff -u "$RUNNER_TEMP/aparat-restore-apks/package-uids.txt" "$RUNNER_TEMP/fresh-package-uids.txt"
+          echo "RESTORE: package UID parity verified"
           adb -s emulator-5556 root || true
           ROOTED=""
           for attempt in $(seq 1 30); do
@@ -453,24 +458,34 @@ jobs:
             sleep 2
           done
           test "$ROOTED" = "uid=0(root)"
-          adb -s emulator-5556 shell am force-stop com.aparat
-          adb -s emulator-5556 shell am force-stop ir.dayan.aparatagent.debug
-          adb -s emulator-5556 push "$RUNNER_TEMP/aparat-user-data.tar" /data/local/tmp/aparat-user-data.tar
-          adb -s emulator-5556 shell "cd /data && tar -xpf /data/local/tmp/aparat-user-data.tar"
-          adb -s emulator-5556 shell "restorecon -RF /data/user/0/com.aparat /data/user_de/0/com.aparat /data/user/0/ir.dayan.aparatagent.debug /data/user_de/0/ir.dayan.aparatagent.debug /data/misc/keystore /data/misc/keystore2 /data/misc/vold /data/misc/gatekeeper /data/system_de/0/spblob /data/system/locksettings.db* /data/system_de/0/locksettings.db* /data/system/users/0 || true"
-          adb -s emulator-5556 reboot
-          adb -s emulator-5556 wait-for-device
+          echo "RESTORE: root access verified"
+          timeout 30 adb -s emulator-5556 shell am force-stop com.aparat
+          timeout 30 adb -s emulator-5556 shell am force-stop ir.dayan.aparatagent.debug
+          echo "RESTORE: transferring file-level app and Keystore archive"
+          timeout 90 adb -s emulator-5556 push "$RUNNER_TEMP/aparat-user-data.tar" /data/local/tmp/aparat-user-data.tar
+          echo "RESTORE: extracting original app and Keystore data"
+          timeout 120 adb -s emulator-5556 shell "cd /data && tar -xpf /data/local/tmp/aparat-user-data.tar"
+          timeout 30 adb -s emulator-5556 shell "test -f /data/user/0/ir.dayan.aparatagent.debug/shared_prefs/dayan_session_restore_probe.xml"
+          timeout 30 adb -s emulator-5556 shell "test -f /data/misc/keystore/persistent.sqlite || test -f /data/misc/keystore2/persistent.sqlite"
+          echo "RESTORE: app preferences and Keystore database present"
+          echo "RESTORE: relabeling restored security contexts"
+          timeout 120 adb -s emulator-5556 shell "restorecon -RF /data/user/0/com.aparat /data/user_de/0/com.aparat /data/user/0/ir.dayan.aparatagent.debug /data/user_de/0/ir.dayan.aparatagent.debug /data/misc/keystore /data/misc/keystore2 /data/misc/vold /data/misc/gatekeeper /data/system_de/0/spblob /data/system/locksettings.db* /data/system_de/0/locksettings.db* /data/system/users/0 || true"
+          echo "RESTORE: rebooting Android"
+          adb -s emulator-5556 reboot || true
+          timeout 180 adb -s emulator-5556 wait-for-device
           BOOTED=""
           for attempt in $(seq 1 60); do
-            BOOTED="$(timeout 20 adb -s emulator-5556 shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r' || true)"
+            BOOTED="$(timeout 20 adb -s emulator-5556 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
             [ "$BOOTED" = "1" ] && break
             sleep 5
           done
-          test "$BOOTED" = "1"
-          adb -s emulator-5556 shell pm list instrumentation | tee "$RUNNER_TEMP/fresh-runner-instrumentation-list.txt"
+          if [ "$BOOTED" != "1" ]; then tail -n 200 "$RUNNER_TEMP/aparat-fresh-runner-emulator.log" || true; adb devices -l || true; exit 1; fi
+          echo "RESTORE: post-restore Android boot completed"
+          timeout 30 adb -s emulator-5556 shell pm list instrumentation | tee "$RUNNER_TEMP/fresh-runner-instrumentation-list.txt"
           grep -Fq "instrumentation:ir.dayan.aparatagent.debug.test/androidx.test.runner.AndroidJUnitRunner" "$RUNNER_TEMP/fresh-runner-instrumentation-list.txt"
+          echo "RESTORE: verifying pre-restore Keystore key signature"
           timeout 180 adb -s emulator-5556 shell am instrument -w -e mode verify ir.dayan.aparatagent.debug.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/keystore-fresh-runner-restore.txt"
           grep -q "OK (1 test)" "$RUNNER_TEMP/keystore-fresh-runner-restore.txt"
-          adb -s emulator-5556 shell pm path com.aparat
-          adb -s emulator-5556 shell monkey -p com.aparat 1 >/dev/null 2>&1 || true
+          timeout 30 adb -s emulator-5556 shell pm path com.aparat
           echo "FRESH RUNNER: Aparat app data and Android Keystore restore: PASS"
+
