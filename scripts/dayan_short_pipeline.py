@@ -4672,23 +4672,28 @@ def publish_best_review_short() -> bool:
                 qa_status = "skipped_rubika_only_test"
                 print("DAYAN_RUBIKA_TEST: internal QA and non-Rubika destinations intentionally skipped.")
             else:
-                try:
-                    if not bot_token:
-                        raise RuntimeError("telegram_qa_token_missing")
-                    _verify_telegram_destination(bot_token)
-                    message_id = _send_review_short(
-                        bot_token, output, title, caption, affiliate_url
-                    )
-                    qa_status = "sent"
-                except Exception as exc:
-                    # The internal Telegram QA destination is not a public delivery target.
+                if str(os.getenv("DAYAN_APARAT_SHORTS_ONLY", "")).strip().lower() in {"1", "true", "yes"}:
                     message_id = None
-                    qa_status = "failed"
-                    qa_error = type(exc).__name__
-                    print(
-                        f"DAYAN_QA_DELIVERY_FAILED error={qa_error}; "
-                        "external destination attempts continue independently."
-                    )
+                    qa_status = "skipped_aparat_shorts_only"
+                    print("DAYAN_APARAT_SHORTS_ONLY internal_telegram_qa=skipped; Shorts route is the sole destination.")
+                else:
+                    try:
+                        if not bot_token:
+                            raise RuntimeError("telegram_qa_token_missing")
+                        _verify_telegram_destination(bot_token)
+                        message_id = _send_review_short(
+                            bot_token, output, title, caption, affiliate_url
+                        )
+                        qa_status = "sent"
+                    except Exception as exc:
+                        # The internal Telegram QA destination is not a public delivery target.
+                        message_id = None
+                        qa_status = "failed"
+                        qa_error = type(exc).__name__
+                        print(
+                            f"DAYAN_QA_DELIVERY_FAILED error={qa_error}; "
+                            "external destination attempts continue independently."
+                        )
 
             external_description = html.unescape(
                 re.sub(r"<[^>]+>", "", caption)
@@ -4786,6 +4791,8 @@ def publish_best_review_short() -> bool:
                     )
 
             external_env = dict(os.environ)
+            external_env["DAYAN_APARAT_SHORTS_SOURCE_ID"] = str(int(chosen["source_message_id"]))
+            external_env["DAYAN_APARAT_SHORTS_PRODUCT_CODE"] = str((product_ref or {}).get("code") or "")
             if not rubika_only_test:
                 raw_filo_hold = str(state.get("filo_login_backoff_until") or "").strip()
                 try:
