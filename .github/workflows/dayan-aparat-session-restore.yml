@@ -302,10 +302,11 @@ jobs:
           cmp "$RUNNER_TEMP/dayan-aparat-smoke.tar.gz" "$RUNNER_TEMP/restored.tar.gz"
           echo "D1 encrypted snapshot upload, key unwrap, download, and AES-GCM restore: PASS"
 
+
   restore-encrypted-snapshot-on-fresh-runner:
     needs: encrypted-snapshot-roundtrip
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 40
     permissions:
       contents: read
       id-token: write
@@ -326,7 +327,7 @@ jobs:
           echo "::add-mask::$OIDC_TOKEN"
           echo "DAYAN_VAULT_OIDC_TOKEN=$OIDC_TOKEN" >> "$GITHUB_ENV"
 
-      - name: Read the committed snapshot metadata
+      - name: Read committed Android snapshot metadata from D1
         shell: bash
         env:
           EXPECTED_SNAPSHOT_ID: ${{ needs.encrypted-snapshot-roundtrip.outputs.snapshot_id }}
@@ -339,9 +340,10 @@ jobs:
           jq -e --arg id "$EXPECTED_SNAPSHOT_ID" \
             '.ok == true and .snapshot.snapshot_id == $id' "$RUNNER_TEMP/latest.json"
           jq -r '.snapshot.chunk_count' "$RUNNER_TEMP/latest.json" > "$RUNNER_TEMP/chunk-count.txt"
-          jq '{version:1,algorithm:"AES-256-GCM",key_wrap:"Cloudflare-Worker-Secret-AES-GCM",plaintext_bytes:.snapshot.plaintext_bytes,plaintext_sha256:.snapshot.plaintext_sha256,ciphertext_sha256:.snapshot.ciphertext_sha256,iv_b64:.snapshot.iv_b64,auth_tag_b64:.snapshot.auth_tag_b64}' "$RUNNER_TEMP/latest.json" > "$RUNNER_TEMP/snapshot-metadata.json"
+          jq '{version:1,algorithm:"AES-256-GCM",key_wrap:"Cloudflare-Worker-Secret-AES-GCM",plaintext_bytes:.snapshot.plaintext_bytes,plaintext_sha256:.snapshot.plaintext_sha256,ciphertext_sha256:.snapshot.ciphertext_sha256,iv_b64:.snapshot.iv_b64,auth_tag_b64:.snapshot.auth_tag_b64}' \
+            "$RUNNER_TEMP/latest.json" > "$RUNNER_TEMP/snapshot-metadata.json"
 
-      - name: Unwrap the D1 data key on the fresh runner
+      - name: Unwrap D1 snapshot data key on fresh runner
         shell: bash
         env:
           EXPECTED_SNAPSHOT_ID: ${{ needs.encrypted-snapshot-roundtrip.outputs.snapshot_id }}
@@ -359,7 +361,7 @@ jobs:
           echo "::add-mask::$RESTORED_KEY"
           echo "APARAT_AES_KEY_B64=$RESTORED_KEY" >> "$GITHUB_ENV"
 
-      - name: Download encrypted chunks from D1 on the fresh runner
+      - name: Download encrypted Android user data from D1
         shell: bash
         env:
           EXPECTED_SNAPSHOT_ID: ${{ needs.encrypted-snapshot-roundtrip.outputs.snapshot_id }}
@@ -379,15 +381,17 @@ jobs:
           ACTUAL_HASH="$(sha256sum "$RUNNER_TEMP/restored-ciphertext.bin" | cut -d ' ' -f1)"
           test "$ACTUAL_HASH" = "$EXPECTED_HASH"
 
-      - name: Install Android SDK and API 35 Google APIs image on the fresh runner
+      - name: Install Android SDK and Android 35 system image
         shell: bash
         run: |
           set -euo pipefail
+          test -n "$ANDROID_HOME"
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
           test -n "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
           "$SDKMANAGER" --install "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
           echo "ANDROID_AVD_HOME=$HOME/.android/avd" >> "$GITHUB_ENV"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           mkdir -p "$HOME/.android/avd"
 
       - name: Enable KVM group permissions on the fresh runner
@@ -396,7 +400,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Restore Android user data and boot Aparat on the fresh runner
+      - name: Restore Android user data and verify app plus Keystore on fresh runner
         shell: bash
         run: |
           set -euo pipefail
@@ -405,9 +409,12 @@ jobs:
             "$RUNNER_TEMP/restored-userdata.tar.gz" \
             "$RUNNER_TEMP/snapshot-metadata.json"
           tar -tzf "$RUNNER_TEMP/restored-userdata.tar.gz" > "$RUNNER_TEMP/restored-files.txt"
-          AVD_INI_ENTRY="$(grep -E '^[^/]+\\.ini$' "$RUNNER_TEMP/restored-files.txt" | head -n 1)"
+          AVD_INI_ENTRY="$(awk '/^[^/]+[.]ini$/ {print; exit}' "$RUNNER_TEMP/restored-files.txt")"
           test -n "$AVD_INI_ENTRY"
           AVD_NAME="${AVD_INI_ENTRY%.ini}"
+          AVDMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name avdmanager -print -quit)"
+          test -n "$AVDMANAGER"
+          echo "no" | "$AVDMANAGER" create avd -n "$AVD_NAME" -k "system-images;android-35;google_apis;x86_64" -d "pixel_7_pro" --force
           tar -xzf "$RUNNER_TEMP/restored-userdata.tar.gz" -C "$ANDROID_AVD_HOME"
           test -s "$ANDROID_AVD_HOME/$AVD_NAME.avd/userdata-qemu.img"
           test -s "$ANDROID_AVD_HOME/$AVD_NAME.avd/config.ini"
@@ -416,690 +423,26 @@ jobs:
           adb start-server
           BOOTED=""
           for attempt in $(seq 1 48); do
-            BOOTED="$(adb -s emulator-5556 shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r' || true)"
+            BOOTED="$(adb -s emulator-5556 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
             [ "$BOOTED" = "1" ] && break
             sleep 5
           done
-          if [ "$BOOTED" != "1" ]; then tail -n 160 "$RUNNER_TEMP/aparat-fresh-runner-emulator.log" || true; adb devices -l || true; exit 1; fi
+          if [ "$BOOTED" != "1" ]; then
+            tail -n 160 "$RUNNER_TEMP/aparat-fresh-runner-emulator.log" || true
+            adb devices -l || true
+            exit 1
+          fi
           adb -s emulator-5556 shell pm list packages | grep -Fx "package:com.aparat"
           adb -s emulator-5556 shell pm list packages | grep -Fx "package:ir.dayan.aparatagent.debug"
           adb -s emulator-5556 shell pm list instrumentation | tee "$RUNNER_TEMP/fresh-runner-instrumentation-list.txt"
-          TEST_RUNNER="$(awk '/AndroidJUnitRunner/ {split($1, parts, ":"); print parts[2]; exit}' "$RUNNER_TEMP/fresh-runner-instrumentation-list.txt")"
-          if [ -z "$TEST_RUNNER" ]; then
-            TEST_PACKAGE="$(adb -s emulator-5556 shell pm list packages | tr -d '\\r' | sed 's/^package://' | grep -E '^ir\\.dayan\\.aparatagent(\\.debug)?\\.test
-          grep -q "OK (1 test)" "$RUNNER_TEMP/keystore-fresh-runner-restore.txt"
-          adb -s emulator-5556 shell monkey -p com.aparat 1 >/dev/null 2>&1 || true
-          echo "FRESH RUNNER: encrypted D1 Android user data restored; Aparat and Android Keystore verification: PASS"
- | head -n 1)"
-              test -n "$TEST_PACKAGE"
-              TEST_RUNNER="$TEST_PACKAGE/androidx.test.runner.AndroidJUnitRunner"
-            fi
-            echo "Using Android test instrumentation: $TEST_RUNNER"
-            adb shell am instrument -w -e mode create "$TEST_RUNNER" | tee "$RUNNER_TEMP/keystore-create-test.txt"
-            grep -q "OK (1 test)" "$RUNNER_TEMP/keystore-create-test.txt"
-            adb shell monkey -p com.aparat 1 >/dev/null 2>&1 || true
-            echo "Aparat and diagnostic agent installed; persistent Android Keystore probe created."
-
-      - name: Build a compact Android user-data snapshot
-        shell: bash
-        run: |
-          set -euo pipefail
-          AVD_CONFIG="$(find "$ANDROID_AVD_HOME" -maxdepth 3 -path "*/config.ini" -print -quit)"
-          test -n "$AVD_CONFIG"
-          AVD_DIR="$(dirname "$AVD_CONFIG")"
-          AVD_NAME="$(basename "$AVD_DIR" .avd)"
-          AVD_INI="$ANDROID_AVD_HOME/$AVD_NAME.ini"
-          test -f "$AVD_INI"
-          test -s "$AVD_DIR/userdata-qemu.img"
-          echo "AVD name: $AVD_NAME"
-          find "$AVD_DIR" -maxdepth 1 -type f -printf '%f %s bytes\\n' | sort -k2nr | head -n 30
-          SNAPSHOT_ROOT="$RUNNER_TEMP/aparat-avd-state"
-          mkdir -p "$SNAPSHOT_ROOT/$AVD_NAME.avd"
-          cp -a "$AVD_DIR/config.ini" "$SNAPSHOT_ROOT/$AVD_NAME.avd/config.ini"
-          cp -a "$AVD_DIR/userdata-qemu.img" "$SNAPSHOT_ROOT/$AVD_NAME.avd/userdata-qemu.img"
-          for file in encryptionkey.img misc.img hardware-qemu.ini; do
-            if [ -s "$AVD_DIR/$file" ]; then cp -a "$AVD_DIR/$file" "$SNAPSHOT_ROOT/$AVD_NAME.avd/$file"; fi
-          done
-          cp -a "$AVD_INI" "$SNAPSHOT_ROOT/$AVD_NAME.ini"
-          tar -czf "$RUNNER_TEMP/aparat-userdata-state.tar.gz" -C "$SNAPSHOT_ROOT" "$AVD_NAME.avd" "$AVD_NAME.ini"
-          ARCHIVE_BYTES="$(stat -c '%s' "$RUNNER_TEMP/aparat-userdata-state.tar.gz")"
-          echo "Compact user-data snapshot bytes: $ARCHIVE_BYTES"
-          test "$ARCHIVE_BYTES" -le 125829120
-          tar -tzf "$RUNNER_TEMP/aparat-userdata-state.tar.gz" | grep -F "$AVD_NAME.avd/userdata-qemu.img"
-
-      - name: Obtain short-lived GitHub OIDC token for the vault
-        shell: bash
-        run: |
-          set -euo pipefail
-          OIDC_JSON="$(curl --fail --silent --show-error \
-            --header "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=dayan-aparat-key-vault")"
-          OIDC_TOKEN="$(jq -er '.value' <<< "$OIDC_JSON")"
-          echo "::add-mask::$OIDC_TOKEN"
-          echo "DAYAN_VAULT_OIDC_TOKEN=$OIDC_TOKEN" >> "$GITHUB_ENV"
-
-      - name: Mint per-snapshot AES data key
-        id: mint
-        shell: bash
-        run: |
-          set -euo pipefail
-          SNAPSHOT_ID="smoke-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          printf '%s' "$SNAPSHOT_ID" > "$RUNNER_TEMP/snapshot-id.txt"
-          echo "snapshot_id=$SNAPSHOT_ID" >> "$GITHUB_OUTPUT"
-          jq -n --arg snapshot_id "$SNAPSHOT_ID" '{snapshot_id:$snapshot_id}' > "$RUNNER_TEMP/mint.json"
-          curl --fail --silent --show-error \
-            --header "Authorization: Bearer $DAYAN_VAULT_OIDC_TOKEN" \
-            --header "Content-Type: application/json" \
-            --data-binary @"$RUNNER_TEMP/mint.json" \
-            "https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev/key/mint" \
-            -o "$RUNNER_TEMP/mint-result.json"
-          jq -e '.ok == true and .algorithm == "AES-256-GCM"' "$RUNNER_TEMP/mint-result.json"
-          DATA_KEY="$(jq -er '.data_key_b64' "$RUNNER_TEMP/mint-result.json")"
-          WRAPPED_KEY="$(jq -er '.wrapped_key_b64' "$RUNNER_TEMP/mint-result.json")"
-          WRAP_NONCE="$(jq -er '.wrap_nonce_b64' "$RUNNER_TEMP/mint-result.json")"
-          echo "::add-mask::$DATA_KEY"
-          echo "::add-mask::$WRAPPED_KEY"
-          echo "::add-mask::$WRAP_NONCE"
-          echo "APARAT_AES_KEY_B64=$DATA_KEY" >> "$GITHUB_ENV"
-          echo "APARAT_WRAPPED_KEY_B64=$WRAPPED_KEY" >> "$GITHUB_ENV"
-          echo "APARAT_WRAP_NONCE_B64=$WRAP_NONCE" >> "$GITHUB_ENV"
-
-      - name: Encrypt the compact Android user-data snapshot
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -s "$RUNNER_TEMP/aparat-userdata-state.tar.gz"
-          cp "$RUNNER_TEMP/aparat-userdata-state.tar.gz" "$RUNNER_TEMP/dayan-aparat-smoke.tar.gz"
-          node scripts/aparat_session_crypto.mjs encrypt \
-            "$RUNNER_TEMP/dayan-aparat-smoke.tar.gz" \
-            "$RUNNER_TEMP/dayan-aparat-smoke.tar.gz.enc" \
-            "$RUNNER_TEMP/snapshot-metadata.json"
-          CIPHER_BYTES="$(stat -c '%s' "$RUNNER_TEMP/dayan-aparat-smoke.tar.gz.enc")"
-          CHUNK_BYTES=524288
-          CHUNK_COUNT=$(( (CIPHER_BYTES + CHUNK_BYTES - 1) / CHUNK_BYTES ))
-          test "$CIPHER_BYTES" -le 125829120
-          echo "CIPHER_BYTES=$CIPHER_BYTES" >> "$GITHUB_ENV"
-          echo "CHUNK_COUNT=$CHUNK_COUNT" >> "$GITHUB_ENV"
-
-      - name: Begin encrypted D1 snapshot
-        shell: bash
-        run: |
-          set -euo pipefail
-          SNAPSHOT_ID="$(cat "$RUNNER_TEMP/snapshot-id.txt")"
-          META="$RUNNER_TEMP/snapshot-metadata.json"
-          jq -n \
-            --arg snapshot_id "$SNAPSHOT_ID" \
-            --arg run_id "$GITHUB_RUN_ID" \
-            --arg app_version_code "$APARAT_APP_VERSION_CODE" \
-            --arg iv_b64 "$(jq -r '.iv_b64' "$META")" \
-            --arg auth_tag_b64 "$(jq -r '.auth_tag_b64' "$META")" \
-            --arg ciphertext_sha256 "$(jq -r '.ciphertext_sha256' "$META")" \
-            --arg plaintext_sha256 "$(jq -r '.plaintext_sha256' "$META")" \
-            --arg wrapped_key_b64 "$APARAT_WRAPPED_KEY_B64" \
-            --arg wrap_nonce_b64 "$APARAT_WRAP_NONCE_B64" \
-            --argjson ciphertext_bytes "$CIPHER_BYTES" \
-            --argjson plaintext_bytes "$(jq -r '.plaintext_bytes' "$META")" \
-            --argjson chunk_count "$CHUNK_COUNT" \
-            '{snapshot_id:$snapshot_id,run_id:$run_id,app_version_code:$app_version_code,
-              ciphertext_bytes:$ciphertext_bytes,plaintext_bytes:$plaintext_bytes,
-              chunk_count:$chunk_count,chunk_bytes:524288,iv_b64:$iv_b64,
-              auth_tag_b64:$auth_tag_b64,ciphertext_sha256:$ciphertext_sha256,
-              plaintext_sha256:$plaintext_sha256,wrapped_key_b64:$wrapped_key_b64,
-              wrap_nonce_b64:$wrap_nonce_b64}' > "$RUNNER_TEMP/snapshot-begin.json"
-          curl --fail --silent --show-error \
-            --header "Authorization: Bearer $DAYAN_VAULT_OIDC_TOKEN" \
-            --header "Content-Type: application/json" \
-            --data-binary @"$RUNNER_TEMP/snapshot-begin.json" \
-            "https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev/snapshot/begin" \
-            -o "$RUNNER_TEMP/snapshot-begin-result.json"
-          jq -e '.ok == true' "$RUNNER_TEMP/snapshot-begin-result.json"
-
-      - name: Upload encrypted chunks to isolated D1
-        shell: bash
-        run: |
-          set -euo pipefail
-          split -b 524288 -d --numeric-suffixes=0 \
-            "$RUNNER_TEMP/dayan-aparat-smoke.tar.gz.enc" "$RUNNER_TEMP/chunk-"
-          for chunk in "$RUNNER_TEMP"/chunk-*; do
-            suffix="$(printf '%s' "$chunk" | sed 's/.*-//')"
-            index=$((10#$suffix))
-            node - "$(cat "$RUNNER_TEMP/snapshot-id.txt")" "$index" "$chunk" "$RUNNER_TEMP/chunk.json" <<'NODE'
-          const fs = require("node:fs");
-          const [, , snapshotId, index, inputPath, outputPath] = process.argv;
-          if (!snapshotId || !/^\d+$/.test(index)) throw new Error("Invalid chunk identity.");
-          const data = fs.readFileSync(inputPath);
-          fs.writeFileSync(outputPath, JSON.stringify({
-            snapshot_id: snapshotId,
-            chunk_index: Number(index),
-            data_b64: data.toString("base64")
-          }), { mode: 0o600 });
-          NODE
-            curl --fail --silent --show-error \
-              --header "Authorization: Bearer $DAYAN_VAULT_OIDC_TOKEN" \
-              --header "Content-Type: application/json" \
-              --data-binary @"$RUNNER_TEMP/chunk.json" \
-              "https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev/snapshot/chunk" \
-              -o "$RUNNER_TEMP/chunk-result.json"
-            jq -e '.ok == true' "$RUNNER_TEMP/chunk-result.json"
-          done
-
-      - name: Commit encrypted D1 snapshot
-        shell: bash
-        run: |
-          set -euo pipefail
-          jq -n --arg snapshot_id "$(cat "$RUNNER_TEMP/snapshot-id.txt")" \
-            '{snapshot_id:$snapshot_id}' > "$RUNNER_TEMP/commit.json"
-          curl --fail --silent --show-error \
-            --header "Authorization: Bearer $DAYAN_VAULT_OIDC_TOKEN" \
-            --header "Content-Type: application/json" \
-            --data-binary @"$RUNNER_TEMP/commit.json" \
-            "https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev/snapshot/commit" \
-            -o "$RUNNER_TEMP/commit-result.json"
-          jq -e '.ok == true and .status == "ready"' "$RUNNER_TEMP/commit-result.json"
-
-      - name: Restore encrypted snapshot from D1 and unwrap its AES key
-        shell: bash
-        run: |
-          set -euo pipefail
-          SNAPSHOT_ID="$(cat "$RUNNER_TEMP/snapshot-id.txt")"
-          curl --fail --silent --show-error \
-            --header "Authorization: Bearer $DAYAN_VAULT_OIDC_TOKEN" \
-            "https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev/snapshot/latest" \
-            -o "$RUNNER_TEMP/latest.json"
-          jq -e --arg id "$SNAPSHOT_ID" '.ok == true and .snapshot.snapshot_id == $id' "$RUNNER_TEMP/latest.json"
-          jq -n --arg snapshot_id "$SNAPSHOT_ID" '{snapshot_id:$snapshot_id}' > "$RUNNER_TEMP/unwrap.json"
-          curl --fail --silent --show-error \
-            --header "Authorization: Bearer $DAYAN_VAULT_OIDC_TOKEN" \
-            --header "Content-Type: application/json" \
-            --data-binary @"$RUNNER_TEMP/unwrap.json" \
-            "https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev/key/unwrap" \
-            -o "$RUNNER_TEMP/unwrap-result.json"
-          jq -e '.ok == true and .algorithm == "AES-256-GCM"' "$RUNNER_TEMP/unwrap-result.json"
-          RESTORED_KEY="$(jq -er '.data_key_b64' "$RUNNER_TEMP/unwrap-result.json")"
-          echo "::add-mask::$RESTORED_KEY"
-          echo "APARAT_AES_KEY_B64=$RESTORED_KEY" >> "$GITHUB_ENV"
-          : > "$RUNNER_TEMP/restored-ciphertext.bin"
-          for ((index=0; index<CHUNK_COUNT; index++)); do
-            curl --fail --silent --show-error \
-              --header "Authorization: Bearer $DAYAN_VAULT_OIDC_TOKEN" \
-              "https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev/snapshot/chunks?snapshot_id=$SNAPSHOT_ID&start=$index" \
-              -o "$RUNNER_TEMP/download-chunk.json"
-            jq -er '.chunks[0].data_b64' "$RUNNER_TEMP/download-chunk.json" | base64 -d >> "$RUNNER_TEMP/restored-ciphertext.bin"
-          done
-          cmp "$RUNNER_TEMP/dayan-aparat-smoke.tar.gz.enc" "$RUNNER_TEMP/restored-ciphertext.bin"
-          node scripts/aparat_session_crypto.mjs decrypt \
-            "$RUNNER_TEMP/restored-ciphertext.bin" \
-            "$RUNNER_TEMP/restored.tar.gz" \
-            "$RUNNER_TEMP/snapshot-metadata.json"
-          cmp "$RUNNER_TEMP/dayan-aparat-smoke.tar.gz" "$RUNNER_TEMP/restored.tar.gz"
-          echo "D1 encrypted snapshot upload, key unwrap, download, and AES-GCM restore: PASS"
-
-  restore-encrypted-snapshot-on-fresh-runner:
-    needs: encrypted-snapshot-roundtrip
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - name: Check out source
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-
-      - name: Obtain fresh-runner GitHub OIDC token
-        shell: bash
-        run: |
-          set -euo pipefail
-          OIDC_JSON="$(curl --fail --silent --show-error \
-            --header "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=dayan-aparat-key-vault")"
-          OIDC_TOKEN="$(jq -er '.value' <<< "$OIDC_JSON")"
-          echo "::add-mask::$OIDC_TOKEN"
-          echo "DAYAN_VAULT_OIDC_TOKEN=$OIDC_TOKEN" >> "$GITHUB_ENV"
-
-      - name: Read the committed snapshot metadata
-        shell: bash
-        env:
-          EXPECTED_SNAPSHOT_ID: ${{ needs.encrypted-snapshot-roundtrip.outputs.snapshot_id }}
-        run: |
-          set -euo pipefail
-          BASE="https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev"
-          curl --fail --silent --show-error \
-            --header "Authorization: Bearer $DAYAN_VAULT_OIDC_TOKEN" \
-            "$BASE/snapshot/latest" -o "$RUNNER_TEMP/latest.json"
-          jq -e --arg id "$EXPECTED_SNAPSHOT_ID" \
-            '.ok == true and .snapshot.snapshot_id == $id' "$RUNNER_TEMP/latest.json"
-          jq -r '.snapshot.chunk_count' "$RUNNER_TEMP/latest.json" > "$RUNNER_TEMP/chunk-count.txt"
-          jq '{version:1,algorithm:"AES-256-GCM",key_wrap:"Cloudflare-Worker-Secret-AES-GCM",plaintext_bytes:.snapshot.plaintext_bytes,plaintext_sha256:.snapshot.plaintext_sha256,ciphertext_sha256:.snapshot.ciphertext_sha256,iv_b64:.snapshot.iv_b64,auth_tag_b64:.snapshot.auth_tag_b64}' "$RUNNER_TEMP/latest.json" > "$RUNNER_TEMP/snapshot-metadata.json"
-
-      - name: Unwrap the D1 data key on the fresh runner
-        shell: bash
-        env:
-          EXPECTED_SNAPSHOT_ID: ${{ needs.encrypted-snapshot-roundtrip.outputs.snapshot_id }}
-        run: |
-          set -euo pipefail
-          BASE="https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev"
-          jq -n --arg snapshot_id "$EXPECTED_SNAPSHOT_ID" '{snapshot_id:$snapshot_id}' > "$RUNNER_TEMP/unwrap.json"
-          curl --fail --silent --show-error \
-            --header "Authorization: Bearer $DAYAN_VAULT_OIDC_TOKEN" \
-            --header "Content-Type: application/json" \
-            --data-binary @"$RUNNER_TEMP/unwrap.json" \
-            "$BASE/key/unwrap" -o "$RUNNER_TEMP/unwrap-result.json"
-          jq -e '.ok == true and .algorithm == "AES-256-GCM"' "$RUNNER_TEMP/unwrap-result.json"
-          RESTORED_KEY="$(jq -er '.data_key_b64' "$RUNNER_TEMP/unwrap-result.json")"
-          echo "::add-mask::$RESTORED_KEY"
-          echo "APARAT_AES_KEY_B64=$RESTORED_KEY" >> "$GITHUB_ENV"
-
-      - name: Download encrypted chunks from D1 on the fresh runner
-        shell: bash
-        env:
-          EXPECTED_SNAPSHOT_ID: ${{ needs.encrypted-snapshot-roundtrip.outputs.snapshot_id }}
-        run: |
-          set -euo pipefail
-          BASE="https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev"
-          COUNT="$(cat "$RUNNER_TEMP/chunk-count.txt")"
-          : > "$RUNNER_TEMP/restored-ciphertext.bin"
-          for ((index=0; index<COUNT; index++)); do
-            curl --fail --silent --show-error \
-              --header "Authorization: Bearer $DAYAN_VAULT_OIDC_TOKEN" \
-              "$BASE/snapshot/chunks?snapshot_id=$EXPECTED_SNAPSHOT_ID&start=$index" \
-              -o "$RUNNER_TEMP/download-chunk.json"
-            jq -er '.chunks[0].data_b64' "$RUNNER_TEMP/download-chunk.json" | base64 -d >> "$RUNNER_TEMP/restored-ciphertext.bin"
-          done
-          EXPECTED_HASH="$(jq -er '.snapshot.ciphertext_sha256' "$RUNNER_TEMP/latest.json")"
-          ACTUAL_HASH="$(sha256sum "$RUNNER_TEMP/restored-ciphertext.bin" | cut -d ' ' -f1)"
-          test "$ACTUAL_HASH" = "$EXPECTED_HASH"
-
-      - name: Install Android SDK and API 35 Google APIs image on the fresh runner
-        shell: bash
-        run: |
-          set -euo pipefail
-          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
-          test -n "$SDKMANAGER"
-          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
-          "$SDKMANAGER" --install "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
-          echo "ANDROID_AVD_HOME=$HOME/.android/avd" >> "$GITHUB_ENV"
-          mkdir -p "$HOME/.android/avd"
-
-      - name: Enable KVM group permissions on the fresh runner
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-
-      - name: Restore Android user data and boot Aparat on the fresh runner
-        shell: bash
-        run: |
-          set -euo pipefail
-          node scripts/aparat_session_crypto.mjs decrypt \
-            "$RUNNER_TEMP/restored-ciphertext.bin" \
-            "$RUNNER_TEMP/restored-userdata.tar.gz" \
-            "$RUNNER_TEMP/snapshot-metadata.json"
-          tar -tzf "$RUNNER_TEMP/restored-userdata.tar.gz" > "$RUNNER_TEMP/restored-files.txt"
-          AVD_INI_ENTRY="$(grep -E '^[^/]+\\.ini$' "$RUNNER_TEMP/restored-files.txt" | head -n 1)"
-          test -n "$AVD_INI_ENTRY"
-          AVD_NAME="${AVD_INI_ENTRY%.ini}"
-          tar -xzf "$RUNNER_TEMP/restored-userdata.tar.gz" -C "$ANDROID_AVD_HOME"
-          test -s "$ANDROID_AVD_HOME/$AVD_NAME.avd/userdata-qemu.img"
-          test -s "$ANDROID_AVD_HOME/$AVD_NAME.avd/config.ini"
-          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx "$AVD_NAME"
-          "$ANDROID_HOME/emulator/emulator" -avd "$AVD_NAME" -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -port 5556 > "$RUNNER_TEMP/aparat-fresh-runner-emulator.log" 2>&1 &
-          adb start-server
-          BOOTED=""
-          for attempt in $(seq 1 48); do
-            BOOTED="$(adb -s emulator-5556 shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r' || true)"
-            [ "$BOOTED" = "1" ] && break
-            sleep 5
-          done
-          if [ "$BOOTED" != "1" ]; then tail -n 160 "$RUNNER_TEMP/aparat-fresh-runner-emulator.log" || true; adb devices -l || true; exit 1; fi
-          adb -s emulator-5556 shell pm list packages | grep -Fx "package:com.aparat"
-          adb -s emulator-5556 shell pm list packages | grep -Fx "package:ir.dayan.aparatagent.debug"
-          adb -s emulator-5556 shell pm list instrumentation | tee "$RUNNER_TEMP/fresh-runner-instrumentation-list.txt"
-          TEST_PACKAGE="$(adb -s emulator-5556 shell pm list packages | sed "s/^package://" | grep "ir.dayan.aparatagent" | grep "test$" | head -n 1 || true)"
-          if [ -z "$TEST_PACKAGE" ]; then echo "Restored Android test package was not found"; adb -s emulator-5556 shell pm list packages; exit 1; fi
+          TEST_PACKAGE="$(adb -s emulator-5556 shell pm list packages | sed 's/^package://' | grep 'ir.dayan.aparatagent' | grep 'test$' | head -n 1 || true)"
+          if [ -z "$TEST_PACKAGE" ]; then
+            echo "Restored Android test package was not found"
+            adb -s emulator-5556 shell pm list packages
+            exit 1
+          fi
           TEST_RUNNER="$TEST_PACKAGE/androidx.test.runner.AndroidJUnitRunner"
           echo "Using restored Android test instrumentation: $TEST_RUNNER"
-          adb -s emulator-5556 shell am instrument -w -e mode verify "$TEST_RUNNER" | tee "$RUNNER_TEMP/keystore-fresh-runner-restore.txt"
-          grep -q "OK (1 test)" "$RUNNER_TEMP/keystore-fresh-runner-restore.txt"
-          adb -s emulator-5556 shell monkey -p com.aparat 1 >/dev/null 2>&1 || true
-          echo "FRESH RUNNER: encrypted D1 Android user data restored; Aparat and Android Keystore verification: PASS"
- | head -n 1)"
-            test -n "$TEST_PACKAGE"
-            TEST_RUNNER="$TEST_PACKAGE/androidx.test.runner.AndroidJUnitRunner"
-          fi
-          echo "Using restored Android test instrumentation: $TEST_RUNNER"
-          adb -s emulator-5556 shell am instrument -w -e mode verify "$TEST_RUNNER" | tee "$RUNNER_TEMP/keystore-fresh-runner-restore.txt"
-          grep -q "OK (1 test)" "$RUNNER_TEMP/keystore-fresh-runner-restore.txt"
-          adb -s emulator-5556 shell monkey -p com.aparat 1 >/dev/null 2>&1 || true
-          echo "FRESH RUNNER: encrypted D1 Android user data restored; Aparat and Android Keystore verification: PASS"
- | head -n 1)"
-              test -n "$TEST_PACKAGE"
-              TEST_RUNNER="$TEST_PACKAGE/androidx.test.runner.AndroidJUnitRunner"
-            fi
-            echo "Using Android test instrumentation: $TEST_RUNNER"
-            adb shell am instrument -w -e mode create "$TEST_RUNNER" | tee "$RUNNER_TEMP/keystore-create-test.txt"
-            grep -q "OK (1 test)" "$RUNNER_TEMP/keystore-create-test.txt"
-            adb shell monkey -p com.aparat 1 >/dev/null 2>&1 || true
-            echo "Aparat and diagnostic agent installed; persistent Android Keystore probe created."
-
-      - name: Build a compact Android user-data snapshot
-        shell: bash
-        run: |
-          set -euo pipefail
-          AVD_CONFIG="$(find "$ANDROID_AVD_HOME" -maxdepth 3 -path "*/config.ini" -print -quit)"
-          test -n "$AVD_CONFIG"
-          AVD_DIR="$(dirname "$AVD_CONFIG")"
-          AVD_NAME="$(basename "$AVD_DIR" .avd)"
-          AVD_INI="$ANDROID_AVD_HOME/$AVD_NAME.ini"
-          test -f "$AVD_INI"
-          test -s "$AVD_DIR/userdata-qemu.img"
-          echo "AVD name: $AVD_NAME"
-          find "$AVD_DIR" -maxdepth 1 -type f -printf '%f %s bytes\\n' | sort -k2nr | head -n 30
-          SNAPSHOT_ROOT="$RUNNER_TEMP/aparat-avd-state"
-          mkdir -p "$SNAPSHOT_ROOT/$AVD_NAME.avd"
-          cp -a "$AVD_DIR/config.ini" "$SNAPSHOT_ROOT/$AVD_NAME.avd/config.ini"
-          cp -a "$AVD_DIR/userdata-qemu.img" "$SNAPSHOT_ROOT/$AVD_NAME.avd/userdata-qemu.img"
-          for file in encryptionkey.img misc.img hardware-qemu.ini; do
-            if [ -s "$AVD_DIR/$file" ]; then cp -a "$AVD_DIR/$file" "$SNAPSHOT_ROOT/$AVD_NAME.avd/$file"; fi
-          done
-          cp -a "$AVD_INI" "$SNAPSHOT_ROOT/$AVD_NAME.ini"
-          tar -czf "$RUNNER_TEMP/aparat-userdata-state.tar.gz" -C "$SNAPSHOT_ROOT" "$AVD_NAME.avd" "$AVD_NAME.ini"
-          ARCHIVE_BYTES="$(stat -c '%s' "$RUNNER_TEMP/aparat-userdata-state.tar.gz")"
-          echo "Compact user-data snapshot bytes: $ARCHIVE_BYTES"
-          test "$ARCHIVE_BYTES" -le 125829120
-          tar -tzf "$RUNNER_TEMP/aparat-userdata-state.tar.gz" | grep -F "$AVD_NAME.avd/userdata-qemu.img"
-
-      - name: Obtain short-lived GitHub OIDC token for the vault
-        shell: bash
-        run: |
-          set -euo pipefail
-          OIDC_JSON="$(curl --fail --silent --show-error \
-            --header "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=dayan-aparat-key-vault")"
-          OIDC_TOKEN="$(jq -er '.value' <<< "$OIDC_JSON")"
-          echo "::add-mask::$OIDC_TOKEN"
-          echo "DAYAN_VAULT_OIDC_TOKEN=$OIDC_TOKEN" >> "$GITHUB_ENV"
-
-      - name: Mint per-snapshot AES data key
-        id: mint
-        shell: bash
-        run: |
-          set -euo pipefail
-          SNAPSHOT_ID="smoke-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          printf '%s' "$SNAPSHOT_ID" > "$RUNNER_TEMP/snapshot-id.txt"
-          echo "snapshot_id=$SNAPSHOT_ID" >> "$GITHUB_OUTPUT"
-          jq -n --arg snapshot_id "$SNAPSHOT_ID" '{snapshot_id:$snapshot_id}' > "$RUNNER_TEMP/mint.json"
-          curl --fail --silent --show-error \
-            --header "Authorization: Bearer $DAYAN_VAULT_OIDC_TOKEN" \
-            --header "Content-Type: application/json" \
-            --data-binary @"$RUNNER_TEMP/mint.json" \
-            "https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev/key/mint" \
-            -o "$RUNNER_TEMP/mint-result.json"
-          jq -e '.ok == true and .algorithm == "AES-256-GCM"' "$RUNNER_TEMP/mint-result.json"
-          DATA_KEY="$(jq -er '.data_key_b64' "$RUNNER_TEMP/mint-result.json")"
-          WRAPPED_KEY="$(jq -er '.wrapped_key_b64' "$RUNNER_TEMP/mint-result.json")"
-          WRAP_NONCE="$(jq -er '.wrap_nonce_b64' "$RUNNER_TEMP/mint-result.json")"
-          echo "::add-mask::$DATA_KEY"
-          echo "::add-mask::$WRAPPED_KEY"
-          echo "::add-mask::$WRAP_NONCE"
-          echo "APARAT_AES_KEY_B64=$DATA_KEY" >> "$GITHUB_ENV"
-          echo "APARAT_WRAPPED_KEY_B64=$WRAPPED_KEY" >> "$GITHUB_ENV"
-          echo "APARAT_WRAP_NONCE_B64=$WRAP_NONCE" >> "$GITHUB_ENV"
-
-      - name: Encrypt the compact Android user-data snapshot
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -s "$RUNNER_TEMP/aparat-userdata-state.tar.gz"
-          cp "$RUNNER_TEMP/aparat-userdata-state.tar.gz" "$RUNNER_TEMP/dayan-aparat-smoke.tar.gz"
-          node scripts/aparat_session_crypto.mjs encrypt \
-            "$RUNNER_TEMP/dayan-aparat-smoke.tar.gz" \
-            "$RUNNER_TEMP/dayan-aparat-smoke.tar.gz.enc" \
-            "$RUNNER_TEMP/snapshot-metadata.json"
-          CIPHER_BYTES="$(stat -c '%s' "$RUNNER_TEMP/dayan-aparat-smoke.tar.gz.enc")"
-          CHUNK_BYTES=524288
-          CHUNK_COUNT=$(( (CIPHER_BYTES + CHUNK_BYTES - 1) / CHUNK_BYTES ))
-          test "$CIPHER_BYTES" -le 125829120
-          echo "CIPHER_BYTES=$CIPHER_BYTES" >> "$GITHUB_ENV"
-          echo "CHUNK_COUNT=$CHUNK_COUNT" >> "$GITHUB_ENV"
-
-      - name: Begin encrypted D1 snapshot
-        shell: bash
-        run: |
-          set -euo pipefail
-          SNAPSHOT_ID="$(cat "$RUNNER_TEMP/snapshot-id.txt")"
-          META="$RUNNER_TEMP/snapshot-metadata.json"
-          jq -n \
-            --arg snapshot_id "$SNAPSHOT_ID" \
-            --arg run_id "$GITHUB_RUN_ID" \
-            --arg app_version_code "$APARAT_APP_VERSION_CODE" \
-            --arg iv_b64 "$(jq -r '.iv_b64' "$META")" \
-            --arg auth_tag_b64 "$(jq -r '.auth_tag_b64' "$META")" \
-            --arg ciphertext_sha256 "$(jq -r '.ciphertext_sha256' "$META")" \
-            --arg plaintext_sha256 "$(jq -r '.plaintext_sha256' "$META")" \
-            --arg wrapped_key_b64 "$APARAT_WRAPPED_KEY_B64" \
-            --arg wrap_nonce_b64 "$APARAT_WRAP_NONCE_B64" \
-            --argjson ciphertext_bytes "$CIPHER_BYTES" \
-            --argjson plaintext_bytes "$(jq -r '.plaintext_bytes' "$META")" \
-            --argjson chunk_count "$CHUNK_COUNT" \
-            '{snapshot_id:$snapshot_id,run_id:$run_id,app_version_code:$app_version_code,
-              ciphertext_bytes:$ciphertext_bytes,plaintext_bytes:$plaintext_bytes,
-              chunk_count:$chunk_count,chunk_bytes:524288,iv_b64:$iv_b64,
-              auth_tag_b64:$auth_tag_b64,ciphertext_sha256:$ciphertext_sha256,
-              plaintext_sha256:$plaintext_sha256,wrapped_key_b64:$wrapped_key_b64,
-              wrap_nonce_b64:$wrap_nonce_b64}' > "$RUNNER_TEMP/snapshot-begin.json"
-          curl --fail --silent --show-error \
-            --header "Authorization: Bearer $DAYAN_VAULT_OIDC_TOKEN" \
-            --header "Content-Type: application/json" \
-            --data-binary @"$RUNNER_TEMP/snapshot-begin.json" \
-            "https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev/snapshot/begin" \
-            -o "$RUNNER_TEMP/snapshot-begin-result.json"
-          jq -e '.ok == true' "$RUNNER_TEMP/snapshot-begin-result.json"
-
-      - name: Upload encrypted chunks to isolated D1
-        shell: bash
-        run: |
-          set -euo pipefail
-          split -b 524288 -d --numeric-suffixes=0 \
-            "$RUNNER_TEMP/dayan-aparat-smoke.tar.gz.enc" "$RUNNER_TEMP/chunk-"
-          for chunk in "$RUNNER_TEMP"/chunk-*; do
-            suffix="$(printf '%s' "$chunk" | sed 's/.*-//')"
-            index=$((10#$suffix))
-            node - "$(cat "$RUNNER_TEMP/snapshot-id.txt")" "$index" "$chunk" "$RUNNER_TEMP/chunk.json" <<'NODE'
-          const fs = require("node:fs");
-          const [, , snapshotId, index, inputPath, outputPath] = process.argv;
-          if (!snapshotId || !/^\d+$/.test(index)) throw new Error("Invalid chunk identity.");
-          const data = fs.readFileSync(inputPath);
-          fs.writeFileSync(outputPath, JSON.stringify({
-            snapshot_id: snapshotId,
-            chunk_index: Number(index),
-            data_b64: data.toString("base64")
-          }), { mode: 0o600 });
-          NODE
-            curl --fail --silent --show-error \
-              --header "Authorization: Bearer $DAYAN_VAULT_OIDC_TOKEN" \
-              --header "Content-Type: application/json" \
-              --data-binary @"$RUNNER_TEMP/chunk.json" \
-              "https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev/snapshot/chunk" \
-              -o "$RUNNER_TEMP/chunk-result.json"
-            jq -e '.ok == true' "$RUNNER_TEMP/chunk-result.json"
-          done
-
-      - name: Commit encrypted D1 snapshot
-        shell: bash
-        run: |
-          set -euo pipefail
-          jq -n --arg snapshot_id "$(cat "$RUNNER_TEMP/snapshot-id.txt")" \
-            '{snapshot_id:$snapshot_id}' > "$RUNNER_TEMP/commit.json"
-          curl --fail --silent --show-error \
-            --header "Authorization: Bearer $DAYAN_VAULT_OIDC_TOKEN" \
-            --header "Content-Type: application/json" \
-            --data-binary @"$RUNNER_TEMP/commit.json" \
-            "https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev/snapshot/commit" \
-            -o "$RUNNER_TEMP/commit-result.json"
-          jq -e '.ok == true and .status == "ready"' "$RUNNER_TEMP/commit-result.json"
-
-      - name: Restore encrypted snapshot from D1 and unwrap its AES key
-        shell: bash
-        run: |
-          set -euo pipefail
-          SNAPSHOT_ID="$(cat "$RUNNER_TEMP/snapshot-id.txt")"
-          curl --fail --silent --show-error \
-            --header "Authorization: Bearer $DAYAN_VAULT_OIDC_TOKEN" \
-            "https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev/snapshot/latest" \
-            -o "$RUNNER_TEMP/latest.json"
-          jq -e --arg id "$SNAPSHOT_ID" '.ok == true and .snapshot.snapshot_id == $id' "$RUNNER_TEMP/latest.json"
-          jq -n --arg snapshot_id "$SNAPSHOT_ID" '{snapshot_id:$snapshot_id}' > "$RUNNER_TEMP/unwrap.json"
-          curl --fail --silent --show-error \
-            --header "Authorization: Bearer $DAYAN_VAULT_OIDC_TOKEN" \
-            --header "Content-Type: application/json" \
-            --data-binary @"$RUNNER_TEMP/unwrap.json" \
-            "https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev/key/unwrap" \
-            -o "$RUNNER_TEMP/unwrap-result.json"
-          jq -e '.ok == true and .algorithm == "AES-256-GCM"' "$RUNNER_TEMP/unwrap-result.json"
-          RESTORED_KEY="$(jq -er '.data_key_b64' "$RUNNER_TEMP/unwrap-result.json")"
-          echo "::add-mask::$RESTORED_KEY"
-          echo "APARAT_AES_KEY_B64=$RESTORED_KEY" >> "$GITHUB_ENV"
-          : > "$RUNNER_TEMP/restored-ciphertext.bin"
-          for ((index=0; index<CHUNK_COUNT; index++)); do
-            curl --fail --silent --show-error \
-              --header "Authorization: Bearer $DAYAN_VAULT_OIDC_TOKEN" \
-              "https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev/snapshot/chunks?snapshot_id=$SNAPSHOT_ID&start=$index" \
-              -o "$RUNNER_TEMP/download-chunk.json"
-            jq -er '.chunks[0].data_b64' "$RUNNER_TEMP/download-chunk.json" | base64 -d >> "$RUNNER_TEMP/restored-ciphertext.bin"
-          done
-          cmp "$RUNNER_TEMP/dayan-aparat-smoke.tar.gz.enc" "$RUNNER_TEMP/restored-ciphertext.bin"
-          node scripts/aparat_session_crypto.mjs decrypt \
-            "$RUNNER_TEMP/restored-ciphertext.bin" \
-            "$RUNNER_TEMP/restored.tar.gz" \
-            "$RUNNER_TEMP/snapshot-metadata.json"
-          cmp "$RUNNER_TEMP/dayan-aparat-smoke.tar.gz" "$RUNNER_TEMP/restored.tar.gz"
-          echo "D1 encrypted snapshot upload, key unwrap, download, and AES-GCM restore: PASS"
-
-  restore-encrypted-snapshot-on-fresh-runner:
-    needs: encrypted-snapshot-roundtrip
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - name: Check out source
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-
-      - name: Obtain fresh-runner GitHub OIDC token
-        shell: bash
-        run: |
-          set -euo pipefail
-          OIDC_JSON="$(curl --fail --silent --show-error \
-            --header "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=dayan-aparat-key-vault")"
-          OIDC_TOKEN="$(jq -er '.value' <<< "$OIDC_JSON")"
-          echo "::add-mask::$OIDC_TOKEN"
-          echo "DAYAN_VAULT_OIDC_TOKEN=$OIDC_TOKEN" >> "$GITHUB_ENV"
-
-      - name: Read the committed snapshot metadata
-        shell: bash
-        env:
-          EXPECTED_SNAPSHOT_ID: ${{ needs.encrypted-snapshot-roundtrip.outputs.snapshot_id }}
-        run: |
-          set -euo pipefail
-          BASE="https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev"
-          curl --fail --silent --show-error \
-            --header "Authorization: Bearer $DAYAN_VAULT_OIDC_TOKEN" \
-            "$BASE/snapshot/latest" -o "$RUNNER_TEMP/latest.json"
-          jq -e --arg id "$EXPECTED_SNAPSHOT_ID" \
-            '.ok == true and .snapshot.snapshot_id == $id' "$RUNNER_TEMP/latest.json"
-          jq -r '.snapshot.chunk_count' "$RUNNER_TEMP/latest.json" > "$RUNNER_TEMP/chunk-count.txt"
-          jq '{version:1,algorithm:"AES-256-GCM",key_wrap:"Cloudflare-Worker-Secret-AES-GCM",plaintext_bytes:.snapshot.plaintext_bytes,plaintext_sha256:.snapshot.plaintext_sha256,ciphertext_sha256:.snapshot.ciphertext_sha256,iv_b64:.snapshot.iv_b64,auth_tag_b64:.snapshot.auth_tag_b64}' "$RUNNER_TEMP/latest.json" > "$RUNNER_TEMP/snapshot-metadata.json"
-
-      - name: Unwrap the D1 data key on the fresh runner
-        shell: bash
-        env:
-          EXPECTED_SNAPSHOT_ID: ${{ needs.encrypted-snapshot-roundtrip.outputs.snapshot_id }}
-        run: |
-          set -euo pipefail
-          BASE="https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev"
-          jq -n --arg snapshot_id "$EXPECTED_SNAPSHOT_ID" '{snapshot_id:$snapshot_id}' > "$RUNNER_TEMP/unwrap.json"
-          curl --fail --silent --show-error \
-            --header "Authorization: Bearer $DAYAN_VAULT_OIDC_TOKEN" \
-            --header "Content-Type: application/json" \
-            --data-binary @"$RUNNER_TEMP/unwrap.json" \
-            "$BASE/key/unwrap" -o "$RUNNER_TEMP/unwrap-result.json"
-          jq -e '.ok == true and .algorithm == "AES-256-GCM"' "$RUNNER_TEMP/unwrap-result.json"
-          RESTORED_KEY="$(jq -er '.data_key_b64' "$RUNNER_TEMP/unwrap-result.json")"
-          echo "::add-mask::$RESTORED_KEY"
-          echo "APARAT_AES_KEY_B64=$RESTORED_KEY" >> "$GITHUB_ENV"
-
-      - name: Download encrypted chunks from D1 on the fresh runner
-        shell: bash
-        env:
-          EXPECTED_SNAPSHOT_ID: ${{ needs.encrypted-snapshot-roundtrip.outputs.snapshot_id }}
-        run: |
-          set -euo pipefail
-          BASE="https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev"
-          COUNT="$(cat "$RUNNER_TEMP/chunk-count.txt")"
-          : > "$RUNNER_TEMP/restored-ciphertext.bin"
-          for ((index=0; index<COUNT; index++)); do
-            curl --fail --silent --show-error \
-              --header "Authorization: Bearer $DAYAN_VAULT_OIDC_TOKEN" \
-              "$BASE/snapshot/chunks?snapshot_id=$EXPECTED_SNAPSHOT_ID&start=$index" \
-              -o "$RUNNER_TEMP/download-chunk.json"
-            jq -er '.chunks[0].data_b64' "$RUNNER_TEMP/download-chunk.json" | base64 -d >> "$RUNNER_TEMP/restored-ciphertext.bin"
-          done
-          EXPECTED_HASH="$(jq -er '.snapshot.ciphertext_sha256' "$RUNNER_TEMP/latest.json")"
-          ACTUAL_HASH="$(sha256sum "$RUNNER_TEMP/restored-ciphertext.bin" | cut -d ' ' -f1)"
-          test "$ACTUAL_HASH" = "$EXPECTED_HASH"
-
-      - name: Install Android SDK and API 35 Google APIs image on the fresh runner
-        shell: bash
-        run: |
-          set -euo pipefail
-          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
-          test -n "$SDKMANAGER"
-          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
-          "$SDKMANAGER" --install "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
-          echo "ANDROID_AVD_HOME=$HOME/.android/avd" >> "$GITHUB_ENV"
-          mkdir -p "$HOME/.android/avd"
-
-      - name: Enable KVM group permissions on the fresh runner
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-
-      - name: Restore Android user data and boot Aparat on the fresh runner
-        shell: bash
-        run: |
-          set -euo pipefail
-          node scripts/aparat_session_crypto.mjs decrypt \
-            "$RUNNER_TEMP/restored-ciphertext.bin" \
-            "$RUNNER_TEMP/restored-userdata.tar.gz" \
-            "$RUNNER_TEMP/snapshot-metadata.json"
-          tar -tzf "$RUNNER_TEMP/restored-userdata.tar.gz" > "$RUNNER_TEMP/restored-files.txt"
-          AVD_INI_ENTRY="$(grep -E '^[^/]+\\.ini$' "$RUNNER_TEMP/restored-files.txt" | head -n 1)"
-          test -n "$AVD_INI_ENTRY"
-          AVD_NAME="${AVD_INI_ENTRY%.ini}"
-          tar -xzf "$RUNNER_TEMP/restored-userdata.tar.gz" -C "$ANDROID_AVD_HOME"
-          test -s "$ANDROID_AVD_HOME/$AVD_NAME.avd/userdata-qemu.img"
-          test -s "$ANDROID_AVD_HOME/$AVD_NAME.avd/config.ini"
-          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx "$AVD_NAME"
-          "$ANDROID_HOME/emulator/emulator" -avd "$AVD_NAME" -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -port 5556 > "$RUNNER_TEMP/aparat-fresh-runner-emulator.log" 2>&1 &
-          adb start-server
-          BOOTED=""
-          for attempt in $(seq 1 48); do
-            BOOTED="$(adb -s emulator-5556 shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r' || true)"
-            [ "$BOOTED" = "1" ] && break
-            sleep 5
-          done
-          if [ "$BOOTED" != "1" ]; then tail -n 160 "$RUNNER_TEMP/aparat-fresh-runner-emulator.log" || true; adb devices -l || true; exit 1; fi
-          adb -s emulator-5556 shell pm list packages | grep -Fx "package:com.aparat"
-          adb -s emulator-5556 shell pm list packages | grep -Fx "package:ir.dayan.aparatagent.debug"
-          TEST_RUNNER="$(adb -s emulator-5556 shell pm list instrumentation | sed -n 's/^instrumentation:\\([^ ]*\\) .*/\\1/p' | grep -F 'androidx.test.runner.AndroidJUnitRunner' | head -n 1)"
-          test -n "$TEST_RUNNER"
           adb -s emulator-5556 shell am instrument -w -e mode verify "$TEST_RUNNER" | tee "$RUNNER_TEMP/keystore-fresh-runner-restore.txt"
           grep -q "OK (1 test)" "$RUNNER_TEMP/keystore-fresh-runner-restore.txt"
           adb -s emulator-5556 shell monkey -p com.aparat 1 >/dev/null 2>&1 || true
