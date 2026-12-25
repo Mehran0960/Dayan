@@ -25,7 +25,24 @@ USER_AGENT = (
 
 
 class AparatShortsUploadError(RuntimeError):
-    """Raised when an Aparat Shorts preparation request cannot be completed."""
+    """Safe, structured Shorts API error; never stores raw response bodies."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        code: str = "aparat_shorts_error",
+        http_status: int | None = None,
+        api_status: str | None = None,
+        submission_started: bool | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.code = str(code or "aparat_shorts_error")[:100]
+        self.http_status = (
+            int(http_status) if http_status is not None else None
+        )
+        self.api_status = str(api_status or "")[:40] or None
+        self.submission_started = submission_started
 
 
 @dataclass(frozen=True)
@@ -79,31 +96,60 @@ def _session(
 
 
 def _json_response(response: Any, operation: str) -> dict[str, Any]:
+    http_status = getattr(response, "status_code", None)
     try:
-        response.raise_for_status()
+        http_status = int(http_status) if http_status is not None else None
+    except (TypeError, ValueError, OverflowError):
+        http_status = None
+
+    try:
         payload = response.json()
-    except requests.RequestException as exc:
-        status = getattr(getattr(exc, "response", None), "status_code", None)
-        suffix = f" HTTP {status}" if status else ""
-        raise AparatShortsUploadError(
-            f"Aparat Shorts {operation} request failed{suffix}."
-        ) from exc
     except (ValueError, TypeError, AttributeError) as exc:
+        # A non-JSON response after a POST is ambiguous: the server may have
+        # accepted it despite returning an unreadable response.
+        submitted = True if operation == "Shorts post creation" else None
         raise AparatShortsUploadError(
-            f"Aparat Shorts {operation} response was not valid JSON."
+            f"Aparat Shorts {operation} response was not valid JSON.",
+            code="shorts_response_invalid_json",
+            http_status=http_status,
+            submission_started=submitted,
         ) from exc
-    if not isinstance(payload, dict):
+
+    if http_status is not None and http_status >= 400:
+        # Explicit client-side validation/auth failures mean that the post was
+        # rejected. A 5xx after POST is ambiguous and must be reconciled.
+        submitted = None
+        if operation == "Shorts post creation":
+            submitted = False if 400 <= http_status < 500 else True
         raise AparatShortsUploadError(
-            f"Aparat Shorts {operation} response had an unexpected shape."
+            f"Aparat Shorts {operation} request failed with HTTP {http_status}.",
+            code=f"shorts_http_{http_status}",
+            http_status=http_status,
+            submission_started=submitted,
         )
-    status = str(payload.get("status") or "").lower()
-    if status not in {"ok", "success"}:
-        # Do not echo server messages: they may contain private values.
+
+    if not isinstance(payload, dict):
+        submitted = True if operation == "Shorts post creation" else None
         raise AparatShortsUploadError(
-            f"Aparat Shorts rejected the {operation} request."
+            f"Aparat Shorts {operation} response had an unexpected shape.",
+            code="shorts_response_unexpected_shape",
+            http_status=http_status,
+            submission_started=submitted,
+        )
+
+    api_status = str(payload.get("status") or "").strip().lower()
+    if api_status not in {"ok", "success"}:
+        # For a 2xx API-level rejection, the service has explicitly refused
+        # the request; safe to correct the request and retry once deliberately.
+        submitted = False if operation == "Shorts post creation" else None
+        raise AparatShortsUploadError(
+            f"Aparat Shorts rejected the {operation} request.",
+            code=f"shorts_api_rejected_{api_status or 'unknown'}",
+            http_status=http_status,
+            api_status=api_status or None,
+            submission_started=submitted,
         )
     return payload
-
 
 def _general_configuration(payload: Mapping[str, Any]) -> dict[str, Any]:
     data = payload.get("data")
@@ -708,7 +754,9 @@ def create_short_post(
         )
     except requests.RequestException as exc:
         raise AparatShortsUploadError(
-            "Shorts post creation ended ambiguously; inspect the public profile before retrying."
+            "Shorts post creation ended ambiguously; inspect the public profile before retrying.",
+            code="shorts_post_network_ambiguous",
+            submission_started=True,
         ) from exc
     result = _json_response(response, "Shorts post creation")
     return result
