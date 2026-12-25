@@ -12,7 +12,7 @@ import json
 import tempfile
 from pathlib import Path
 
-from scripts import dayan_short_pipeline as pipeline
+import dayan_short_pipeline as pipeline
 
 SOURCE_POST_ID = 3809
 PRODUCT_CODE = "39243"
