@@ -57,6 +57,8 @@ jobs:
           WRAPPED_KEY="$(jq -er '.wrapped_key_b64' "$RUNNER_TEMP/mint-result.json")"
           WRAP_NONCE="$(jq -er '.wrap_nonce_b64' "$RUNNER_TEMP/mint-result.json")"
           echo "::add-mask::$DATA_KEY"
+          echo "::add-mask::$WRAPPED_KEY"
+          echo "::add-mask::$WRAP_NONCE"
           echo "APARAT_AES_KEY_B64=$DATA_KEY" >> "$GITHUB_ENV"
           echo "APARAT_WRAPPED_KEY_B64=$WRAPPED_KEY" >> "$GITHUB_ENV"
           echo "APARAT_WRAP_NONCE_B64=$WRAP_NONCE" >> "$GITHUB_ENV"
@@ -121,11 +123,17 @@ jobs:
           for chunk in "$RUNNER_TEMP"/chunk-*; do
             suffix="$(printf '%s' "$chunk" | sed 's/.*-//')"
             index=$((10#$suffix))
-            DATA_B64="$(base64 -w0 "$chunk")"
-            jq -n --arg snapshot_id "$(cat "$RUNNER_TEMP/snapshot-id.txt")" \
-              --arg data_b64 "$DATA_B64" --argjson chunk_index "$index" \
-              '{snapshot_id:$snapshot_id,chunk_index:$chunk_index,data_b64:$data_b64}' \
-              > "$RUNNER_TEMP/chunk.json"
+            node - "$(cat "$RUNNER_TEMP/snapshot-id.txt")" "$index" "$chunk" "$RUNNER_TEMP/chunk.json" <<'NODE'
+          const fs = require("node:fs");
+          const [, , snapshotId, index, inputPath, outputPath] = process.argv;
+          if (!snapshotId || !/^\d+$/.test(index)) throw new Error("Invalid chunk identity.");
+          const data = fs.readFileSync(inputPath);
+          fs.writeFileSync(outputPath, JSON.stringify({
+            snapshot_id: snapshotId,
+            chunk_index: Number(index),
+            data_b64: data.toString("base64")
+          }), { mode: 0o600 });
+          NODE
             curl --fail --silent --show-error \
               --header "Authorization: Bearer $DAYAN_VAULT_OIDC_TOKEN" \
               --header "Content-Type: application/json" \
