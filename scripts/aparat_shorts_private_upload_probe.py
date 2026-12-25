@@ -45,7 +45,10 @@ def safe_error(payload: dict) -> str:
     value = payload.get("errors") or payload.get("message") or payload.get("error") or ""
     if isinstance(value, (dict, list)):
         value = json.dumps(value, ensure_ascii=False)
-    return re.sub(r"[\x00-\x1f\x7f]+", " ", str(value))[:500]
+    value = re.sub(r"(?i)(bearer\\s+)[A-Za-z0-9._~-]+", r"\\1[redacted]", str(value))
+    value = re.sub(r"(?i)(AuthV1\\s*[=:]\\s*)[^;\\s]+", r"\\1[redacted]", value)
+    value = re.sub(r"(?i)(token|cookie|authorization)\\s*[=:]\\s*[^,;\\s]+", r"\\1=[redacted]", value)
+    return re.sub(r"[\x00-\x1f\x7f]+", " ", value)[:300]
 
 
 def headers(cookie: str) -> dict[str, str]:
@@ -126,6 +129,7 @@ def get_short_criteria(session: requests.Session) -> dict:
     return {
         "upload_url": upload_url,
         "upload_host": parts.hostname,
+        "upload_path": parts.path,
         "chunk_size": int(config.get("video_chunk_size") or 0),
         "max_video_bytes": int(config.get("video_size_maximum") or 0),
         "max_fps": int(config.get("video_fps_maximum") or 0),
@@ -223,7 +227,7 @@ def tus_create_and_upload(session: requests.Session, url: str, video: Path, chun
     if response.status_code != 201:
         payload = safe_json(response)
         raise RuntimeError(
-            f"TUS create failed with HTTP {response.status_code}: {safe_error(payload) or response.text[:300]}"
+            f"TUS create failed with HTTP {response.status_code}: {safe_error(payload) or 'provider returned no safe JSON error'}"
         )
     location = str(response.headers.get("Location") or "").strip()
     if not location:
@@ -269,7 +273,7 @@ def tus_create_and_upload(session: requests.Session, url: str, video: Path, chun
                 payload = safe_json(patch)
                 raise RuntimeError(
                     f"TUS PATCH failed at offset {sent} with HTTP {patch.status_code}: "
-                    + (safe_error(payload) or patch.text[:300])
+                    + (safe_error(payload) or "provider returned no safe JSON error")
                 )
             try:
                 new_offset = int(patch.headers.get("Upload-Offset") or -1)
@@ -392,9 +396,10 @@ def main() -> int:
     )
     cover = upload_cover(session, converted_params)
 
+    safe_criteria = {key: value for key, value in criteria.items() if key != "upload_url"}
     result = {
         "account": account,
-        "criteria": criteria,
+        "criteria": safe_criteria,
         "media": media_info,
         "private_tus_upload": tus,
         "private_cover_upload": cover,
