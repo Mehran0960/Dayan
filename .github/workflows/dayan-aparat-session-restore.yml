@@ -15,7 +15,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: dayan-aparat-session-snapshot-smoke-v3
+  group: dayan-aparat-session-snapshot-smoke-v4
   cancel-in-progress: false
 
 jobs:
@@ -525,9 +525,9 @@ jobs:
             adb reconnect device >/dev/null 2>&1 || true
             sleep 4
           done
-          cat "$RUNNER_TEMP/keystore-fresh-runner-restore.txt"
+          cat "$RUNNER_TEMP/app-data-fresh-runner-restore.txt"
           test "$VERIFY_OK" = "yes"
-          grep -q "OK (1 test)" "$RUNNER_TEMP/keystore-fresh-runner-restore.txt"
+          grep -q "OK (1 test)" "$RUNNER_TEMP/app-data-fresh-runner-restore.txt"
           timeout 30 adb -s emulator-5556 shell pm path com.aparat
           echo "FRESH RUNNER: Aparat app-private data restore: PASS"
 
