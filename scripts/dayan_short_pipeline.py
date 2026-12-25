@@ -4121,17 +4121,12 @@ def publish_best_review_short() -> bool:
         refresh_existing_review_captions(state, bot_token, store_base)
         return True
 
-    if remaining and not one_shot_review:
+    if remaining:
         print(
-            f"Dayan publication skipped: the current 47-minute target has "
+            f"Dayan publication skipped: the 40-minute minimum interval has "
             f"{max(1, remaining // 60)} minute(s) remaining."
         )
         return False
-    if remaining and one_shot_review:
-        print(
-            "Owner-requested one-shot run accepted; the 47-minute target "
-            "remains in force for subsequent scheduled cycles."
-        )
 
     overrides = engine.read_json(engine.OVERRIDES_FILE, {})
     # The durable catalog is backfilled incrementally across the full public
