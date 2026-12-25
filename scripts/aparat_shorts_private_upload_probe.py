@@ -41,14 +41,19 @@ def safe_json(response: requests.Response) -> dict:
     return value if isinstance(value, dict) else {}
 
 
+def redact_text(value: object, limit: int = 300) -> str:
+    text = str(value or "")
+    text = re.sub(r"(?i)(bearer\\s+)[A-Za-z0-9._~-]+", r"\\1[redacted]", text)
+    text = re.sub(r"(?i)(AuthV1\\s*[=:]\\s*)[^;\\s]+", r"\\1[redacted]", text)
+    text = re.sub(r"(?i)(token|cookie|authorization)\\s*[=:]\\s*[^,;\\s]+", r"\\1=[redacted]", text)
+    return re.sub(r"[\x00-\x1f\x7f]+", " ", text)[:limit]
+
+
 def safe_error(payload: dict) -> str:
     value = payload.get("errors") or payload.get("message") or payload.get("error") or ""
     if isinstance(value, (dict, list)):
         value = json.dumps(value, ensure_ascii=False)
-    value = re.sub(r"(?i)(bearer\\s+)[A-Za-z0-9._~-]+", r"\\1[redacted]", str(value))
-    value = re.sub(r"(?i)(AuthV1\\s*[=:]\\s*)[^;\\s]+", r"\\1[redacted]", value)
-    value = re.sub(r"(?i)(token|cookie|authorization)\\s*[=:]\\s*[^,;\\s]+", r"\\1=[redacted]", value)
-    return re.sub(r"[\x00-\x1f\x7f]+", " ", value)[:300]
+    return redact_text(value)
 
 
 def headers(cookie: str) -> dict[str, str]:
@@ -220,14 +225,20 @@ def tus_create_and_upload(session: requests.Session, url: str, video: Path, chun
         "Tus-Resumable": "1.0.0",
         "Upload-Length": str(video.stat().st_size),
         "Upload-Metadata": metadata,
-        "Content-Length": "0",
-        "Content-Type": "application/offset+octet-stream",
     }
+    # Match the official app: an empty POST with only TUS protocol and metadata
+    # headers. It does not send an application/offset+octet-stream body type here.
     response = session.post(url, headers=tus_headers, data=b"", timeout=(15, 60))
-    if response.status_code != 201:
+    if not 200 <= response.status_code < 300:
         payload = safe_json(response)
+        location_header = str(response.headers.get("Location") or "")
+        location_path = urlsplit(urljoin(url, location_header)).path if location_header else ""
+        body_hint = redact_text(response.text[:800], 240) if not payload else ""
         raise RuntimeError(
-            f"TUS create failed with HTTP {response.status_code}: {safe_error(payload) or 'provider returned no safe JSON error'}"
+            f"TUS create failed with HTTP {response.status_code}: "
+            f"{safe_error(payload) or body_hint or 'provider returned no safe error body'}; "
+            f"location_present={bool(location_path)}; location_path={location_path[:120]}; "
+            f"history_count={len(response.history)}"
         )
     location = str(response.headers.get("Location") or "").strip()
     if not location:
