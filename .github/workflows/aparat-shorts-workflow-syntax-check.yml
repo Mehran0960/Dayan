@@ -1,0 +1,19 @@
+name: Aparat Shorts Workflow Syntax Check
+
+on:
+  push:
+    branches:
+      - feat/aparat-shorts-public-verification
+    paths:
+      - ".github/workflows/aparat-shorts-workflow-syntax-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm workflow was parsed
+        run: echo "APARAT_SHORTS_WORKFLOW_SYNTAX_OK"
