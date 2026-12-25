@@ -27,10 +27,8 @@ COVER = OUT_DIR / "cover.jpg"
 RESULT = OUT_DIR / "private-upload-result.json"
 API = "https://shorts.aparat.com/api/v1"
 SHORTS_ORIGIN = "https://shorts.aparat.com"
-UA = (
-    "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 "
-    "(KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36"
-)
+UA = "okhttp/5.1.0"
+APP_USER_AGENT = '{"an":"Aparat"}'
 
 
 def safe_json(response: requests.Response) -> dict:
@@ -60,7 +58,7 @@ def headers(cookie: str) -> dict[str, str]:
     return {
         "Cookie": cookie,
         "User-Agent": UA,
-        "UserAgent": UA,
+        "UserAgent": APP_USER_AGENT,
         "Accept": "application/json, text/plain, */*",
         "Origin": SHORTS_ORIGIN,
         "Referer": SHORTS_ORIGIN + "/",
@@ -86,6 +84,38 @@ def run(cmd: list[str], stage: str) -> None:
         raise RuntimeError(f"{stage} failed: {detail}") from None
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise RuntimeError(f"{stage} unavailable ({type(exc).__name__})") from None
+
+
+def get_smarties_token(session: requests.Session) -> dict:
+    """Get the Shorts app's short-lived Smarties token without logging or persisting it."""
+    response = session.get(f"{API}/configs", timeout=(10, 30))
+    response.raise_for_status()
+    payload = safe_json(response)
+    data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
+    smarties = data.get("smarties") if isinstance(data.get("smarties"), dict) else {}
+    token_data = smarties.get("token") if isinstance(smarties.get("token"), dict) else {}
+    access_token = str(token_data.get("access_token") or "").strip()
+    if str(payload.get("status") or "").lower() not in ("ok", "success") or not access_token:
+        raise RuntimeError(
+            "Aparat Shorts Smarties token was not issued: "
+            + safe_error(payload)
+        )
+    session.headers["X-API-Key"] = "Bearer " + access_token
+    # Return only safe facts; never expose or store either token.
+    return {
+        "token_present": True,
+        "token_length": len(access_token),
+        "refresh_token_present": bool(token_data.get("refresh_token")),
+        "device_claims": (
+            json.loads(
+                base64.urlsafe_b64decode(
+                    access_token.split(".")[1] + "=" * (-len(access_token.split(".")[1]) % 4)
+                )
+            )
+            if access_token.count(".") == 2
+            else {}
+        ),
+    }
 
 
 def resolve_user(session: requests.Session) -> dict:
@@ -375,6 +405,7 @@ def main() -> int:
     session.headers.update(headers(cookie))
 
     account = resolve_user(session)
+    smarties = get_smarties_token(session)
     criteria = get_short_criteria(session)
     if criteria["chunk_size"] <= 0 or criteria["max_video_bytes"] <= 0:
         raise RuntimeError("Aparat Shorts upload limits were incomplete")
@@ -410,6 +441,7 @@ def main() -> int:
     safe_criteria = {key: value for key, value in criteria.items() if key != "upload_url"}
     result = {
         "account": account,
+        "smarties_auth": {key: value for key, value in smarties.items() if key != "device_claims"},
         "criteria": safe_criteria,
         "media": media_info,
         "private_tus_upload": tus,
@@ -420,6 +452,7 @@ def main() -> int:
     RESULT.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print("SHORTS_PRIVATE_UPLOAD_RESULT " + json.dumps({
         "account": account["username"],
+        "smarties_token_present": smarties["token_present"],
         "video_bytes": media_info["size_bytes"],
         "duration_seconds": media_info["duration_seconds"],
         "dimensions": f'{media_info["width"]}x{media_info["height"]}',
