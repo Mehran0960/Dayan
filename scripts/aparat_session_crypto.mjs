@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Cross-runner D1 smoke workflow restores by its exact snapshot_id, never global latest.
 import { createCipheriv, createDecipheriv, createHash } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
