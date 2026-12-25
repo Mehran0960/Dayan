@@ -99,7 +99,7 @@ jobs:
             adb shell pm list packages | grep -Fx "package:com.aparat"
             adb shell pm list packages | grep -Fx "package:ir.dayan.aparatagent.debug"
             adb shell pm list instrumentation | tee "$RUNNER_TEMP/instrumentation-list.txt"
-            TEST_RUNNER="$(awk -F"[: ]" '/AndroidJUnitRunner/ { print $2; exit }' "$RUNNER_TEMP/instrumentation-list.txt" | tr -d "\r")"
+            TEST_RUNNER="$(cut -d' ' -f1 "$RUNNER_TEMP/instrumentation-list.txt" | cut -d':' -f2- | tr -d '\r')"
             if [ -z "$TEST_RUNNER" ]; then echo "AndroidJUnitRunner was not registered"; cat "$RUNNER_TEMP/instrumentation-list.txt"; exit 1; fi
             echo "Using Android test instrumentation: $TEST_RUNNER"
             adb shell am instrument -w -e mode create "$TEST_RUNNER" | tee "$RUNNER_TEMP/keystore-create-test.txt"
@@ -434,7 +434,7 @@ jobs:
           adb -s emulator-5556 shell pm list packages | grep -Fx "package:com.aparat"
           adb -s emulator-5556 shell pm list packages | grep -Fx "package:ir.dayan.aparatagent.debug"
           adb -s emulator-5556 shell pm list instrumentation | tee "$RUNNER_TEMP/fresh-runner-instrumentation-list.txt"
-          TEST_RUNNER="$(awk -F"[: ]" '/AndroidJUnitRunner/ { print $2; exit }' "$RUNNER_TEMP/fresh-runner-instrumentation-list.txt" | tr -d "\r")"
+          TEST_RUNNER="$(cut -d' ' -f1 "$RUNNER_TEMP/fresh-runner-instrumentation-list.txt" | cut -d':' -f2- | tr -d '\r')"
           if [ -z "$TEST_RUNNER" ]; then echo "Restored AndroidJUnitRunner was not registered"; cat "$RUNNER_TEMP/fresh-runner-instrumentation-list.txt"; exit 1; fi
           echo "Using restored Android test instrumentation: $TEST_RUNNER"
           adb -s emulator-5556 shell am instrument -w -e mode verify "$TEST_RUNNER" | tee "$RUNNER_TEMP/keystore-fresh-runner-restore.txt"
