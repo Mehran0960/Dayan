@@ -29,8 +29,8 @@ class _Session:
         self.posts = list(posts)
         self.calls = []
 
-    def get(self, url, *, timeout=None):
-        self.calls.append(("GET", url, timeout))
+    def get(self, url, *, headers=None, timeout=None):
+        self.calls.append(("GET", url, timeout, headers))
         return self.gets.pop(0)
 
     def post(self, url, *, json=None, headers=None, timeout=None):
@@ -88,17 +88,6 @@ def test_read_upload_criteria_rejects_untrusted_or_signed_upload_urls(upload_url
         shorts.read_upload_criteria("AuthV1=opaque", session=session)
 
 
-def test_get_shorts_access_token_reads_token_without_exposing_it():
-    token = "test-access-token"
-    session = _Session(gets=[_Response({
-        "status": "ok",
-        "data": {"smarties": {"token": {"access_token": token}}},
-    })])
-
-    assert shorts.get_shorts_access_token("AuthV1=opaque", session=session) == token
-    assert session.calls[0][1] == shorts.CONFIGS_URL
-
-
 def test_request_conversion_uses_exact_app_json_field_and_bearer_header(monkeypatch, tmp_path):
     media = tmp_path / "short.mp4"
     media.write_bytes(b"sample")
@@ -129,6 +118,29 @@ def test_request_conversion_uses_exact_app_json_field_and_bearer_header(monkeypa
     assert headers["Authorization"] == f"Bearer {token}"
     assert "Cookie" not in headers
     assert session.headers["Cookie"] == f"AuthV1={token}"
+
+
+def test_authenticated_account_guard_checks_exact_expected_username():
+    session = _Session(gets=[_Response({
+        "data": {
+            "username": "OfferChin",
+            "videos": [{"user": {"username": "OfferChin"}}],
+        }
+    })])
+
+    assert shorts.verify_authenticated_aparat_username(
+        "AuthV1=opaque", "OfferChin", session=session
+    ) == "OfferChin"
+    assert session.calls[0][3]["Origin"] == "https://www.aparat.com"
+    assert session.calls[0][3]["Referer"] == "https://www.aparat.com/uploadvideo"
+
+
+def test_authenticated_account_guard_rejects_wrong_destination():
+    session = _Session(gets=[_Response({"data": {"username": "OtherChannel"}})])
+    with pytest.raises(shorts.AparatShortsUploadError, match="does not match"):
+        shorts.verify_authenticated_aparat_username(
+            "AuthV1=opaque", "OfferChin", session=session
+        )
 
 
 def test_probe_media_rejects_missing_file(tmp_path):
