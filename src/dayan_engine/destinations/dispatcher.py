@@ -16,13 +16,24 @@ from typing import Callable, Mapping
 from dayan_engine.destinations.common import assert_public_content_allowed
 
 
-DESTINATIONS = ("aparat", "filo", "youtube", "telegram", "bale", "rubika", "eitaa", "rubino")
+DESTINATIONS = ("aparat", "aparat_shorts", "filo", "youtube", "telegram", "bale", "rubika", "eitaa", "rubino")
 
 
 def _configured(name: str, env: Mapping[str, str]) -> bool:
     if name == "aparat":
         value = str(env.get("APARAT_COOKIE_HEADER", "")).strip()
-        return bool(value and "\r" not in value and "\n" not in value)
+        return bool(value and "\\r" not in value and "\\n" not in value)
+    if name == "aparat_shorts":
+        enabled = str(env.get("DAYAN_APARAT_SHORTS_PUBLISH_ENABLED", "false")).strip().lower()
+        username = str(env.get("APARAT_SHORTS_TARGET_USERNAME", "")).strip().lstrip("@")
+        cookie = str(env.get("APARAT_COOKIE_HEADER", "")).strip()
+        return bool(
+            enabled in {"1", "true", "yes", "on"}
+            and username.casefold() == "offerchin"
+            and cookie
+            and "\\r" not in cookie
+            and "\\n" not in cookie
+        )
     if name == "filo":
         return bool(
             str(env.get("FILO_USER", "")).strip()
@@ -185,7 +196,16 @@ def publish_to_destinations(
             else:
                 outcome["attempt_started"] = True
 
-                if publish is None and destination == "aparat":
+                if publish is None and destination == "aparat_shorts":
+                    from dayan_engine.destinations.aparat_shorts_adapter import (
+                        publish_aparat_shorts_video,
+                    )
+
+                    result = publish_aparat_shorts_video(
+                        video, title, description, env=dict(source)
+                    )
+
+                elif publish is None and destination == "aparat":
                     from dayan_engine.destinations.aparat import upload_aparat_video
 
                     if str(
@@ -278,7 +298,26 @@ def publish_to_destinations(
                     )
 
                 result = result if isinstance(result, dict) else {}
-                if destination == "aparat":
+                if destination == "aparat_shorts":
+                    raw_status = str(result.get("status") or "submission_unknown")
+                    outcome["post_id"] = str(result.get("post_id") or "")
+                    outcome["source_post_id"] = str(result.get("source_post_id") or "")
+                    outcome["product_code"] = str(result.get("product_code") or "")
+                    outcome["error_code"] = str(result.get("error_code") or "")[:120]
+                    if raw_status == "published" and result.get("visibility") == "public":
+                        outcome["status"] = "uploaded"
+                        outcome["visibility"] = "public"
+                        outcome["submission_started"] = True
+                    elif raw_status in {"published_unverified", "submission_unknown"}:
+                        outcome["status"] = "upload_result_unknown"
+                        outcome["visibility"] = "unknown"
+                        outcome["submission_started"] = True
+                    else:
+                        outcome["status"] = "retry"
+                        outcome["visibility"] = "unknown"
+                        outcome["submission_started"] = False
+
+                elif destination == "aparat":
                     outcome["url"] = str(result.get("url") or "")
                     outcome["visibility"] = str(result.get("visibility") or "unknown")
                     for field in ("video_id", "video_hash"):
