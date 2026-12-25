@@ -93,6 +93,10 @@ def update_youtube(video_id: str, title: str, description: str) -> None:
     env = os.environ
     http = requests.Session()
     token = youtube._youtube_access_token(http, env)
+    # YouTube may trim trailing blank-only lines. Keep the requested visually blank
+    # line after @OfferChin with an invisible sentinel in that otherwise empty line.
+    if description.endswith("\\n\\n") and description.rstrip("\\n").endswith("@OfferChin"):
+        description += "\\u200b"
 
     def perform():
         headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
