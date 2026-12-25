@@ -112,11 +112,7 @@ jobs:
             timeout 15 adb shell cat /data/user/0/ir.dayan.aparatagent.debug/shared_prefs/aparat_probe.xml > "$RUNNER_TEMP/aparat-ui-probe.xml" 2>/dev/null || true
             adb shell am force-stop com.aparat
             adb shell am force-stop ir.dayan.aparatagent.debug
-            if [ -s "$RUNNER_TEMP/aparat-ui-probe.xml" ]; then
-              echo "Sanitized Aparat UI tree captured by accessibility probe."
-            else
-              echo "Aparat UI tree not available yet; session snapshot continues without UI diagnostic."
-            fi
+            if [ -s "$RUNNER_TEMP/aparat-ui-probe.xml" ]; then echo "Sanitized Aparat UI tree captured by accessibility probe."; else echo "Aparat UI tree not available yet; session snapshot continues without UI diagnostic."; fi
             adb wait-for-device
             adb shell am force-stop com.aparat
             adb shell am force-stop ir.dayan.aparatagent.debug
