@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker from "./worker.mjs";
+import worker, { runWatchdog } from "./worker.mjs";
 
 const FIXED_NOW = Date.parse("2026-12-20T16:00:00.000Z");
 const STATE_URL = "https://raw.githubusercontent.com/Mehran0960/Dayan/main/scripts/dayan_test_publisher/state.json";
@@ -203,6 +203,44 @@ test("fails closed when the publication timestamp is invalid", async () => {
   assert.equal(calls, 1);
 });
 
+
+test("does not cancel the legacy publisher before its 35-minute grace period", async () => {
+  const started = new Date(FIXED_NOW - 34 * 60_000).toISOString();
+  const calls = [];
+  const fetchImpl = async (url, init = {}) => {
+    calls.push({url:String(url),init});
+    if (String(url).startsWith(STATE_URL)) return stateResponse(new Date(FIXED_NOW - 60 * 60_000).toISOString(),40);
+    if (String(url) === RUNS_URL) return jsonResponse({workflow_runs:[{
+      id:51731191587,status:"in_progress",created_at:started,run_started_at:started
+    }]});
+    if (String(url) === CANCEL_URL) return new Response(null,{status:202});
+    throw new Error("unexpected URL");
+  };
+  await runWatchdog({DAYAN_GITHUB_TOKEN:"test-token"},FIXED_NOW,fetchImpl);
+  assert.equal(calls.length,2);
+  assert.equal(calls.some(x=>x.url===CANCEL_URL),false);
+  assert.equal(calls.some(x=>x.url===DISPATCH_URL),false);
+});
+
+test("cancels the legacy publisher after its 35-minute grace period", async () => {
+  const started = new Date(FIXED_NOW - 36 * 60_000).toISOString();
+  const calls = [];
+  const fetchImpl = async (url, init = {}) => {
+    calls.push({url:String(url),init});
+    if (String(url).startsWith(STATE_URL)) return stateResponse(new Date(FIXED_NOW - 60 * 60_000).toISOString(),40);
+    if (String(url) === RUNS_URL) return jsonResponse({workflow_runs:[{
+      id:51731191587,status:"in_progress",created_at:started,run_started_at:started
+    }]});
+    if (String(url) === CANCEL_URL) {
+      assert.equal(init.method,"POST");
+      assert.equal(init.headers.Authorization,"Bearer test-token");
+      return new Response(null,{status:202});
+    }
+    throw new Error("unexpected URL");
+  };
+  await runWatchdog({DAYAN_GITHUB_TOKEN:"test-token"},FIXED_NOW,fetchImpl);
+  assert.deepEqual(calls.map(x=>x.url),[STATE_URL+"?_="+FIXED_NOW,RUNS_URL,CANCEL_URL]);
+});
 
 test("does not cancel a publisher before the 70-minute stale-run threshold", async () => {
   const oldFetch = globalThis.fetch;
