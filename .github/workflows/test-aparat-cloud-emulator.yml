@@ -96,10 +96,10 @@ jobs:
           api-level: 35
           target: google_apis
           arch: x86_64
-          profile: pixel_7_pro
-          cores: 2
-          ram-size: 3072M
-          heap-size: 512M
+          profile: pixel_5
+          cores: 4
+          ram-size: 4096M
+          heap-size: 1024M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: |
@@ -121,7 +121,8 @@ jobs:
             adb shell settings get secure enabled_accessibility_services | grep -Fq "ir.dayan.aparatagent.debug/ir.dayan.aparatagent.AparatUiProbeService"
             adb logcat -c >/dev/null 2>&1 || true
             timeout 20 adb shell dumpsys accessibility > "$RUNNER_TEMP/accessibility-state-before-launch.txt" 2>&1 || true
-            timeout 15 adb shell monkey -p com.aparat 1 || true
+            timeout 15 adb shell am start -n com.aparat/com.sabaidea.aparat.features.main.MainActivity || true
+            bash -c 'for attempt in $(seq 1 8); do adb start-server >/dev/null 2>&1 || true; if timeout 8 adb get-state 2>/dev/null | grep -qx device; then break; fi; adb reconnect device >/dev/null 2>&1 || true; sleep 3; done'
             sleep 10
             timeout 20 adb shell dumpsys accessibility > "$RUNNER_TEMP/accessibility-state-after-launch.txt" 2>&1 || true
             echo "=== ADB devices ===" > "$RUNNER_TEMP/aparat-launch-state.txt"
