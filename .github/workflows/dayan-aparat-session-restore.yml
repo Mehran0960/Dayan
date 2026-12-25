@@ -119,27 +119,7 @@ jobs:
           for chunk in "$RUNNER_TEMP"/chunk-*; do
             suffix="$(printf '%s' "$chunk" | sed 's/.*-//')"
             index=$((10#$suffix))
-            python - "$RUNNER_TEMP/snapshot-id.txt" "$index" "$chunk" "$RUNNER_TEMP/chunk.json" <<'PY'
-            import base64
-            import json
-            import sys
-
-            snapshot_path, raw_index, chunk_path, output_path = sys.argv[1:]
-            with open(snapshot_path, "r", encoding="utf-8") as source:
-                snapshot_id = source.read().strip()
-            with open(chunk_path, "rb") as source:
-                encoded_chunk = base64.b64encode(source.read()).decode("ascii")
-            with open(output_path, "w", encoding="utf-8") as output:
-                json.dump(
-                    {
-                        "snapshot_id": snapshot_id,
-                        "chunk_index": int(raw_index),
-                        "data_b64": encoded_chunk,
-                    },
-                    output,
-                    separators=(",", ":"),
-                )
-            PY
+            python -c 'import base64, json, sys; snapshot_path, raw_index, chunk_path, output_path = sys.argv[1:]; snapshot_id = open(snapshot_path, encoding="utf-8").read().strip(); encoded_chunk = base64.b64encode(open(chunk_path, "rb").read()).decode("ascii"); json.dump({"snapshot_id": snapshot_id, "chunk_index": int(raw_index), "data_b64": encoded_chunk}, open(output_path, "w", encoding="utf-8"), separators=(",", ":"))' "$RUNNER_TEMP/snapshot-id.txt" "$index" "$chunk" "$RUNNER_TEMP/chunk.json"
             curl --fail --silent --show-error \
               --header "Authorization: Bearer $DAYAN_VAULT_OIDC_TOKEN" \
               --header "Content-Type: application/json" \
