@@ -403,10 +403,33 @@ def verify_uploaded_aparat_video(
     actual_title = " ".join(str(attrs.get("title") or "").split())
     wanted_title = " ".join(str(expected_title or "").split())
     process = str(attrs.get("process") or record.get("process") or "").strip().lower()
-    hidden_value = attrs.get("isHidden", record.get("isHidden"))
-    is_hidden = hidden_value is True or str(hidden_value).strip().lower() in {"1", "true", "yes"}
+    # Current Aparat video details expose privacy through video_pass:
+    # an empty value means the video is shared; a non-empty value means
+    # sharing is disabled (the edit API uses the same convention).
+    # Older response shapes may instead expose isHidden.
+    video_pass_value = attrs.get("video_pass", record.get("video_pass"))
+    if isinstance(video_pass_value, str):
+        is_hidden = bool(video_pass_value.strip())
+        visibility_known = True
+    elif video_pass_value is not None:
+        is_hidden = bool(video_pass_value)
+        visibility_known = True
+    else:
+        hidden_value = attrs.get("isHidden", record.get("isHidden"))
+        if isinstance(hidden_value, str):
+            is_hidden = hidden_value.strip().lower() in {"1", "true", "yes"}
+            visibility_known = hidden_value.strip().lower() in {
+                "0", "1", "true", "false", "yes", "no"
+            }
+        elif hidden_value is not None:
+            is_hidden = bool(hidden_value)
+            visibility_known = True
+        else:
+            is_hidden = False
+            visibility_known = False
+
     title_matches = bool(wanted_title) and actual_title.casefold() == wanted_title.casefold()
-    verified = title_matches and process == "done" and hidden_value is not None and not is_hidden
+    verified = title_matches and process == "done" and visibility_known and not is_hidden
     return {
         "verified": verified,
         "reason": "" if verified else "title_or_public_processing_check_failed",
