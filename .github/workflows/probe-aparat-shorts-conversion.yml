@@ -109,7 +109,7 @@ jobs:
               "data_keys": sorted((data.get("data") or {}).keys())[:20] if isinstance(data.get("data"), dict) else [],
               "smarties_keys": sorted(((data.get("data") or {}).get("smarties") or {}).keys())[:20],
               "access_token_present": bool(token),
-          }, sort_keys=True))
+          }, sort_keys=True), file=sys.stderr)
           if status != "200" or str(data.get("status") or "").lower() not in ("ok", "success") or not isinstance(token, str) or not token:
               raise SystemExit(1)
           print(token)
