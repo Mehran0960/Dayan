@@ -400,8 +400,18 @@ def main() -> int:
                 row["destinations"][destination] = "edited_verified"
                 print(f"DAYAN_EDIT_RESULT source={target['source_id']} destination={destination} status=edited_verified")
             except Exception as exc:
-                row["destinations"][destination] = f"failed:{type(exc).__name__}"
-                print(f"DAYAN_EDIT_RESULT source={target['source_id']} destination={destination} status=failed error={type(exc).__name__}")
+                raw_reason = str(exc).strip()
+                safe_reason = (
+                    raw_reason
+                    if re.fullmatch(r"[A-Za-z0-9_.:-]{1,120}", raw_reason)
+                    else type(exc).__name__
+                )
+                row["destinations"][destination] = f"failed:{safe_reason}"
+                print(
+                    f"DAYAN_EDIT_RESULT source={target['source_id']} "
+                    f"destination={destination} status=failed "
+                    f"error_type={type(exc).__name__} safe_reason={safe_reason}"
+                )
 
         # The internal Dayan review copy contains the rendered on-screen product
         # title; replace that copy as well, but never touch the read-only source channel.
