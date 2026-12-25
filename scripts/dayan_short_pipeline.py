@@ -4806,6 +4806,9 @@ def publish_best_review_short() -> bool:
         state["last_rubika_test_product_code"] = code
         state.pop("last_rubika_test_failure", None)
         state.pop("last_rubika_test_failure_at", None)
+    elif test_channel_only:
+        # The isolated Telegram QA run never advances or rewrites production cadence.
+        pass
     else:
         state["next_publish_interval_minutes"] = engine.choose_next_publish_interval_minutes()
         state["last_published_at"] = datetime.now(engine.TIMEZONE).isoformat()
