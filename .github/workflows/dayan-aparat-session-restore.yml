@@ -139,7 +139,7 @@ jobs:
           gzip -t "$RUNNER_TEMP/aparat-user-data.tar.gz"
           ARCHIVE_BYTES="$(stat -c '%s' "$RUNNER_TEMP/aparat-user-data.tar.gz")"
           echo "Minimal encrypted Android app/Keystore snapshot bytes: $ARCHIVE_BYTES"
-          test "$ARCHIVE_BYTES" -le 188743664
+          test "$ARCHIVE_BYTES" -le 157286384
           mkdir -p artifacts/aparat-session-test
           cp "$RUNNER_TEMP/aparat.apk" artifacts/aparat-session-test/aparat.apk
           cp android/aparat-agent/app/build/outputs/apk/debug/app-debug.apk artifacts/aparat-session-test/aparat-agent-debug.apk
@@ -198,8 +198,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -s "$RUNNER_TEMP/aparat-userdata-state.tar.gz"
-          cp "$RUNNER_TEMP/aparat-userdata-state.tar.gz" "$RUNNER_TEMP/dayan-aparat-smoke.tar.gz"
+          test -s "$RUNNER_TEMP/aparat-user-data.tar.gz"
+          cp "$RUNNER_TEMP/aparat-user-data.tar.gz" "$RUNNER_TEMP/dayan-aparat-smoke.tar.gz"
           node scripts/aparat_session_crypto.mjs encrypt \
             "$RUNNER_TEMP/dayan-aparat-smoke.tar.gz" \
             "$RUNNER_TEMP/dayan-aparat-smoke.tar.gz.enc" \
@@ -207,7 +207,7 @@ jobs:
           CIPHER_BYTES="$(stat -c '%s' "$RUNNER_TEMP/dayan-aparat-smoke.tar.gz.enc")"
           CHUNK_BYTES=786432
           CHUNK_COUNT=$(( (CIPHER_BYTES + CHUNK_BYTES - 1) / CHUNK_BYTES ))
-          test "$CIPHER_BYTES" -le 125829120
+          test "$CIPHER_BYTES" -le 157286400
           echo "CIPHER_BYTES=$CIPHER_BYTES" >> "$GITHUB_ENV"
           echo "CHUNK_COUNT=$CHUNK_COUNT" >> "$GITHUB_ENV"
 
