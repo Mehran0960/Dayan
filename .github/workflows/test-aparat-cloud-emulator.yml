@@ -117,11 +117,6 @@ jobs:
             adb shell settings get secure enabled_accessibility_services | grep -Fq "ir.dayan.aparatagent.debug/ir.dayan.aparatagent.AparatUiProbeService"
             adb shell monkey -p com.aparat 1 >/dev/null 2>&1 || true
             sleep 8
-            mkdir -p "$RUNNER_TEMP/aparat-ui-captures"
-            adb exec-out screencap -p > "$RUNNER_TEMP/aparat-ui-captures/01-launch-overlay.png" || true
-            adb shell input keyevent 4 || true
-            sleep 2
-            adb exec-out screencap -p > "$RUNNER_TEMP/aparat-ui-captures/02-after-dismiss.png" || true
             adb root || true; for attempt in $(seq 1 12); do adb start-server >/dev/null 2>&1 || true; if timeout 5 adb get-state 2>/dev/null | grep -qx 'device' && timeout 5 adb shell id 2>/dev/null | grep -q 'uid=0(root)'; then break; fi; sleep 2; done; timeout 5 adb shell id | grep -q 'uid=0(root)'
             timeout 10 adb shell cat /data/user/0/ir.dayan.aparatagent.debug/shared_prefs/aparat_probe.xml > "$RUNNER_TEMP/aparat-ui-probe.xml" 2>/dev/null || true
             if [ -s "$RUNNER_TEMP/aparat-ui-probe.xml" ]; then echo "Sanitized Aparat UI tree captured."; else echo "No sanitized UI tree was available; install and Keystore smoke tests still passed."; fi
@@ -131,9 +126,6 @@ jobs:
         run: |
           set -euo pipefail
           cp "$RUNNER_TEMP/keystore-create-test.txt" artifacts/aparat-diagnostic/keystore-create-test.txt
-          if [ -d "$RUNNER_TEMP/aparat-ui-captures" ]; then
-            cp -a "$RUNNER_TEMP/aparat-ui-captures" artifacts/aparat-diagnostic/screenshots
-          fi
           if [ -s "$RUNNER_TEMP/aparat-ui-probe.xml" ]; then
             cp "$RUNNER_TEMP/aparat-ui-probe.xml" artifacts/aparat-diagnostic/aparat-ui-probe.xml
           fi
