@@ -52,7 +52,7 @@ jobs:
     concurrency:
       group: dayan-affiliate-publication
       cancel-in-progress: false
-    if: github.ref == 'refs/heads/main' && ((github.actor == 'Mehran0960' && (github.event_name != 'push' || contains(github.event.head_commit.message, '[DAYAN_REFRESH_REVIEW_CAPTIONS]') || contains(github.event.head_commit.message, '[DAYAN_EDIT_SHORT:') || contains(github.event.head_commit.message, '[DAYAN_SCHEDULE_REPAIR]') || contains(github.event.head_commit.message, '[DAYAN_RUBIKA_TEST:'))) || (github.event_name == 'workflow_dispatch' && inputs.watchdog_dispatch == true))
+    if: github.ref == 'refs/heads/main' && ((github.actor == 'Mehran0960' && (github.event_name != 'push' || contains(github.event.head_commit.message, '[DAYAN_REFRESH_REVIEW_CAPTIONS]') || contains(github.event.head_commit.message, '[DAYAN_EDIT_SHORT:') || contains(github.event.head_commit.message, '[DAYAN_SCHEDULE_REPAIR]') || contains(github.event.head_commit.message, '[DAYAN_RUBIKA_TEST:') || contains(github.event.head_commit.message, '[DAYAN_TEST_CHANNEL_ONLY]'))) || (github.event_name == 'workflow_dispatch' && inputs.watchdog_dispatch == true))
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -79,7 +79,10 @@ jobs:
               try:
                   event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
                   message = str((event.get("head_commit") or {}).get("message") or "")
-                  force_one_shot = "[DAYAN_SCHEDULE_REPAIR]" in message
+                  force_one_shot = (
+                      "[DAYAN_SCHEDULE_REPAIR]" in message
+                      or "[DAYAN_TEST_CHANNEL_ONLY]" in message
+                  )
               except (OSError, ValueError, KeyError):
                   force_one_shot = False
           raw = str(state.get("last_published_at") or "").strip()
@@ -146,7 +149,7 @@ jobs:
       # Filo needs Chromium; installation failure is deliberately isolated and must
       # never prevent the independent Aparat or YouTube upload attempts.
       - name: Install Chromium for Filo uploader
-        if: steps.cadence.outputs.due == 'true'
+        if: steps.cadence.outputs.due == 'true' && !(github.event_name == 'push' && contains(github.event.head_commit.message, '[DAYAN_TEST_CHANNEL_ONLY]'))
         continue-on-error: true
         run: python -m playwright install --with-deps chromium
 
@@ -183,7 +186,7 @@ jobs:
 
       - name: Discover OfferChin Rubika channel ID (read-only)
         id: rubika_channel
-        if: steps.cadence.outputs.due == 'true' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[DAYAN_SCHEDULE_REPAIR]') || contains(github.event.head_commit.message, '[DAYAN_RUBIKA_TEST:')))
+        if: (steps.cadence.outputs.due == 'true' && !(github.event_name == 'push' && contains(github.event.head_commit.message, '[DAYAN_TEST_CHANNEL_ONLY]'))) || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[DAYAN_SCHEDULE_REPAIR]') || contains(github.event.head_commit.message, '[DAYAN_RUBIKA_TEST:')))
         continue-on-error: true
         env:
           RUBIKA_BOT_TOKEN: ${{ secrets.RUBIKA_BOT_TOKEN }}
@@ -192,7 +195,7 @@ jobs:
         run: python scripts/dayan_rubika_channel_discovery.py
 
       - name: Preflight OfferChin Telegram and Bale channels (read-only)
-        if: steps.cadence.outputs.due == 'true'
+        if: steps.cadence.outputs.due == 'true' && !(github.event_name == 'push' && contains(github.event.head_commit.message, '[DAYAN_TEST_CHANNEL_ONLY]'))
         continue-on-error: true
         env:
           OFFERCHIN_TELEGRAM_BOT_TOKEN: ${{ secrets.OFFERCHIN_TELEGRAM_BOT_TOKEN }}
@@ -288,6 +291,7 @@ jobs:
           RUBINO_PROFILE_ID: ${{ secrets.RUBINO_PROFILE_ID }}
           RUBINO_USERNAME: ${{ vars.RUBINO_USERNAME || 'OfferChin' }}
           DAYAN_RUBIKA_ONLY_TEST: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[DAYAN_RUBIKA_TEST:') && 'true' || 'false' }}
+          DAYAN_TEST_CHANNEL_ONLY: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[DAYAN_TEST_CHANNEL_ONLY]') && 'true' || 'false' }}
           PYTHONUNBUFFERED: "1"
         run: python scripts/dayan_short_pipeline.py
 
