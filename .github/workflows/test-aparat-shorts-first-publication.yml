@@ -42,7 +42,6 @@ jobs:
       DAYAN_DASHBOARD: ${{ secrets.DAYAN_DASHBOARD }}
       USERNAME: ${{ secrets.USERNAME }}
       PASSWORD: ${{ secrets.PASSWORD }}
-      RUNNER_TEMP: ${{ runner.temp }}
 
     steps:
       - name: Check out the isolated Shorts integration branch
