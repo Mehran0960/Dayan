@@ -6,6 +6,8 @@ on:
       - feat/aparat-shorts-public-verification
     paths:
       - ".github/workflows/aparat-shorts-workflow-syntax-check.yml"
+      - ".github/workflows/test-aparat-shorts-first-publication.yml"
+      - ".github/workflows/dayan-aparat-shorts-publish.yml"
   workflow_dispatch:
 
 permissions:
@@ -15,5 +17,18 @@ jobs:
   syntax:
     runs-on: ubuntu-latest
     steps:
-      - name: Confirm workflow was parsed
-        run: echo "APARAT_SHORTS_WORKFLOW_SYNTAX_OK"
+      - name: Check out experimental workflows
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: feat/aparat-shorts-public-verification
+          persist-credentials: false
+
+      - name: Parse publication workflows as YAML
+        run: |
+          ruby -ryaml -e '
+            ARGV.each do |path|
+              YAML.load_file(path, aliases: true)
+              puts "YAML_OK #{path}"
+            end
+          ' .github/workflows/test-aparat-shorts-first-publication.yml .github/workflows/dayan-aparat-shorts-publish.yml
+          echo "APARAT_SHORTS_WORKFLOW_SYNTAX_OK"
