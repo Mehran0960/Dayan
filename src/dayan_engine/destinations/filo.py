@@ -57,6 +57,19 @@ def _success_flag(value: object) -> bool:
     return value is True or value == 1 or str(value).strip().lower() in {"1", "true", "yes", "success", "ok"}
 
 
+def _explicit_failure_flag(value: object) -> bool:
+    """Return true only for an unambiguous boolean failure, not an API status code."""
+    if isinstance(value, bool):
+        return not value
+    if isinstance(value, (int, float)):
+        return value == 0
+    if isinstance(value, str):
+        return value.strip().casefold() in {
+            "0", "false", "no", "fail", "failed", "failure", "error", "rejected",
+        }
+    return False
+
+
 def _response_payload(response) -> dict:
     """Normalize Filo's direct and wrapped API response envelopes."""
     try:
@@ -988,10 +1001,23 @@ def _login(page, username: str, password: str) -> None:
         payload = _response_payload(login_response)
         success_keys = ("success", "status", "s")
         success_present = any(key in payload for key in success_keys)
-        success_value = payload.get("s", payload.get("success", payload.get("status")))
-        rejected = login_response.status >= 400 or (
-            success_present and not _success_flag(success_value)
-        )
+        # Prefer an explicitly named flag. Some Filo API revisions place a
+        # numeric application status (for example 104410) in the abbreviated
+        # "s" field; that is not itself proof that authentication failed.
+        success_field = next((key for key in ("success", "status", "s") if key in payload), None)
+        success_value = payload.get(success_field) if success_field else None
+        explicit_failure = success_present and _explicit_failure_flag(success_value)
+        rejected = login_response.status >= 400 or explicit_failure
+        if success_present and not explicit_failure and login_response.status < 400:
+            print(
+                "FILO_LOGIN_API_STATUS_DEFERRED_TO_UPLOAD_ROUTE "
+                + json.dumps({
+                    "http_status": int(login_response.status),
+                    "status_field": success_field,
+                    "status_value": _safe_filo_value_diagnostic(success_value),
+                    "decision": "verify_authenticated_upload_route",
+                }, ensure_ascii=False, sort_keys=True)
+            )
         if rejected:
             diagnostic = _classify_filo_login_rejection(
                 payload, int(login_response.status)
