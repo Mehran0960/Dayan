@@ -15,7 +15,7 @@ function jsonResponse(payload, status = 200) {
   });
 }
 
-function stateResponse(lastPublishedAt, interval = 47, durationSeconds = 0) {
+function stateResponse(lastPublishedAt, interval = 40, durationSeconds = 0) {
   return jsonResponse({
     last_published_at: lastPublishedAt,
     next_publish_interval_minutes: interval,
@@ -54,13 +54,13 @@ test("scheduled handler makes no network call without the GitHub secret", async 
   }
 });
 
-test("does not dispatch before the fixed 47-minute interval is due", async () => {
+test("does not dispatch before the fixed 40-minute interval is due", async () => {
   const oldFetch = globalThis.fetch;
   const oldNow = Date.now;
   const calls = [];
   globalThis.fetch = async (url, init = {}) => {
     calls.push({ url: String(url), init });
-    // A legacy 27-minute value must be clamped to 47 minutes.
+    // A legacy 27-minute value must be clamped to 40 minutes.
     return stateResponse(new Date(FIXED_NOW - 46 * 60_000).toISOString(), 27);
   };
   Date.now = () => FIXED_NOW;
@@ -82,7 +82,7 @@ test("dispatches early by the previous successful cycle duration", async () => {
   const calls = [];
   globalThis.fetch = async (url, init = {}) => {
     calls.push({url:String(url),init});
-    if (String(url).startsWith(STATE_URL)) return stateResponse(old,47,900);
+    if (String(url).startsWith(STATE_URL)) return stateResponse(old,40,900);
     if (String(url) === RUNS_URL) return jsonResponse({
       workflow_runs:[{status:"completed",created_at:recent}]
     });
@@ -203,14 +203,35 @@ test("fails closed when the publication timestamp is invalid", async () => {
   assert.equal(calls, 1);
 });
 
-test("requests cancellation for an in-progress publisher stuck beyond 45 minutes", async () => {
+
+test("does not cancel a publisher before the 70-minute stale-run threshold", async () => {
   const oldFetch = globalThis.fetch;
   const oldNow = Date.now;
-  const old = new Date(FIXED_NOW - 60 * 60_000).toISOString();
+  const old = new Date(FIXED_NOW - 65 * 60_000).toISOString();
   const calls = [];
   globalThis.fetch = async (url, init = {}) => {
     calls.push({url:String(url),init});
-    if (String(url).startsWith(STATE_URL)) return stateResponse(old,47);
+    if (String(url).startsWith(STATE_URL)) return stateResponse(old,40);
+    return jsonResponse({workflow_runs:[{
+      id:12345,status:"in_progress",created_at:old,run_started_at:old
+    }]});
+  };
+  Date.now=()=>FIXED_NOW;
+  try { await invokeScheduled({DAYAN_GITHUB_TOKEN:"test-token"}); }
+  finally { globalThis.fetch=oldFetch; Date.now=oldNow; }
+  assert.equal(calls.length,2);
+  assert.equal(calls.some(x=>x.url.includes("/cancel")),false);
+  assert.equal(calls.some(x=>x.url===DISPATCH_URL),false);
+});
+
+test("requests cancellation for an in-progress publisher stuck beyond 70 minutes", async () => {
+  const oldFetch = globalThis.fetch;
+  const oldNow = Date.now;
+  const old = new Date(FIXED_NOW - 75 * 60_000).toISOString();
+  const calls = [];
+  globalThis.fetch = async (url, init = {}) => {
+    calls.push({url:String(url),init});
+    if (String(url).startsWith(STATE_URL)) return stateResponse(old,40);
     if (String(url) === RUNS_URL) return jsonResponse({workflow_runs:[{
       id:12345,status:"in_progress",created_at:old,run_started_at:old
     }]});
@@ -234,7 +255,7 @@ test("does not cancel a queued publisher even when queue wait is old", async () 
   const calls=[];
   globalThis.fetch=async (url,init={}) => {
     calls.push({url:String(url),init});
-    if(String(url).startsWith(STATE_URL)) return stateResponse(old,47);
+    if(String(url).startsWith(STATE_URL)) return stateResponse(old,40);
     return jsonResponse({workflow_runs:[{id:12345,status:"queued",created_at:old}]});
   };
   Date.now=()=>FIXED_NOW;
