@@ -1098,6 +1098,20 @@ def _summarize_publication_description(
     )
 
 
+def _caption_html_to_text_with_links(caption: str) -> str:
+    """Strip caption HTML while preserving the exact generated purchase URL."""
+    with_links = re.sub(
+        r'<a\\s+href="([^"]+)"[^>]*>(.*?)</a>',
+        lambda match: (
+            f"{html.unescape(match.group(2))}: "
+            f"{html.unescape(match.group(1))}"
+        ),
+        str(caption or ""),
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    return html.unescape(re.sub(r"<[^>]+>", "", with_links)).strip()
+
+
 def build_short_caption(
     product_title: str,
     source_caption: str,
@@ -4726,18 +4740,7 @@ def publish_best_review_short() -> bool:
                             "external destination attempts continue independently."
                         )
 
-            caption_with_links = re.sub(
-                r'<a\\s+href="([^"]+)"[^>]*>(.*?)</a>',
-                lambda match: (
-                    f"{html.unescape(match.group(2))}: "
-                    f"{html.unescape(match.group(1))}"
-                ),
-                caption,
-                flags=re.IGNORECASE | re.DOTALL,
-            )
-            external_description = html.unescape(
-                re.sub(r"<[^>]+>", "", caption_with_links)
-            ).strip()
+            external_description = _caption_html_to_text_with_links(caption)
 
             def _persist_external_delivery(destination: str, outcome: dict) -> None:
                 try:
