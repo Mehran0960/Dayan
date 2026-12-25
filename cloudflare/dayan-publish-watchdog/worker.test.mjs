@@ -61,7 +61,7 @@ test("does not dispatch before the fixed 40-minute interval is due", async () =>
   globalThis.fetch = async (url, init = {}) => {
     calls.push({ url: String(url), init });
     // A legacy 27-minute value must be clamped to 40 minutes.
-    return stateResponse(new Date(FIXED_NOW - 46 * 60_000).toISOString(), 27);
+    return stateResponse(new Date(FIXED_NOW - 39 * 60_000).toISOString(), 27);
   };
   Date.now = () => FIXED_NOW;
   try {
