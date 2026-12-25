@@ -99,8 +99,11 @@ def test_adapter_publishes_once_and_reconciles_rerun_without_second_post(monkeyp
     first = adapter.publish_aparat_shorts_video(
         source, "عنوان محصول", descriptions, env=_env(tmp_path)
     )
+    second_env = _env(tmp_path)
+    second_env["GITHUB_RUN_ID"] = "different-run-id"
+    second_env["GITHUB_RUN_ATTEMPT"] = "1"
     second = adapter.publish_aparat_shorts_video(
-        source, "عنوان محصول", descriptions, env=_env(tmp_path)
+        source, "عنوان محصول", descriptions, env=second_env
     )
 
     assert first["status"] == "published"
