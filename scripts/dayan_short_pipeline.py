@@ -4521,7 +4521,7 @@ def publish_best_review_short() -> bool:
             # Preserve the requested final blank line after @OfferChin.
             external_description = html.unescape(
                 re.sub(r"<[^>]+>", "", caption)
-            ).lstrip("\\n")
+            ).lstrip("\n")
 
             def _persist_external_delivery(destination: str, outcome: dict) -> None:
                 try:
