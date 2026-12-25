@@ -127,9 +127,9 @@ jobs:
             timeout 20 adb shell dumpsys accessibility > "$RUNNER_TEMP/accessibility-state-after-launch.txt" 2>&1 || true
             # Dismiss only the known test-environment blockers: Android's Pixel Launcher ANR
             # dialog ("Wait") and Aparat's non-mandatory update prompt ("Later").
-            adb shell input tap 390 1345 || true
+            timeout 10 adb shell input tap 390 1345 || true
             sleep 5
-            adb shell input tap 800 2170 || true
+            timeout 10 adb shell input tap 800 2170 || true
             sleep 10
             timeout 20 adb shell dumpsys accessibility > "$RUNNER_TEMP/accessibility-state-after-dismiss.txt" 2>&1 || true
             timeout 20 adb shell uiautomator dump /sdcard/aparat-window.xml >/dev/null 2> "$RUNNER_TEMP/uiautomator.stderr" || true
