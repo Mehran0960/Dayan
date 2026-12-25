@@ -178,7 +178,7 @@ def test_validate_media_against_aparat_constraints(monkeypatch, tmp_path):
         aspect_ratios=("9:16", "1:1", "3:4"),
         cover_size_range=(1024, 10_000_000),
     )
-    monkeypatch.setattr(shorts, "probe_media", lambda _path: {
+    monkeypatch.setattr(shorts, "probe_media", lambda _path, **_kwargs: {
         "format": {"duration": "9.4"},
         "streams": [{
             "codec_type": "video",
@@ -209,7 +209,7 @@ def test_validate_media_rejects_bad_aspect_ratio(monkeypatch, tmp_path):
         aspect_ratios=("9:16",),
         cover_size_range=(1024, 10_000_000),
     )
-    monkeypatch.setattr(shorts, "probe_media", lambda _path: {
+    monkeypatch.setattr(shorts, "probe_media", lambda _path, **_kwargs: {
         "format": {"duration": "9.4"},
         "streams": [{
             "codec_type": "video",
