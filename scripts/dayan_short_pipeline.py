@@ -1947,33 +1947,18 @@ def _write_branding_text_png(path: Path) -> None:
     image = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
     website = "IranGajet.affdn.ir"
     phone = _ascii_digits("٠٩٩۶٢٤٣٩١٥٩")
-    website_font = ImageFont.truetype(latin_font_file, 48)
-    phone_font = ImageFont.truetype(latin_font_file, 54)
+    # Both contact rows sit inside the main foreground frame, whose top is y=300.
+    # Phone comes first and stays deliberately secondary; the larger website URL
+    # follows immediately below so the destination is the most visible CTA.
+    phone_font = ImageFont.truetype(latin_font_file, 38)
+    website_font = ImageFont.truetype(latin_font_file, 60)
 
-    # Compose each icon + text row as one centered group; all areas around it
-    # remain transparent so no valuable video space is covered by a panel.
-    website_icon = _render_color_emoji("🔗", 54)
-    website_gap = 13
-    website_text_width = int(round(website_font.getlength(website)))
-    website_row_width = website_icon.width + website_gap + website_text_width
-    website_left = (image.width - website_row_width) // 2
-    image.alpha_composite(
-        website_icon,
-        (website_left, 105 - website_icon.height // 2),
-    )
-    _draw_glowing_brand_text(
-        image, website, website_font,
-        (website_left + website_icon.width + website_gap, 105),
-        fill=(128, 248, 232, 255),
-        glow_color=(35, 222, 197),
-    )
-
-    phone_icon = _render_color_emoji("📞", 58)
-    phone_gap = 14
+    phone_icon = _render_color_emoji("📞", 42)
+    phone_gap = 11
     phone_text_width = int(round(phone_font.getlength(phone)))
     phone_row_width = phone_icon.width + phone_gap + phone_text_width
     phone_left = (image.width - phone_row_width) // 2
-    phone_y = 190
+    phone_y = 355
     image.alpha_composite(
         phone_icon,
         (phone_left, phone_y - phone_icon.height // 2),
@@ -1983,6 +1968,23 @@ def _write_branding_text_png(path: Path) -> None:
         (phone_left + phone_icon.width + phone_gap, phone_y),
         fill=(255, 218, 132, 255),
         glow_color=(255, 168, 54),
+    )
+
+    website_icon = _render_color_emoji("🔗", 64)
+    website_gap = 15
+    website_text_width = int(round(website_font.getlength(website)))
+    website_row_width = website_icon.width + website_gap + website_text_width
+    website_left = (image.width - website_row_width) // 2
+    website_y = 440
+    image.alpha_composite(
+        website_icon,
+        (website_left, website_y - website_icon.height // 2),
+    )
+    _draw_glowing_brand_text(
+        image, website, website_font,
+        (website_left + website_icon.width + website_gap, website_y),
+        fill=(128, 248, 232, 255),
+        glow_color=(35, 222, 197),
     )
 
     path.parent.mkdir(parents=True, exist_ok=True)
