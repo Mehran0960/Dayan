@@ -43,7 +43,11 @@ def retry(operation, label: str, attempts: int = 3):
         except Exception as exc:
             last_error = exc
             status = getattr(getattr(exc, "response", None), "status_code", None)
-            retryable = status is None or status == 429 or (isinstance(status, int) and status >= 500)
+            retryable = (
+                status == 429
+                or (isinstance(status, int) and status >= 500)
+                or (status is None and isinstance(exc, requests.RequestException))
+            )
             if attempt + 1 >= attempts or not retryable:
                 break
             time.sleep(min(12, 2 ** (attempt + 1)))
@@ -133,7 +137,31 @@ def update_youtube(video_id: str, title: str, description: str) -> None:
         returned = result.get("snippet") or {}
         if str(returned.get("title") or "") != title[:100]:
             raise RuntimeError("youtube_title_verification_failed")
-        if str(returned.get("description") or "") != description[:5000]:
+        returned_description = str(returned.get("description") or "")
+        expected_description = description[:5000]
+        line_normalized_returned = returned_description.replace("\\r\\n", "\\n")
+        line_normalized_expected = expected_description.replace("\\r\\n", "\\n")
+        if line_normalized_returned != line_normalized_expected:
+            required = (
+                "✅ ثبت سفارش :",
+                "🔗 لینک اختصاصی خرید",
+                "💳 پرداخت درب منزل",
+                "🔁 ضمانت مرجوعی",
+                "@OfferChin",
+            )
+            marker_matches = {
+                marker: marker in line_normalized_returned
+                for marker in required
+            }
+            print(
+                "DAYAN_YOUTUBE_DESCRIPTION_VERIFY_MISMATCH "
+                f"expected_chars={len(expected_description)} "
+                f"returned_chars={len(returned_description)} "
+                f"trimmed_equal={line_normalized_returned.rstrip() == line_normalized_expected.rstrip()} "
+                f"expected_tail_codepoints={[ord(ch) for ch in expected_description[-8:]]} "
+                f"returned_tail_codepoints={[ord(ch) for ch in returned_description[-8:]]} "
+                f"markers={json.dumps(marker_matches, ensure_ascii=False, sort_keys=True)}"
+            )
             raise RuntimeError("youtube_description_verification_failed")
         return True
 
