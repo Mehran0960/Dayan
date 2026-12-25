@@ -1458,10 +1458,10 @@ def build_overlay_texts(title: str, product_code: str, sms_instruction: str) -> 
 
 
 def _sms_display_parts(sms_instruction: str) -> tuple[str, str]:
-    """Use a generic link-first CTA when the source has no order instruction."""
+    """Keep the original order-label layout, using a link-first fallback only when needed."""
     normalized = re.sub(r"\s+", " ", str(sms_instruction or "")).strip()
     if not normalized:
-        return "خرید آسان", "مشاهده محصول از لینک توضیحات"
+        return "ثبت سفارش :", "مشاهده محصول از لینک توضیحات"
     match = re.search(
         r"(?:ثبت\s*سفارش\s*[:：]?\s*)?ارسال\s+عدد\s+['’]?([\d۰-۹٠-٩]{4,12})['’]?"
         r"\s+به\s+(?:سر)?شماره\s+['’]?([\d۰-۹٠-٩]{4,12})['’]?",
@@ -1470,7 +1470,7 @@ def _sms_display_parts(sms_instruction: str) -> tuple[str, str]:
     if match:
         code, number = (_ascii_digits(match.group(1)), _ascii_digits(match.group(2)))
         return "ثبت سفارش :", f"ارسال عدد {code} به شماره {number}"
-    return "مشاهده و خرید", normalized
+    return "ثبت سفارش :", normalized
 
 
 def _wrap_ass_text(
@@ -4358,12 +4358,41 @@ def publish_best_review_short() -> bool:
             str(product_ref.get("shop_domain") or store_base)
         )
         affiliate_url = engine.make_affiliate_url(product_store_base, product_ref)
+        # Restore the former product-specific SMS CTA, but keep it strictly
+        # optional: a missing/failed Dayan banner lookup must never block a video.
         sms_order = {
             "sms_code": "",
             "sms_number": "",
             "instruction": "",
             "banner_caption": None,
         }
+        product_store_host = (urlparse(product_store_base).hostname or "").lower()
+        try:
+            cached_sms_order = _load_verified_sms_order_cache(
+                code, product_store_host
+            )
+        except Exception as sms_cache_error:
+            cached_sms_order = None
+            print(
+                "DAYAN_SMS_CACHE_OPTIONAL_UNAVAILABLE "
+                f"product_code={code} error_type={type(sms_cache_error).__name__}; "
+                "continuing without a cached SMS instruction."
+            )
+        if cached_sms_order:
+            sms_order = cached_sms_order
+            print(
+                f"DAYAN_SMS_ORDER_CACHE_REUSE product_code={code} "
+                "scope=exact_product_verified_history"
+            )
+        else:
+            try:
+                sms_order = fetch_sms_order_details(code, product_store_base)
+            except Exception as sms_lookup_error:
+                print(
+                    "DAYAN_SMS_ORDER_OPTIONAL_FALLBACK "
+                    f"product_code={code} error_type={type(sms_lookup_error).__name__}; "
+                    "video publication continues without SMS-specific digits."
+                )
         # Use the product page title when present; otherwise retain the first
         # useful source-caption line. The source itself was already reviewed.
         product_title = _verified_publication_title(
@@ -4688,8 +4717,8 @@ def publish_best_review_short() -> bool:
             "source_republish_count": replay_counts[str(source_id)],
             "is_source_replay": bool(previous_source_publish),
             "archive_cycle_replay": bool(chosen.get("archive_cycle_replay")),
-            "sms_code": "",
-            "sms_number": "",
+            "sms_code": str(sms_order.get("sms_code") or ""),
+            "sms_number": str(sms_order.get("sms_number") or ""),
             "quality_status": "awaiting_owner_review" if qa_status == "sent" else "qa_delivery_failed_external_attempted",
             "qa_delivery_status": qa_status,
             "qa_delivery_error": qa_error,
