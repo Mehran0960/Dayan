@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Probe app-shaped Shorts config request without exposing tokens
+      - name: Probe official Android-shaped Smarties config request
         env:
           APARAT_COOKIE_HEADER: \${{ secrets.APARAT_COOKIE_HEADER }}
         shell: bash
@@ -37,15 +37,20 @@ jobs:
                 ;;
             esac
           fi
+          CURL_HEADERS=(
+            --header 'Accept: application/json'
+            --header 'User-Agent: okhttp/5.1.0'
+            --header 'UserAgent: {"an":"Aparat"}'
+            --header 'Origin: https://shorts.aparat.com'
+            --header 'Referer: https://shorts.aparat.com/'
+          )
+          if [[ -n "$COOKIE" ]]; then
+            CURL_HEADERS+=(--header "Cookie: $COOKIE")
+          fi
           BODY="$RUNNER_TEMP/shorts-configs.json"
           STATUS="$(curl --silent --show-error --output "$BODY" --write-out '%{http_code}' \
             --connect-timeout 10 --max-time 25 \
-            \${COOKIE:+--header "Cookie: $COOKIE"} \
-            --header 'Accept: application/json' \
-            --header 'User-Agent: okhttp/5.1.0' \
-            --header 'UserAgent: {"an":"Aparat"}' \
-            --header 'Origin: https://shorts.aparat.com' \
-            --header 'Referer: https://shorts.aparat.com/' \
+            "\${CURL_HEADERS[@]}" \
             'https://shorts.aparat.com/api/v1/configs')"
           unset COOKIE APARAT_COOKIE_HEADER
           python - "$STATUS" "$BODY" <<'PY'
@@ -75,6 +80,7 @@ jobs:
               except Exception:
                   pass
           url = str(smarties.get("url") or "")
+          from urllib.parse import urlsplit
           print("SHORTS_SMARTIES_RESULT " + json.dumps({
               "http": status,
               "status": data.get("status"),
@@ -85,7 +91,7 @@ jobs:
               "access_token_length": len(access),
               "refresh_token_length": len(refresh),
               "safe_token_claims": claims,
-              "smarties_url_host": __import__("urllib.parse", fromlist=["urlsplit"]).urlsplit(url).hostname if url else None,
+              "smarties_url_host": urlsplit(url).hostname if url else None,
               "private_token_values_omitted": True,
           }, ensure_ascii=False, sort_keys=True))
           if status != "200" or str(data.get("status") or "").lower() not in ("ok", "success") or not access:
