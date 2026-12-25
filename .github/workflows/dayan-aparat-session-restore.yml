@@ -99,10 +99,8 @@ jobs:
             adb shell pm list packages | grep -Fx "package:com.aparat"
             adb shell pm list packages | grep -Fx "package:ir.dayan.aparatagent.debug"
             adb shell pm list instrumentation | tee "$RUNNER_TEMP/instrumentation-list.txt"
-            TEST_RUNNER="ir.dayan.aparatagent.debug.test/androidx.test.runner.AndroidJUnitRunner"
-            grep -Fq "instrumentation:$TEST_RUNNER" "$RUNNER_TEMP/instrumentation-list.txt" || { cat "$RUNNER_TEMP/instrumentation-list.txt"; exit 1; }
-            echo "Using Android test instrumentation: $TEST_RUNNER"
-            adb shell am instrument -w -e mode create "$TEST_RUNNER" | tee "$RUNNER_TEMP/keystore-create-test.txt"
+            grep -Fq "instrumentation:ir.dayan.aparatagent.debug.test/androidx.test.runner.AndroidJUnitRunner" "$RUNNER_TEMP/instrumentation-list.txt"
+            adb shell am instrument -w -e mode create ir.dayan.aparatagent.debug.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/keystore-create-test.txt"
             grep -q "OK (1 test)" "$RUNNER_TEMP/keystore-create-test.txt"
             adb shell monkey -p com.aparat 1 >/dev/null 2>&1 || true
             echo "Aparat and diagnostic agent installed; persistent Android Keystore probe created."
