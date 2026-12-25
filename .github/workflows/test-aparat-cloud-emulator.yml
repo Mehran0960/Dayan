@@ -117,11 +117,14 @@ jobs:
             adb shell settings get secure enabled_accessibility_services | grep -Fq "ir.dayan.aparatagent.debug/ir.dayan.aparatagent.AparatUiProbeService"
             adb shell monkey -p com.aparat 1 >/dev/null 2>&1 || true
             sleep 8
-            adb root || true; for attempt in $(seq 1 12); do adb start-server >/dev/null 2>&1 || true; if timeout 5 adb get-state 2>/dev/null | grep -qx 'device' && timeout 5 adb shell id 2>/dev/null | grep -q 'uid=0(root)'; then break; fi; sleep 2; done; timeout 5 adb shell id | grep -q 'uid=0(root)'
-            timeout 10 adb shell cat /data/user/0/ir.dayan.aparatagent.debug/shared_prefs/aparat_probe.xml > "$RUNNER_TEMP/aparat-ui-probe-initial.xml" 2>/dev/null || true
+            # Do not restart adbd after the app launches: some emulator images
+            # terminate the emulator process during a second adb root transition.
+            # The diagnostic APK is debuggable, so run-as can read its own
+            # sanitized SharedPreferences without root or a daemon restart.
+            timeout 10 adb shell run-as ir.dayan.aparatagent.debug cat shared_prefs/aparat_probe.xml > "$RUNNER_TEMP/aparat-ui-probe-initial.xml" 2>/dev/null || true
             adb shell input keyevent 4 || true
             sleep 3
-            timeout 10 adb shell cat /data/user/0/ir.dayan.aparatagent.debug/shared_prefs/aparat_probe.xml > "$RUNNER_TEMP/aparat-ui-probe-after-back.xml" 2>/dev/null || true
+            timeout 10 adb shell run-as ir.dayan.aparatagent.debug cat shared_prefs/aparat_probe.xml > "$RUNNER_TEMP/aparat-ui-probe-after-back.xml" 2>/dev/null || true
             if [ -s "$RUNNER_TEMP/aparat-ui-probe-initial.xml" ]; then echo "Initial sanitized Aparat UI tree captured."; else echo "Initial UI tree not available; Keystore smoke test still passed."; fi
             if [ -s "$RUNNER_TEMP/aparat-ui-probe-after-back.xml" ]; then echo "Post-dismiss sanitized Aparat UI tree captured."; else echo "Post-dismiss UI tree not available; Keystore smoke test still passed."; fi
 
