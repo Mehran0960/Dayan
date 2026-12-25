@@ -1,0 +1,66 @@
+name: Aparat Shorts Dayan Source Feed Probe (Read Only)
+
+on:
+  push:
+    branches:
+      - feat/aparat-shorts-public-verification
+    paths:
+      - ".github/workflows/probe-aparat-shorts-source-feed.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aparat-shorts-source-feed-readonly
+  cancel-in-progress: false
+
+jobs:
+  inspect-source-feed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out Dayan's read-only Telegram feed parser
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install read-only parser dependency
+        run: python -m pip install --disable-pip-version-check "requests>=2.32,<3"
+
+      - name: Inspect newest source posts without downloading or publishing
+        env:
+          PYTHONPATH: src
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          python - <<'PY'
+          import json
+          from dayan_engine.telegram import fetch_public_channel_batch
+
+          batch = fetch_public_channel_batch("Dayan_video", max_pages=1)
+          posts = []
+          for post in batch.posts:
+              posts.append({
+                  "post_id": post.post_id,
+                  "posted_at": post.posted_at,
+                  "media_type": post.media_type,
+                  "has_media_url": bool(post.media_url),
+                  "views": post.views,
+                  "caption": post.text[:600],
+                  "permalink": post.permalink,
+              })
+          print("DAYAN_SOURCE_FEED " + json.dumps({
+              "pages_fetched": batch.pages_fetched,
+              "posts_returned": len(posts),
+              "next_before": batch.next_before,
+              "newest_first": list(reversed(posts)),
+              "source": "@Dayan_video",
+              "read_only": True,
+          }, ensure_ascii=False))
+          PY
