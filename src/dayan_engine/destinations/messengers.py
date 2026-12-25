@@ -394,6 +394,7 @@ def _decode_rubika_response(
 
 
 def _decode_rubika_upload_response(response) -> dict:
+    # Owner-authorized Rubika-only replay verifies this parser without touching sibling destinations.
     """Decode the separate file-upload host response.
 
     Rubika's Bot API file-upload hand-off is distinct from its Bot API JSON
