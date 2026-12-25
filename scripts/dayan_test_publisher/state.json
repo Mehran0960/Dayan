@@ -14964,7 +14964,7 @@
             "video_id": "74980214"
           },
           "completed_at": "2026-12-25T01:48:16.250711+00:00",
-          "last_verified_at": "2026-12-25T06:21:14.711773+00:00"
+          "last_verified_at": "2026-12-25T12:05:08.540427+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -15180,7 +15180,7 @@
             "video_id": "74980469"
           },
           "completed_at": "2026-12-25T03:38:41.572836+00:00",
-          "last_verified_at": "2026-12-25T07:47:19.605713+00:00"
+          "last_verified_at": "2026-12-25T12:05:03.789936+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -15506,7 +15506,7 @@
             "video_id": "74982384"
           },
           "completed_at": "2026-12-25T07:45:44.698868+00:00",
-          "last_verified_at": "2026-12-25T07:47:14.877429+00:00"
+          "last_verified_at": "2026-12-25T12:04:59.334770+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -16045,11 +16045,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "پد شستشوی سیلیکونی مدل 42110",
             "process": "done",
             "is_hidden": null,
             "video_id": "74986874"
           },
-          "completed_at": "2026-12-25T12:03:22.337672+00:00"
+          "completed_at": "2026-12-25T12:03:22.337672+00:00",
+          "last_verified_at": "2026-12-25T12:04:54.798372+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -26472,10 +26474,10 @@
             "video_id": "74980214"
           },
           "completed_at": "2026-12-25T01:48:16.250711+00:00",
-          "last_verified_at": "2026-12-25T06:21:14.711773+00:00"
+          "last_verified_at": "2026-12-25T12:05:08.540427+00:00"
         }
       },
-      "updated_at": "2026-12-25T06:21:14.711787+00:00"
+      "updated_at": "2026-12-25T12:05:08.540451+00:00"
     },
     "20286:48486": {
       "source_message_id": 20286,
@@ -26664,10 +26666,10 @@
             "video_id": "74980469"
           },
           "completed_at": "2026-12-25T03:38:41.572836+00:00",
-          "last_verified_at": "2026-12-25T07:47:19.605713+00:00"
+          "last_verified_at": "2026-12-25T12:05:03.789936+00:00"
         }
       },
-      "updated_at": "2026-12-25T07:47:19.605734+00:00"
+      "updated_at": "2026-12-25T12:05:03.789982+00:00"
     },
     "3482:39981": {
       "source_message_id": 3482,
@@ -26955,10 +26957,10 @@
             "video_id": "74982384"
           },
           "completed_at": "2026-12-25T07:45:44.698868+00:00",
-          "last_verified_at": "2026-12-25T07:47:14.877429+00:00"
+          "last_verified_at": "2026-12-25T12:04:59.334770+00:00"
         }
       },
-      "updated_at": "2026-12-25T07:47:26.186415+00:00"
+      "updated_at": "2026-12-25T12:04:59.334792+00:00"
     },
     "5460:45143": {
       "source_message_id": 5460,
@@ -27433,14 +27435,16 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "پد شستشوی سیلیکونی مدل 42110",
             "process": "done",
             "is_hidden": null,
             "video_id": "74986874"
           },
-          "completed_at": "2026-12-25T12:03:22.337672+00:00"
+          "completed_at": "2026-12-25T12:03:22.337672+00:00",
+          "last_verified_at": "2026-12-25T12:04:54.798372+00:00"
         }
       },
-      "updated_at": "2026-12-25T12:03:22.337785+00:00"
+      "updated_at": "2026-12-25T12:04:54.798396+00:00"
     }
   },
   "last_published_at": "2026-12-25T15:33:22.365893+03:30",
@@ -27502,7 +27506,7 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-25T11:21:43.492044+00:00",
+  "delivery_self_heal_last_verify_at": "2026-12-25T12:05:08.540505+00:00",
   "delivery_self_heal_last_verify_count": 4,
   "delivery_repair_history": {
     "21731:49741:rubika": [
@@ -31738,8 +31742,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 42,
-  "rubino_route_probe_last_api_host": "rubinog2c42.iranlms.ir",
+  "rubino_route_probe_cursor": 46,
+  "rubino_route_probe_last_api_host": "rubinog2c46.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
