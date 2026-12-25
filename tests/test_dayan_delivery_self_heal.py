@@ -561,8 +561,9 @@ def test_watchdog_cancels_only_an_in_progress_run_stale_beyond_70_minutes(monkey
     })
     assert [item[0] for item in requests] == ["GET", "POST"]
     assert requests[1][1].endswith("/actions/runs/12345/cancel")
-    assert "DAYAN_WATCHDOG_STALE_CANCEL_REQUESTED" in capsys.readouterr().out
-    assert "threshold_minutes=70" in capsys.readouterr().out
+    output = capsys.readouterr().out
+    assert "DAYAN_WATCHDOG_STALE_CANCEL_REQUESTED" in output
+    assert "threshold_minutes=70" in output
 
 
 def test_watchdog_cancels_the_legacy_publisher_after_35_minutes_even_before_cadence(monkeypatch, capsys):
