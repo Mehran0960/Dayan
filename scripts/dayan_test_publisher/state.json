@@ -14207,24 +14207,24 @@
       "qa_delivery_error": "",
       "external_deliveries": {
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-25T00:07:17.370666+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/jxwz6du",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "74979887",
           "video_hash": "jxwz6du",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
+            "verified": true,
+            "reason": "",
             "title": "سرشیر آب آبشاری مدل 43330",
             "process": "done",
-            "is_hidden": null,
+            "is_hidden": false,
             "video_id": "74979887"
           },
           "completed_at": "2026-12-25T00:08:30.607473+00:00",
-          "last_verified_at": "2026-12-25T12:54:52.359321+00:00"
+          "last_verified_at": "2026-12-25T17:24:17.403511+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -15072,24 +15072,24 @@
       "qa_delivery_error": "",
       "external_deliveries": {
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-25T08:41:14.190375+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/hre8o35",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "74983207",
           "video_hash": "hre8o35",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
+            "verified": true,
+            "reason": "",
             "title": "مینی فن ایستاده مدل 45143",
             "process": "done",
-            "is_hidden": null,
+            "is_hidden": false,
             "video_id": "74983207"
           },
           "completed_at": "2026-12-25T08:42:17.663614+00:00",
-          "last_verified_at": "2026-12-25T12:54:47.382791+00:00"
+          "last_verified_at": "2026-12-25T17:24:15.696781+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -26436,27 +26436,27 @@
           "completed_at": "2026-12-25T00:07:24.670110+00:00"
         },
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-25T00:07:17.370666+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/jxwz6du",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "74979887",
           "video_hash": "jxwz6du",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
+            "verified": true,
+            "reason": "",
             "title": "سرشیر آب آبشاری مدل 43330",
             "process": "done",
-            "is_hidden": null,
+            "is_hidden": false,
             "video_id": "74979887"
           },
           "completed_at": "2026-12-25T00:08:30.607473+00:00",
-          "last_verified_at": "2026-12-25T12:54:52.359321+00:00"
+          "last_verified_at": "2026-12-25T17:24:17.403511+00:00"
         }
       },
-      "updated_at": "2026-12-25T12:54:52.359342+00:00"
+      "updated_at": "2026-12-25T17:24:17.403533+00:00"
     },
     "20885:47050": {
       "source_message_id": 20885,
@@ -27195,24 +27195,24 @@
           "completed_at": "2026-12-25T08:41:17.409214+00:00"
         },
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-25T08:41:14.190375+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/hre8o35",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "74983207",
           "video_hash": "hre8o35",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
+            "verified": true,
+            "reason": "",
             "title": "مینی فن ایستاده مدل 45143",
             "process": "done",
-            "is_hidden": null,
+            "is_hidden": false,
             "video_id": "74983207"
           },
           "completed_at": "2026-12-25T08:42:17.663614+00:00",
-          "last_verified_at": "2026-12-25T12:54:47.382791+00:00"
+          "last_verified_at": "2026-12-25T17:24:15.696781+00:00"
         },
         "rubika": {
           "status": "manual_attention",
@@ -27226,7 +27226,7 @@
           "manual_attention_at": "2026-12-25T08:44:12.704956+00:00"
         }
       },
-      "updated_at": "2026-12-25T12:54:47.382812+00:00"
+      "updated_at": "2026-12-25T17:24:15.696803+00:00"
     },
     "5436:40488": {
       "source_message_id": 5436,
@@ -28298,8 +28298,8 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-25T16:30:09.918287+00:00",
-  "delivery_self_heal_last_verify_count": 3,
+  "delivery_self_heal_last_verify_at": "2026-12-25T17:24:18.513165+00:00",
+  "delivery_self_heal_last_verify_count": 2,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
@@ -33121,8 +33121,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 66,
-  "rubino_route_probe_last_api_host": "rubinog2c66.iranlms.ir",
+  "rubino_route_probe_cursor": 70,
+  "rubino_route_probe_last_api_host": "rubinog2c70.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
