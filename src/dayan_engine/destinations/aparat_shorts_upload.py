@@ -17,7 +17,6 @@ import requests
 
 SHORTS_ORIGIN = "https://shorts.aparat.com"
 CRITERIA_URL = f"{SHORTS_ORIGIN}/api/v1/upload/criteria-and-permission"
-CONFIGS_URL = f"{SHORTS_ORIGIN}/api/v1/configs"
 CONVERT_COMMAND_URL = f"{SHORTS_ORIGIN}/api/v1/upload/convert-command"
 USER_AGENT = (
     "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 "
@@ -210,6 +209,11 @@ def verify_authenticated_aparat_username(
     client = _session(cookie_header, session)
     response = client.get(
         "https://www.aparat.com/api/fa/v1/user/video/videos",
+        headers={
+            "Accept": "application/json",
+            "Origin": "https://www.aparat.com",
+            "Referer": "https://www.aparat.com/uploadvideo",
+        },
         timeout=timeout,
     )
     try:
@@ -237,27 +241,6 @@ def verify_authenticated_aparat_username(
     if len(candidates) != 1 or next(iter(candidates)).casefold() != expected.casefold():
         raise AparatShortsUploadError("Authenticated Aparat account does not match the configured Shorts destination.")
     return expected
-
-
-def get_shorts_access_token(
-    cookie_header: str,
-    *,
-    session: requests.Session | None = None,
-    timeout: tuple[float, float] = (10, 30),
-) -> str:
-    """Read the app-issued Shorts API access token without logging its value."""
-    client = _session(cookie_header, session)
-    payload = _json_response(client.get(CONFIGS_URL, timeout=timeout), "Shorts config")
-    data = payload.get("data")
-    data = data if isinstance(data, dict) else {}
-    smarties = data.get("smarties")
-    smarties = smarties if isinstance(smarties, dict) else {}
-    token = smarties.get("token")
-    token = token if isinstance(token, dict) else {}
-    access_token = token.get("access_token")
-    if not isinstance(access_token, str) or not access_token.strip():
-        raise AparatShortsUploadError("Aparat Shorts access token is missing.")
-    return access_token.strip()
 
 
 def probe_media(video_path: str | Path, *, timeout_seconds: int = 30) -> dict[str, Any]:
