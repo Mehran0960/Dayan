@@ -417,7 +417,14 @@ def test_tus_upload_rejects_file_over_maximum_without_creating_upload(tmp_path):
 def test_create_short_post_exposes_only_sanitized_http_rejection_details():
     token = "account.session.token"
     session = _UploadSession(posts=[_Response(
-        {"status": "error", "message": "sensitive server message"},
+        {
+            "status": "error",
+            "message": "sensitive server message",
+            "errors": {
+                "media_ids": ["The media_ids field is required."],
+                "access_token": ["secret-token-value"],
+            },
+        },
         status_code=422,
     )])
     with pytest.raises(shorts.AparatShortsUploadError) as caught:
@@ -432,6 +439,8 @@ def test_create_short_post_exposes_only_sanitized_http_rejection_details():
     assert error.code == "shorts_http_422"
     assert error.http_status == 422
     assert error.submission_started is False
+    assert error.diagnostics["errors"]["media_ids"] == ["The media_ids field is required."]
+    assert error.diagnostics["errors"]["access_token"] == "[redacted]"
     assert "sensitive server message" not in str(error)
 
 
