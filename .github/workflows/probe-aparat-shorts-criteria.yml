@@ -80,17 +80,21 @@ jobs:
               url_value = config_value[0].get("video_upload_url") or config_value[0].get("videoUploadUrl")
           from urllib.parse import urlsplit
           upload_host = urlsplit(str(url_value or "")).hostname
+          safe_names = (
+              "video_aspect_ratio", "video_aspect_ratios", "video_chunk_size",
+              "video_duration_range", "video_fps_maximum", "video_height_range",
+              "video_quality_range", "video_second_aspect_ratio", "video_size_maximum",
+              "video_width_range", "cover_max_size", "cover_min_size", "cover_size_range",
+          )
+          safe_limits = {k: config_value[k] for k in safe_names if isinstance(config_value, dict) and k in config_value}
           can_upload = permissions.get("can_upload", permissions.get("canUpload"))
           print("SHORTS_CRITERIA_RESULT " + json.dumps({
               "http": status,
               "status": data.get("status"),
-              "outer_data_keys": sorted(str(k) for k in (data.get("data") or {}).keys())[:40] if isinstance(data.get("data"), dict) else [],
-              "payload_keys": sorted(str(k) for k in payload.keys())[:40],
               "can_upload": can_upload if isinstance(can_upload, bool) else None,
-              "permission_keys": sorted(str(k) for k in permissions.keys())[:30],
-              "configuration_value_type": type(config_value).__name__,
               "configuration_keys": config_keys,
               "upload_host": upload_host,
+              "safe_media_limits": safe_limits,
               "private_fields_redacted": True,
           }, ensure_ascii=False, sort_keys=True))
           if status != "200" or str(data.get("status") or "").lower() not in ("ok", "success"):
