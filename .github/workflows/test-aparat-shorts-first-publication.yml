@@ -162,8 +162,12 @@ jobs:
             exit 0
           fi
 
-          git fetch origin main
           LEDGER_BACKUP="$RUNNER_TEMP/dayan-aparat-shorts-publication-diagnostics/shorts-ledger.json"
+          # The live state and ledger were already copied into RUNNER_TEMP.
+          # Reset only the disposable runner workspace before checking out main.
+          git reset --hard HEAD
+          git clean -f -- data/aparat_shorts_delivery_ledger.json
+          git fetch origin main
           git checkout --detach origin/main
           cp "$STATE_BACKUP" scripts/dayan_test_publisher/state.json
           if [[ -s "$LEDGER_BACKUP" ]]; then
