@@ -75,19 +75,39 @@ jobs:
               "snake_string": {"ff_probe_result": compact},
               "snake_object": {"ff_probe_result": probe},
               "camel_string": {"ffProbeResult": compact},
+              "snake_short": {"ffprobe_result": compact},
           }
           for name, payload in variants.items():
               (root / f"request-{name}.json").write_text(
                   json.dumps(payload, ensure_ascii=False), encoding="utf-8"
               )
           PY
+          CONFIG_BODY="$RUNNER_TEMP/shorts-configs.json"
+          CONFIG_STATUS="$(curl --silent --show-error --output "$CONFIG_BODY" --write-out '%{http_code}' \
+            --connect-timeout 10 --max-time 25 \
+            --header 'Accept: application/json' \
+            --header 'User-Agent: Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36' \
+            'https://shorts.aparat.com/api/v1/configs')"
+          ACCESS_TOKEN="$(python - "$CONFIG_STATUS" "$CONFIG_BODY" <<'PY'
+          import json, sys
+          if sys.argv[1] != "200":
+              raise SystemExit(1)
+          with open(sys.argv[2], encoding="utf-8") as f:
+              data = json.load(f)
+          token = (((data.get("data") or {}).get("smarties") or {}).get("token") or {}).get("access_token")
+          if not isinstance(token, str) or not token:
+              raise SystemExit(1)
+          print(token)
+          PY
+          )"
           unset APARAT_COOKIE_HEADER
-          for VARIANT in snake_string snake_object camel_string; do
+          for VARIANT in snake_string snake_object camel_string snake_short; do
             BODY="$RUNNER_TEMP/convert-response-$VARIANT.json"
             STATUS="$(curl --silent --show-error --output "$BODY" --write-out '%{http_code}' \
               --connect-timeout 10 --max-time 60 \
               --request POST \
               --header "Cookie: $COOKIE" \
+              --header "Authorization: Bearer $ACCESS_TOKEN" \
               --header 'Accept: application/json' \
               --header 'Content-Type: application/json; charset=utf-8' \
               --header 'User-Agent: Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36' \
@@ -135,7 +155,7 @@ jobs:
               break
             fi
           done
-          unset COOKIE
+          unset COOKIE ACCESS_TOKEN
           if [[ ! -s shorts-convert-plan.json ]]; then
             echo "SHORTS_CONVERT_NO_VALID_REQUEST_SHAPE"
             exit 1
