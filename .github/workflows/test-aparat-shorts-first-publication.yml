@@ -35,6 +35,7 @@ jobs:
       APARAT_COOKIE_HEADER: ${{ secrets.APARAT_COOKIE_HEADER }}
       APARAT_SHORTS_TARGET_USERNAME: "OfferChin"
       DAYAN_APARAT_SHORTS_ONLY: "true"
+      DAYAN_APARAT_SHORTS_LINK_ONLY_FALLBACK: "true"
       DAYAN_APARAT_SHORTS_LEDGER: ${{ github.workspace }}/data/aparat_shorts_delivery_ledger.json
       DAYAN_STORE_HOST: ${{ secrets.DAYAN_STORE_HOST }}
       DAYAN_DASHBOARD: ${{ secrets.DAYAN_DASHBOARD }}
