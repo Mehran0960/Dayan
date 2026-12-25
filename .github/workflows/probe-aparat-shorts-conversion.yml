@@ -96,10 +96,22 @@ jobs:
               raise SystemExit(1)
           outer = data.get("data") if isinstance(data.get("data"), dict) else {}
           params = outer.get("ffmpeg_params")
+          error_text = data.get("message") or data.get("error") or data.get("errors")
+          if isinstance(error_text, (dict, list)):
+              error_text = json.dumps(error_text, ensure_ascii=False)
+          if error_text is not None:
+              error_text = str(error_text)[:500]
           print("SHORTS_CONVERT_RESULT " + json.dumps({
               "http": status,
               "status": data.get("status"),
+              "message": error_text,
+              "response_top_keys": sorted(str(k) for k in data.keys())[:30],
               "response_data_keys": sorted(str(k) for k in outer.keys())[:30],
+              "ffprobe_stream_types": [
+                  s.get("codec_type") for s in json.loads(
+                      json.load(open(sys.argv[2], encoding="utf-8")).get("ff_probe_result", "{}")
+                  ).get("streams", []) if isinstance(s, dict)
+              ] if False else None,
               "ffmpeg_params_type": type(params).__name__,
               "ffmpeg_params_count": len(params) if isinstance(params, list) else None,
               "ffmpeg_params_nonempty": bool(params) if isinstance(params, list) else False,
