@@ -125,6 +125,15 @@ jobs:
             bash -c 'for attempt in $(seq 1 8); do adb start-server >/dev/null 2>&1 || true; if timeout 8 adb get-state 2>/dev/null | grep -qx device; then break; fi; adb reconnect device >/dev/null 2>&1 || true; sleep 3; done'
             sleep 10
             timeout 20 adb shell dumpsys accessibility > "$RUNNER_TEMP/accessibility-state-after-launch.txt" 2>&1 || true
+            # Dismiss only the known test-environment blockers: Android's Pixel Launcher ANR
+            # dialog ("Wait") and Aparat's non-mandatory update prompt ("Later").
+            adb shell input tap 390 1345 || true
+            sleep 5
+            adb shell input tap 800 2170 || true
+            sleep 10
+            timeout 20 adb shell dumpsys accessibility > "$RUNNER_TEMP/accessibility-state-after-dismiss.txt" 2>&1 || true
+            timeout 20 adb shell uiautomator dump /sdcard/aparat-window.xml >/dev/null 2> "$RUNNER_TEMP/uiautomator.stderr" || true
+            timeout 10 adb pull /sdcard/aparat-window.xml "$RUNNER_TEMP/aparat-window.xml" >/dev/null 2>&1 || true
             echo "=== ADB devices ===" > "$RUNNER_TEMP/aparat-launch-state.txt"
             adb devices -l >> "$RUNNER_TEMP/aparat-launch-state.txt" 2>&1 || true
             echo "=== Aparat PID ===" >> "$RUNNER_TEMP/aparat-launch-state.txt"
@@ -134,6 +143,7 @@ jobs:
             echo "=== Window focus ===" >> "$RUNNER_TEMP/aparat-launch-state.txt"
             adb shell dumpsys window windows 2>&1 | grep -E "mCurrentFocus|mFocusedApp" | tail -n 5 >> "$RUNNER_TEMP/aparat-launch-state.txt" || true
             timeout 12 adb exec-out screencap -p > "$RUNNER_TEMP/aparat-ui-before-back.png" 2> "$RUNNER_TEMP/screencap.stderr" || true
+            timeout 12 adb exec-out screencap -p > "$RUNNER_TEMP/aparat-ui-after-dismiss.png" 2> "$RUNNER_TEMP/screencap-after-dismiss.stderr" || true
             timeout 8 adb shell run-as ir.dayan.aparatagent.debug cat shared_prefs/aparat_probe.xml > "$RUNNER_TEMP/aparat-ui-probe-initial.xml" 2> "$RUNNER_TEMP/run-as.stderr" || true
             timeout 15 adb logcat -d -v threadtime > "$RUNNER_TEMP/aparat-logcat.txt" 2>&1 || true
             if [ -s "$RUNNER_TEMP/aparat-ui-probe-initial.xml" ]; then echo "Sanitized Aparat UI tree captured."; else echo "UI tree not available; launch state, logcat and screenshots are retained."; fi
@@ -155,7 +165,7 @@ jobs:
           if [ -s "$RUNNER_TEMP/aparat-ui-after-back.png" ]; then
             cp "$RUNNER_TEMP/aparat-ui-after-back.png" artifacts/aparat-diagnostic/aparat-ui-after-back.png
           fi
-          for name in aparat-logcat.txt aparat-launch-state.txt accessibility-state-before-launch.txt accessibility-state-after-launch.txt screencap.stderr run-as.stderr; do
+          for name in aparat-logcat.txt aparat-launch-state.txt accessibility-state-before-launch.txt accessibility-state-after-launch.txt accessibility-state-after-dismiss.txt aparat-window.xml uiautomator.stderr screencap.stderr screencap-after-dismiss.stderr run-as.stderr; do
             if [ -s "$RUNNER_TEMP/$name" ]; then
               cp "$RUNNER_TEMP/$name" "artifacts/aparat-diagnostic/$name"
             fi
