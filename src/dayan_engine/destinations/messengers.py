@@ -393,6 +393,7 @@ def _decode_rubika_response(
     return result
 
 
+# [DAYAN_RUBIKA_TEST:45638:21653] isolated destination-only diagnostic after safe status reporting
 def _decode_rubika_upload_response(response) -> dict:
     # Owner-authorized Rubika-only replay verifies this parser without touching sibling destinations.
     """Decode the separate file-upload host response.
