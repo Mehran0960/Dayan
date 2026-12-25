@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   publication-gate:
-    if: github.event_name == 'workflow_run' && github.ref == 'refs/heads/main'
+    if: ${{ false }} # TEMP: Dayan publishing paused pending visual template confirmation
     runs-on: ubuntu-latest
     timeout-minutes: 2
     outputs:
