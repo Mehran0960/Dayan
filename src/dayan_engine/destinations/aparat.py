@@ -605,14 +605,16 @@ def _upload_aparat_video_impl(
         category_id = "5"
 
     name = normalize_brand_display_name(str(title or "پیشنهاد ویژه دایان").strip())[:100]
-    desc = str(
+    raw_desc = str(
         description
         or (
             "ویدئوی معرفی محصول از مجموعه محتوای دایان.\n"
             "قیمت و موجودی ممکن است تغییر کند؛ پیش از خرید، اطلاعات روز محصول را بررسی کنید."
         )
-    ).strip()
-    desc = normalize_brand_display_name(desc)[:3000]
+    )
+    desc = normalize_brand_display_name(raw_desc.strip())[:3000]
+    if raw_desc.endswith("\n\n") and desc.endswith("@OfferChin"):
+        desc += "\n\n"
     clean_tags = tags or ["دایان", "پیشنهاد ویژه", "محصول کاربردی", "خرید"]
     tags_string = "-".join(str(tag).strip().replace("-", " ") for tag in clean_tags if str(tag).strip())
 
