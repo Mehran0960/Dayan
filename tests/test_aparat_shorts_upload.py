@@ -9,8 +9,10 @@ from dayan_engine.destinations import aparat_shorts_upload as shorts
 
 class _Response:
     def __init__(self, payload, status_code=200):
+    def __init__(self, payload, status_code=200, headers=None):
         self.payload = payload
         self.status_code = status_code
+        self.headers = headers or {}
 
     def raise_for_status(self):
         if self.status_code >= 400:
@@ -139,3 +141,112 @@ def test_probe_media_rejects_missing_file(tmp_path):
 def test_user_bearer_token_rejects_missing_or_non_jwt_cookie():
     with pytest.raises(shorts.AparatShortsUploadError, match="valid account token"):
         shorts._user_bearer_token("AuthV1=not-a-jwt")
+
+
+
+class _TusSession(_Session):
+    def __init__(self, total_size):
+        super().__init__()
+        self.offset = 0
+        self.total_size = total_size
+        self.created = 0
+        self.patch_calls = []
+
+    def post(self, url, *, data=None, headers=None, timeout=None, allow_redirects=None, json=None):
+        self.created += 1
+        self.calls.append(("POST", url, headers, timeout, allow_redirects))
+        return _Response({}, 201, {"Location": "/upload/files/987654"})
+
+    def head(self, url, *, headers=None, timeout=None, allow_redirects=None):
+        self.calls.append(("HEAD", url, headers, timeout, allow_redirects))
+        return _Response({}, 200, {"Upload-Offset": str(self.offset)})
+
+    def patch(self, url, *, data=None, headers=None, timeout=None, allow_redirects=None):
+        self.patch_calls.append((bytes(data), dict(headers or {})))
+        self.offset += len(data)
+        self.calls.append(("PATCH", url, headers, timeout, allow_redirects))
+        return _Response({}, 204, {"Upload-Offset": str(self.offset)})
+
+
+def test_tus_location_requires_same_host_path_and_numeric_media_id():
+    url, media_id = shorts._tus_location(
+        "https://shorts.aparat.com/upload/files",
+        "/upload/files/123456+opaque",
+    )
+    assert url == "https://shorts.aparat.com/upload/files/123456+opaque"
+    assert media_id == 123456
+
+    for location in (
+        "https://evil.example/upload/files/123456",
+        "http://shorts.aparat.com/upload/files/123456",
+        "/upload/files/not-a-number",
+        "/upload/other/123456",
+    ):
+        with pytest.raises(shorts.AparatShortsUploadError):
+            shorts._tus_location("https://shorts.aparat.com/upload/files", location)
+
+
+def test_tus_upload_uses_metadata_chunks_and_reconciles_final_offset(tmp_path):
+    media = tmp_path / "short.mp4"
+    source = b"abcdefghij"
+    media.write_bytes(source)
+    criteria = shorts.ShortsUploadCriteria(
+        can_upload=True,
+        video_upload_url="https://shorts.aparat.com/upload/files",
+        chunk_size=4,
+        max_video_size=1_000,
+        duration_range=(3.0, 300.0),
+        width_range=(480, 1080),
+        height_range=(480, 1920),
+        fps_maximum=30.0,
+        aspect_ratios=("9:16",),
+        cover_size_range=(1024, 10_000_000),
+    )
+    session = _TusSession(len(source))
+    token = "account.session.token"
+
+    result = shorts.upload_video_tus(
+        media, criteria, f"AuthV1={token}", session=session
+    )
+
+    assert result.server_file_id == 987654
+    assert result.bytes_uploaded == len(source)
+    assert result.sha256 == __import__("hashlib").sha256(source).hexdigest()
+    assert session.created == 1
+    assert [chunk for chunk, _headers in session.patch_calls] == [b"abcd", b"efgh", b"ij"]
+    create = next(call for call in session.calls if call[0] == "POST")
+    create_headers = create[2]
+    import base64
+    assert create_headers["Tus-Resumable"] == "1.0.0"
+    assert create_headers["Upload-Length"] == str(len(source))
+    assert create_headers["Upload-Metadata"] == (
+        "filename " + base64.b64encode(b"short.mp4").decode("ascii")
+    )
+    assert create_headers["Authorization"] == f"Bearer {token}"
+    assert all(
+        headers["Content-Type"] == "application/offset+octet-stream"
+        and headers["Tus-Resumable"] == "1.0.0"
+        for _chunk, headers in session.patch_calls
+    )
+
+
+def test_tus_upload_rejects_file_over_maximum_without_creating_upload(tmp_path):
+    media = tmp_path / "short.mp4"
+    media.write_bytes(b"012345")
+    criteria = shorts.ShortsUploadCriteria(
+        can_upload=True,
+        video_upload_url="https://shorts.aparat.com/upload/files",
+        chunk_size=4,
+        max_video_size=5,
+        duration_range=(3.0, 300.0),
+        width_range=(480, 1080),
+        height_range=(480, 1920),
+        fps_maximum=30.0,
+        aspect_ratios=("9:16",),
+        cover_size_range=(1024, 10_000_000),
+    )
+    session = _TusSession(6)
+
+    with pytest.raises(shorts.AparatShortsUploadError, match="maximum size"):
+        shorts.upload_video_tus(media, criteria, "AuthV1=account.session.token", session=session)
+    assert session.created == 0
