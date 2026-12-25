@@ -162,11 +162,19 @@ jobs:
           fi
 
           git fetch origin main
+          LEDGER_BACKUP="$RUNNER_TEMP/dayan-aparat-shorts-publication-diagnostics/shorts-ledger.json"
           git checkout --detach origin/main
           cp "$STATE_BACKUP" scripts/dayan_test_publisher/state.json
+          if [[ -s "$LEDGER_BACKUP" ]]; then
+            mkdir -p data
+            cp "$LEDGER_BACKUP" data/aparat_shorts_delivery_ledger.json
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add scripts/dayan_test_publisher/state.json
+          if [[ -f data/aparat_shorts_delivery_ledger.json ]]; then
+            git add data/aparat_shorts_delivery_ledger.json
+          fi
           if git diff --cached --quiet; then
             echo "Shared Dayan publication state is unchanged."
             exit 0
