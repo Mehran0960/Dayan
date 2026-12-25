@@ -15003,7 +15003,7 @@
             "video_id": "74975323"
           },
           "completed_at": "2026-12-24T17:30:27.645701+00:00",
-          "last_verified_at": "2026-12-24T21:34:22.175531+00:00"
+          "last_verified_at": "2026-12-25T01:50:11.751791+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -15548,7 +15548,7 @@
             "video_id": "74978663"
           },
           "completed_at": "2026-12-24T21:32:42.196889+00:00",
-          "last_verified_at": "2026-12-24T21:34:17.142356+00:00"
+          "last_verified_at": "2026-12-25T01:50:08.112801+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -16081,11 +16081,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "بخاری برقی هیتر xh-1201 دو حالته مدل 46579",
             "process": "done",
             "is_hidden": null,
             "video_id": "74980214"
           },
-          "completed_at": "2026-12-25T01:48:16.250711+00:00"
+          "completed_at": "2026-12-25T01:48:16.250711+00:00",
+          "last_verified_at": "2026-12-25T01:50:04.591299+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -25545,10 +25547,10 @@
             "video_id": "74975323"
           },
           "completed_at": "2026-12-24T17:30:27.645701+00:00",
-          "last_verified_at": "2026-12-24T21:34:22.175531+00:00"
+          "last_verified_at": "2026-12-25T01:50:11.751791+00:00"
         }
       },
-      "updated_at": "2026-12-24T21:34:22.175550+00:00"
+      "updated_at": "2026-12-25T01:50:11.751811+00:00"
     },
     "18634:39699": {
       "source_message_id": 18634,
@@ -26030,10 +26032,10 @@
             "video_id": "74978663"
           },
           "completed_at": "2026-12-24T21:32:42.196889+00:00",
-          "last_verified_at": "2026-12-24T21:34:17.142356+00:00"
+          "last_verified_at": "2026-12-25T01:50:08.112801+00:00"
         }
       },
-      "updated_at": "2026-12-24T21:34:34.295087+00:00"
+      "updated_at": "2026-12-25T01:50:08.112823+00:00"
     },
     "20628:45614": {
       "source_message_id": 20628,
@@ -26502,14 +26504,16 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "بخاری برقی هیتر xh-1201 دو حالته مدل 46579",
             "process": "done",
             "is_hidden": null,
             "video_id": "74980214"
           },
-          "completed_at": "2026-12-25T01:48:16.250711+00:00"
+          "completed_at": "2026-12-25T01:48:16.250711+00:00",
+          "last_verified_at": "2026-12-25T01:50:04.591299+00:00"
         }
       },
-      "updated_at": "2026-12-25T01:48:16.250810+00:00"
+      "updated_at": "2026-12-25T01:50:04.591322+00:00"
     }
   },
   "last_published_at": "2026-12-25T05:18:16.288922+03:30",
@@ -26571,7 +26575,7 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-25T01:25:11.058660+00:00",
+  "delivery_self_heal_last_verify_at": "2026-12-25T01:50:11.751855+00:00",
   "delivery_self_heal_last_verify_count": 3,
   "delivery_repair_history": {
     "21731:49741:rubika": [
@@ -30675,8 +30679,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 79,
-  "rubino_route_probe_last_api_host": "rubinog2c79.iranlms.ir",
+  "rubino_route_probe_cursor": 83,
+  "rubino_route_probe_last_api_host": "rubinog2c83.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
