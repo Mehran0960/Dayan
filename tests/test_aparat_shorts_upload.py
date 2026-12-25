@@ -115,7 +115,7 @@ def test_request_conversion_uses_exact_app_json_field_and_bearer_header(monkeypa
     }
     monkeypatch.setattr(shorts, "probe_media", lambda _path: ffprobe_data)
 
-    params = shorts.request_conversion_plan(media, "AuthV1=opaque", session=session)
+    params = shorts.request_conversion_plan(media, f"AuthV1={token}", session=session)
 
     assert params == ["-i", "input.mp4", "-c:v", "libx264"]
     assert session.calls[0][0] == "GET"
