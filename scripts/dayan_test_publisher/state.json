@@ -14521,24 +14521,24 @@
       "qa_delivery_error": "",
       "external_deliveries": {
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-25T01:47:07.193871+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/hxd2q49",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "74980214",
           "video_hash": "hxd2q49",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
+            "verified": true,
+            "reason": "",
             "title": "بخاری برقی هیتر xh-1201 دو حالته مدل 46579",
             "process": "done",
-            "is_hidden": null,
+            "is_hidden": false,
             "video_id": "74980214"
           },
           "completed_at": "2026-12-25T01:48:16.250711+00:00",
-          "last_verified_at": "2026-12-25T12:05:08.540427+00:00"
+          "last_verified_at": "2026-12-25T16:30:09.918178+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -14737,24 +14737,24 @@
       "qa_delivery_error": "",
       "external_deliveries": {
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-25T03:37:37.574947+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/bsgiz57",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "74980469",
           "video_hash": "bsgiz57",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
+            "verified": true,
+            "reason": "",
             "title": "پرزگیر دستی لباس و فرش دسته چوبی مدل 42399",
             "process": "done",
-            "is_hidden": null,
+            "is_hidden": false,
             "video_id": "74980469"
           },
           "completed_at": "2026-12-25T03:38:41.572836+00:00",
-          "last_verified_at": "2026-12-25T12:05:03.789936+00:00"
+          "last_verified_at": "2026-12-25T16:30:08.343810+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -15063,24 +15063,24 @@
       "qa_delivery_error": "",
       "external_deliveries": {
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-25T07:44:39.074256+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/abm5qep",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "74982384",
           "video_hash": "abm5qep",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
+            "verified": true,
+            "reason": "",
             "title": "نظم دهنده کنار صندلی خودرو مدل 46739",
             "process": "done",
-            "is_hidden": null,
+            "is_hidden": false,
             "video_id": "74982384"
           },
           "completed_at": "2026-12-25T07:45:44.698868+00:00",
-          "last_verified_at": "2026-12-25T12:04:59.334770+00:00"
+          "last_verified_at": "2026-12-25T16:30:06.729710+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -26610,27 +26610,27 @@
           "completed_at": "2026-12-25T01:47:12.893050+00:00"
         },
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-25T01:47:07.193871+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/hxd2q49",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "74980214",
           "video_hash": "hxd2q49",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
+            "verified": true,
+            "reason": "",
             "title": "بخاری برقی هیتر xh-1201 دو حالته مدل 46579",
             "process": "done",
-            "is_hidden": null,
+            "is_hidden": false,
             "video_id": "74980214"
           },
           "completed_at": "2026-12-25T01:48:16.250711+00:00",
-          "last_verified_at": "2026-12-25T12:05:08.540427+00:00"
+          "last_verified_at": "2026-12-25T16:30:09.918178+00:00"
         }
       },
-      "updated_at": "2026-12-25T12:05:08.540451+00:00"
+      "updated_at": "2026-12-25T16:30:09.918200+00:00"
     },
     "20286:48486": {
       "source_message_id": 20286,
@@ -26802,27 +26802,27 @@
           "completed_at": "2026-12-25T03:37:43.076630+00:00"
         },
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-25T03:37:37.574947+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/bsgiz57",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "74980469",
           "video_hash": "bsgiz57",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
+            "verified": true,
+            "reason": "",
             "title": "پرزگیر دستی لباس و فرش دسته چوبی مدل 42399",
             "process": "done",
-            "is_hidden": null,
+            "is_hidden": false,
             "video_id": "74980469"
           },
           "completed_at": "2026-12-25T03:38:41.572836+00:00",
-          "last_verified_at": "2026-12-25T12:05:03.789936+00:00"
+          "last_verified_at": "2026-12-25T16:30:08.343810+00:00"
         }
       },
-      "updated_at": "2026-12-25T12:05:03.789982+00:00"
+      "updated_at": "2026-12-25T16:30:08.343838+00:00"
     },
     "3482:39981": {
       "source_message_id": 3482,
@@ -27093,27 +27093,27 @@
           "manual_attention_at": "2026-12-25T07:47:26.186404+00:00"
         },
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-25T07:44:39.074256+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/abm5qep",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "74982384",
           "video_hash": "abm5qep",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
+            "verified": true,
+            "reason": "",
             "title": "نظم دهنده کنار صندلی خودرو مدل 46739",
             "process": "done",
-            "is_hidden": null,
+            "is_hidden": false,
             "video_id": "74982384"
           },
           "completed_at": "2026-12-25T07:45:44.698868+00:00",
-          "last_verified_at": "2026-12-25T12:04:59.334770+00:00"
+          "last_verified_at": "2026-12-25T16:30:06.729710+00:00"
         }
       },
-      "updated_at": "2026-12-25T12:04:59.334792+00:00"
+      "updated_at": "2026-12-25T16:30:06.729736+00:00"
     },
     "5460:45143": {
       "source_message_id": 5460,
@@ -28178,8 +28178,8 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-25T15:29:32.766608+00:00",
-  "delivery_self_heal_last_verify_count": 4,
+  "delivery_self_heal_last_verify_at": "2026-12-25T16:30:09.918287+00:00",
+  "delivery_self_heal_last_verify_count": 3,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
@@ -32886,8 +32886,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 62,
-  "rubino_route_probe_last_api_host": "rubinog2c62.iranlms.ir",
+  "rubino_route_probe_cursor": 66,
+  "rubino_route_probe_last_api_host": "rubinog2c66.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
