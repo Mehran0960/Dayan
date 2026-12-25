@@ -91,6 +91,7 @@ def test_adapter_publishes_once_and_reconciles_rerun_without_second_post(monkeyp
         "posts": [{
             "post_id": "246810",
             "description": descriptions,
+            "video_ids": ["213652001"],
             "views": 0,
         }],
         "count": 1,
