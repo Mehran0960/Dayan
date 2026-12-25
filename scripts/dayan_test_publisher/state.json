@@ -14990,7 +14990,7 @@
             "video_id": "74976228"
           },
           "completed_at": "2026-12-24T18:24:33.572687+00:00",
-          "last_verified_at": "2026-12-24T22:51:39.029955+00:00"
+          "last_verified_at": "2026-12-25T02:54:52.544954+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -15535,7 +15535,7 @@
             "video_id": "74979328"
           },
           "completed_at": "2026-12-24T22:49:53.346119+00:00",
-          "last_verified_at": "2026-12-24T22:51:34.250625+00:00"
+          "last_verified_at": "2026-12-25T02:54:47.840513+00:00"
         },
         "filo": {
           "status": "retry",
@@ -16067,11 +16067,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "هدفون بلوتوثی JBL مدل 48486",
             "process": "done",
             "is_hidden": null,
             "video_id": "74980350"
           },
-          "completed_at": "2026-12-25T02:53:02.919989+00:00"
+          "completed_at": "2026-12-25T02:53:02.919989+00:00",
+          "last_verified_at": "2026-12-25T02:54:43.346420+00:00"
         },
         "filo": {
           "status": "retry",
@@ -25628,10 +25630,10 @@
             "video_id": "74976228"
           },
           "completed_at": "2026-12-24T18:24:33.572687+00:00",
-          "last_verified_at": "2026-12-24T22:51:39.029955+00:00"
+          "last_verified_at": "2026-12-25T02:54:52.544954+00:00"
         }
       },
-      "updated_at": "2026-12-24T22:51:39.029973+00:00"
+      "updated_at": "2026-12-25T02:54:52.544974+00:00"
     },
     "20598:41264": {
       "source_message_id": 20598,
@@ -26112,10 +26114,10 @@
             "video_id": "74979328"
           },
           "completed_at": "2026-12-24T22:49:53.346119+00:00",
-          "last_verified_at": "2026-12-24T22:51:34.250625+00:00"
+          "last_verified_at": "2026-12-25T02:54:47.840513+00:00"
         }
       },
-      "updated_at": "2026-12-24T22:51:34.250645+00:00"
+      "updated_at": "2026-12-25T02:54:47.840532+00:00"
     },
     "21680:45636": {
       "source_message_id": 21680,
@@ -26584,14 +26586,16 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "هدفون بلوتوثی JBL مدل 48486",
             "process": "done",
             "is_hidden": null,
             "video_id": "74980350"
           },
-          "completed_at": "2026-12-25T02:53:02.919989+00:00"
+          "completed_at": "2026-12-25T02:53:02.919989+00:00",
+          "last_verified_at": "2026-12-25T02:54:43.346420+00:00"
         }
       },
-      "updated_at": "2026-12-25T02:53:02.920114+00:00"
+      "updated_at": "2026-12-25T02:54:43.346439+00:00"
     }
   },
   "last_published_at": "2026-12-25T06:23:02.973337+03:30",
@@ -26653,7 +26657,7 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-25T01:50:11.751855+00:00",
+  "delivery_self_heal_last_verify_at": "2026-12-25T02:54:52.545024+00:00",
   "delivery_self_heal_last_verify_count": 3,
   "delivery_repair_history": {
     "21731:49741:rubika": [
@@ -30602,8 +30606,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 83,
-  "rubino_route_probe_last_api_host": "rubinog2c83.iranlms.ir",
+  "rubino_route_probe_cursor": 2,
+  "rubino_route_probe_last_api_host": "rubinog2c1.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
