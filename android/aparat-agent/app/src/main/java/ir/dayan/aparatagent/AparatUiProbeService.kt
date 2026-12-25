@@ -1,7 +1,10 @@
 package ir.dayan.aparatagent
 
 import android.accessibilityservice.AccessibilityService
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import java.text.SimpleDateFormat
@@ -10,32 +13,55 @@ import java.util.Locale
 
 class AparatUiProbeService : AccessibilityService() {
     private var lastCaptureAtMs = 0L
+    private val captureHandler = Handler(Looper.getMainLooper())
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        Log.i(TAG, "Sanitized Aparat UI probe connected.")
+        // The app may already be foregrounded before Android finishes binding the service.
+        // Take two bounded, sanitized snapshots after connection in case no new window event arrives.
+        captureHandler.postDelayed({ captureCurrentAparatWindow("service_connected") }, 3_000L)
+        captureHandler.postDelayed({ captureCurrentAparatWindow("service_connected_retry") }, 8_000L)
+    }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        if (event == null) return
+        if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
+            event.eventType != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) return
         if (event.packageName?.toString() != MainActivity.APARAT_PACKAGE) return
+        captureCurrentAparatWindow("accessibility_event")
+    }
 
+    private fun captureCurrentAparatWindow(trigger: String) {
         val now = SystemClock.elapsedRealtime()
         if (now - lastCaptureAtMs < MIN_CAPTURE_INTERVAL_MS) return
 
         val root = rootInActiveWindow ?: return
-        if (root.packageName?.toString() != MainActivity.APARAT_PACKAGE) return
+        if (root.packageName?.toString() != MainActivity.APARAT_PACKAGE) {
+            root.recycle()
+            return
+        }
         lastCaptureAtMs = now
 
         val lines = mutableListOf<String>()
         lines += "Dayan Aparat UI diagnostic"
         lines += "Captured: ${SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US).format(Date())}"
         lines += "Package: ${root.packageName}"
-        lines += "Window event: TYPE_WINDOW_STATE_CHANGED"
+        lines += "Trigger: $trigger"
         lines += "Note: editable fields and password values are intentionally excluded."
         lines += ""
 
-        collectNodes(root, lines, 0)
+        try {
+            collectNodes(root, lines, 0)
+        } finally {
+            root.recycle()
+        }
         val report = lines.take(MAX_REPORT_LINES).joinToString("\n").take(MAX_REPORT_CHARS)
-        getSharedPreferences(MainActivity.PREFS, MODE_PRIVATE)
+        val saved = getSharedPreferences(MainActivity.PREFS, MODE_PRIVATE)
             .edit()
             .putString(MainActivity.KEY_REPORT, report)
-            .apply()
+            .commit()
+        Log.i(TAG, if (saved) "Sanitized Aparat UI report saved." else "Sanitized Aparat UI report could not be saved.")
     }
 
     private fun collectNodes(
@@ -68,7 +94,11 @@ class AparatUiProbeService : AccessibilityService() {
         for (index in 0 until node.childCount) {
             if (output.size >= MAX_NODES) break
             val child = node.getChild(index) ?: continue
-            collectNodes(child, output, depth + 1)
+            try {
+                collectNodes(child, output, depth + 1)
+            } finally {
+                child.recycle()
+            }
         }
     }
 
@@ -87,6 +117,7 @@ class AparatUiProbeService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     private companion object {
+        const val TAG = "DayanAparatUiProbe"
         const val MIN_CAPTURE_INTERVAL_MS = 2_500L
         const val MAX_NODES = 60
         const val MAX_DEPTH = 9
