@@ -60,8 +60,12 @@ test("does not dispatch before the fixed 40-minute interval is due", async () =>
   const calls = [];
   globalThis.fetch = async (url, init = {}) => {
     calls.push({ url: String(url), init });
-    // A legacy 27-minute value must be clamped to 40 minutes.
-    return stateResponse(new Date(FIXED_NOW - 39 * 60_000).toISOString(), 27);
+    if (String(url).startsWith(STATE_URL)) {
+      // A legacy 27-minute value must be clamped to 40 minutes.
+      return stateResponse(new Date(FIXED_NOW - 39 * 60_000).toISOString(), 27);
+    }
+    if (String(url) === RUNS_URL) return jsonResponse({workflow_runs:[]});
+    throw new Error("unexpected URL");
   };
   Date.now = () => FIXED_NOW;
   try {
@@ -70,8 +74,10 @@ test("does not dispatch before the fixed 40-minute interval is due", async () =>
     globalThis.fetch = oldFetch;
     Date.now = oldNow;
   }
-  assert.equal(calls.length, 1);
+  assert.equal(calls.length, 2);
   assert.equal(calls[0].url.startsWith(STATE_URL), true);
+  assert.equal(calls[1].url, RUNS_URL);
+  assert.equal(calls.some(call => call.url === DISPATCH_URL), false);
 });
 
 test("dispatches early by the previous successful cycle duration", async () => {
@@ -220,6 +226,22 @@ test("does not cancel the legacy publisher before its 35-minute grace period", a
   assert.equal(calls.length,2);
   assert.equal(calls.some(x=>x.url===CANCEL_URL),false);
   assert.equal(calls.some(x=>x.url===DISPATCH_URL),false);
+});
+
+test("cancels the legacy publisher even before the next publication cadence is due", async () => {
+  const started = new Date(FIXED_NOW - 36 * 60_000).toISOString();
+  const calls = [];
+  const fetchImpl = async (url, init = {}) => {
+    calls.push({url:String(url),init});
+    if (String(url).startsWith(STATE_URL)) return stateResponse(new Date(FIXED_NOW - 10 * 60_000).toISOString(),40);
+    if (String(url) === RUNS_URL) return jsonResponse({workflow_runs:[{
+      id:51731191587,status:"in_progress",created_at:started,run_started_at:started
+    }]});
+    if (String(url) === CANCEL_URL) return new Response(null,{status:202});
+    throw new Error("unexpected URL");
+  };
+  await runWatchdog({DAYAN_GITHUB_TOKEN:"test-token"},FIXED_NOW,fetchImpl);
+  assert.deepEqual(calls.map(x=>x.url),[STATE_URL+"?_="+FIXED_NOW,RUNS_URL,CANCEL_URL]);
 });
 
 test("cancels the legacy publisher after its 35-minute grace period", async () => {
