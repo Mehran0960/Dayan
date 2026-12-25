@@ -43,9 +43,22 @@ jobs:
           import json
           from dayan_test_publisher import relay
 
-          posts = relay.fetch_preview()
+          all_posts = {}
+          cursor = None
+          pages = []
+          for page_number in range(8):
+              page = relay.fetch_preview(before_id=cursor) if cursor else relay.fetch_preview()
+              if not page:
+                  break
+              pages.append(len(page))
+              for item in page:
+                  all_posts[int(item["source_message_id"])] = item
+              oldest_id = min(int(item["source_message_id"]) for item in page)
+              if cursor is not None and oldest_id >= int(cursor):
+                  break
+              cursor = oldest_id
           rows = []
-          for item in reversed(posts):
+          for item in sorted(all_posts.values(), key=lambda row: int(row["source_message_id"]), reverse=True):
               video_url = str(item.get("video_url") or "")
               if video_url:
                   from urllib.parse import urlparse
@@ -62,9 +75,11 @@ jobs:
                   })
           print("DAYAN_PLAYABLE_VIDEO_FEED " + json.dumps({
               "source": "@Dayan_video",
-              "posts_in_page": len(posts),
+              "pages_scanned": len(pages),
+              "posts_per_page": pages,
+              "posts_checked": len(all_posts),
               "playable_videos_found": len(rows),
-              "newest_first": rows,
+              "newest_first": rows[:60],
               "read_only": True,
           }, ensure_ascii=False))
           PY
