@@ -143,6 +143,157 @@ def test_user_bearer_token_rejects_missing_or_non_jwt_cookie():
 
 
 
+class _UploadSession(_Session):
+    def __init__(self, gets=(), posts=()):
+        super().__init__(gets=gets, posts=posts)
+        self.last_post = None
+
+    def post(self, url, *, json=None, headers=None, timeout=None, files=None, allow_redirects=None):
+        captured_files = {}
+        for key, value in (files or {}).items():
+            filename, stream, mime = value
+            captured_files[key] = (filename, stream.read(), mime)
+        self.last_post = {
+            "url": url,
+            "json": json,
+            "headers": dict(headers or {}),
+            "files": captured_files,
+            "allow_redirects": allow_redirects,
+        }
+        return self.posts.pop(0)
+
+
+def test_validate_media_against_aparat_constraints(monkeypatch, tmp_path):
+    media = tmp_path / "short.mp4"
+    media.write_bytes(b"sample")
+    criteria = shorts.ShortsUploadCriteria(
+        can_upload=True,
+        video_upload_url="https://shorts.aparat.com/upload/files",
+        chunk_size=2_097_152,
+        max_video_size=300_000_000,
+        duration_range=(3.0, 300.0),
+        width_range=(480, 1080),
+        height_range=(480, 1920),
+        fps_maximum=30.0,
+        aspect_ratios=("9:16", "1:1", "3:4"),
+        cover_size_range=(1024, 10_000_000),
+    )
+    monkeypatch.setattr(shorts, "probe_media", lambda _path: {
+        "format": {"duration": "9.4"},
+        "streams": [{
+            "codec_type": "video",
+            "width": 1080,
+            "height": 1920,
+            "avg_frame_rate": "30/1",
+        }],
+    })
+    result = shorts.validate_media_against_criteria(media, criteria)
+    assert result["duration_seconds"] == 9.4
+    assert result["width"] == 1080
+    assert result["height"] == 1920
+    assert result["fps"] == 30.0
+
+
+def test_validate_media_rejects_bad_aspect_ratio(monkeypatch, tmp_path):
+    media = tmp_path / "short.mp4"
+    media.write_bytes(b"sample")
+    criteria = shorts.ShortsUploadCriteria(
+        can_upload=True,
+        video_upload_url="https://shorts.aparat.com/upload/files",
+        chunk_size=2_097_152,
+        max_video_size=300_000_000,
+        duration_range=(3.0, 300.0),
+        width_range=(480, 1080),
+        height_range=(480, 1920),
+        fps_maximum=30.0,
+        aspect_ratios=("9:16",),
+        cover_size_range=(1024, 10_000_000),
+    )
+    monkeypatch.setattr(shorts, "probe_media", lambda _path: {
+        "format": {"duration": "9.4"},
+        "streams": [{
+            "codec_type": "video",
+            "width": 1080,
+            "height": 1080,
+            "avg_frame_rate": "30/1",
+        }],
+    })
+    with pytest.raises(shorts.AparatShortsUploadError, match="aspect ratio"):
+        shorts.validate_media_against_criteria(media, criteria)
+
+
+def test_upload_short_cover_uses_expected_multipart_field_and_returns_id(tmp_path):
+    cover = tmp_path / "cover.jpg"
+    cover.write_bytes(b"x" * 2048)
+    criteria = shorts.ShortsUploadCriteria(
+        can_upload=True,
+        video_upload_url="https://shorts.aparat.com/upload/files",
+        chunk_size=2_097_152,
+        max_video_size=300_000_000,
+        duration_range=(3.0, 300.0),
+        width_range=(480, 1080),
+        height_range=(480, 1920),
+        fps_maximum=30.0,
+        aspect_ratios=("9:16",),
+        cover_size_range=(1024, 10_000_000),
+    )
+    session = _UploadSession(posts=[_Response({"status": "ok", "data": {"id": 654321}})])
+    token = "account.session.token"
+
+    result = shorts.upload_short_cover(
+        cover, criteria, f"AuthV1={token}", session=session
+    )
+
+    assert result == 654321
+    assert session.last_post["url"] == f"{shorts.SHORTS_ORIGIN}/api/v1/upload/cover"
+    assert session.last_post["headers"]["Authorization"] == f"Bearer {token}"
+    assert session.last_post["files"]["cover"] == ("cover.jpg", b"x" * 2048, "image/jpeg")
+
+
+def test_create_short_post_uses_official_payload_and_everyone_comments():
+    token = "account.session.token"
+    session = _UploadSession(posts=[_Response({
+        "status": "ok",
+        "data": {"id": 246810},
+    })])
+
+    result = shorts.create_short_post(
+        server_file_id=987654,
+        cover_id=654321,
+        description="آزمون انتشار شورت دایان",
+        is_product=True,
+        comment_policy="EVERYONE",
+        cookie_header=f"AuthV1={token}",
+        session=session,
+    )
+
+    assert result["data"]["id"] == 246810
+    assert session.last_post["url"] == f"{shorts.SHORTS_ORIGIN}/api/v1/posts"
+    assert session.last_post["json"] == {
+        "comment_policy": "EVERYONE",
+        "is_product": True,
+        "description": "آزمون انتشار شورت دایان",
+        "media_ids": ["987654"],
+        "cover_id": "654321",
+    }
+    assert session.last_post["headers"]["Authorization"] == f"Bearer {token}"
+    assert session.last_post["allow_redirects"] is False
+
+
+def test_create_short_post_rejects_invalid_policy_before_network_call():
+    session = _UploadSession()
+    with pytest.raises(ValueError, match="comment_policy"):
+        shorts.create_short_post(
+            server_file_id=987654,
+            cover_id=654321,
+            description="test",
+            comment_policy="ANYONE",
+            cookie_header="AuthV1=account.session.token",
+            session=session,
+        )
+    assert session.last_post is None
+
+
 class _TusSession(_Session):
     def __init__(self, total_size):
         super().__init__()
