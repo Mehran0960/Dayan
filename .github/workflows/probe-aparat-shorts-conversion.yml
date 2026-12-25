@@ -71,43 +71,41 @@ jobs:
               probe = json.load(f)
           root = pathlib.Path(sys.argv[2])
           compact = json.dumps(probe, separators=(",", ":"), ensure_ascii=False)
-          variants = {
-              "snake_string": {"ff_probe_result": compact},
-              "snake_object": {"ff_probe_result": probe},
-              "camel_string": {"ffProbeResult": compact},
-              "snake_short": {"ffprobe_result": compact},
-          }
-          for name, payload in variants.items():
-              (root / f"request-{name}.json").write_text(
-                  json.dumps(payload, ensure_ascii=False), encoding="utf-8"
-              )
+          (root / "request.json").write_text(
+              json.dumps({"ffprobe_result": compact}, ensure_ascii=False),
+              encoding="utf-8",
+          )
           PY
           SESSION_TOKEN="${COOKIE#*AuthV1=}"
           SESSION_TOKEN="${SESSION_TOKEN%%;*}"
           if [[ -z "$SESSION_TOKEN" ]]; then
-            echo "SHORTS_CONFIG_RESULT session_token_present=false"
+            echo "SHORTS_CONVERT_RESULT session_token_present=false"
             exit 1
           fi
-          CONFIG_BODY="$RUNNER_TEMP/shorts-configs.json"
-          CONFIG_STATUS="$(curl --silent --show-error --output "$CONFIG_BODY" --write-out '%{http_code}' \
-            --connect-timeout 10 --max-time 25 \
-            --header "Cookie: $COOKIE" \
-            --header "Authorization: Bearer $SESSION_TOKEN" \
-            --header 'Accept: application/json' \
-            --header 'User-Agent: Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36' \
-            --header 'Origin: https://shorts.aparat.com' \
-            --header 'Referer: https://shorts.aparat.com/' \
-            'https://shorts.aparat.com/api/v1/configs')"
-          ACCESS_TOKEN="$(python - "$CONFIG_STATUS" "$CONFIG_BODY" <<'PY'
+          BODY="$RUNNER_TEMP/convert-response.json"
+          STATUS="$(curl --silent --show-error --output "$BODY" --write-out '%{http_code}' \\
+            --connect-timeout 10 --max-time 90 \\
+            --request POST \\
+            --header "Cookie: $COOKIE" \\
+            --header "Authorization: Bearer $SESSION_TOKEN" \\
+            --header 'Accept: application/json' \\
+            --header 'Content-Type: application/json; charset=utf-8' \\
+            --header 'User-Agent: Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36' \\
+            --header 'Origin: https://shorts.aparat.com' \\
+            --header 'Referer: https://shorts.aparat.com/' \\
+            --data-binary @"$RUNNER_TEMP/request.json" \\
+            'https://shorts.aparat.com/api/v1/upload/convert-command')"
+          python - "$STATUS" "$BODY" <<'PY'
           import json, sys
-          status = sys.argv[1]
+          status, path = sys.argv[1:]
           try:
-              with open(sys.argv[2], encoding="utf-8") as f:
+              with open(path, encoding="utf-8") as f:
                   data = json.load(f)
           except Exception:
-              print(f"SHORTS_CONFIG_RESULT http={status} json=false", file=sys.stderr)
+              print(f"SHORTS_CONVERT_RESULT http={status} json=false")
               raise SystemExit(1)
-          token = (((data.get("data") or {}).get("smarties") or {}).get("token") or {}).get("access_token")
+          outer = data.get("data") if isinstance(data.get("data"), dict) else {}
+          params = outer.get("ffmpeg_params")
           errors = data.get("errors")
           def safe_errors(value):
               if isinstance(value, dict):
@@ -124,57 +122,11 @@ jobs:
               if isinstance(value, list):
                   return [str(item)[:120] for item in value[:8] if not isinstance(item, dict)]
               return type(value).__name__ if value is not None else None
-          print("SHORTS_CONFIG_RESULT " + json.dumps({
+          print("SHORTS_CONVERT_RESULT " + json.dumps({
               "http": status,
               "status": data.get("status"),
               "message": str(data.get("message") or "")[:200],
               "errors": safe_errors(errors),
-              "response_top_keys": sorted(str(k) for k in data.keys())[:20],
-              "access_token_present": bool(token),
-              "data_keys": sorted((data.get("data") or {}).keys())[:20] if isinstance(data.get("data"), dict) else [],
-          }, sort_keys=True), file=sys.stderr)
-          if status != "200" or str(data.get("status") or "").lower() not in ("ok", "success") or not isinstance(token, str) or not token:
-              raise SystemExit(1)
-          print(token)
-          PY
-          )"
-          unset APARAT_COOKIE_HEADER
-          for VARIANT in snake_short snake_string snake_object camel_string; do
-            BODY="$RUNNER_TEMP/convert-response-$VARIANT.json"
-            STATUS="$(curl --silent --show-error --output "$BODY" --write-out '%{http_code}' \
-              --connect-timeout 10 --max-time 60 \
-              --request POST \
-              --header "Cookie: $COOKIE" \
-              --header "Authorization: Bearer $ACCESS_TOKEN" \
-              --header 'Accept: application/json' \
-              --header 'Content-Type: application/json; charset=utf-8' \
-              --header 'User-Agent: Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36' \
-              --header 'Origin: https://shorts.aparat.com' \
-              --header 'Referer: https://shorts.aparat.com/' \
-              --data-binary @"$RUNNER_TEMP/request-$VARIANT.json" \
-              'https://shorts.aparat.com/api/v1/upload/convert-command')"
-            python - "$VARIANT" "$STATUS" "$BODY" <<'PY'
-          import json, sys
-          variant, status, path = sys.argv[1:]
-          try:
-              with open(path, encoding="utf-8") as f:
-                  data = json.load(f)
-          except Exception:
-              print(f"SHORTS_CONVERT_RESULT variant={variant} http={status} json=false")
-              raise SystemExit(0)
-          outer = data.get("data") if isinstance(data.get("data"), dict) else {}
-          params = outer.get("ffmpeg_params")
-          errors = data.get("errors")
-          if isinstance(errors, (dict, list)):
-              errors = json.dumps(errors, ensure_ascii=False)
-          if errors is not None:
-              errors = str(errors)[:800]
-          print("SHORTS_CONVERT_RESULT " + json.dumps({
-              "variant": variant,
-              "http": status,
-              "status": data.get("status"),
-              "message": str(data.get("message") or "")[:200],
-              "errors": errors,
               "response_top_keys": sorted(str(k) for k in data.keys())[:30],
               "response_data_keys": sorted(str(k) for k in outer.keys())[:30],
               "ffmpeg_params_type": type(params).__name__,
@@ -187,13 +139,9 @@ jobs:
               with open("shorts-convert-plan.json", "w", encoding="utf-8") as f:
                   json.dump(safe, f, ensure_ascii=False, indent=2)
               with open("shorts-convert-success.txt", "w", encoding="utf-8") as f:
-                  f.write(variant)
+                  f.write("ffprobe_result")
           PY
-            if [[ -s shorts-convert-plan.json ]]; then
-              break
-            fi
-          done
-          unset COOKIE ACCESS_TOKEN SESSION_TOKEN
+          unset COOKIE SESSION_TOKEN APARAT_COOKIE_HEADER
           if [[ ! -s shorts-convert-plan.json ]]; then
             echo "SHORTS_CONVERT_NO_VALID_REQUEST_SHAPE"
             exit 1
