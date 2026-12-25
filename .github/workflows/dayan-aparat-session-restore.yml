@@ -186,7 +186,7 @@ jobs:
             "$RUNNER_TEMP/dayan-aparat-smoke.tar.gz.enc" \
             "$RUNNER_TEMP/snapshot-metadata.json"
           CIPHER_BYTES="$(stat -c '%s' "$RUNNER_TEMP/dayan-aparat-smoke.tar.gz.enc")"
-          CHUNK_BYTES=524288
+          CHUNK_BYTES=786432
           CHUNK_COUNT=$(( (CIPHER_BYTES + CHUNK_BYTES - 1) / CHUNK_BYTES ))
           test "$CIPHER_BYTES" -le 125829120
           echo "CIPHER_BYTES=$CIPHER_BYTES" >> "$GITHUB_ENV"
