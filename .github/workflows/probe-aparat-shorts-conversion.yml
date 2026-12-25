@@ -82,6 +82,36 @@ jobs:
                   json.dumps(payload, ensure_ascii=False), encoding="utf-8"
               )
           PY
+          CONFIG_BODY="$RUNNER_TEMP/shorts-configs.json"
+          CONFIG_STATUS="$(curl --silent --show-error --output "$CONFIG_BODY" --write-out '%{http_code}' \\
+            --connect-timeout 10 --max-time 25 \\
+            --header "Cookie: $COOKIE" \\
+            --header 'Accept: application/json' \\
+            --header 'User-Agent: Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36' \\
+            --header 'Origin: https://shorts.aparat.com' \\
+            --header 'Referer: https://shorts.aparat.com/' \\
+            'https://shorts.aparat.com/api/v1/configs')"
+          ACCESS_TOKEN="$(python - "$CONFIG_STATUS" "$CONFIG_BODY" <<'PY'
+          import json, sys
+          status = sys.argv[1]
+          try:
+              with open(sys.argv[2], encoding="utf-8") as f:
+                  data = json.load(f)
+          except Exception:
+              print(f"SHORTS_CONFIG_RESULT http={status} json=false", file=sys.stderr)
+              raise SystemExit(1)
+          token = (((data.get("data") or {}).get("smarties") or {}).get("token") or {}).get("access_token")
+          print("SHORTS_CONFIG_RESULT " + json.dumps({
+              "http": status,
+              "status": data.get("status"),
+              "access_token_present": bool(token),
+              "data_keys": sorted((data.get("data") or {}).keys())[:20] if isinstance(data.get("data"), dict) else [],
+          }, sort_keys=True), file=sys.stderr)
+          if status != "200" or str(data.get("status") or "").lower() not in ("ok", "success") or not isinstance(token, str) or not token:
+              raise SystemExit(1)
+          print(token)
+          PY
+          )"
           unset APARAT_COOKIE_HEADER
           for VARIANT in snake_short snake_string snake_object camel_string; do
             BODY="$RUNNER_TEMP/convert-response-$VARIANT.json"
@@ -136,7 +166,7 @@ jobs:
               break
             fi
           done
-          unset COOKIE
+          unset COOKIE ACCESS_TOKEN
           if [[ ! -s shorts-convert-plan.json ]]; then
             echo "SHORTS_CONVERT_NO_VALID_REQUEST_SHAPE"
             exit 1
