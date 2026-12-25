@@ -247,6 +247,201 @@ def probe_media(video_path: str | Path, *, timeout_seconds: int = 30) -> dict[st
     return payload
 
 
+@dataclass(frozen=True)
+class TusUploadResult:
+    server_file_id: int
+    bytes_uploaded: int
+    sha256: str
+
+
+def _tus_location(base_url: str, location: str) -> tuple[str, int]:
+    from urllib.parse import urljoin, urlsplit
+
+    value = str(location or "").strip()
+    if not value:
+        raise AparatShortsUploadError("Aparat TUS response did not include a file location.")
+    target = urljoin(base_url, value)
+    parsed = urlsplit(target)
+    base = urlsplit(base_url)
+    if (
+        parsed.scheme != "https"
+        or parsed.hostname != base.hostname
+        or parsed.username
+        or parsed.password
+        or parsed.fragment
+        or not parsed.path.startswith(base.path.rstrip("/") + "/")
+    ):
+        raise AparatShortsUploadError("Aparat TUS returned an untrusted file location.")
+    tail = [part for part in parsed.path.split("/") if part]
+    if len(tail) < 3 or tail[-2] != "files":
+        raise AparatShortsUploadError("Aparat TUS file location has an unexpected path.")
+    numeric = tail[-1].split("+", 1)[0]
+    if not numeric.isdigit() or int(numeric) <= 0:
+        raise AparatShortsUploadError("Aparat TUS file location has no numeric media ID.")
+    return target, int(numeric)
+
+
+def _tus_headers(cookie_header: str) -> dict[str, str]:
+    return {
+        "Cookie": _cookie_header(cookie_header),
+        "Authorization": f"Bearer {_user_bearer_token(cookie_header)}",
+        "Accept": "application/json",
+        "User-Agent": USER_AGENT,
+        "Origin": SHORTS_ORIGIN,
+        "Referer": f"{SHORTS_ORIGIN}/",
+    }
+
+
+def upload_video_tus(
+    video_path: str | Path,
+    criteria: ShortsUploadCriteria,
+    cookie_header: str,
+    *,
+    session: requests.Session | None = None,
+    timeout: tuple[float, float] = (15, 120),
+) -> TusUploadResult:
+    """Upload a converted video using the app's TUS protocol.
+
+    The create request is intentionally never retried automatically: if its
+    result is ambiguous, a caller must reconcile it before creating another
+    upload and risking an orphaned duplicate object.
+    """
+    import base64
+    import hashlib
+
+    path = Path(video_path)
+    if not path.is_file() or path.stat().st_size <= 0:
+        raise AparatShortsUploadError("The converted Shorts video is missing or empty.")
+    size = path.stat().st_size
+    if not criteria.can_upload:
+        raise AparatShortsUploadError("The authenticated Aparat account is not permitted to upload Shorts.")
+    if criteria.chunk_size <= 0 or criteria.max_video_size <= 0:
+        raise AparatShortsUploadError("Aparat Shorts returned invalid TUS upload limits.")
+    if size > criteria.max_video_size:
+        raise AparatShortsUploadError("The converted Shorts video exceeds Aparat's maximum size.")
+
+    client = _session(cookie_header, session)
+    auth = _tus_headers(cookie_header)
+    filename = path.name.encode("utf-8")
+    metadata = "filename " + base64.b64encode(filename).decode("ascii")
+    create_headers = {
+        **auth,
+        "Tus-Resumable": "1.0.0",
+        "Upload-Length": str(size),
+        "Upload-Metadata": metadata,
+    }
+    try:
+        # Do not let requests follow a redirect to a different host.
+        created = client.post(
+            criteria.video_upload_url,
+            headers=create_headers,
+            timeout=timeout,
+            allow_redirects=False,
+        )
+    except requests.RequestException as exc:
+        raise AparatShortsUploadError(
+            "Aparat TUS create request ended ambiguously; reconcile before retrying."
+        ) from exc
+    if not 200 <= int(created.status_code) < 300:
+        raise AparatShortsUploadError(
+            f"Aparat TUS create request failed with HTTP {created.status_code}."
+        )
+    location, media_id = _tus_location(
+        criteria.video_upload_url,
+        created.headers.get("Location", ""),
+    )
+
+    def read_offset() -> int:
+        try:
+            response = client.head(
+                location,
+                headers={**auth, "Tus-Resumable": "1.0.0"},
+                timeout=timeout,
+                allow_redirects=False,
+            )
+        except requests.RequestException as exc:
+            raise AparatShortsUploadError("Aparat TUS could not confirm the current upload offset.") from exc
+        if not 200 <= int(response.status_code) < 300:
+            raise AparatShortsUploadError(
+                f"Aparat TUS offset check failed with HTTP {response.status_code}."
+            )
+        raw = response.headers.get("Upload-Offset")
+        try:
+            offset = int(raw)
+        except (TypeError, ValueError) as exc:
+            raise AparatShortsUploadError("Aparat TUS returned an invalid upload offset.") from exc
+        if offset < 0 or offset > size:
+            raise AparatShortsUploadError("Aparat TUS returned an out-of-range upload offset.")
+        return offset
+
+    offset = read_offset()
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        # Hash the complete file independently of the resume offset.
+        while True:
+            block = stream.read(1024 * 1024)
+            if not block:
+                break
+            digest.update(block)
+        stream.seek(offset)
+        while offset < size:
+            chunk = stream.read(min(criteria.chunk_size, size - offset))
+            if not chunk:
+                raise AparatShortsUploadError("The local Shorts file ended before its declared size.")
+            patch_headers = {
+                **auth,
+                "Tus-Resumable": "1.0.0",
+                "Upload-Offset": str(offset),
+                "Content-Type": "application/offset+octet-stream",
+                "Expect": "100-continue",
+            }
+            try:
+                response = client.patch(
+                    location,
+                    data=chunk,
+                    headers=patch_headers,
+                    timeout=timeout,
+                    allow_redirects=False,
+                )
+            except requests.RequestException:
+                # A timed-out PATCH may have been committed. Never resend at
+                # a stale offset; read HEAD and resume from server truth.
+                server_offset = read_offset()
+                if server_offset <= offset:
+                    raise AparatShortsUploadError(
+                        "Aparat TUS PATCH outcome is unclear; upload was not blindly retried."
+                    )
+                offset = server_offset
+                stream.seek(offset)
+                continue
+            if not 200 <= int(response.status_code) < 300:
+                raise AparatShortsUploadError(
+                    f"Aparat TUS chunk upload failed with HTTP {response.status_code}."
+                )
+            raw_offset = response.headers.get("Upload-Offset")
+            try:
+                next_offset = int(raw_offset)
+            except (TypeError, ValueError) as exc:
+                raise AparatShortsUploadError("Aparat TUS chunk response omitted a valid offset.") from exc
+            expected = offset + len(chunk)
+            if next_offset != expected:
+                # Reconcile the server's committed offset rather than replaying
+                # a chunk or accepting a truncated upload.
+                server_offset = read_offset()
+                if server_offset != expected:
+                    raise AparatShortsUploadError("Aparat TUS server offset does not match the sent chunk.")
+                next_offset = server_offset
+            offset = next_offset
+
+    if offset != size:
+        raise AparatShortsUploadError("Aparat TUS upload did not reach the declared file size.")
+    return TusUploadResult(
+        server_file_id=media_id,
+        bytes_uploaded=size,
+        sha256=digest.hexdigest(),
+    )
+
+
 def request_conversion_plan(
     video_path: str | Path,
     cookie_header: str,
