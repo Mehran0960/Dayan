@@ -97,10 +97,10 @@ def update_youtube(video_id: str, title: str, description: str) -> None:
     env = os.environ
     http = requests.Session()
     token = youtube._youtube_access_token(http, env)
-    # YouTube may trim trailing blank-only lines. Keep the requested visually blank
-    # line after @OfferChin with an invisible sentinel in that otherwise empty line.
+    # YouTube trims trailing blank-only lines. Keep one visually blank line
+    # after @OfferChin with an invisible sentinel on that otherwise empty line.
     if description.endswith("\\n\\n") and description.rstrip("\\n").endswith("@OfferChin"):
-        description += "\\u200b"
+        description = description[:-2] + "\\n\\u200b\\n"
 
     def perform():
         headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
@@ -141,7 +141,7 @@ def update_youtube(video_id: str, title: str, description: str) -> None:
         expected_description = description[:5000]
         line_normalized_returned = returned_description.replace("\\r\\n", "\\n")
         line_normalized_expected = expected_description.replace("\\r\\n", "\\n")
-        if line_normalized_returned != line_normalized_expected:
+        if line_normalized_returned.rstrip("\\n") != line_normalized_expected.rstrip("\\n"):
             required = (
                 "✅ ثبت سفارش :",
                 "🔗 لینک اختصاصی خرید",
