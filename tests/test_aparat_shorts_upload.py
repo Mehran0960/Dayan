@@ -412,3 +412,61 @@ def test_tus_upload_rejects_file_over_maximum_without_creating_upload(tmp_path):
     with pytest.raises(shorts.AparatShortsUploadError, match="maximum size"):
         shorts.upload_video_tus(media, criteria, "AuthV1=account.session.token", session=session)
     assert session.created == 0
+
+
+def test_create_short_post_exposes_only_sanitized_http_rejection_details():
+    token = "account.session.token"
+    session = _UploadSession(posts=[_Response(
+        {"status": "error", "message": "sensitive server message"},
+        status_code=422,
+    )])
+    with pytest.raises(shorts.AparatShortsUploadError) as caught:
+        shorts.create_short_post(
+            server_file_id=987654,
+            cover_id=654321,
+            description="آزمون",
+            cookie_header=f"AuthV1={token}",
+            session=session,
+        )
+    error = caught.value
+    assert error.code == "shorts_http_422"
+    assert error.http_status == 422
+    assert error.submission_started is False
+    assert "sensitive server message" not in str(error)
+
+
+def test_create_short_post_exposes_api_rejection_without_raw_message():
+    token = "account.session.token"
+    session = _UploadSession(posts=[_Response(
+        {"status": "error", "message": "secret message"},
+        status_code=200,
+    )])
+    with pytest.raises(shorts.AparatShortsUploadError) as caught:
+        shorts.create_short_post(
+            server_file_id=987654,
+            cover_id=654321,
+            description="آزمون",
+            cookie_header=f"AuthV1={token}",
+            session=session,
+        )
+    error = caught.value
+    assert error.code == "shorts_api_rejected_error"
+    assert error.http_status == 200
+    assert error.api_status == "error"
+    assert error.submission_started is False
+    assert "secret message" not in str(error)
+
+
+def test_create_short_post_marks_5xx_as_ambiguous():
+    token = "account.session.token"
+    session = _UploadSession(posts=[_Response({}, status_code=503)])
+    with pytest.raises(shorts.AparatShortsUploadError) as caught:
+        shorts.create_short_post(
+            server_file_id=987654,
+            cover_id=654321,
+            description="آزمون",
+            cookie_header=f"AuthV1={token}",
+            session=session,
+        )
+    assert caught.value.code == "shorts_http_503"
+    assert caught.value.submission_started is True
