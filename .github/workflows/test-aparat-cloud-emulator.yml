@@ -118,16 +118,23 @@ jobs:
             adb shell monkey -p com.aparat 1 >/dev/null 2>&1 || true
             sleep 8
             adb root || true; for attempt in $(seq 1 12); do adb start-server >/dev/null 2>&1 || true; if timeout 5 adb get-state 2>/dev/null | grep -qx 'device' && timeout 5 adb shell id 2>/dev/null | grep -q 'uid=0(root)'; then break; fi; sleep 2; done; timeout 5 adb shell id | grep -q 'uid=0(root)'
-            timeout 10 adb shell cat /data/user/0/ir.dayan.aparatagent.debug/shared_prefs/aparat_probe.xml > "$RUNNER_TEMP/aparat-ui-probe.xml" 2>/dev/null || true
-            if [ -s "$RUNNER_TEMP/aparat-ui-probe.xml" ]; then echo "Sanitized Aparat UI tree captured."; else echo "No sanitized UI tree was available; install and Keystore smoke tests still passed."; fi
+            timeout 10 adb shell cat /data/user/0/ir.dayan.aparatagent.debug/shared_prefs/aparat_probe.xml > "$RUNNER_TEMP/aparat-ui-probe-initial.xml" 2>/dev/null || true
+            adb shell input keyevent 4 || true
+            sleep 3
+            timeout 10 adb shell cat /data/user/0/ir.dayan.aparatagent.debug/shared_prefs/aparat_probe.xml > "$RUNNER_TEMP/aparat-ui-probe-after-back.xml" 2>/dev/null || true
+            if [ -s "$RUNNER_TEMP/aparat-ui-probe-initial.xml" ]; then echo "Initial sanitized Aparat UI tree captured."; else echo "Initial UI tree not available; Keystore smoke test still passed."; fi
+            if [ -s "$RUNNER_TEMP/aparat-ui-probe-after-back.xml" ]; then echo "Post-dismiss sanitized Aparat UI tree captured."; else echo "Post-dismiss UI tree not available; Keystore smoke test still passed."; fi
 
       - name: Collect smoke-test evidence
         shell: bash
         run: |
           set -euo pipefail
           cp "$RUNNER_TEMP/keystore-create-test.txt" artifacts/aparat-diagnostic/keystore-create-test.txt
-          if [ -s "$RUNNER_TEMP/aparat-ui-probe.xml" ]; then
-            cp "$RUNNER_TEMP/aparat-ui-probe.xml" artifacts/aparat-diagnostic/aparat-ui-probe.xml
+          if [ -s "$RUNNER_TEMP/aparat-ui-probe-initial.xml" ]; then
+            cp "$RUNNER_TEMP/aparat-ui-probe-initial.xml" artifacts/aparat-diagnostic/aparat-ui-probe-initial.xml
+          fi
+          if [ -s "$RUNNER_TEMP/aparat-ui-probe-after-back.xml" ]; then
+            cp "$RUNNER_TEMP/aparat-ui-probe-after-back.xml" artifacts/aparat-diagnostic/aparat-ui-probe-after-back.xml
           fi
           echo "Aparat app installed. Android Keystore probe created. No video was uploaded or published." > artifacts/aparat-diagnostic/result.txt
 
