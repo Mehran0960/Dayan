@@ -1,7 +1,8 @@
-"""Experimental Aparat Shorts upload preparation primitives.
+"""Experimental Aparat Shorts conversion, TUS, cover and publication client.
 
-This module deliberately stops before any file upload or post creation. The
-Shorts endpoints are private app endpoints and are not a supported public API.
+The module is isolated from the ordinary Aparat uploader. Shorts endpoints are
+private app endpoints, not a supported public API, and may change at any time.
+Public post creation is a separate one-shot call with no automatic retry.
 """
 from __future__ import annotations
 
