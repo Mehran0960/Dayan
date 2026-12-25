@@ -1588,6 +1588,7 @@ def test_rubika_upload_host_reports_status_when_error_code_is_missing():
 
 
 def test_rubika_retries_upload_host_server_error_before_publication(tmp_path, monkeypatch):
+    """Retry a transient server-side upload status before the public send step."""
     import dayan_engine.destinations.messengers as messengers
 
     delays = []
