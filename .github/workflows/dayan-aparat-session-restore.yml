@@ -115,23 +115,29 @@ jobs:
           AVD_NAME="$(basename "$AVD_DIR" .avd)"
           AVD_INI="$ANDROID_AVD_HOME/$AVD_NAME.ini"
           test -f "$AVD_INI"
-          test -s "$AVD_DIR/userdata-qemu.img"
+          for file in userdata-qemu.img userdata-qemu.img.qcow2 encryptionkey.img encryptionkey.img.qcow2; do
+            test -s "$AVD_DIR/$file" || { echo "Missing required persistent AVD file: $file"; exit 1; }
+          done
           echo "AVD name: $AVD_NAME"
           find "$AVD_DIR" -maxdepth 1 -type f -printf '%f %s bytes\\n' | sort -k2nr | head -n 30
+          echo "Allocated persistent image sizes:"
+          du -h "$AVD_DIR/userdata-qemu.img" "$AVD_DIR/userdata-qemu.img.qcow2" "$AVD_DIR/encryptionkey.img" "$AVD_DIR/encryptionkey.img.qcow2"
+          if [ -x "$ANDROID_HOME/emulator/qemu-img" ]; then
+            "$ANDROID_HOME/emulator/qemu-img" info "$AVD_DIR/userdata-qemu.img.qcow2"
+            "$ANDROID_HOME/emulator/qemu-img" info "$AVD_DIR/encryptionkey.img.qcow2"
+          fi
           SNAPSHOT_ROOT="$RUNNER_TEMP/aparat-avd-state"
           mkdir -p "$SNAPSHOT_ROOT/$AVD_NAME.avd"
-          cp -a "$AVD_DIR/config.ini" "$SNAPSHOT_ROOT/$AVD_NAME.avd/config.ini"
-          cp -a "$AVD_DIR/userdata-qemu.img" "$SNAPSHOT_ROOT/$AVD_NAME.avd/userdata-qemu.img"
-          for file in encryptionkey.img misc.img hardware-qemu.ini; do
+          for file in config.ini hardware-qemu.ini emulator-user.ini userdata-qemu.img userdata-qemu.img.qcow2 encryptionkey.img encryptionkey.img.qcow2; do
             if [ -s "$AVD_DIR/$file" ]; then cp -a "$AVD_DIR/$file" "$SNAPSHOT_ROOT/$AVD_NAME.avd/$file"; fi
           done
           cp -a "$AVD_INI" "$SNAPSHOT_ROOT/$AVD_NAME.ini"
           tar -czf "$RUNNER_TEMP/aparat-userdata-state.tar.gz" -C "$SNAPSHOT_ROOT" "$AVD_NAME.avd" "$AVD_NAME.ini"
           ARCHIVE_BYTES="$(stat -c '%s' "$RUNNER_TEMP/aparat-userdata-state.tar.gz")"
-          echo "Compact user-data snapshot bytes: $ARCHIVE_BYTES"
-          test "$ARCHIVE_BYTES" -le 125829120
-          tar -tzf "$RUNNER_TEMP/aparat-userdata-state.tar.gz" | grep -F "$AVD_NAME.avd/userdata-qemu.img"
-
+          echo "Complete encrypted Android user-data snapshot bytes: $ARCHIVE_BYTES"
+          test "$ARCHIVE_BYTES" -le 188743680
+          tar -tzf "$RUNNER_TEMP/aparat-userdata-state.tar.gz" | grep -Fx "$AVD_NAME.avd/userdata-qemu.img.qcow2"
+          tar -tzf "$RUNNER_TEMP/aparat-userdata-state.tar.gz" | grep -Fx "$AVD_NAME.avd/encryptionkey.img.qcow2"
       - name: Obtain short-lived GitHub OIDC token for the vault
         shell: bash
         run: |
@@ -406,36 +412,46 @@ jobs:
             "$RUNNER_TEMP/restored-userdata.tar.gz" \
             "$RUNNER_TEMP/snapshot-metadata.json"
           tar -tzf "$RUNNER_TEMP/restored-userdata.tar.gz" > "$RUNNER_TEMP/restored-files.txt"
-          AVD_INI_ENTRY="$(awk '/^[^/]+[.]ini$/ {print; exit}' "$RUNNER_TEMP/restored-files.txt")"
+          AVD_INI_ENTRY="$(grep -E '^[^/]+[.]ini$' "$RUNNER_TEMP/restored-files.txt" | head -n 1)"
           test -n "$AVD_INI_ENTRY"
           AVD_NAME="${AVD_INI_ENTRY%.ini}"
           AVDMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name avdmanager -print -quit)"
           test -n "$AVDMANAGER"
           echo "no" | "$AVDMANAGER" create avd -n "$AVD_NAME" -k "system-images;android-35;google_apis;x86_64" -d "pixel_7_pro" --force
           tar -xzf "$RUNNER_TEMP/restored-userdata.tar.gz" -C "$ANDROID_AVD_HOME"
-          test -s "$ANDROID_AVD_HOME/$AVD_NAME.avd/userdata-qemu.img"
-          test -s "$ANDROID_AVD_HOME/$AVD_NAME.avd/config.ini"
+          AVD_DIR="$ANDROID_AVD_HOME/$AVD_NAME.avd"
+          for file in userdata-qemu.img userdata-qemu.img.qcow2 encryptionkey.img encryptionkey.img.qcow2 config.ini; do
+            test -s "$AVD_DIR/$file" || { echo "Restored AVD file missing: $file"; find "$AVD_DIR" -maxdepth 1 -type f -printf '%f %s bytes\\n'; exit 1; }
+          done
+          if [ -x "$ANDROID_HOME/emulator/qemu-img" ]; then
+            "$ANDROID_HOME/emulator/qemu-img" info "$AVD_DIR/userdata-qemu.img.qcow2"
+            "$ANDROID_HOME/emulator/qemu-img" check "$AVD_DIR/userdata-qemu.img.qcow2"
+            "$ANDROID_HOME/emulator/qemu-img" info "$AVD_DIR/encryptionkey.img.qcow2"
+          fi
           "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx "$AVD_NAME"
           "$ANDROID_HOME/emulator/emulator" -avd "$AVD_NAME" -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -port 5556 > "$RUNNER_TEMP/aparat-fresh-runner-emulator.log" 2>&1 &
           adb start-server
+          adb devices -l
+          adb -s emulator-5556 wait-for-device
           BOOTED=""
-          for attempt in $(seq 1 48); do
-            BOOTED="$(adb -s emulator-5556 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+          for attempt in $(seq 1 60); do
+            BOOTED="$(timeout 20 adb -s emulator-5556 shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r' || true)"
             [ "$BOOTED" = "1" ] && break
             sleep 5
           done
           if [ "$BOOTED" != "1" ]; then
-            tail -n 160 "$RUNNER_TEMP/aparat-fresh-runner-emulator.log" || true
+            echo "Fresh-runner emulator failed to complete boot."
+            tail -n 200 "$RUNNER_TEMP/aparat-fresh-runner-emulator.log" || true
             adb devices -l || true
             exit 1
           fi
-          adb -s emulator-5556 shell pm list packages | grep -Fx "package:com.aparat"
-          adb -s emulator-5556 shell pm list packages | grep -Fx "package:ir.dayan.aparatagent.debug"
+          echo "Fresh-runner emulator boot completed."
+          adb -s emulator-5556 shell pm list packages | tee "$RUNNER_TEMP/fresh-runner-packages.txt"
+          grep -Fx "package:com.aparat" "$RUNNER_TEMP/fresh-runner-packages.txt"
+          grep -Fx "package:ir.dayan.aparatagent.debug" "$RUNNER_TEMP/fresh-runner-packages.txt"
           adb -s emulator-5556 shell pm list instrumentation | tee "$RUNNER_TEMP/fresh-runner-instrumentation-list.txt"
-          TEST_RUNNER="ir.dayan.aparatagent.debug.test/androidx.test.runner.AndroidJUnitRunner"
-          grep -Fq "instrumentation:$TEST_RUNNER" "$RUNNER_TEMP/fresh-runner-instrumentation-list.txt" || { cat "$RUNNER_TEMP/fresh-runner-instrumentation-list.txt"; exit 1; }
-          echo "Using restored Android test instrumentation: $TEST_RUNNER"
-          adb -s emulator-5556 shell am instrument -w -e mode verify "$TEST_RUNNER" | tee "$RUNNER_TEMP/keystore-fresh-runner-restore.txt"
+          grep -Fq "instrumentation:ir.dayan.aparatagent.debug.test/androidx.test.runner.AndroidJUnitRunner" "$RUNNER_TEMP/fresh-runner-instrumentation-list.txt"
+          adb -s emulator-5556 shell am instrument -w -e mode verify ir.dayan.aparatagent.debug.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/keystore-fresh-runner-restore.txt"
           grep -q "OK (1 test)" "$RUNNER_TEMP/keystore-fresh-runner-restore.txt"
           adb -s emulator-5556 shell monkey -p com.aparat 1 >/dev/null 2>&1 || true
-          echo "FRESH RUNNER: encrypted D1 Android user data restored; Aparat and Android Keystore verification: PASS"
+          echo "FRESH RUNNER: encrypted D1 user-data and Android Keystore restore: PASS"
