@@ -195,6 +195,49 @@ def read_upload_criteria(
     )
 
 
+def verify_authenticated_aparat_username(
+    cookie_header: str,
+    expected_username: str,
+    *,
+    session: requests.Session | None = None,
+    timeout: tuple[float, float] = (10, 30),
+) -> str:
+    """Verify the authenticated long-form account identity before any write."""
+    expected = str(expected_username or "").strip().lstrip("@")
+    if not expected or any(ch.isspace() for ch in expected):
+        raise ValueError("A valid expected Aparat username is required.")
+    client = _session(cookie_header, session)
+    response = client.get(
+        "https://www.aparat.com/api/fa/v1/user/video/videos",
+        timeout=timeout,
+    )
+    try:
+        response.raise_for_status()
+        payload = response.json()
+    except requests.RequestException as exc:
+        raise AparatShortsUploadError("Could not verify the authenticated Aparat account.") from exc
+    except (ValueError, TypeError, AttributeError) as exc:
+        raise AparatShortsUploadError("Aparat account verification returned invalid JSON.") from exc
+    candidates: set[str] = set()
+
+    def collect(value: Any) -> None:
+        if isinstance(value, dict):
+            for key, child in value.items():
+                if str(key).lower() in {"username", "user_name"} and isinstance(child, str):
+                    candidate = child.strip().lstrip("@")
+                    if candidate:
+                        candidates.add(candidate)
+                collect(child)
+        elif isinstance(value, list):
+            for child in value[:200]:
+                collect(child)
+
+    collect(payload)
+    if len(candidates) != 1 or next(iter(candidates)).casefold() != expected.casefold():
+        raise AparatShortsUploadError("Authenticated Aparat account does not match the configured Shorts destination.")
+    return expected
+
+
 def get_shorts_access_token(
     cookie_header: str,
     *,
