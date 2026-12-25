@@ -36,11 +36,7 @@ class AparatUiProbeService : AccessibilityService() {
         val now = SystemClock.elapsedRealtime()
         if (now - lastCaptureAtMs < MIN_CAPTURE_INTERVAL_MS) return
 
-        val root = rootInActiveWindow ?: return
-        if (root.packageName?.toString() != MainActivity.APARAT_PACKAGE) {
-            root.recycle()
-            return
-        }
+        val root = findAparatRoot() ?: return
         lastCaptureAtMs = now
 
         val lines = mutableListOf<String>()
@@ -62,6 +58,25 @@ class AparatUiProbeService : AccessibilityService() {
             .putString(MainActivity.KEY_REPORT, report)
             .commit()
         Log.i(TAG, if (saved) "Sanitized Aparat UI report saved." else "Sanitized Aparat UI report could not be saved.")
+    }
+
+    private fun findAparatRoot(): AccessibilityNodeInfo? {
+        // A system ANR dialog can become the active window while the Aparat activity
+        // remains visible underneath it. Search all retrievable windows first.
+        for (window in windows) {
+            val candidate = window.root ?: continue
+            if (candidate.packageName?.toString() == MainActivity.APARAT_PACKAGE) {
+                return candidate
+            }
+            candidate.recycle()
+        }
+
+        val active = rootInActiveWindow ?: return null
+        if (active.packageName?.toString() == MainActivity.APARAT_PACKAGE) {
+            return active
+        }
+        active.recycle()
+        return null
     }
 
     private fun collectNodes(
