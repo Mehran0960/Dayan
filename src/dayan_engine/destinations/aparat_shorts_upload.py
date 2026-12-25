@@ -35,6 +35,7 @@ class AparatShortsUploadError(RuntimeError):
         http_status: int | None = None,
         api_status: str | None = None,
         submission_started: bool | None = None,
+        diagnostics: dict[str, Any] | None = None,
     ) -> None:
         super().__init__(message)
         self.code = str(code or "aparat_shorts_error")[:100]
@@ -43,6 +44,7 @@ class AparatShortsUploadError(RuntimeError):
         )
         self.api_status = str(api_status or "")[:40] or None
         self.submission_started = submission_started
+        self.diagnostics = diagnostics or {}
 
 
 @dataclass(frozen=True)
@@ -95,6 +97,46 @@ def _session(
     return client
 
 
+def _safe_response_diagnostics(payload: Any) -> dict[str, Any]:
+    """Extract validation field names/codes only; never retain raw body values."""
+    if not isinstance(payload, dict):
+        return {"response_shape": type(payload).__name__}
+    safe: dict[str, Any] = {
+        "response_keys": sorted(str(key)[:80] for key in payload.keys())[:20]
+    }
+    status = payload.get("status")
+    if isinstance(status, (str, int, float, bool)):
+        safe["api_status"] = str(status)[:40]
+    for key in ("errors", "error", "validation_errors"):
+        value = payload.get(key)
+        if isinstance(value, dict):
+            fields: dict[str, Any] = {}
+            for field, messages in list(value.items())[:12]:
+                field_name = str(field)[:80]
+                if any(marker in field_name.lower() for marker in ("token", "cookie", "auth", "secret", "password", "url")):
+                    fields[field_name] = "[redacted]"
+                elif isinstance(messages, list):
+                    fields[field_name] = [
+                        str(item)[:160]
+                        for item in messages[:4]
+                        if isinstance(item, (str, int, float, bool))
+                    ]
+                elif isinstance(messages, (str, int, float, bool)) or messages is None:
+                    fields[field_name] = str(messages)[:160]
+                else:
+                    fields[field_name] = type(messages).__name__
+            safe[key] = fields
+        elif isinstance(value, list):
+            safe[key] = [
+                str(item)[:160]
+                for item in value[:8]
+                if isinstance(item, (str, int, float, bool))
+            ]
+        elif isinstance(value, str):
+            safe[key] = value[:160]
+    return safe
+
+
 def _json_response(response: Any, operation: str) -> dict[str, Any]:
     http_status = getattr(response, "status_code", None)
     try:
@@ -105,8 +147,6 @@ def _json_response(response: Any, operation: str) -> dict[str, Any]:
     try:
         payload = response.json()
     except (ValueError, TypeError, AttributeError) as exc:
-        # A non-JSON response after a POST is ambiguous: the server may have
-        # accepted it despite returning an unreadable response.
         submitted = True if operation == "Shorts post creation" else None
         raise AparatShortsUploadError(
             f"Aparat Shorts {operation} response was not valid JSON.",
@@ -116,16 +156,20 @@ def _json_response(response: Any, operation: str) -> dict[str, Any]:
         ) from exc
 
     if http_status is not None and http_status >= 400:
-        # Explicit client-side validation/auth failures mean that the post was
-        # rejected. A 5xx after POST is ambiguous and must be reconciled.
         submitted = None
         if operation == "Shorts post creation":
             submitted = False if 400 <= http_status < 500 else True
+        diagnostics = _safe_response_diagnostics(payload)
         raise AparatShortsUploadError(
             f"Aparat Shorts {operation} request failed with HTTP {http_status}.",
             code=f"shorts_http_{http_status}",
             http_status=http_status,
+            api_status=(
+                str(payload.get("status") or "")[:40]
+                if isinstance(payload, dict) else None
+            ),
             submission_started=submitted,
+            diagnostics=diagnostics,
         )
 
     if not isinstance(payload, dict):
@@ -135,12 +179,11 @@ def _json_response(response: Any, operation: str) -> dict[str, Any]:
             code="shorts_response_unexpected_shape",
             http_status=http_status,
             submission_started=submitted,
+            diagnostics=_safe_response_diagnostics(payload),
         )
 
     api_status = str(payload.get("status") or "").strip().lower()
     if api_status not in {"ok", "success"}:
-        # For a 2xx API-level rejection, the service has explicitly refused
-        # the request; safe to correct the request and retry once deliberately.
         submitted = False if operation == "Shorts post creation" else None
         raise AparatShortsUploadError(
             f"Aparat Shorts rejected the {operation} request.",
@@ -148,6 +191,7 @@ def _json_response(response: Any, operation: str) -> dict[str, Any]:
             http_status=http_status,
             api_status=api_status or None,
             submission_started=submitted,
+            diagnostics=_safe_response_diagnostics(payload),
         )
     return payload
 
