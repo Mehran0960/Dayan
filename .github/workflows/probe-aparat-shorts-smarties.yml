@@ -22,12 +22,12 @@ jobs:
     steps:
       - name: Probe official Android-shaped Smarties config request
         env:
-          APARAT_COOKIE_HEADER: \${{ secrets.APARAT_COOKIE_HEADER }}
+          APARAT_COOKIE_HEADER: ${{ secrets.APARAT_COOKIE_HEADER }}
         shell: bash
         run: |
           set -euo pipefail
           COOKIE=""
-          if [[ -n "\${APARAT_COOKIE_HEADER:-}" ]]; then
+          if [[ -n "${APARAT_COOKIE_HEADER:-}" ]]; then
             case "$APARAT_COOKIE_HEADER" in
               *AuthV1=*) COOKIE="$APARAT_COOKIE_HEADER" ;;
               *)
@@ -50,7 +50,7 @@ jobs:
           BODY="$RUNNER_TEMP/shorts-configs.json"
           STATUS="$(curl --silent --show-error --output "$BODY" --write-out '%{http_code}' \
             --connect-timeout 10 --max-time 25 \
-            "\${CURL_HEADERS[@]}" \
+            "${CURL_HEADERS[@]}" \
             'https://shorts.aparat.com/api/v1/configs')"
           unset COOKIE APARAT_COOKIE_HEADER
           python - "$STATUS" "$BODY" <<'PY'
