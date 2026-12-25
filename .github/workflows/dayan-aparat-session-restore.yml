@@ -417,6 +417,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          node scripts/aparat_session_crypto.mjs decrypt \
+            "$RUNNER_TEMP/restored-ciphertext.bin" \
+            "$RUNNER_TEMP/restored-userdata.tar.gz" \
+            "$RUNNER_TEMP/snapshot-metadata.json"
           gzip -dc "$RUNNER_TEMP/restored-userdata.tar.gz" > "$RUNNER_TEMP/aparat-user-data.tar"
           test -s "$RUNNER_TEMP/aparat-user-data.tar"
           AVDMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name avdmanager -print -quit)"
@@ -440,8 +444,15 @@ jobs:
           adb -s emulator-5556 shell pm list packages | grep -Fx "package:ir.dayan.aparatagent.debug"
           adb -s emulator-5556 shell pm list packages -U | tr -d '\r' | grep -E '^package:(com\.aparat|ir\.dayan\.aparatagent\.debug) uid:' | sort > "$RUNNER_TEMP/fresh-package-uids.txt"
           diff -u "$RUNNER_TEMP/aparat-restore-apks/package-uids.txt" "$RUNNER_TEMP/fresh-package-uids.txt"
-          adb -s emulator-5556 root
-          adb -s emulator-5556 wait-for-device
+          adb -s emulator-5556 root || true
+          ROOTED=""
+          for attempt in $(seq 1 30); do
+            adb start-server >/dev/null 2>&1 || true
+            ROOTED="$(timeout 5 adb -s emulator-5556 shell id 2>/dev/null | grep -o 'uid=0(root)' || true)"
+            [ "$ROOTED" = "uid=0(root)" ] && break
+            sleep 2
+          done
+          test "$ROOTED" = "uid=0(root)"
           adb -s emulator-5556 shell am force-stop com.aparat
           adb -s emulator-5556 shell am force-stop ir.dayan.aparatagent.debug
           adb -s emulator-5556 push "$RUNNER_TEMP/aparat-user-data.tar" /data/local/tmp/aparat-user-data.tar
