@@ -20,6 +20,8 @@ concurrency:
 
 jobs:
   encrypted-snapshot-roundtrip:
+    outputs:
+      snapshot_id: ${{ steps.mint.outputs.snapshot_id }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -40,11 +42,13 @@ jobs:
           echo "DAYAN_VAULT_OIDC_TOKEN=$OIDC_TOKEN" >> "$GITHUB_ENV"
 
       - name: Mint per-snapshot AES data key
+        id: mint
         shell: bash
         run: |
           set -euo pipefail
           SNAPSHOT_ID="smoke-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           printf '%s' "$SNAPSHOT_ID" > "$RUNNER_TEMP/snapshot-id.txt"
+          echo "snapshot_id=$SNAPSHOT_ID" >> "$GITHUB_OUTPUT"
           jq -n --arg snapshot_id "$SNAPSHOT_ID" '{snapshot_id:$snapshot_id}' > "$RUNNER_TEMP/mint.json"
           curl --fail --silent --show-error \
             --header "Authorization: Bearer $DAYAN_VAULT_OIDC_TOKEN" \
@@ -193,3 +197,91 @@ jobs:
             "$RUNNER_TEMP/snapshot-metadata.json"
           cmp "$RUNNER_TEMP/dayan-aparat-smoke.tar.gz" "$RUNNER_TEMP/restored.tar.gz"
           echo "D1 encrypted snapshot upload, key unwrap, download, and AES-GCM restore: PASS"
+
+  restore-encrypted-snapshot-on-fresh-runner:
+    needs: encrypted-snapshot-roundtrip
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Obtain fresh-runner GitHub OIDC token
+        shell: bash
+        run: |
+          set -euo pipefail
+          OIDC_JSON="$(curl --fail --silent --show-error \
+            --header "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=dayan-aparat-key-vault")"
+          OIDC_TOKEN="$(jq -er '.value' <<< "$OIDC_JSON")"
+          echo "::add-mask::$OIDC_TOKEN"
+          echo "DAYAN_VAULT_OIDC_TOKEN=$OIDC_TOKEN" >> "$GITHUB_ENV"
+
+      - name: Read the committed snapshot metadata
+        shell: bash
+        env:
+          EXPECTED_SNAPSHOT_ID: ${{ needs.encrypted-snapshot-roundtrip.outputs.snapshot_id }}
+        run: |
+          set -euo pipefail
+          BASE="https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev"
+          curl --fail --silent --show-error \
+            --header "Authorization: Bearer $DAYAN_VAULT_OIDC_TOKEN" \
+            "$BASE/snapshot/latest" -o "$RUNNER_TEMP/latest.json"
+          jq -e --arg id "$EXPECTED_SNAPSHOT_ID" \
+            '.ok == true and .snapshot.snapshot_id == $id' "$RUNNER_TEMP/latest.json"
+          jq -r '.snapshot.chunk_count' "$RUNNER_TEMP/latest.json" > "$RUNNER_TEMP/chunk-count.txt"
+          jq '{version:1,algorithm:"AES-256-GCM",key_wrap:"Cloudflare-Worker-Secret-AES-GCM",plaintext_bytes:.snapshot.plaintext_bytes,plaintext_sha256:.snapshot.plaintext_sha256,ciphertext_sha256:.snapshot.ciphertext_sha256,iv_b64:.snapshot.iv_b64,auth_tag_b64:.snapshot.auth_tag_b64}' "$RUNNER_TEMP/latest.json" > "$RUNNER_TEMP/snapshot-metadata.json"
+
+      - name: Unwrap the D1 data key on the fresh runner
+        shell: bash
+        env:
+          EXPECTED_SNAPSHOT_ID: ${{ needs.encrypted-snapshot-roundtrip.outputs.snapshot_id }}
+        run: |
+          set -euo pipefail
+          BASE="https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev"
+          jq -n --arg snapshot_id "$EXPECTED_SNAPSHOT_ID" '{snapshot_id:$snapshot_id}' > "$RUNNER_TEMP/unwrap.json"
+          curl --fail --silent --show-error \
+            --header "Authorization: Bearer $DAYAN_VAULT_OIDC_TOKEN" \
+            --header "Content-Type: application/json" \
+            --data-binary @"$RUNNER_TEMP/unwrap.json" \
+            "$BASE/key/unwrap" -o "$RUNNER_TEMP/unwrap-result.json"
+          jq -e '.ok == true and .algorithm == "AES-256-GCM"' "$RUNNER_TEMP/unwrap-result.json"
+          RESTORED_KEY="$(jq -er '.data_key_b64' "$RUNNER_TEMP/unwrap-result.json")"
+          echo "::add-mask::$RESTORED_KEY"
+          echo "APARAT_AES_KEY_B64=$RESTORED_KEY" >> "$GITHUB_ENV"
+
+      - name: Download encrypted chunks from D1 on the fresh runner
+        shell: bash
+        env:
+          EXPECTED_SNAPSHOT_ID: ${{ needs.encrypted-snapshot-roundtrip.outputs.snapshot_id }}
+        run: |
+          set -euo pipefail
+          BASE="https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev"
+          COUNT="$(cat "$RUNNER_TEMP/chunk-count.txt")"
+          : > "$RUNNER_TEMP/restored-ciphertext.bin"
+          for ((index=0; index<COUNT; index++)); do
+            curl --fail --silent --show-error \
+              --header "Authorization: Bearer $DAYAN_VAULT_OIDC_TOKEN" \
+              "$BASE/snapshot/chunks?snapshot_id=$EXPECTED_SNAPSHOT_ID&start=$index" \
+              -o "$RUNNER_TEMP/download-chunk.json"
+            jq -er '.chunks[0].data_b64' "$RUNNER_TEMP/download-chunk.json" | base64 -d >> "$RUNNER_TEMP/restored-ciphertext.bin"
+          done
+          EXPECTED_HASH="$(jq -er '.snapshot.ciphertext_sha256' "$RUNNER_TEMP/latest.json")"
+          ACTUAL_HASH="$(sha256sum "$RUNNER_TEMP/restored-ciphertext.bin" | cut -d ' ' -f1)"
+          test "$ACTUAL_HASH" = "$EXPECTED_HASH"
+
+      - name: Decrypt and verify archive on the fresh runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/aparat_session_crypto.mjs decrypt \
+            "$RUNNER_TEMP/restored-ciphertext.bin" \
+            "$RUNNER_TEMP/restored.tar.gz" \
+            "$RUNNER_TEMP/snapshot-metadata.json"
+          tar -tzf "$RUNNER_TEMP/restored.tar.gz" | grep -Fx "payload.bin"
+          echo "FRESH RUNNER: D1 download, key unwrap, AES-256-GCM decrypt and archive hash verification: PASS"
