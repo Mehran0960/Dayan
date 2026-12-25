@@ -1341,7 +1341,10 @@ def upload_filo_video(
         raise FiloUploadError("filo_credentials_missing")
     path = Path(video_path)
     clean_title = normalize_brand_display_name(re.sub(r"\s+", " ", str(title or "").strip()))[:180]
-    clean_description = normalize_brand_display_name(str(description or "").strip())[:1_800]
+    raw_description = str(description or "")
+    clean_description = normalize_brand_display_name(raw_description.strip())[:1_800]
+    if raw_description.endswith("\n\n") and clean_description.endswith("@OfferChin"):
+        clean_description += "\n\n"
     if not path.is_file() or path.stat().st_size < 1_024 or path.suffix.lower() != ".mp4":
         raise FiloUploadError("filo_video_file_invalid")
     if not clean_title or len(clean_title) < 5:
