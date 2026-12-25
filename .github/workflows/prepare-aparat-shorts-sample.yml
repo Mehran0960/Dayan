@@ -1,0 +1,57 @@
+name: Prepare one existing Dayan video for Aparat Shorts QA
+
+on:
+  push:
+    branches: [feat/aparat-shorts-pipeline-foundation]
+    paths:
+      - "scripts/prepare_aparat_shorts_sample.py"
+      - "scripts/dayan_short_pipeline.py"
+      - "scripts/dayan_test_publisher/**"
+      - ".github/workflows/prepare-aparat-shorts-sample.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dayan-aparat-short-sample-build
+  cancel-in-progress: false
+
+jobs:
+  prepare-existing-source-sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: feat/aparat-shorts-pipeline-foundation
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install video and font tools
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get install -y ffmpeg fontconfig fonts-noto-core fonts-dejavu-core
+          fc-cache -f
+
+      - name: Install read-only rendering dependencies
+        run: |
+          python -m pip install --upgrade pip --retries 3 --timeout 60
+          python -m pip install . --retries 3 --timeout 60
+          python -m pip install -r scripts/dayan_test_publisher/requirements.txt --retries 3 --timeout 60
+
+      - name: Render the already-published source clip (no publish calls)
+        run: python scripts/prepare_aparat_shorts_sample.py
+
+      - name: Upload the prepared QA video and manifest
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: dayan-aparat-shorts-existing-sample
+          path: artifacts/aparat-shorts-sample/
+          if-no-files-found: error
+          retention-days: 7
