@@ -1,6 +1,11 @@
 name: Aparat Shorts Authenticated Read-only Criteria Probe
 
 on:
+  push:
+    branches:
+      - feat/aparat-shorts-public-verification
+    paths:
+      - ".github/workflows/probe-aparat-shorts-criteria.yml"
   workflow_dispatch:
 
 permissions:
