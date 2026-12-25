@@ -1,0 +1,196 @@
+name: Recover First Aparat Shorts Post Once (Existing Media Only)
+
+on:
+  push:
+    branches:
+      - feat/aparat-shorts-public-verification
+    paths:
+      - ".github/workflows/recover-aparat-shorts-first-post-once.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dayan-affiliate-publication
+  cancel-in-progress: false
+
+jobs:
+  post-existing-upload-once:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      PYTHONDONTWRITEBYTECODE: "1"
+      APARAT_COOKIE_HEADER: ${{ secrets.APARAT_COOKIE_HEADER }}
+      EXPECTED_USERNAME: "OfferChin"
+      LEDGER_KEY: "20256:48604"
+
+    steps:
+      - name: Check out the Shorts integration
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: feat/aparat-shorts-public-verification
+          persist-credentials: false
+
+      - name: Load the exact ledger record from main
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          mkdir -p "$RUNNER_TEMP/shorts-recovery"
+          git show origin/main:data/aparat_shorts_delivery_ledger.json > "$RUNNER_TEMP/shorts-recovery/ledger.json"
+
+      - name: Install minimal API client dependency
+        run: python -m pip install --disable-pip-version-check --retries 3 --timeout 60 "requests>=2.32,<3"
+
+      - name: Submit the existing uploaded media once and verify public Shorts
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          import os
+          import time
+          from pathlib import Path
+
+          from dayan_engine.destinations.aparat_shorts import list_channel_shorts
+          from dayan_engine.destinations.aparat_shorts_upload import (
+              AparatShortsUploadError,
+              create_short_post,
+              read_upload_criteria,
+              verify_authenticated_aparat_username,
+          )
+
+          cookie = os.environ.get("APARAT_COOKIE_HEADER", "")
+          expected = os.environ["EXPECTED_USERNAME"]
+          key = os.environ["LEDGER_KEY"]
+          source_path = Path(os.environ["RUNNER_TEMP"]) / "shorts-recovery" / "ledger.json"
+          output_path = Path("aparat-shorts-recovery-result.json")
+          ledger = json.loads(source_path.read_text(encoding="utf-8"))
+          record = (ledger.get("deliveries") or {}).get(key)
+          if not isinstance(record, dict):
+              raise SystemExit("RECOVERY_ABORT reason=ledger_record_missing")
+          if record.get("target_username", "").casefold() != expected.casefold():
+              raise SystemExit("RECOVERY_ABORT reason=destination_mismatch")
+          if record.get("status") != "submission_unknown":
+              raise SystemExit("RECOVERY_ABORT reason=ledger_status_not_submission_unknown")
+          media_id = int(record.get("media_id") or 0)
+          cover_id = int(record.get("cover_id") or 0)
+          description = str(record.get("description") or "").strip()
+          if media_id <= 0 or cover_id <= 0 or not description:
+              raise SystemExit("RECOVERY_ABORT reason=uploaded_media_or_description_missing")
+
+          result = {
+              "publication_key": key,
+              "target_username": expected,
+              "source_post_id": record.get("source_post_id"),
+              "product_code": record.get("product_code"),
+              "existing_media_id": media_id,
+              "existing_cover_id": cover_id,
+              "new_media_upload": False,
+              "post_requests_sent": 0,
+              "public_post_created": False,
+              "status": "preflight",
+          }
+
+          try:
+              actual_username = verify_authenticated_aparat_username(cookie, expected)
+              criteria = read_upload_criteria(cookie)
+              if not criteria.can_upload:
+                  raise RuntimeError("shorts_permission_denied")
+              before = list_channel_shorts(expected, count=50)
+              result["authenticated_username"] = actual_username
+              result["public_count_before"] = len(before.get("posts", []))
+
+              # Do not risk a duplicate if any public post already matches this content.
+              existing = [
+                  post for post in before.get("posts", [])
+                  if post.get("video_ids") and post.get("description", "").strip() == description
+              ]
+              if existing:
+                  match = existing[0]
+                  result.update({
+                      "status": "already_public",
+                      "public_post_created": True,
+                      "post_id": str(match.get("post_id") or ""),
+                      "public_video_ids": match.get("video_ids") or [],
+                  })
+              else:
+                  result["status"] = "post_submission_started"
+                  result["post_requests_sent"] = 1
+                  try:
+                      response = create_short_post(
+                          server_file_id=media_id,
+                          cover_id=cover_id,
+                          description=description,
+                          is_product=True,
+                          comment_policy="EVERYONE",
+                          cookie_header=cookie,
+                      )
+                  except AparatShortsUploadError as exc:
+                      result.update({
+                          "status": (
+                              "post_rejected"
+                              if exc.submission_started is False
+                              else "submission_unknown"
+                          ),
+                          "error_code": exc.code,
+                          "http_status": exc.http_status,
+                          "api_status": exc.api_status,
+                          "submission_started": exc.submission_started,
+                      })
+                      raise SystemExit(0)
+
+                  data = response.get("data") if isinstance(response.get("data"), dict) else {}
+                  result["api_status"] = response.get("status")
+                  result["post_id"] = str(data.get("id") or response.get("id") or "")
+                  result["public_post_created"] = True
+                  result["status"] = "published_unverified"
+
+                  for attempt in range(4):
+                      time.sleep(2 if attempt else 1)
+                      after = list_channel_shorts(expected, count=50)
+                      matches = [
+                          post for post in after.get("posts", [])
+                          if post.get("video_ids")
+                          and (
+                              (result["post_id"] and str(post.get("post_id")) == result["post_id"])
+                              or post.get("description", "").strip() == description
+                          )
+                      ]
+                      if matches:
+                          match = matches[0]
+                          result.update({
+                              "status": "published",
+                              "public_post_created": True,
+                              "post_id": str(match.get("post_id") or result["post_id"]),
+                              "public_video_ids": match.get("video_ids") or [],
+                              "visibility": "public",
+                              "public_verified": True,
+                              "public_views": int(match.get("views") or 0),
+                          })
+                          break
+
+          except SystemExit:
+              pass
+          except Exception as exc:
+              if result["status"] == "preflight":
+                  result["status"] = "preflight_failed"
+              elif result["status"] == "post_submission_started":
+                  result["status"] = "submission_unknown"
+              result["error_type"] = type(exc).__name__
+
+          result["checked_after"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+          output_path.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          print("APARAT_SHORTS_ONE_SHOT_RECOVERY " + json.dumps(result, ensure_ascii=False, sort_keys=True))
+          cookie = ""
+          os.environ.pop("APARAT_COOKIE_HEADER", None)
+          PY
+
+      - name: Preserve sanitized one-shot result
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: aparat-shorts-one-shot-recovery
+          path: aparat-shorts-recovery-result.json
+          if-no-files-found: ignore
+          retention-days: 7
