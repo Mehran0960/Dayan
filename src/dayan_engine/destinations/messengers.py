@@ -427,12 +427,16 @@ def _decode_rubika_upload_response(response) -> dict:
 
     status = str(payload.get("status") or "").strip().upper()
     if status and status not in {"OK", "SUCCESS"}:
-        raw_code = payload.get("error_code") or payload.get("code") or "request_rejected"
-        safe_code = re.sub(r"[^A-Za-z0-9_-]+", "_", str(raw_code)).strip("_")[:64]
-        raise MessengerDeliveryError(
-            f"rubika_video_upload_{safe_code or 'request_rejected'}",
-            submission_started=False,
-        )
+        raw_code = payload.get("error_code") or payload.get("code")
+        if raw_code:
+            safe_code = re.sub(r"[^A-Za-z0-9_-]+", "_", str(raw_code)).strip("_")[:48]
+            error_code = f"rubika_video_upload_{safe_code or 'request_rejected'}"
+        else:
+            # Keep only the enum-like status token; never persist response bodies,
+            # headers, upload URLs, file IDs, or credentials.
+            safe_status = re.sub(r"[^A-Za-z0-9_-]+", "_", status).strip("_").lower()[:32]
+            error_code = f"rubika_video_upload_status_{safe_status or 'rejected'}"
+        raise MessengerDeliveryError(error_code, submission_started=False)
 
     data = payload.get("data")
     if not isinstance(data, dict):
