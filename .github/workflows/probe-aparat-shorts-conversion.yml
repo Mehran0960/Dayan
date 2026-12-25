@@ -82,10 +82,17 @@ jobs:
                   json.dumps(payload, ensure_ascii=False), encoding="utf-8"
               )
           PY
+          SESSION_TOKEN="${COOKIE#*AuthV1=}"
+          SESSION_TOKEN="${SESSION_TOKEN%%;*}"
+          if [[ -z "$SESSION_TOKEN" ]]; then
+            echo "SHORTS_CONFIG_RESULT session_token_present=false"
+            exit 1
+          fi
           CONFIG_BODY="$RUNNER_TEMP/shorts-configs.json"
           CONFIG_STATUS="$(curl --silent --show-error --output "$CONFIG_BODY" --write-out '%{http_code}' \
             --connect-timeout 10 --max-time 25 \
             --header "Cookie: $COOKIE" \
+            --header "Authorization: Bearer $SESSION_TOKEN" \
             --header 'Accept: application/json' \
             --header 'User-Agent: Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36' \
             --header 'Origin: https://shorts.aparat.com' \
@@ -186,7 +193,7 @@ jobs:
               break
             fi
           done
-          unset COOKIE ACCESS_TOKEN
+          unset COOKIE ACCESS_TOKEN SESSION_TOKEN
           if [[ ! -s shorts-convert-plan.json ]]; then
             echo "SHORTS_CONVERT_NO_VALID_REQUEST_SHAPE"
             exit 1
