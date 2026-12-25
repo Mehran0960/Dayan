@@ -47,7 +47,13 @@ def retry(operation, label: str, attempts: int = 3):
             if attempt + 1 >= attempts or not retryable:
                 break
             time.sleep(min(12, 2 ** (attempt + 1)))
-    raise RuntimeError(f"{label}:{type(last_error).__name__}") from None
+    raw_reason = str(last_error or "").strip()
+    safe_reason = (
+        raw_reason
+        if re.fullmatch(r"[A-Za-z0-9_.:-]{1,120}", raw_reason)
+        else type(last_error).__name__
+    )
+    raise RuntimeError(f"{label}:{safe_reason}") from None
 
 
 def require_response_ok(response, provider: str) -> dict:
@@ -377,6 +383,14 @@ def main() -> int:
             ("telegram", lambda: update_telegram(target["telegram_message_id"], caption, affiliate_url)),
             ("bale", lambda: update_bale(target["bale_message_id"], plain_description(caption))),
         )
+        only_destinations = {
+            value.strip().lower()
+            for value in os.environ.get("DAYAN_EDIT_ONLY_DESTINATIONS", "").split(",")
+            if value.strip()
+        }
+        if only_destinations:
+            tasks = tuple((name, action) for name, action in tasks if name in only_destinations)
+            print(f"DAYAN_EDIT_DESTINATION_RETRY_ONLY destinations={','.join(sorted(only_destinations))}")
         for destination, action in tasks:
             try:
                 action()
@@ -390,7 +404,9 @@ def main() -> int:
         # title; replace that copy as well, but never touch the read-only source channel.
         review_message_id = int(record.get("destination_message_id", 0) or 0)
         qa_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
-        if review_message_id and qa_token:
+        if only_destinations and "internal_review" not in only_destinations:
+            row["destinations"]["internal_review"] = "skipped_already_corrected_by_prior_run"
+        elif review_message_id and qa_token:
             try:
                 with tempfile.TemporaryDirectory(prefix="dayan-metadata-repair-") as tmp:
                     work = Path(tmp)
