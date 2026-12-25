@@ -2679,14 +2679,14 @@ def _select_reusable_video_candidate(
     *,
     recheck_archive_rejections: bool = False,
     product_store_resolver=None,
+    selection_budget=None,
 ):
-    """Select the first price-verified candidate that respects the recent main-family rotation.
+    """Choose the first live-price-verified item in the already ranked source queue.
 
-    Product-page titles are used as a last-mile category correction. If a candidate
-    actually belongs to a recently used family (or remains unclassified), it is
-    deferred while another product-family candidate remains. One shared 48-item
-    budget covers all attempts; a deferred candidate is returned when alternatives
-    are exhausted, so category rotation never becomes a publication gate.
+    Category diversity is applied when the queue is ranked. Do not fetch extra
+    product pages just to re-enforce that preference after a live-price check:
+    category rotation is advisory, while an exact current price and exact-product
+    SMS instructions remain strict publication gates.
     """
     if recheck_archive_rejections:
         _reset_retryable_archive_rejections(state)
@@ -2695,96 +2695,55 @@ def _select_reusable_video_candidate(
                 item["archive_cycle_recheck"] = False
 
     remaining = list(candidates or [])
-    now = datetime.now(timezone.utc)
+    if not remaining:
+        return None, None, None, None
+
     recent_categories = _recent_published_product_categories(
-        state, remaining, overrides, now
+        state, remaining, overrides, datetime.now(timezone.utc)
     )
-    recent_families = set(recent_categories)
-    selection_budget = {
-        "used": 0,
-        "limit": engine.MAX_PRICE_CHECK_CANDIDATES_PER_RUN,
-    }
-    deferred = []
-
-    while remaining and selection_budget["used"] < selection_budget["limit"]:
-        chosen, product_ref, product_details, sanitized_photo_path = (
-            engine.select_next_price_verified_candidate(
-                remaining,
-                overrides,
-                sent_codes,
-                store_base,
-                state,
-                allow_published_product_repeats=True,
-                product_store_resolver=product_store_resolver,
-                preserve_queue_order=True,
-                selection_budget=selection_budget,
-            )
+    budget = (
+        selection_budget
+        if isinstance(selection_budget, dict)
+        else {"used": 0, "limit": engine.MAX_PRICE_CHECK_CANDIDATES_PER_RUN}
+    )
+    chosen, product_ref, product_details, sanitized_photo_path = (
+        engine.select_next_price_verified_candidate(
+            remaining,
+            overrides,
+            sent_codes,
+            store_base,
+            state,
+            allow_published_product_repeats=True,
+            product_store_resolver=product_store_resolver,
+            preserve_queue_order=True,
+            selection_budget=budget,
         )
-        if not chosen or not product_ref or not product_details:
-            break
-
-        code = str(product_ref.get("code") or "").strip()
-        product_title = str(product_details.get("title") or "").strip()
+    )
+    if chosen and product_ref and product_details:
         detailed_category = _product_category_for_item(
             chosen,
             overrides,
             state,
-            product_title=product_title,
+            product_title=str(product_details.get("title") or ""),
             product_ref=product_ref,
         )
         main_category = engine.main_product_category(detailed_category)
-
-        # A known recent family is postponed. An unclassified product is also
-        # postponed while another candidate remains, because its true family is
-        # not yet known and must not silently bypass the rotation.
-        should_defer = main_category in recent_families or main_category == "other"
-        if should_defer:
-            remaining_after_group = []
-            for item in remaining:
-                ref = engine.resolve_product_ref(item, overrides) or {}
-                item_code = str(ref.get("code") or "").strip()
-                if item_code != code:
-                    remaining_after_group.append(item)
-
-            has_alternative = False
-            for item in remaining_after_group:
-                category = _product_category_for_item(
-                    item, overrides, state
-                )
-                family = engine.main_product_category(category)
-                if family == "other" or family not in recent_families:
-                    has_alternative = True
-                    break
-
-            if has_alternative:
-                deferred.append(
-                    (chosen, product_ref, product_details, sanitized_photo_path)
-                )
-                remaining = remaining_after_group
-                print(
-                    "DAYAN_CATEGORY_ROTATION_DEFERRED "
-                    f"source={chosen.get('source_message_id')} "
-                    f"product_code={code} main_category={main_category} "
-                    f"recent_main_categories={recent_categories} "
-                    f"alternatives_remaining={len(remaining)} "
-                    f"price_checks_used={selection_budget['used']}"
-                )
-                continue
-
-        return chosen, product_ref, product_details, sanitized_photo_path
-
-    if deferred:
+        if main_category in set(recent_categories):
+            print(
+                "DAYAN_CATEGORY_ROTATION_CONTINUITY_OVERRIDE "
+                f"source={chosen.get('source_message_id')} "
+                f"product_code={product_ref.get('code')} "
+                f"main_category={main_category} "
+                "reason=queue_already_ranked; continuity_priority=true"
+            )
         print(
-            "DAYAN_CATEGORY_ROTATION_CONTINUITY_FALLBACK "
-            f"main_category={engine.main_product_category(_product_category_for_item(deferred[0][0], overrides, state, product_title=(deferred[0][2] or {}).get('title'), product_ref=deferred[0][1]))} "
-            f"alternatives_exhausted_or_budget_reached=true "
-            f"price_checks_used={selection_budget['used']} "
-            "continuity_priority=true"
+            "DAYAN_PRICE_VERIFIED_CANDIDATE "
+            f"source={chosen.get('source_message_id')} "
+            f"product_code={product_ref.get('code')} "
+            f"price_checks_used={budget.get('used', 0)} "
+            "live_price_verified=true"
         )
-        return deferred[0]
-
-    return None, None, None, None
-
+    return chosen, product_ref, product_details, sanitized_photo_path
 
 def _without_unavailable_sms_products(
     candidates, overrides, unavailable_product_codes, *, state=None, now=None
@@ -2989,6 +2948,7 @@ def _select_next_sms_eligible_candidate(
     unavailable_price_codes=None,
     recheck_archive_rejections: bool = False,
     product_store_resolver=None,
+    selection_budget=None,
 ):
     """Try exact cached-SMS continuity products before spending time on unknown codes."""
     remaining = _without_unavailable_sms_products(
@@ -3023,12 +2983,26 @@ def _select_next_sms_eligible_candidate(
             if len(continuity_candidates) >= SMS_CACHE_CONTINUITY_MAX_PRODUCTS_PER_SWITCH:
                 break
 
+    shared_price_budget = (
+        selection_budget
+        if isinstance(selection_budget, dict)
+        else {"used": 0, "limit": engine.MAX_PRICE_CHECK_CANDIDATES_PER_RUN}
+    )
     if continuity_candidates:
+        try:
+            checks_used = max(0, int(shared_price_budget.get("used", 0) or 0))
+            checks_limit = max(
+                checks_used,
+                int(shared_price_budget.get("limit", engine.MAX_PRICE_CHECK_CANDIDATES_PER_RUN)),
+            )
+        except (TypeError, ValueError, OverflowError):
+            checks_used = 0
+            checks_limit = engine.MAX_PRICE_CHECK_CANDIDATES_PER_RUN
         continuity_budget = {
-            "used": 0,
+            "used": checks_used,
             "limit": min(
-                SMS_CACHE_CONTINUITY_MAX_PRODUCTS_PER_SWITCH,
-                len(continuity_candidates),
+                checks_limit,
+                checks_used + min(SMS_CACHE_CONTINUITY_MAX_PRODUCTS_PER_SWITCH, len(continuity_candidates)),
             ),
         }
         continuity_choice = engine.select_next_price_verified_candidate(
@@ -3041,6 +3015,9 @@ def _select_next_sms_eligible_candidate(
             product_store_resolver=product_store_resolver,
             preserve_queue_order=True,
             selection_budget=continuity_budget,
+        )
+        shared_price_budget["used"] = max(
+            checks_used, int(continuity_budget.get("used", checks_used) or checks_used)
         )
         cached_chosen, cached_ref, cached_details, cached_photo = continuity_choice
         if cached_chosen and cached_ref and cached_details:
@@ -3078,6 +3055,7 @@ def _select_next_sms_eligible_candidate(
         state,
         recheck_archive_rejections=recheck_archive_rejections,
         product_store_resolver=product_store_resolver,
+        selection_budget=shared_price_budget,
     )
     rest = _remaining_video_candidates(remaining, chosen)
     rest = _without_unavailable_sms_products(
@@ -4201,6 +4179,12 @@ def publish_best_review_short() -> bool:
             "scope=exact_product; routine_candidates_only"
         )
     chosen = product_ref = product_details = None
+    # Bound live product-page checks across the complete publication attempt,
+    # including SMS/media fallbacks. A failed product must not restart a large scan.
+    price_selection_budget = {
+        "used": 0,
+        "limit": engine.MAX_PRICE_CHECK_CANDIDATES_PER_RUN,
+    }
     if edit_message_id or rubika_only_test:
         edit_candidates = []
         for item in posts:
@@ -4274,11 +4258,19 @@ def publish_best_review_short() -> bool:
                 f"{[int(item.get('source_message_id', 0) or 0) for item in candidates[:12]]}. "
                 "Normal product/source cooldowns remain active."
             )
-            chosen, product_ref, product_details, _ = _select_reusable_video_candidate(
-                candidates, overrides, sent_codes, store_base, state,
-                product_store_resolver=product_store_resolver,
+            chosen, product_ref, product_details, _, fallback_candidates = (
+                _select_next_sms_eligible_candidate(
+                    candidates,
+                    overrides,
+                    sent_codes,
+                    store_base,
+                    state,
+                    unavailable_sms_product_codes,
+                    unavailable_price_codes=engine.active_price_lookup_backoff_codes(state, now=now),
+                    product_store_resolver=product_store_resolver,
+                    selection_budget=price_selection_budget,
+                )
             )
-            fallback_candidates = _remaining_video_candidates(candidates, chosen)
 
         # Build the next archive pass as a standby queue even when a normal
         # candidate is currently selected. If that video's media download or
@@ -4321,6 +4313,7 @@ def publish_best_review_short() -> bool:
                     state,
                     recheck_archive_rejections=True,
                     product_store_resolver=product_store_resolver,
+                    selection_budget=price_selection_budget,
                 )
                 fallback_candidates = _remaining_video_candidates(cycle_candidates, chosen)
             else:
@@ -4394,6 +4387,7 @@ def publish_best_review_short() -> bool:
                         item.get("archive_cycle_recheck") for item in remaining_candidates
                     ),
                     product_store_resolver=product_store_resolver,
+                    selection_budget=price_selection_budget,
                 )
                 fallback_candidates = _remaining_video_candidates(
                     remaining_candidates, chosen
@@ -4463,21 +4457,25 @@ def publish_best_review_short() -> bool:
                     )
                 elif edit_message_id or rubika_only_test:
                     sms_order = fetch_sms_order_details(code, store_base)
-                elif sms_access_token:
-                    sms_order = fetch_sms_order_details(code, store_base, access_token=sms_access_token)
                 else:
-                    cached = (
-                        _load_verified_sms_order_cache(code, product_store_host)
-                        if sms_auth_cache_allowed else None
-                    )
-                    if not cached:
+                    # Reuse only a fresh code that was previously confirmed for this
+                    # exact product and successfully published to the QA destination.
+                    # Never copy a code from another SKU or infer one from a caption.
+                    cached = _load_verified_sms_order_cache(code, product_store_host)
+                    if cached:
+                        sms_order = cached
+                        print(
+                            f"DAYAN_SMS_ORDER_CACHE_REUSE product_code={code} "
+                            "scope=exact_product_confirmed_history age_limit_hours=24"
+                        )
+                    elif sms_access_token:
+                        sms_order = fetch_sms_order_details(code, store_base, access_token=sms_access_token)
+                    else:
                         raise SmsOrderLookupError(
                             "Dayan authentication is unavailable and this exact product has no fresh verified SMS cache; skip to the next product.",
                             "exact_product_verified_sms_cache_missing",
                             failure_scope="product",
                         )
-                    sms_order = cached
-                    print(f"DAYAN_SMS_ORDER_CACHE_FALLBACK product_code={code} scope=exact_product_verified_state age_limit_hours=24")
                 _clear_sms_order_failure(state, code)
                 unavailable_sms_product_codes.discard(code)
                 break
@@ -4547,6 +4545,7 @@ def publish_best_review_short() -> bool:
                             item.get("archive_cycle_recheck") for item in fallback_candidates
                         ),
                         product_store_resolver=product_store_resolver,
+                        selection_budget=price_selection_budget,
                     )
                 )
                 if not chosen or not product_ref or not product_details:
@@ -4597,6 +4596,7 @@ def publish_best_review_short() -> bool:
                                 item.get("archive_cycle_recheck") for item in fallback_candidates
                             ),
                             product_store_resolver=product_store_resolver,
+                            selection_budget=price_selection_budget,
                         )
                     )
                     if not chosen or not product_ref or not product_details:
