@@ -65,6 +65,7 @@ jobs:
               "target_interval_minutes": state.get("next_publish_interval_minutes", 40),
           }, sort_keys=True))
           PY
+          touch "$RUNNER_TEMP/dayan-main-state-loaded"
 
       - name: Install system media, OCR and Persian font support
         run: |
@@ -150,6 +151,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          if [[ ! -f "$RUNNER_TEMP/dayan-main-state-loaded" ]]; then
+            echo "Main state was not loaded successfully; refusing to sync a stale state file."
+            exit 0
+          fi
           STATE_BACKUP="$RUNNER_TEMP/dayan-aparat-shorts-publication-diagnostics/state.json"
           if [[ ! -s "$STATE_BACKUP" ]]; then
             echo "No Dayan state file is available; nothing to sync."
