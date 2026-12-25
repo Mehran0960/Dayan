@@ -1,0 +1,100 @@
+name: Decompile Official Aparat Shorts API Contract
+
+on:
+  push:
+    branches:
+      - feat/aparat-shorts-public-verification
+    paths:
+      - ".github/workflows/decompile-aparat-shorts-api.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: aparat-shorts-apk-decompile
+  cancel-in-progress: false
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download previously captured official Aparat APK
+        env:
+          GH_TOKEN: \${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            --header "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/17857935517/zip" \
+            --output "$RUNNER_TEMP/apks.zip"
+          unzip -q "$RUNNER_TEMP/apks.zip" 'aparat.apk' -d "$RUNNER_TEMP/apks"
+          test -s "$RUNNER_TEMP/apks/aparat.apk"
+          sha256sum "$RUNNER_TEMP/apks/aparat.apk"
+
+      - name: Download and verify JADX
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location \
+            "https://github.com/skylot/jadx/releases/download/v1.5.7/jadx-1.5.7.zip" \
+            --output "$RUNNER_TEMP/jadx.zip"
+          echo "1755e4242ade71a077438723689f404079592ec7764a3a0572f98fef94ebcbf3  $RUNNER_TEMP/jadx.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/jadx.zip" -d "$RUNNER_TEMP/jadx"
+          chmod +x "$RUNNER_TEMP/jadx/bin/jadx"
+
+      - name: Decompile the official app and extract Shorts upload contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/jadx/bin/jadx" \
+            --threads-count 4 \
+            --deobf \
+            --show-bad-code \
+            -d "$RUNNER_TEMP/decompiled" \
+            "$RUNNER_TEMP/apks/aparat.apk" \
+            > "$RUNNER_TEMP/jadx.log" 2>&1 || {
+              tail -100 "$RUNNER_TEMP/jadx.log"
+              exit 1
+            }
+          mkdir -p shorts-api-contract
+          python - "$RUNNER_TEMP/decompiled/sources" shorts-api-contract <<'PY'
+          import pathlib, re, shutil, sys
+          root, out = map(pathlib.Path, sys.argv[1:])
+          wanted = (
+              "ShortsApiService", "ConvertApiService", "UploadApiService",
+              "UploadPostService", "ConvertCommandRequest", "NetworkShort",
+              "NetworkUploadShortCoverId", "NetworkGeneralConfiguration",
+              "NetworkConvertConfiguration", "NetworkConvertCommand",
+          )
+          found = []
+          for path in root.rglob("*.java"):
+              try:
+                  content = path.read_text(encoding="utf-8", errors="replace")
+              except OSError:
+                  continue
+              if any(name in path.name or f"class {name}" in content or f"interface {name}" in content for name in wanted):
+                  target = out / path.relative_to(root)
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  shutil.copy2(path, target)
+                  found.append((path, target))
+          print("EXTRACTED_CLASSES", len(found))
+          for source, target in found:
+              print("CLASS", str(source.relative_to(root)), "bytes", target.stat().st_size)
+              text = target.read_text(encoding="utf-8", errors="replace")
+              for line_no, line in enumerate(text.splitlines(), 1):
+                  if re.search(r"@(GET|POST|PUT|PATCH|DELETE)|/api/v1|@Json|SerializedName|ffProbe|mediaIds|coverId|Upload-|tus|convert", line, re.I):
+                      print(f"{target.name}:{line_no}:{line[:400]}")
+          if len(found) < 5:
+              raise SystemExit("Expected Shorts upload contract classes were not extracted.")
+          PY
+
+      - name: Upload extracted API contract source
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: aparat-shorts-api-contract
+          path: shorts-api-contract/
+          if-no-files-found: error
+          retention-days: 7
