@@ -1,0 +1,161 @@
+name: Dayan Aparat Read-only Visibility Diagnostic
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/dayan-aparat-readonly-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dayan-aparat-readonly-diagnostic
+  cancel-in-progress: false
+
+jobs:
+  inspect-existing-uploads:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check out trusted main branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.11"
+
+      - name: Install Dayan dependencies
+        run: |
+          python -m pip install --upgrade pip --retries 3 --timeout 60
+          python -m pip install . --retries 3 --timeout 60
+
+      - name: Inspect recent Aparat records and public pages (read-only)
+        env:
+          APARAT_COOKIE_HEADER: ${{ secrets.APARAT_COOKIE_HEADER }}
+          PYTHONUNBUFFERED: "1"
+        run: |
+          python - <<'PY'
+          import json
+          import re
+          from pathlib import Path
+          from html import unescape
+          import requests
+          from dayan_engine.destinations.aparat import (
+              APARAT_ORIGIN, _cookie_header, _site_session
+          )
+
+          state = json.loads(
+              Path("scripts/dayan_test_publisher/state.json").read_text(encoding="utf-8")
+          )
+          entries = []
+          for key, item in (state.get("external_delivery_ledger") or {}).items():
+              dest = (item.get("destinations") or {}).get("aparat") or {}
+              video_hash = str(dest.get("video_hash") or "").strip()
+              if video_hash and video_hash.replace("-", "").replace("_", "").isalnum():
+                  entries.append({
+                      "key": key,
+                      "video_hash": video_hash,
+                      "video_id": str(dest.get("video_id") or ""),
+                      "stored_status": str(dest.get("status") or ""),
+                      "stored_title": str((dest.get("verification") or {}).get("title") or ""),
+                  })
+
+          seen = set()
+          unique = []
+          for entry in reversed(entries):
+              if entry["video_hash"] not in seen:
+                  seen.add(entry["video_hash"])
+                  unique.append(entry)
+              if len(unique) >= 4:
+                  break
+          if not unique:
+              raise SystemExit("APARAT_READONLY_DIAGNOSTIC_NO_TRACKED_UPLOADS")
+
+          cookies = _cookie_header()
+          if "AuthV1=" not in cookies:
+              raise SystemExit("APARAT_READONLY_DIAGNOSTIC_COOKIE_MISSING")
+          session = _site_session(cookies)
+          session.headers["Cookie"] = cookies
+
+          def pick_record(payload):
+              data = payload.get("data") if isinstance(payload, dict) else None
+              record = data[0] if isinstance(data, list) and data else data
+              return record if isinstance(record, dict) else {}
+
+          def safe_fields(source):
+              if not isinstance(source, dict):
+                  return {}
+              allowed = (
+                  "title", "process", "isHidden", "is_hidden", "video_pass",
+                  "isPublic", "is_public", "visibility", "status", "uid", "videohash"
+              )
+              result = {}
+              for key in allowed:
+                  if key in source:
+                      value = source[key]
+                      if isinstance(value, (str, int, float, bool)) or value is None:
+                          result[key] = value if key != "title" else str(value)[:100]
+                      elif isinstance(value, dict):
+                          result[key] = {"type": "object", "keys": sorted(map(str, value.keys()))[:30]}
+              return result
+
+          for entry in unique:
+              video_hash = entry["video_hash"]
+              url = f"{APARAT_ORIGIN}/api/fa/v1/video/video/show/videohash/{video_hash}"
+              try:
+                  response = session.get(url, params={"pr": "1", "mf": "1"}, timeout=(10, 25))
+                  api_status = response.status_code
+                  payload = response.json() if response.headers.get("content-type", "").lower().find("json") >= 0 else {}
+                  record = pick_record(payload)
+                  attrs = record.get("attributes") if isinstance(record.get("attributes"), dict) else record
+                  detail = {
+                      "entry": entry["key"],
+                      "video_hash": video_hash,
+                      "details_http": api_status,
+                      "top_keys": sorted(map(str, payload.keys()))[:40] if isinstance(payload, dict) else [],
+                      "record_keys": sorted(map(str, record.keys()))[:40],
+                      "attribute_keys": sorted(map(str, attrs.keys()))[:60],
+                      "record_fields": safe_fields(record),
+                      "attribute_fields": safe_fields(attrs),
+                  }
+              except Exception as exc:
+                  detail = {
+                      "entry": entry["key"], "video_hash": video_hash,
+                      "details_error": type(exc).__name__,
+                  }
+
+              try:
+                  page = session.get(
+                      f"{APARAT_ORIGIN}/v/{video_hash}",
+                      headers={"Referer": f"{APARAT_ORIGIN}/"},
+                      timeout=(10, 25),
+                      allow_redirects=True,
+                  )
+                  html = page.text[:2_000_000]
+                  title_match = re.search(r"<title[^>]*>(.*?)</title>", html, re.I | re.S)
+                  og_match = re.search(
+                      r'<meta[^>]+property=["\\']og:title["\\'][^>]+content=["\\']([^"\\']*)',
+                      html, re.I
+                  )
+                  final_path = re.sub(r"\\?.*$", "", page.url)
+                  detail["public_page"] = {
+                      "http_status": page.status_code,
+                      "final_path": final_path[-120:],
+                      "content_type": page.headers.get("content-type", "")[:80],
+                      "html_title": unescape(re.sub(r"<[^>]+>", "", title_match.group(1))).strip()[:120] if title_match else "",
+                      "og_title": unescape(og_match.group(1)).strip()[:120] if og_match else "",
+                      "login_wall_marker": bool(re.search(r"ورود به حساب|ورود به فیلو|sign.?in", html[:80000], re.I)),
+                      "not_found_marker": bool(re.search(r"یافت نشد|وجود ندارد|صفحه مورد نظر|404", html[:80000], re.I)),
+                  }
+              except Exception as exc:
+                  detail["public_page_error"] = type(exc).__name__
+
+              print("APARAT_READONLY_RESULT " + json.dumps(detail, ensure_ascii=False, sort_keys=True))
+          print("APARAT_READONLY_COMPLETE uploads_inspected=" + str(len(unique)) + " upload_or_publish_performed=false")
+          PY
