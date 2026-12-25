@@ -7,6 +7,11 @@ const MIN_INTERVAL_MINUTES = 40;
 const MAX_INTERVAL_MINUTES = 40;
 const RECENT_RUN_GRACE_MINUTES = 6;
 const STALE_RUN_TIMEOUT_MINUTES = 70;
+// One legacy run began under the old 40-minute job timeout. Give it a
+// 35-minute grace period, while keeping the 70-minute threshold for new runs.
+const LEGACY_RUN_STALE_TIMEOUTS = Object.freeze({
+  "51731191587": 35
+});
 
 function safeLog(message) {
   // Never log tokens, response bodies, or request headers.
@@ -129,10 +134,11 @@ async function runWatchdog(env, nowMs = Date.now(), fetchImpl = fetch) {
     .filter(run => run.status === "in_progress")
     .map(run => ({
       run,
-      startedAt: parseTimestamp(run.run_started_at) ?? parseTimestamp(run.created_at)
+      startedAt: parseTimestamp(run.run_started_at) ?? parseTimestamp(run.created_at),
+      timeoutMinutes: LEGACY_RUN_STALE_TIMEOUTS[String(run.id)] ?? STALE_RUN_TIMEOUT_MINUTES
     }))
     .filter(item => item.startedAt !== null &&
-      nowMs - item.startedAt >= STALE_RUN_TIMEOUT_MINUTES * 60_000)
+      nowMs - item.startedAt >= item.timeoutMinutes * 60_000)
     .sort((a, b) => a.startedAt - b.startedAt)[0];
 
   if (staleRun) {
@@ -145,7 +151,7 @@ async function runWatchdog(env, nowMs = Date.now(), fetchImpl = fetch) {
         safeLog(
           "stale_publisher_cancel_requested age_minutes=" +
           Math.floor((nowMs - staleRun.startedAt) / 60_000) +
-          " threshold_minutes=" + STALE_RUN_TIMEOUT_MINUTES
+          " threshold_minutes=" + staleRun.timeoutMinutes
         );
       } else {
         safeLog("stale_publisher_cancel_failed http_status=" + cancelResponse.status);
