@@ -85,15 +85,6 @@ async function runWatchdog(env, nowMs = Date.now(), fetchImpl = fetch) {
     : 0;
   const dispatchLeadSeconds = Math.min(intervalMinutes * 60, previousDurationSeconds);
   const dueAt = lastPublishedAt + intervalMinutes * 60_000 - dispatchLeadSeconds * 1000;
-  if (nowMs < dueAt) {
-    safeLog(
-      "not_due remaining_seconds=" +
-      Math.max(1, Math.ceil((dueAt - nowMs) / 1000)) +
-      " interval_minutes=" + intervalMinutes +
-      " dispatch_lead_seconds=" + dispatchLeadSeconds
-    );
-    return;
-  }
 
   const headers = {
     "Accept": "application/vnd.github+json",
@@ -164,6 +155,16 @@ async function runWatchdog(env, nowMs = Date.now(), fetchImpl = fetch) {
 
   if (activeRuns.length > 0) {
     safeLog("publisher_active; no_duplicate_dispatch");
+    return;
+  }
+
+  if (nowMs < dueAt) {
+    safeLog(
+      "not_due remaining_seconds=" +
+      Math.max(1, Math.ceil((dueAt - nowMs) / 1000)) +
+      " interval_minutes=" + intervalMinutes +
+      " dispatch_lead_seconds=" + dispatchLeadSeconds
+    );
     return;
   }
 
