@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/dayan-filo-login-check.yml"
+      - "src/dayan_engine/destinations/filo.py"
+      - "tests/test_external_destinations.py"
 
 permissions:
   contents: read
