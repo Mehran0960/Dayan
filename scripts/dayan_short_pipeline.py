@@ -3975,6 +3975,8 @@ def publish_best_review_short() -> bool:
 
     # A narrowly scoped, owner-requested one-shot override for this exact push.
     # It cannot affect scheduled runs or reruns of the same workflow attempt.
+    test_channel_only = os.getenv("DAYAN_TEST_CHANNEL_ONLY", "").strip().lower() == "true"
+    test_channel_marker = False
     one_shot_review = False
     bulk_caption_refresh = False
     include_order_terms_video = False
@@ -3997,6 +3999,7 @@ def publish_best_review_short() -> bool:
                 commit_message = str(
                     (event_payload.get("head_commit") or {}).get("message") or ""
                 )
+                test_channel_marker = "[DAYAN_TEST_CHANNEL_ONLY]" in commit_message
                 one_shot_review = (
                     _is_owner_one_shot_review(commit_message)
                     or "[DAYAN_SCHEDULE_REPAIR]" in commit_message
@@ -4055,6 +4058,17 @@ def publish_best_review_short() -> bool:
                 required_product_code = None
                 required_source_id = None
                 edit_message_id = None
+    if test_channel_only:
+        if not test_channel_marker:
+            raise RuntimeError("Test-channel-only mode requires its explicit owner commit marker.")
+        if TARGET_CHANNEL != "@testeentesharedayan":
+            raise RuntimeError("Test-channel-only mode is hard-locked to @testeentesharedayan.")
+        if not required_product_code or not required_source_id:
+            raise RuntimeError("Test-channel-only mode requires an exact Dayan source/product lock.")
+        if edit_message_id or rubika_only_test:
+            raise RuntimeError("Test-channel-only mode cannot be combined with edit or Rubika-only modes.")
+        one_shot_review = True
+
     include_order_terms_video = _should_include_order_terms_video(
         edit_media_target_requested,
         explicitly_requested=include_order_terms_video,
@@ -4138,7 +4152,7 @@ def publish_best_review_short() -> bool:
         "used": 0,
         "limit": engine.MAX_PRICE_CHECK_CANDIDATES_PER_RUN,
     }
-    if edit_message_id or rubika_only_test:
+    if edit_message_id or rubika_only_test or test_channel_only:
         edit_candidates = []
         for item in posts:
             source_id = int(item.get("source_message_id", 0) or 0)
@@ -4146,17 +4160,29 @@ def publish_best_review_short() -> bool:
             if (
                 source_id == required_source_id
                 and str((ref or {}).get("code", "")) == required_product_code
-                and item.get("video_url")
+                and (item.get("video_url") or item.get("source_video_available"))
             ):
                 candidate = dict(item)
                 candidate["media_type"] = "video"
                 edit_candidates.append(candidate)
         if not edit_candidates:
-            raise RuntimeError("The exact source video for the requested existing post is no longer available.")
+            raise RuntimeError("The exact locked Dayan source video is no longer available.")
         chosen, product_ref, product_details, _ = engine.select_next_price_verified_candidate(
-            edit_candidates, overrides, set(), store_base, state
+            edit_candidates,
+            overrides,
+            set(),
+            store_base,
+            state,
+            allow_published_product_repeats=True,
+            preserve_queue_order=True,
         )
-        if edit_message_id:
+        if test_channel_only:
+            print(
+                f"DAYAN_TEST_CHANNEL_ONLY_LOCKED source={required_source_id} "
+                f"product_code={required_product_code} target={TARGET_CHANNEL}; "
+                "production cooldowns and duplicate ledgers are untouched."
+            )
+        elif edit_message_id:
             print(
                 f"Existing Telegram message edit locked: message_id={edit_message_id} "
                 f"source={required_source_id} product_code={required_product_code}."
@@ -4572,61 +4598,69 @@ def publish_best_review_short() -> bool:
                         f"error={type(exc).__name__}; sibling attempts continue."
                     )
 
-            external_env = dict(os.environ)
-            if not rubika_only_test:
-                raw_filo_hold = str(state.get("filo_login_backoff_until") or "").strip()
-                try:
-                    filo_hold_until = datetime.fromisoformat(
-                        raw_filo_hold.replace("Z", "+00:00")
-                    ) if raw_filo_hold else None
-                    if filo_hold_until and filo_hold_until.tzinfo is None:
-                        filo_hold_until = filo_hold_until.replace(tzinfo=timezone.utc)
-                except (TypeError, ValueError, OverflowError):
-                    filo_hold_until = None
-                if filo_hold_until and datetime.now(timezone.utc) < filo_hold_until:
-                    external_env["DAYAN_FILO_LOGIN_PAUSED"] = "true"
-                    print(
-                        "DAYAN_FILO_LOGIN_BACKOFF active_until="
-                        + filo_hold_until.isoformat()
-                        + "; other destinations remain enabled."
-                    )
-                else:
-                    state.pop("filo_login_backoff_until", None)
-                    state.pop("filo_login_backoff_reason", None)
-
-                raw_youtube_hold = str(state.get("youtube_upload_hold_until") or "").strip()
-                try:
-                    youtube_hold_until = datetime.fromisoformat(
-                        raw_youtube_hold.replace("Z", "+00:00")
-                    ) if raw_youtube_hold else None
-                    if youtube_hold_until and youtube_hold_until.tzinfo is None:
-                        youtube_hold_until = youtube_hold_until.replace(tzinfo=timezone.utc)
-                except (TypeError, ValueError, OverflowError):
-                    youtube_hold_until = None
-                if youtube_hold_until and datetime.now(timezone.utc) < youtube_hold_until:
-                    external_env["DAYAN_YOUTUBE_UPLOAD_PAUSED"] = "true"
-                    print(
-                        "DAYAN_YOUTUBE_DAILY_LIMIT_HOLD active_until="
-                        + youtube_hold_until.isoformat()
-                        + "; other destinations remain enabled."
-                    )
-                else:
-                    state.pop("youtube_upload_hold_until", None)
-                    state.pop("youtube_upload_hold_reason", None)
-            if rubika_only_test:
-                external_env["DAYAN_DESTINATION_ALLOWLIST"] = "rubika"
-            external_delivery_results = publish_to_destinations(
-                output,
-                title,
-                external_description,
-                env=external_env,
-                on_result=_persist_external_delivery,
-                messenger_caption=caption,
-            )
+            if test_channel_only:
+                # A test-only run must never even invoke the multi-platform dispatcher.
+                external_delivery_results = {}
+                print(
+                    "DAYAN_TEST_CHANNEL_ONLY_EXTERNAL_DESTINATIONS_SKIPPED "
+                    "target=@testeentesharedayan"
+                )
+            else:
+                external_env = dict(os.environ)
+                    if not rubika_only_test:
+                    raw_filo_hold = str(state.get("filo_login_backoff_until") or "").strip()
+                    try:
+                        filo_hold_until = datetime.fromisoformat(
+                            raw_filo_hold.replace("Z", "+00:00")
+                        ) if raw_filo_hold else None
+                        if filo_hold_until and filo_hold_until.tzinfo is None:
+                            filo_hold_until = filo_hold_until.replace(tzinfo=timezone.utc)
+                    except (TypeError, ValueError, OverflowError):
+                        filo_hold_until = None
+                    if filo_hold_until and datetime.now(timezone.utc) < filo_hold_until:
+                        external_env["DAYAN_FILO_LOGIN_PAUSED"] = "true"
+                        print(
+                            "DAYAN_FILO_LOGIN_BACKOFF active_until="
+                            + filo_hold_until.isoformat()
+                            + "; other destinations remain enabled."
+                        )
+                    else:
+                        state.pop("filo_login_backoff_until", None)
+                        state.pop("filo_login_backoff_reason", None)
+    
+                    raw_youtube_hold = str(state.get("youtube_upload_hold_until") or "").strip()
+                    try:
+                        youtube_hold_until = datetime.fromisoformat(
+                            raw_youtube_hold.replace("Z", "+00:00")
+                        ) if raw_youtube_hold else None
+                        if youtube_hold_until and youtube_hold_until.tzinfo is None:
+                            youtube_hold_until = youtube_hold_until.replace(tzinfo=timezone.utc)
+                    except (TypeError, ValueError, OverflowError):
+                        youtube_hold_until = None
+                    if youtube_hold_until and datetime.now(timezone.utc) < youtube_hold_until:
+                        external_env["DAYAN_YOUTUBE_UPLOAD_PAUSED"] = "true"
+                        print(
+                            "DAYAN_YOUTUBE_DAILY_LIMIT_HOLD active_until="
+                            + youtube_hold_until.isoformat()
+                            + "; other destinations remain enabled."
+                        )
+                    else:
+                        state.pop("youtube_upload_hold_until", None)
+                        state.pop("youtube_upload_hold_reason", None)
+                if rubika_only_test:
+                    external_env["DAYAN_DESTINATION_ALLOWLIST"] = "rubika"
+                external_delivery_results = publish_to_destinations(
+                    output,
+                    title,
+                    external_description,
+                    env=external_env,
+                    on_result=_persist_external_delivery,
+                    messenger_caption=caption,
+                )
     source_id = int(chosen["source_message_id"])
     code = str(product_ref["code"])
     edited_at = datetime.now(engine.TIMEZONE).isoformat()
-    if not edit_message_id and not rubika_only_test:
+    if not edit_message_id and not rubika_only_test and not test_channel_only:
         source_history = state.setdefault("source_last_published_at", {})
         if not isinstance(source_history, dict):
             source_history = {}
@@ -4724,6 +4758,31 @@ def publish_best_review_short() -> bool:
             "qa_delivery_error": qa_error,
             "external_deliveries": external_delivery_results,
         })
+    elif test_channel_only:
+        # Keep test-only duplicate tracking separate from every production ledger/cadence.
+        state.setdefault("test_sent_source_ids", []).append(source_id)
+        state["test_sent_source_ids"] = list(dict.fromkeys(
+            int(value) for value in state["test_sent_source_ids"]
+        ))[-engine.MAX_SENT_IDS:]
+        state.setdefault("test_sent_product_codes", []).append(code)
+        state["test_sent_product_codes"] = list(dict.fromkeys(
+            str(value) for value in state["test_sent_product_codes"]
+        ))[-engine.MAX_SENT_IDS:]
+        state.setdefault("test_publications", []).append({
+            "source_message_id": source_id,
+            "product_code": code,
+            "destination_message_id": int(message_id),
+            "published_at": edited_at,
+            "target": TARGET_CHANNEL,
+            "publication_scope": "test_only",
+            "sms_code": str(sms_order.get("sms_code") or ""),
+            "sms_number": str(sms_order.get("sms_number") or ""),
+        })
+        state["test_publications"] = state["test_publications"][-100:]
+        state["last_test_channel_only_at"] = edited_at
+        state["last_test_channel_only_source_id"] = source_id
+        state["last_test_channel_only_product_code"] = code
+        state["last_test_channel_only_message_id"] = int(message_id)
     elif edit_message_id:
         for record in state.get("review_shorts", []):
             if int(record.get("destination_message_id", 0) or 0) == edit_message_id:
@@ -4764,9 +4823,17 @@ def publish_best_review_short() -> bool:
         for name, item in external_delivery_results.items()
     )
     run_label = (
-        "RUBIKA_ONLY_MANUAL_TEST"
-        if rubika_only_test
-        else ("EDITED" if edit_message_id else ("SENT" if qa_status == "sent" else "EXTERNAL_ATTEMPTED"))
+        "TEST_CHANNEL_ONLY_SENT"
+        if test_channel_only and qa_status == "sent"
+        else (
+            "TEST_CHANNEL_ONLY_FAILED"
+            if test_channel_only
+            else (
+                "RUBIKA_ONLY_MANUAL_TEST"
+                if rubika_only_test
+                else ("EDITED" if edit_message_id else ("SENT" if qa_status == "sent" else "EXTERNAL_ATTEMPTED"))
+            )
+        )
     )
     print(
         f"DAYAN {run_label} source={source_id} product_code={code} "
@@ -4784,7 +4851,12 @@ if __name__ == "__main__":
                 "and the candidate diagnostic codes above."
             )
     except Exception as exc:
-        if os.getenv("DAYAN_RUBIKA_ONLY_TEST", "").strip().lower() == "true":
+        if os.getenv("DAYAN_TEST_CHANNEL_ONLY", "").strip().lower() == "true":
+            failed_state = engine.read_json(engine.STATE_FILE, {})
+            failed_state["last_test_channel_only_failure_at"] = datetime.now(engine.TIMEZONE).isoformat()
+            failed_state["last_test_channel_only_failure"] = type(exc).__name__
+            engine.write_state(failed_state)
+        elif os.getenv("DAYAN_RUBIKA_ONLY_TEST", "").strip().lower() == "true":
             failed_state = engine.read_json(engine.STATE_FILE, {})
             failed_state["last_rubika_test_failure_at"] = datetime.now(engine.TIMEZONE).isoformat()
             failed_state["last_rubika_test_failure"] = type(exc).__name__
