@@ -29,13 +29,27 @@ class KeystoreRestoreTest {
         assertNotNull("Pass -e mode create or verify", mode)
 
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
 
         when (mode) {
-            "create" -> createProbeKey(keyStore, prefs)
-            "verify" -> verifyRestoredProbeKey(keyStore, prefs)
+            "create" -> {
+                val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+                createProbeKey(keyStore, prefs)
+            }
+            "verify" -> {
+                val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+                verifyRestoredProbeKey(keyStore, prefs)
+            }
+            "verify_data" -> verifyRestoredAppData(prefs)
             else -> throw AssertionError("Unsupported probe mode")
         }
+    }
+
+    private fun verifyRestoredAppData(prefs: android.content.SharedPreferences) {
+        assertTrue("Probe app preferences were not restored", prefs.contains(KEY_PAYLOAD))
+        assertTrue(
+            "Restored app preference payload does not match",
+            prefs.getString(KEY_PAYLOAD, null) == PROBE_PAYLOAD
+        )
     }
 
     private fun createProbeKey(keyStore: KeyStore, prefs: android.content.SharedPreferences) {
