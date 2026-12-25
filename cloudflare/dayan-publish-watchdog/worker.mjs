@@ -3,10 +3,10 @@ const WORKFLOW_FILE = "dayan-auto-publish.yml";
 const STATE_URL =
   "https://raw.githubusercontent.com/Mehran0960/Dayan/main/scripts/dayan_test_publisher/state.json";
 const GITHUB_API = "https://api.github.com/repos/" + REPOSITORY;
-const MIN_INTERVAL_MINUTES = 47;
-const MAX_INTERVAL_MINUTES = 47;
+const MIN_INTERVAL_MINUTES = 40;
+const MAX_INTERVAL_MINUTES = 40;
 const RECENT_RUN_GRACE_MINUTES = 6;
-const STALE_RUN_TIMEOUT_MINUTES = 45;
+const STALE_RUN_TIMEOUT_MINUTES = 70;
 
 function safeLog(message) {
   // Never log tokens, response bodies, or request headers.
@@ -20,7 +20,7 @@ function parseTimestamp(value) {
 
 function clampInterval(value) {
   const parsed = Number.parseInt(value, 10);
-  if (!Number.isFinite(parsed)) return 47;
+  if (!Number.isFinite(parsed)) return 40;
   return Math.max(MIN_INTERVAL_MINUTES, Math.min(MAX_INTERVAL_MINUTES, parsed));
 }
 
@@ -201,7 +201,7 @@ async function runWatchdog(env, nowMs = Date.now(), fetchImpl = fetch) {
     safeLog(
       "dispatch_accepted interval_minutes=" + intervalMinutes +
       " dispatch_lead_seconds=" + dispatchLeadSeconds +
-      " success_to_success_target_minutes=47 missed_schedule_recovery=true"
+      " success_to_success_target_minutes=40 missed_schedule_recovery=true"
     );
   } else {
     safeLog("dispatch_failed http_status=" + dispatchResponse.status);
