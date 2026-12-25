@@ -1,0 +1,125 @@
+name: Clean up temporary Aparat test artifacts
+
+on:
+  push:
+    branches: [feat/aparat-shorts-pipeline-foundation]
+    paths:
+      - ".github/workflows/cleanup-aparat-test-artifacts.yml"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: dayan-aparat-artifact-cleanup
+  cancel-in-progress: false
+
+jobs:
+  prune-test-artifacts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Remove superseded Aparat test artifacts and preserve the latest useful outputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import urllib.error
+          import urllib.request
+          from collections import defaultdict
+
+          repository = os.environ["GITHUB_REPOSITORY"]
+          token = os.environ["GH_TOKEN"]
+          api = f"https://api.github.com/repos/{repository}"
+          headers = {
+              "Accept": "application/vnd.github+json",
+              "Authorization": f"Bearer {token}",
+              "X-GitHub-Api-Version": "2022-11-28",
+              "User-Agent": "dayan-aparat-artifact-cleanup",
+          }
+
+          def request(path, method="GET"):
+              req = urllib.request.Request(api + path, headers=headers, method=method)
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  data = response.read()
+                  return json.loads(data.decode()) if data else None
+
+          active_runs = set()
+          page = 1
+          while True:
+              payload = request(f"/actions/runs?per_page=100&page={page}")
+              runs = payload.get("workflow_runs", [])
+              active_runs.update(
+                  str(run["id"]) for run in runs
+                  if run.get("status") in {"queued", "in_progress", "pending"}
+              )
+              if len(runs) < 100:
+                  break
+              page += 1
+
+          artifacts = []
+          page = 1
+          while True:
+              payload = request(f"/actions/artifacts?per_page=100&page={page}")
+              batch = payload.get("artifacts", [])
+              artifacts.extend(batch)
+              if len(batch) < 100:
+                  break
+              page += 1
+
+          removable_names = {
+              "dayan-aparat-restore-apks",
+              "dayan-aparat-diagnostic-debug-apk",
+              "dayan-aparat-cloud-emulator-smoke",
+              "dayan-aparat-session-restore-probe",
+          }
+          keep_latest_names = {
+              "dayan-aparat-diagnostic-smoke",
+              "dayan-aparat-shorts-existing-sample",
+          }
+
+          grouped = defaultdict(list)
+          for artifact in artifacts:
+              if not artifact.get("expired", False):
+                  grouped[artifact.get("name", "")].append(artifact)
+
+          candidates = []
+          for name, group in grouped.items():
+              if name in removable_names:
+                  candidates.extend(group)
+              elif name in keep_latest_names:
+                  completed = [
+                      item for item in group
+                      if str(item.get("workflow_run", {}).get("id", "")) not in active_runs
+                  ]
+                  completed.sort(key=lambda item: item.get("created_at", ""), reverse=True)
+                  candidates.extend(completed[1:])
+
+          deleted_bytes = 0
+          deleted_count = 0
+          skipped_active = 0
+          for artifact in candidates:
+              run_id = str(artifact.get("workflow_run", {}).get("id", ""))
+              if run_id in active_runs:
+                  skipped_active += 1
+                  continue
+              artifact_id = artifact["id"]
+              try:
+                  request(f"/actions/artifacts/{artifact_id}", method="DELETE")
+                  deleted_count += 1
+                  deleted_bytes += int(artifact.get("size_in_bytes", 0))
+                  print(f"Deleted {artifact.get('name')} artifact {artifact_id} ({artifact.get('size_in_bytes', 0)} bytes)")
+              except urllib.error.HTTPError as error:
+                  if error.code == 404:
+                      continue
+                  raise
+
+          print(
+              f"Cleanup complete: {deleted_count} artifacts, {deleted_bytes} bytes reclaimed; "
+              f"{skipped_active} active-run artifacts preserved."
+          )
+          PY
