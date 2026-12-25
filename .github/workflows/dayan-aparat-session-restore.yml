@@ -469,7 +469,7 @@ jobs:
           test "$BOOTED" = "1"
           adb -s emulator-5556 shell pm list instrumentation | tee "$RUNNER_TEMP/fresh-runner-instrumentation-list.txt"
           grep -Fq "instrumentation:ir.dayan.aparatagent.debug.test/androidx.test.runner.AndroidJUnitRunner" "$RUNNER_TEMP/fresh-runner-instrumentation-list.txt"
-          adb -s emulator-5556 shell am instrument -w -e mode verify ir.dayan.aparatagent.debug.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/keystore-fresh-runner-restore.txt"
+          timeout 180 adb -s emulator-5556 shell am instrument -w -e mode verify ir.dayan.aparatagent.debug.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/keystore-fresh-runner-restore.txt"
           grep -q "OK (1 test)" "$RUNNER_TEMP/keystore-fresh-runner-restore.txt"
           adb -s emulator-5556 shell pm path com.aparat
           adb -s emulator-5556 shell monkey -p com.aparat 1 >/dev/null 2>&1 || true
