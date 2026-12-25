@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   publish-one-test-video:
-    if: github.actor == 'Mehran0960' && github.ref == 'refs/heads/main'
+    if: ${{ false }} # TEMP: Dayan publishing paused pending visual template confirmation
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
