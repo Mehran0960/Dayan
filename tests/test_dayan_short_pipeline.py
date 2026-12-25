@@ -610,11 +610,12 @@ def test_caption_contains_sms_instruction_and_encoded_affiliate_url_in_fixed_lay
     assert caption.count(divider) == 3
     assert len(divider) <= 12
     assert caption.index(divider) < caption.index("💰 قیمت: ۱،۲۳۴،۰۰۰ تومان")
-    assert caption.index("💰 قیمت: ۱،۲۳۴،۰۰۰ تومان") < caption.index("لینک اختصاصی خرید")
-    assert "ثبت سفارش" not in caption
-    assert "ارسال عدد" not in caption
-    assert "💳 پرداخت درب منزل\n🔁 ضمانت مرجوعی" in caption
+    assert caption.index("💰 قیمت: ۱،۲۳۴،۰۰۰ تومان") < caption.index("✅ ثبت سفارش :")
+    assert "✅ ثبت سفارش :" in caption
+    assert "📩 ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱" in caption
+    assert "🔗 لینک اختصاصی خرید" in caption
     assert 'href="https://shop.affdn.ir/fastcart/12345?a=1&amp;b=2"' in caption
+    assert "https://shop.affdn.ir/fastcart/12345?a=1&amp;b=2</a>" in caption
     assert "ویژگی کاربردی محصول" not in caption
     assert "ضمانت تعویض و برگشت" not in caption
     assert "کد محصول:" not in caption
@@ -624,12 +625,17 @@ def test_caption_contains_sms_instruction_and_encoded_affiliate_url_in_fixed_lay
         "────────────", "",
         "💰 قیمت: ۱،۲۳۴،۰۰۰ تومان", "",
         "────────────", "",
-        '🔗 <a href="https://shop.affdn.ir/fastcart/12345?a=1&amp;b=2">لینک اختصاصی خرید</a>', "",
+        "✅ ثبت سفارش :",
+        "📩 ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱", "",
+        "🔗 لینک اختصاصی خرید",
+        '<a href="https://shop.affdn.ir/fastcart/12345?a=1&amp;b=2">https://shop.affdn.ir/fastcart/12345?a=1&amp;b=2</a>', "",
         "────────────", "",
         "💳 پرداخت درب منزل",
-        "🔁 ضمانت مرجوعی", "", "\u200b",
+        "🔁 ضمانت مرجوعی", "",
+        "@OfferChin", "",
     ]
-    assert caption.endswith("\n\n\u200b")
+    assert caption.endswith("\n\n")
+
 
 
 def test_remaining_video_candidates_excludes_only_the_chosen_source_and_keeps_rank_order():
@@ -692,9 +698,10 @@ def test_caption_uses_banner_features_without_rewriting_the_sms_instruction():
     assert "چراغ قوه چند کاره انزو" not in caption
     assert "طراحی ضد آب" not in caption
     assert "۴ حالت نوردهی" not in caption
-    assert "ثبت سفارش" not in caption
-    assert "ارسال عدد" not in caption
-    assert "🔗 <a href=" in caption
+    assert "✅ ثبت سفارش :" in caption
+    assert "📩 ارسال عدد ۱۱۲۷۹۱۲ به شماره ۱۰۰۰۸۱" in caption
+    assert "🔗 لینک اختصاصی خرید" in caption
+    assert "https://irangajet.affdn.ir/fastcart/41669</a>" in caption
     assert "💳 پرداخت درب منزل\n🔁 ضمانت مرجوعی" in caption
     assert "قیمت: ۹۶۹،۰۰۰ تومان" in caption
     assert caption.endswith("\n\n\u200b")
@@ -1249,8 +1256,8 @@ def test_caption_uses_key_features_full_price_and_requested_sms_layout():
     assert "💰 قیمت: ۱،۷۳۹،۰۰۰ تومان" in caption
     assert "جنس رویه: چرم مصنوعی" not in caption
     assert "جنس زیره: Pu" not in caption
-    assert "ثبت سفارش" not in caption
-    assert "ارسال عدد" not in caption
+    assert "✅ ثبت سفارش :" in caption
+    assert "📩 ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱" in caption
     assert "💳 پرداخت درب منزل\n🔁 ضمانت مرجوعی" in caption
     assert "ضمانت تعویض و برگشت" not in caption
     assert 'href="https://irangajet.affdn.ir/fastcart/49932"' in caption
@@ -1369,8 +1376,8 @@ def test_caption_preserves_one_visually_blank_final_line_for_telegram():
         sms_instruction="ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱",
     )
     lines = caption.splitlines()
-    assert lines[-3:] == ["🔁 ضمانت مرجوعی", "", "\u200b"]
-    assert caption.endswith("\n\n\u200b")
+    assert lines[-4:] == ["🔁 ضمانت مرجوعی", "", "@OfferChin", ""]
+    assert caption.endswith("\n\n")
 
 
 def test_order_terms_video_edit_is_limited_to_explicitly_approved_qa_posts():
