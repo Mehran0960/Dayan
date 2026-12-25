@@ -106,10 +106,13 @@ jobs:
             adb wait-for-device
             adb shell am force-stop com.aparat
             adb shell am force-stop ir.dayan.aparatagent.debug
-            adb shell 'cd /data && for p in user/0/com.aparat user_de/0/com.aparat user/0/ir.dayan.aparatagent.debug user_de/0/ir.dayan.aparatagent.debug misc/keystore misc/keystore2 misc/vold system_de/0/spblob; do [ -e "$p" ] && echo "$p"; done' | tr -d '\r' > "$RUNNER_TEMP/aparat-data-paths.txt"
+            adb shell 'cd /data && for p in user/0/com.aparat user_de/0/com.aparat user/0/ir.dayan.aparatagent.debug user_de/0/ir.dayan.aparatagent.debug misc/keystore misc/keystore2 misc/vold misc/gatekeeper system_de/0/spblob system/locksettings.db system/locksettings.db-wal system/locksettings.db-shm system_de/0/locksettings.db system_de/0/locksettings.db-wal system_de/0/locksettings.db-shm system/users/0; do [ -e "$p" ] && echo "$p"; done' | tr -d '\r' > "$RUNNER_TEMP/aparat-data-paths.txt"
+            adb shell pm list packages -U | tr -d '\r' | grep -E '^package:(com\.aparat|ir\.dayan\.aparatagent\.debug) uid:' | sort > "$RUNNER_TEMP/package-uids.txt"
+            test "$(wc -l < "$RUNNER_TEMP/package-uids.txt")" -eq 2
             grep -Fxq "user/0/com.aparat" "$RUNNER_TEMP/aparat-data-paths.txt"
             grep -Fxq "user/0/ir.dayan.aparatagent.debug" "$RUNNER_TEMP/aparat-data-paths.txt"
             grep -Eq "^misc/keystore(2)?$" "$RUNNER_TEMP/aparat-data-paths.txt"
+            grep -Fxq "misc/vold" "$RUNNER_TEMP/aparat-data-paths.txt"
             PATHS="$(paste -sd ' ' "$RUNNER_TEMP/aparat-data-paths.txt")" && adb exec-out sh -c "cd /data && tar -cpf - $PATHS" | gzip -9 > "$RUNNER_TEMP/aparat-user-data.tar.gz"
             test -s "$RUNNER_TEMP/aparat-user-data.tar.gz"
             echo "Captured application and Android Keystore state: $(stat -c '%s' "$RUNNER_TEMP/aparat-user-data.tar.gz") bytes"
@@ -128,6 +131,7 @@ jobs:
           cp android/aparat-agent/app/build/outputs/apk/debug/app-debug.apk artifacts/aparat-session-test/aparat-agent-debug.apk
           cp android/aparat-agent/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk artifacts/aparat-session-test/aparat-agent-test.apk
           cp "$RUNNER_TEMP/aparat-data-paths.txt" artifacts/aparat-session-test/snapshot-paths.txt
+          cp "$RUNNER_TEMP/package-uids.txt" artifacts/aparat-session-test/package-uids.txt
 
       - name: Upload official and diagnostic APKs for independent restore runner
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -431,6 +435,8 @@ jobs:
           adb -s emulator-5556 install -r "$RUNNER_TEMP/aparat-restore-apks/aparat-agent-test.apk"
           adb -s emulator-5556 shell pm list packages | grep -Fx "package:com.aparat"
           adb -s emulator-5556 shell pm list packages | grep -Fx "package:ir.dayan.aparatagent.debug"
+          adb -s emulator-5556 shell pm list packages -U | tr -d '\r' | grep -E '^package:(com\.aparat|ir\.dayan\.aparatagent\.debug) uid:' | sort > "$RUNNER_TEMP/fresh-package-uids.txt"
+          diff -u "$RUNNER_TEMP/aparat-restore-apks/package-uids.txt" "$RUNNER_TEMP/fresh-package-uids.txt"
           adb -s emulator-5556 root
           adb -s emulator-5556 wait-for-device
           adb -s emulator-5556 shell am force-stop com.aparat
