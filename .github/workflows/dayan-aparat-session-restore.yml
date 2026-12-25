@@ -149,7 +149,7 @@ jobs:
           SNAPSHOT_ID="$(cat "$RUNNER_TEMP/snapshot-id.txt")"
           curl --fail --silent --show-error \
             --header "Authorization: Bearer $DAYAN_VAULT_OIDC_TOKEN" \
-            "https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev/snapshot/latest" \
+            "https://dayan-aparat-key-vault.m-hoseyni-6966.workers.dev/snapshot/latest?snapshot_id=$SNAPSHOT_ID" \
             -o "$RUNNER_TEMP/latest.json"
           jq -e --arg id "$SNAPSHOT_ID" '.ok == true and .snapshot.snapshot_id == $id' "$RUNNER_TEMP/latest.json"
           jq -n --arg snapshot_id "$SNAPSHOT_ID" '{snapshot_id:$snapshot_id}' > "$RUNNER_TEMP/unwrap.json"
