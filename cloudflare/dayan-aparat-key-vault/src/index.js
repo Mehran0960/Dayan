@@ -305,10 +305,19 @@ async function handleSnapshotCommit(request, env) {
 }
 async function handleSnapshotLatest(request, env) {
   if (!await authorized(request)) return reply({ ok: false, error: "unauthorized" }, 401);
+  const url = new URL(request.url);
+  const snapshotId = url.searchParams.get("snapshot_id");
+  if (snapshotId && !validSnapshotId(snapshotId)) {
+    return reply({ ok: false, error: "invalid_snapshot_id" }, 400);
+  }
   try {
-    const snapshot = await env.VAULT_DB.prepare(
-      "SELECT snapshot_id,created_at,run_id,chunk_count,ciphertext_bytes,plaintext_bytes,chunk_bytes,iv_b64,auth_tag_b64,ciphertext_sha256,plaintext_sha256,app_version_code,schema_version FROM dayan_aparat_snapshots WHERE status='ready' ORDER BY created_at DESC LIMIT 1"
-    ).first();
+    const baseSelect = "SELECT snapshot_id,created_at,run_id,chunk_count,ciphertext_bytes,plaintext_bytes,chunk_bytes,iv_b64,auth_tag_b64,ciphertext_sha256,plaintext_sha256,app_version_code,schema_version FROM dayan_aparat_snapshots WHERE status='ready'";
+    const snapshot = snapshotId
+      ? await env.VAULT_DB.prepare(baseSelect + " AND snapshot_id=?").bind(snapshotId).first()
+      : await env.VAULT_DB.prepare(baseSelect + " ORDER BY created_at DESC LIMIT 1").first();
+    if (snapshotId && !snapshot) {
+      return reply({ ok: false, error: "snapshot_not_found" }, 404);
+    }
     return reply({ ok: true, snapshot: snapshot || null });
   } catch {
     return reply({ ok: false, error: "snapshot_read_failed" }, 503);
