@@ -1564,6 +1564,29 @@ def test_rubika_video_resolves_channel_username_before_upload(tmp_path):
 
 
 
+def test_rubika_upload_host_reports_status_when_error_code_is_missing():
+    import pytest
+    from dayan_engine.destinations.messengers import (
+        MessengerDeliveryError,
+        _decode_rubika_upload_response,
+    )
+
+    class FakeResponse:
+        status_code = 200
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"status": "ERROR"}
+
+    with pytest.raises(MessengerDeliveryError) as caught:
+        _decode_rubika_upload_response(FakeResponse())
+
+    assert caught.value.code == "rubika_video_upload_status_error"
+    assert caught.value.submission_started is False
+
+
 def test_rubika_video_upload_rejects_explicit_upload_host_errors(tmp_path):
     import pytest
     from dayan_engine.destinations.messengers import (
