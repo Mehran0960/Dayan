@@ -79,7 +79,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
           ls -l /dev/kvm
 
-      - name: Install Aparat and create a persistent Keystore probe in cloud Android
+      - name: Install Aparat and create an app-private-data probe in cloud Android
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 35
@@ -110,9 +110,9 @@ jobs:
             grep -Fxq "user/0/ir.dayan.aparatagent.debug" "$RUNNER_TEMP/aparat-data-paths.txt"
             PATHS="$(paste -sd ' ' "$RUNNER_TEMP/aparat-data-paths.txt")" && adb exec-out sh -c "cd /data && tar -cpf - $PATHS" | gzip -9 > "$RUNNER_TEMP/aparat-user-data.tar.gz"
             test -s "$RUNNER_TEMP/aparat-user-data.tar.gz"
-            echo "Captured application and Android Keystore state: $(stat -c '%s' "$RUNNER_TEMP/aparat-user-data.tar.gz") bytes"
-            echo "Aparat and diagnostic agent installed; app and Keystore data captured."
-      - name: Validate minimal Android app and Keystore snapshot
+            echo "Captured application-private data: $(stat -c '%s' "$RUNNER_TEMP/aparat-user-data.tar.gz") bytes"
+            echo "Aparat and diagnostic agent installed; app-private data captured."
+      - name: Validate minimal Android app-private-data snapshot
         shell: bash
         run: |
           set -euo pipefail
@@ -123,7 +123,7 @@ jobs:
           grep -Eq '^user/0/ir\.dayan\.aparatagent\.debug(/|$)' "$RUNNER_TEMP/snapshot-entries.txt"
           grep -Fq 'shared_prefs/dayan_session_restore_probe.xml' "$RUNNER_TEMP/snapshot-entries.txt"
           ARCHIVE_BYTES="$(stat -c '%s' "$RUNNER_TEMP/aparat-user-data.tar.gz")"
-          echo "Minimal encrypted Android app/Keystore snapshot bytes: $ARCHIVE_BYTES"
+          echo "Minimal encrypted Android app-private-data snapshot bytes: $ARCHIVE_BYTES"
           test "$ARCHIVE_BYTES" -le 157286384
           mkdir -p artifacts/aparat-session-test
           cp "$RUNNER_TEMP/aparat.apk" artifacts/aparat-session-test/aparat.apk
@@ -409,7 +409,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Restore Android app and Keystore state on fresh runner
+      - name: Restore Android app-private data on fresh runner
         shell: bash
         run: |
           set -euo pipefail
@@ -470,13 +470,13 @@ jobs:
           echo "RESTORE: root access verified"
           timeout 30 adb -s emulator-5556 shell am force-stop com.aparat
           timeout 30 adb -s emulator-5556 shell am force-stop ir.dayan.aparatagent.debug
-          echo "RESTORE: transferring file-level app and Keystore archive"
+          echo "RESTORE: transferring file-level app-private-data archive"
           timeout 90 adb -s emulator-5556 push "$RUNNER_TEMP/aparat-user-data.tar" /data/local/tmp/aparat-user-data.tar
-          echo "RESTORE: extracting original app and Keystore data"
+          echo "RESTORE: extracting app-private-data archive"
           timeout 120 adb -s emulator-5556 shell "cd /data && tar -xpf /data/local/tmp/aparat-user-data.tar"
           timeout 30 adb -s emulator-5556 shell "test -f /data/user/0/ir.dayan.aparatagent.debug/shared_prefs/dayan_session_restore_probe.xml"
-          echo "RESTORE: app preferences and Keystore database present"
-          echo "RESTORE: relabeling only restored app and Keystore paths; device-wide encryption/lock metadata remains native to this emulator"
+          echo "RESTORE: app-private preferences file is present"
+          echo "RESTORE: relabeling only restored app-private paths; device Keystore remains native to this emulator"
           timeout 120 adb -s emulator-5556 shell "restorecon -RF /data/user/0/com.aparat /data/user_de/0/com.aparat /data/user/0/ir.dayan.aparatagent.debug /data/user_de/0/ir.dayan.aparatagent.debug || true"
           echo "RESTORE: rebooting Android"
           adb -s emulator-5556 reboot || true
@@ -517,11 +517,11 @@ jobs:
           echo "RESTORE: verifying restored app-private preferences without copying device-bound Keystore material"
           VERIFY_OK=""
           for attempt in $(seq 1 5); do
-            if timeout 180 adb -s emulator-5556 shell am instrument -w -e mode verify_data ir.dayan.aparatagent.debug.test/androidx.test.runner.AndroidJUnitRunner > "$RUNNER_TEMP/keystore-fresh-runner-restore.txt" 2>&1; then
+            if timeout 180 adb -s emulator-5556 shell am instrument -w -e mode verify_data ir.dayan.aparatagent.debug.test/androidx.test.runner.AndroidJUnitRunner > "$RUNNER_TEMP/app-data-fresh-runner-restore.txt" 2>&1; then
               VERIFY_OK="yes"
               break
             fi
-            echo "RESTORE: Keystore verification invocation failed (attempt $attempt); reconnecting ADB"
+            echo "RESTORE: app-private-data verification invocation failed (attempt $attempt); reconnecting ADB"
             adb reconnect device >/dev/null 2>&1 || true
             sleep 4
           done
