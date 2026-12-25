@@ -1,0 +1,64 @@
+name: Dayan Filo Login-only Verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/dayan-filo-login-check.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dayan-filo-login-only-check
+  cancel-in-progress: false
+
+jobs:
+  verify-login:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Check out trusted main branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.11"
+
+      - name: Install Dayan and browser dependencies
+        run: |
+          python -m pip install --upgrade pip --retries 3 --timeout 60
+          python -m pip install . --retries 3 --timeout 60
+          python -m playwright install --with-deps chromium
+
+      - name: Verify Filo login and upload-page access only
+        env:
+          FILO_USER: ${{ secrets.FILO_USER }}
+          FILO_PASS: ${{ secrets.FILO_PASS }}
+          PYTHONUNBUFFERED: "1"
+        run: |
+          python - <<'PY'
+          import sys
+          from dayan_engine.destinations.filo import FiloUploadError, verify_filo_login
+
+          try:
+              result = verify_filo_login()
+          except FiloUploadError as exc:
+              print(f"FILO_LOGIN_CHECK_FAILED code={exc.code}")
+              raise SystemExit(1)
+          except Exception as exc:
+              print(f"FILO_LOGIN_CHECK_FAILED code=unexpected_{type(exc).__name__}")
+              raise SystemExit(1)
+
+          print(
+              "FILO_LOGIN_CHECK_OK "
+              f"status={result.get('status')} "
+              f"upload_route_available={str(bool(result.get('upload_route_available'))).lower()} "
+              f"checkbox_count={len(result.get('upload_form_checkboxes') or [])} "
+              "video_uploaded=false"
+          )
+          PY
