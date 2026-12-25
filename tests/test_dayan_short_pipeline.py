@@ -1046,23 +1046,35 @@ def test_branding_text_png_has_plain_website_and_phone_without_panels(tmp_path):
     assert image.size == (1080, 1920)
     transparent = sum(1 for pixel in image.getdata() if pixel[3] == 0)
     assert transparent > 2_000_000
-    top_alpha = sum(image.getpixel((x, y))[3] > 0 for x in range(1080) for y in range(55, 155))
-    phone_alpha = sum(image.getpixel((x, y))[3] > 0 for x in range(1080) for y in range(145, 235))
-    assert top_alpha > 100 and phone_alpha > 100
+    # The old top margin is now empty; both rows overlay the main video frame.
+    old_margin_alpha = sum(
+        image.getpixel((x, y))[3] > 0
+        for x in range(1080) for y in range(55, 235)
+    )
+    phone_alpha = sum(
+        image.getpixel((x, y))[3] > 0
+        for x in range(1080) for y in range(315, 405)
+    )
+    website_alpha = sum(
+        image.getpixel((x, y))[3] > 0
+        for x in range(1080) for y in range(400, 490)
+    )
+    assert old_margin_alpha == 0
+    assert phone_alpha > 100 and website_alpha > 100
     bottom_alpha = sum(image.getpixel((x, y))[3] > 0 for x in range(1080) for y in range(1770, 1880))
     assert bottom_alpha == 0
-    top_color_pixels = sum(
-        1 for x in range(1080) for y in range(55, 155)
-        if image.getpixel((x, y))[3] > 40
-        and max(image.getpixel((x, y))[:3]) - min(image.getpixel((x, y))[:3]) > 25
-    )
     phone_color_pixels = sum(
-        1 for x in range(1080) for y in range(145, 235)
+        1 for x in range(1080) for y in range(315, 405)
         if image.getpixel((x, y))[3] > 40
         and max(image.getpixel((x, y))[:3]) - min(image.getpixel((x, y))[:3]) > 25
     )
-    assert top_color_pixels > 100
+    website_color_pixels = sum(
+        1 for x in range(1080) for y in range(400, 490)
+        if image.getpixel((x, y))[3] > 40
+        and max(image.getpixel((x, y))[:3]) - min(image.getpixel((x, y))[:3]) > 25
+    )
     assert phone_color_pixels > 100
+    assert website_color_pixels > 100
     for glyph in ("🔗", "📞"):
         icon = pipeline._render_color_emoji(glyph, 58)
         assert icon.mode == "RGBA"
