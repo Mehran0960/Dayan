@@ -20,33 +20,29 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Fetch authenticated Shorts Smarties token (GET only)
+      - name: Probe app-shaped Shorts config request without exposing tokens
         env:
           APARAT_COOKIE_HEADER: \${{ secrets.APARAT_COOKIE_HEADER }}
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -z "\${APARAT_COOKIE_HEADER:-}" ]]; then
-            echo "SHORTS_SMARTIES_RESULT cookie_configured=false"
-            exit 1
+          COOKIE=""
+          if [[ -n "\${APARAT_COOKIE_HEADER:-}" ]]; then
+            case "$APARAT_COOKIE_HEADER" in
+              *AuthV1=*) COOKIE="$APARAT_COOKIE_HEADER" ;;
+              *)
+                if [[ "$APARAT_COOKIE_HEADER" == *.*.* && "$APARAT_COOKIE_HEADER" != *" "* ]]; then
+                  COOKIE="AuthV1=$APARAT_COOKIE_HEADER"
+                fi
+                ;;
+            esac
           fi
-          case "$APARAT_COOKIE_HEADER" in
-            *AuthV1=*) COOKIE="$APARAT_COOKIE_HEADER" ;;
-            *)
-              if [[ "$APARAT_COOKIE_HEADER" == *.*.* && "$APARAT_COOKIE_HEADER" != *" "* ]]; then
-                COOKIE="AuthV1=$APARAT_COOKIE_HEADER"
-              else
-                echo "SHORTS_SMARTIES_RESULT cookie_format=unsupported"
-                exit 1
-              fi
-              ;;
-          esac
           BODY="$RUNNER_TEMP/shorts-configs.json"
           STATUS="$(curl --silent --show-error --output "$BODY" --write-out '%{http_code}' \
             --connect-timeout 10 --max-time 25 \
-            --header "Cookie: $COOKIE" \
+            \${COOKIE:+--header "Cookie: $COOKIE"} \
             --header 'Accept: application/json' \
-            --header 'User-Agent: Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36' \
+            --header 'User-Agent: okhttp/5.1.0' \
             --header 'UserAgent: {"an":"Aparat"}' \
             --header 'Origin: https://shorts.aparat.com' \
             --header 'Referer: https://shorts.aparat.com/' \
@@ -63,9 +59,9 @@ jobs:
               raise SystemExit(1)
           outer = data.get("data") if isinstance(data.get("data"), dict) else {}
           smarties = outer.get("smarties") if isinstance(outer.get("smarties"), dict) else {}
-          tokens = smarties.get("token") if isinstance(smarties.get("token"), dict) else {}
-          access = str(tokens.get("access_token") or "")
-          refresh = str(tokens.get("refresh_token") or "")
+          token_data = smarties.get("token") if isinstance(smarties.get("token"), dict) else {}
+          access = str(token_data.get("access_token") or "")
+          refresh = str(token_data.get("refresh_token") or "")
           claims = {}
           if access.count(".") == 2:
               try:
@@ -73,10 +69,12 @@ jobs:
                   encoded += "=" * (-len(encoded) % 4)
                   decoded = json.loads(base64.urlsafe_b64decode(encoded.encode()))
                   for key in ("user_id", "userId", "sub", "device_id", "exp", "iat"):
-                      if key in decoded and isinstance(decoded[key], (str, int, float, bool)):
-                          claims[key] = decoded[key]
+                      value = decoded.get(key)
+                      if isinstance(value, (str, int, float, bool)):
+                          claims[key] = value
               except Exception:
                   pass
+          url = str(smarties.get("url") or "")
           print("SHORTS_SMARTIES_RESULT " + json.dumps({
               "http": status,
               "status": data.get("status"),
@@ -87,23 +85,9 @@ jobs:
               "access_token_length": len(access),
               "refresh_token_length": len(refresh),
               "safe_token_claims": claims,
-              "upload_url_present": bool(smarties.get("url")),
+              "smarties_url_host": __import__("urllib.parse", fromlist=["urlsplit"]).urlsplit(url).hostname if url else None,
+              "private_token_values_omitted": True,
           }, ensure_ascii=False, sort_keys=True))
           if status != "200" or str(data.get("status") or "").lower() not in ("ok", "success") or not access:
               raise SystemExit(1)
-          with open("shorts-smarties-token.json", "w", encoding="utf-8") as f:
-              json.dump({
-                  "access_token": access,
-                  "refresh_token": refresh,
-                  "expires_in": tokens.get("expires_in"),
-                  "token_type": tokens.get("token_type"),
-              }, f)
           PY
-
-      - name: Preserve token bundle privately for this one-run test
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: aparat-shorts-smarties-token-probe
-          path: shorts-smarties-token.json
-          if-no-files-found: error
-          retention-days: 1
