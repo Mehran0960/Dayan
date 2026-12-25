@@ -15187,7 +15187,7 @@
             "video_id": "74980350"
           },
           "completed_at": "2026-12-25T02:53:02.919989+00:00",
-          "last_verified_at": "2026-12-25T07:05:19.603653+00:00"
+          "last_verified_at": "2026-12-25T11:21:43.491984+00:00"
         },
         "filo": {
           "status": "retry",
@@ -15398,12 +15398,12 @@
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
             "title": "ماساژور شارژی کف پا مدل 39981",
-            "process": "transferring",
+            "process": "done",
             "is_hidden": null,
             "video_id": "74981297"
           },
           "completed_at": "2026-12-25T06:19:48.547722+00:00",
-          "last_verified_at": "2026-12-25T06:21:10.075210+00:00"
+          "last_verified_at": "2026-12-25T11:21:38.534134+00:00"
         },
         "filo": {
           "status": "retry",
@@ -15512,7 +15512,7 @@
             "video_id": "74981784"
           },
           "completed_at": "2026-12-25T07:03:29.538450+00:00",
-          "last_verified_at": "2026-12-25T07:05:14.363156+00:00"
+          "last_verified_at": "2026-12-25T11:21:33.878015+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -16051,11 +16051,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "مینی طی همه کاره مدل 42268",
             "process": "done",
             "is_hidden": null,
             "video_id": "74986028"
           },
-          "completed_at": "2026-12-25T11:19:59.022980+00:00"
+          "completed_at": "2026-12-25T11:19:59.022980+00:00",
+          "last_verified_at": "2026-12-25T11:21:29.292015+00:00"
         },
         "filo": {
           "status": "retry",
@@ -26574,10 +26576,10 @@
             "video_id": "74980350"
           },
           "completed_at": "2026-12-25T02:53:02.919989+00:00",
-          "last_verified_at": "2026-12-25T07:05:19.603653+00:00"
+          "last_verified_at": "2026-12-25T11:21:43.491984+00:00"
         }
       },
-      "updated_at": "2026-12-25T07:05:19.603674+00:00"
+      "updated_at": "2026-12-25T11:21:43.491997+00:00"
     },
     "20862:42399": {
       "source_message_id": 20862,
@@ -26762,15 +26764,15 @@
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
             "title": "ماساژور شارژی کف پا مدل 39981",
-            "process": "transferring",
+            "process": "done",
             "is_hidden": null,
             "video_id": "74981297"
           },
           "completed_at": "2026-12-25T06:19:48.547722+00:00",
-          "last_verified_at": "2026-12-25T06:21:10.075210+00:00"
+          "last_verified_at": "2026-12-25T11:21:38.534134+00:00"
         }
       },
-      "updated_at": "2026-12-25T06:21:21.119212+00:00"
+      "updated_at": "2026-12-25T11:21:38.534148+00:00"
     },
     "6251:45740": {
       "source_message_id": 6251,
@@ -26864,10 +26866,10 @@
             "video_id": "74981784"
           },
           "completed_at": "2026-12-25T07:03:29.538450+00:00",
-          "last_verified_at": "2026-12-25T07:05:14.363156+00:00"
+          "last_verified_at": "2026-12-25T11:21:33.878015+00:00"
         }
       },
-      "updated_at": "2026-12-25T07:05:26.714465+00:00"
+      "updated_at": "2026-12-25T11:21:33.878028+00:00"
     },
     "19580:46739": {
       "source_message_id": 19580,
@@ -27342,14 +27344,16 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "مینی طی همه کاره مدل 42268",
             "process": "done",
             "is_hidden": null,
             "video_id": "74986028"
           },
-          "completed_at": "2026-12-25T11:19:59.022980+00:00"
+          "completed_at": "2026-12-25T11:19:59.022980+00:00",
+          "last_verified_at": "2026-12-25T11:21:29.292015+00:00"
         }
       },
-      "updated_at": "2026-12-25T11:19:59.023094+00:00"
+      "updated_at": "2026-12-25T11:21:29.292029+00:00"
     }
   },
   "last_published_at": "2026-12-25T14:49:59.065705+03:30",
@@ -27411,8 +27415,8 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-25T10:08:29.198101+00:00",
-  "delivery_self_heal_last_verify_count": 2,
+  "delivery_self_heal_last_verify_at": "2026-12-25T11:21:43.492044+00:00",
+  "delivery_self_heal_last_verify_count": 4,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
@@ -31617,8 +31621,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 38,
-  "rubino_route_probe_last_api_host": "rubinog2c38.iranlms.ir",
+  "rubino_route_probe_cursor": 42,
+  "rubino_route_probe_last_api_host": "rubinog2c42.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
