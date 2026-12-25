@@ -1101,7 +1101,7 @@ def _summarize_publication_description(
 def _caption_html_to_text_with_links(caption: str) -> str:
     """Strip caption HTML while preserving the exact generated purchase URL."""
     with_links = re.sub(
-        r'<a\\s+href="([^"]+)"[^>]*>(.*?)</a>',
+        r'<a\s+href="([^"]+)"[^>]*>(.*?)</a>',
         lambda match: (
             f"{html.unescape(match.group(2))}: "
             f"{html.unescape(match.group(1))}"
@@ -4506,7 +4506,7 @@ def publish_best_review_short() -> bool:
                     os.getenv("DAYAN_APARAT_SHORTS_LINK_ONLY_FALLBACK", "false").strip().lower()
                     in {"1", "true", "yes", "on"}
                 )
-                if shorts_link_fallback and re.fullmatch(r"\\d{4,12}", str(code)):
+                if shorts_link_fallback and re.fullmatch(r"\d{4,12}", str(code)):
                     # The exact SKU comes from Dayan's prepared source/product mapping.
                     # It is a website lookup ID, not an SMS code. The current price
                     # has already passed the live product-page check above.
