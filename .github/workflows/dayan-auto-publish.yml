@@ -27,7 +27,7 @@ on:
   # Poll every 5 minutes in Tehran time, away from GitHub's high-load minute 0/30.
 # Manual recovery marker [DAYAN_SCHEDULE_REPAIR] permits a controlled owner-requested retry after a verified fix.
 # [DAYAN_RUBIKA_TEST:48671:21724] is an owner-approved replay of the exact prior video to Rubika only.
-  # All destination adapters share one fixed 47-minute successful-publication interval.
+  # All destination adapters share a fixed 40-minute minimum successful-publication interval.
   # One controlled recovery cycle is queued after the SMS and watchdog repair.
   # One controlled recovery dispatch is queued after the cadence and health fixes.
   schedule:
@@ -75,12 +75,12 @@ jobs:
           state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.exists() else {}
           raw = str(state.get("last_published_at") or "").strip()
           remaining = 0
-          interval = state.get("next_publish_interval_minutes", 47)
+          interval = state.get("next_publish_interval_minutes", 40)
           try:
               interval = int(interval)
           except (TypeError, ValueError, OverflowError):
-              interval = 47
-          interval = max(47, min(47, interval))
+              interval = 40
+          interval = max(40, min(40, interval))
           dispatch_lead_seconds = 0
           if raw:
               previous = datetime.fromisoformat(raw.replace("Z", "+00:00"))
@@ -103,7 +103,7 @@ jobs:
               "DAYAN_CADENCE "
               + ("due" if due else f"waiting remaining_seconds={remaining}")
               + f" target_interval_minutes={interval} dispatch_lead_seconds={dispatch_lead_seconds}"
-              + " target_is_success_to_success_minutes=47"
+              + " target_is_success_to_success_minutes=40"
           )
           PY
 
