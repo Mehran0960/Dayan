@@ -101,9 +101,28 @@ jobs:
               print(f"SHORTS_CONFIG_RESULT http={status} json=false", file=sys.stderr)
               raise SystemExit(1)
           token = (((data.get("data") or {}).get("smarties") or {}).get("token") or {}).get("access_token")
+          errors = data.get("errors")
+          def safe_errors(value):
+              if isinstance(value, dict):
+                  out = {}
+                  for key, child in list(value.items())[:12]:
+                      name = str(key)
+                      if any(part in name.lower() for part in ("token", "cookie", "auth", "secret", "url")):
+                          out[name] = "[redacted]"
+                      elif isinstance(child, (str, int, float, bool)) or child is None:
+                          out[name] = str(child)[:120]
+                      else:
+                          out[name] = type(child).__name__
+                  return out
+              if isinstance(value, list):
+                  return [str(item)[:120] for item in value[:8] if not isinstance(item, dict)]
+              return type(value).__name__ if value is not None else None
           print("SHORTS_CONFIG_RESULT " + json.dumps({
               "http": status,
               "status": data.get("status"),
+              "message": str(data.get("message") or "")[:200],
+              "errors": safe_errors(errors),
+              "response_top_keys": sorted(str(k) for k in data.keys())[:20],
               "access_token_present": bool(token),
               "data_keys": sorted((data.get("data") or {}).keys())[:20] if isinstance(data.get("data"), dict) else [],
           }, sort_keys=True), file=sys.stderr)
