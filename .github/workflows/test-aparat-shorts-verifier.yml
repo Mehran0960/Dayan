@@ -7,8 +7,10 @@ on:
     paths:
       - "src/dayan_engine/destinations/aparat_shorts.py"
       - "src/dayan_engine/destinations/aparat_shorts_upload.py"
+      - "src/dayan_engine/destinations/aparat_shorts_adapter.py"
       - "tests/test_aparat_shorts.py"
       - "tests/test_aparat_shorts_upload.py"
+      - "tests/test_aparat_shorts_adapter.py"
       - "scripts/inspect_aparat_shorts.py"
       - ".github/workflows/test-aparat-shorts-verifier.yml"
 
@@ -41,7 +43,7 @@ jobs:
           python -m pip install --disable-pip-version-check "requests>=2.32,<3" "pytest>=8,<10"
 
       - name: Run isolated unit tests
-        run: pytest -q tests/test_aparat_shorts.py tests/test_aparat_shorts_upload.py
+        run: pytest -q tests/test_aparat_shorts.py tests/test_aparat_shorts_upload.py tests/test_aparat_shorts_adapter.py
 
       - name: Read target channel Shorts profile
         run: |
