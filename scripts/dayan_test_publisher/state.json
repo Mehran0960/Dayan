@@ -14277,7 +14277,7 @@
             "video_id": "74976228"
           },
           "completed_at": "2026-12-24T18:24:33.572687+00:00",
-          "last_verified_at": "2026-12-25T02:54:52.544954+00:00"
+          "last_verified_at": "2026-12-25T09:24:07.264464+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -16006,11 +16006,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "سرشلنگ کارواش مدل 40488",
             "process": "done",
             "is_hidden": null,
             "video_id": "74983944"
           },
-          "completed_at": "2026-12-25T09:22:19.155639+00:00"
+          "completed_at": "2026-12-25T09:22:19.155639+00:00",
+          "last_verified_at": "2026-12-25T09:24:01.006838+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -25567,10 +25569,10 @@
             "video_id": "74976228"
           },
           "completed_at": "2026-12-24T18:24:33.572687+00:00",
-          "last_verified_at": "2026-12-25T02:54:52.544954+00:00"
+          "last_verified_at": "2026-12-25T09:24:07.264464+00:00"
         }
       },
-      "updated_at": "2026-12-25T02:54:52.544974+00:00"
+      "updated_at": "2026-12-25T09:24:07.264487+00:00"
     },
     "20598:41264": {
       "source_message_id": 20598,
@@ -27103,14 +27105,16 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "سرشلنگ کارواش مدل 40488",
             "process": "done",
             "is_hidden": null,
             "video_id": "74983944"
           },
-          "completed_at": "2026-12-25T09:22:19.155639+00:00"
+          "completed_at": "2026-12-25T09:22:19.155639+00:00",
+          "last_verified_at": "2026-12-25T09:24:01.006838+00:00"
         }
       },
-      "updated_at": "2026-12-25T09:22:19.155748+00:00"
+      "updated_at": "2026-12-25T09:24:01.006900+00:00"
     }
   },
   "last_published_at": "2026-12-25T12:52:19.196678+03:30",
@@ -27172,7 +27176,7 @@
   "last_rubika_test_at": "2026-12-20T03:15:48.189548+03:30",
   "last_rubika_test_source_id": 21724,
   "last_rubika_test_product_code": "48671",
-  "delivery_self_heal_last_verify_at": "2026-12-25T08:45:58.081053+00:00",
+  "delivery_self_heal_last_verify_at": "2026-12-25T09:24:07.264541+00:00",
   "delivery_self_heal_last_verify_count": 2,
   "delivery_repair_history": {
     "21731:49741:rubika": [
@@ -31246,8 +31250,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 30,
-  "rubino_route_probe_last_api_host": "rubinog2c30.iranlms.ir",
+  "rubino_route_probe_cursor": 34,
+  "rubino_route_probe_last_api_host": "rubinog2c34.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
