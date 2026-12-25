@@ -28395,9 +28395,9 @@
       "updated_at": "2026-12-25T19:43:24.196772+00:00"
     }
   },
-  "last_published_at": "2026-12-25T23:11:30.952702+03:30",
-  "last_destination_message_id": "141",
-  "last_publish_success_at": "2026-12-25T23:11:30.952514+03:30",
+  "last_published_at": "2026-12-25T23:34:51.465137+03:30",
+  "last_destination_message_id": "142",
+  "last_publish_success_at": "2026-12-25T23:34:51.465102+03:30",
   "publish_error_history": [
     {
       "at": "2026-12-25T16:15:23.293295+03:30",
@@ -36114,7 +36114,7 @@
       "published_at": "2026-12-25T23:11:30.952514+03:30"
     }
   ],
-  "last_publish_duration_seconds": 47,
+  "last_publish_duration_seconds": 39,
   "product_price_backoff": {
     "41350": {
       "failed_at": "2026-12-25T18:12:04.533329+00:00",
@@ -36137,5 +36137,27 @@
       "rubika": "retry"
     }
   },
-  "filo_account_login_last_success_at": "2026-12-25T17:21:42.716019+00:00"
+  "filo_account_login_last_success_at": "2026-12-25T17:21:42.716019+00:00",
+  "test_sent_source_ids": [
+    21765
+  ],
+  "test_sent_product_codes": [
+    "51792"
+  ],
+  "test_publications": [
+    {
+      "source_message_id": 21765,
+      "product_code": "51792",
+      "destination_message_id": 142,
+      "published_at": "2026-12-25T23:34:51.465102+03:30",
+      "target": "@testeentesharedayan",
+      "publication_scope": "test_only",
+      "sms_code": "1189602",
+      "sms_number": "100081"
+    }
+  ],
+  "last_test_channel_only_at": "2026-12-25T23:34:51.465102+03:30",
+  "last_test_channel_only_source_id": 21765,
+  "last_test_channel_only_product_code": "51792",
+  "last_test_channel_only_message_id": 142
 }
