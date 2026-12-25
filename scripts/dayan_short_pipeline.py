@@ -1107,7 +1107,7 @@ def build_short_caption(
     sms_instruction: str | None = None,
     banner_caption: str | None = None,
 ) -> str:
-    """Build the exact Dayan title/price/SMS/purchase-terms caption layout."""
+    """Build a source-trusted title/optional-price/link/purchase-terms caption."""
     details = product_details if isinstance(product_details, dict) else {}
     # The trusted source-derived product title is the publication title authority.
     # A banner headline is untrusted promotional copy and must never override it.
@@ -1140,8 +1140,7 @@ def build_short_caption(
         divider,
         f'🔗 <a href="{safe_url}">لینک اختصاصی خرید</a>',
         divider,
-        "💳 پرداخت درب منزل",
-        "🔁 ضمانت مرجوعی",
+        "💳 پرداخت درب منزل\n🔁 ضمانت مرجوعی",
         "\u200b",
     ])
     caption = "\n\n".join(sections)
@@ -1460,12 +1459,12 @@ def build_overlay_texts(title: str, product_code: str, sms_instruction: str) -> 
 
 def _sms_display_parts(sms_instruction: str) -> tuple[str, str]:
     """Use a generic link-first CTA when the source has no order instruction."""
-    normalized = re.sub(r"\\s+", " ", str(sms_instruction or "")).strip()
+    normalized = re.sub(r"\s+", " ", str(sms_instruction or "")).strip()
     if not normalized:
         return "خرید آسان", "مشاهده محصول از لینک توضیحات"
     match = re.search(
-        r"(?:ثبت\\s*سفارش\\s*[:：]?\\s*)?ارسال\\s+عدد\\s+['’]?([\\d۰-۹٠-٩]{4,12})['’]?"
-        r"\\s+به\\s+(?:سر)?شماره\\s+['’]?([\\d۰-۹٠-٩]{4,12})['’]?",
+        r"(?:ثبت\s*سفارش\s*[:：]?\s*)?ارسال\s+عدد\s+['’]?([\d۰-۹٠-٩]{4,12})['’]?"
+        r"\s+به\s+(?:سر)?شماره\s+['’]?([\d۰-۹٠-٩]{4,12})['’]?",
         normalized,
     )
     if match:
