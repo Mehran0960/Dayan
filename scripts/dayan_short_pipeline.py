@@ -4939,7 +4939,13 @@ def publish_best_review_short() -> bool:
             "archive_cycle_replay": bool(chosen.get("archive_cycle_replay")),
             "sms_code": sms_order["sms_code"],
             "sms_number": sms_order["sms_number"],
-            "quality_status": "awaiting_owner_review" if qa_status == "sent" else "qa_delivery_failed_external_attempted",
+            "quality_status": (
+                "awaiting_owner_review"
+                if qa_status == "sent"
+                else "aparat_shorts_publication_only"
+                if qa_status == "skipped_aparat_shorts_only"
+                else "qa_delivery_failed_external_attempted"
+            ),
             "qa_delivery_status": qa_status,
             "qa_delivery_error": qa_error,
             "external_deliveries": external_delivery_results,
