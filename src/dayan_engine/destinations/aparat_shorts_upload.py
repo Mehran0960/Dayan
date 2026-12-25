@@ -442,6 +442,251 @@ def upload_video_tus(
     )
 
 
+def validate_media_against_criteria(
+    video_path: str | Path,
+    criteria: ShortsUploadCriteria,
+    *,
+    timeout_seconds: int = 30,
+) -> dict[str, Any]:
+    """Fail closed when a local video does not satisfy the account's Shorts limits."""
+    path = Path(video_path)
+    if not path.is_file() or path.stat().st_size <= 0:
+        raise AparatShortsUploadError("The Shorts video file is missing or empty.")
+    if path.stat().st_size > criteria.max_video_size:
+        raise AparatShortsUploadError("The Shorts video exceeds Aparat's maximum size.")
+    data = probe_media(path, timeout_seconds=timeout_seconds)
+    streams = data.get("streams")
+    video = next(
+        (item for item in streams if isinstance(item, dict) and item.get("codec_type") == "video"),
+        None,
+    ) if isinstance(streams, list) else None
+    if not isinstance(video, dict):
+        raise AparatShortsUploadError("The Shorts video has no valid video stream.")
+    fmt = data.get("format") if isinstance(data.get("format"), dict) else {}
+    try:
+        duration = float(fmt.get("duration") or 0)
+        width = int(video.get("width") or 0)
+        height = int(video.get("height") or 0)
+        rate = str(video.get("avg_frame_rate") or video.get("r_frame_rate") or "0/1")
+        numerator, denominator = rate.split("/", 1)
+        fps = float(numerator) / max(float(denominator), 1.0)
+    except (TypeError, ValueError, ZeroDivisionError, OverflowError) as exc:
+        raise AparatShortsUploadError("The Shorts video metadata is incomplete.") from exc
+
+    min_duration, max_duration = criteria.duration_range
+    min_width, max_width = criteria.width_range
+    min_height, max_height = criteria.height_range
+    if not min_duration <= duration <= max_duration:
+        raise AparatShortsUploadError("The Shorts video duration is outside Aparat's allowed range.")
+    if not min_width <= width <= max_width or not min_height <= height <= max_height:
+        raise AparatShortsUploadError("The Shorts video dimensions are outside Aparat's allowed range.")
+    if fps <= 0 or fps > criteria.fps_maximum + 0.01:
+        raise AparatShortsUploadError("The Shorts video frame rate exceeds Aparat's allowed maximum.")
+    ratio = width / height
+    accepted = []
+    for value in criteria.aspect_ratios:
+        try:
+            w, h = value.split(":", 1)
+            accepted.append(float(w) / float(h))
+        except (ValueError, ZeroDivisionError):
+            continue
+    if not accepted or min(abs(ratio - item) for item in accepted) > 0.015:
+        raise AparatShortsUploadError("The Shorts video aspect ratio is not supported.")
+    return {
+        "duration_seconds": duration,
+        "width": width,
+        "height": height,
+        "fps": fps,
+        "aspect_ratio": f"{width}:{height}",
+        "size_bytes": path.stat().st_size,
+    }
+
+
+def run_conversion(
+    source_path: str | Path,
+    output_path: str | Path,
+    ffmpeg_params: list[str],
+    *,
+    timeout_seconds: int = 600,
+) -> Path:
+    """Apply the server-supplied FFmpeg argument vector without invoking a shell."""
+    source = Path(source_path)
+    output = Path(output_path)
+    executable = shutil.which("ffmpeg")
+    if not executable:
+        raise AparatShortsUploadError("ffmpeg is not installed on this runner.")
+    if not source.is_file() or source.stat().st_size <= 0:
+        raise AparatShortsUploadError("The source Shorts video is missing or empty.")
+    if source.resolve() == output.resolve():
+        raise AparatShortsUploadError("The conversion output must not overwrite the source video.")
+    if not isinstance(ffmpeg_params, list) or not ffmpeg_params or len(ffmpeg_params) > 200:
+        raise AparatShortsUploadError("Aparat returned an invalid conversion parameter list.")
+    if any(not isinstance(item, str) or not item or len(item) > 2000 for item in ffmpeg_params):
+        raise AparatShortsUploadError("Aparat returned invalid conversion arguments.")
+    # Output/input path overrides are never accepted from the service response.
+    if any(item in {"-i", "-y", "-n", "-filter_complex_script"} for item in ffmpeg_params):
+        raise AparatShortsUploadError("Aparat returned a conversion plan containing a blocked option.")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    command = [executable, "-hide_banner", "-y", "-i", str(source), *ffmpeg_params, str(output)]
+    try:
+        subprocess.run(
+            command,
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=max(1, int(timeout_seconds)),
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise AparatShortsUploadError("Shorts video conversion timed out.") from exc
+    except subprocess.CalledProcessError as exc:
+        # Keep ffmpeg stderr out of logs: it may contain local paths or remote data.
+        raise AparatShortsUploadError("Aparat's conversion plan failed to encode the Shorts video.") from exc
+    if not output.is_file() or output.stat().st_size <= 0:
+        raise AparatShortsUploadError("FFmpeg did not produce a converted Shorts video.")
+    return output
+
+
+def create_cover_image(
+    video_path: str | Path,
+    cover_path: str | Path,
+    criteria: ShortsUploadCriteria,
+    *,
+    at_seconds: float = 1.0,
+) -> Path:
+    """Extract a clean JPEG cover frame within Aparat's configured size range."""
+    source = Path(video_path)
+    target = Path(cover_path)
+    executable = shutil.which("ffmpeg")
+    if not executable:
+        raise AparatShortsUploadError("ffmpeg is not installed on this runner.")
+    if not source.is_file() or source.stat().st_size <= 0:
+        raise AparatShortsUploadError("The converted Shorts video is missing.")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        subprocess.run(
+            [
+                executable, "-hide_banner", "-y",
+                "-ss", str(max(0.0, float(at_seconds))),
+                "-i", str(source),
+                "-frames:v", "1",
+                "-q:v", "2",
+                "-f", "image2",
+                str(target),
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+    except (subprocess.SubprocessError, OSError, ValueError) as exc:
+        raise AparatShortsUploadError("Could not extract an Aparat Shorts cover image.") from exc
+    size = target.stat().st_size if target.is_file() else 0
+    min_size, max_size = criteria.cover_size_range
+    if not min_size <= size <= max_size:
+        raise AparatShortsUploadError("The generated Shorts cover is outside Aparat's allowed size range.")
+    return target
+
+
+def upload_short_cover(
+    cover_path: str | Path,
+    criteria: ShortsUploadCriteria,
+    cookie_header: str,
+    *,
+    session: requests.Session | None = None,
+    timeout: tuple[float, float] = (10, 90),
+) -> int:
+    """Upload a JPEG cover and return its server-assigned cover ID."""
+    path = Path(cover_path)
+    if not path.is_file() or path.stat().st_size <= 0:
+        raise AparatShortsUploadError("The Shorts cover image is missing or empty.")
+    min_size, max_size = criteria.cover_size_range
+    if not min_size <= path.stat().st_size <= max_size:
+        raise AparatShortsUploadError("The Shorts cover image is outside Aparat's allowed size range.")
+    client = _session(cookie_header, session)
+    headers = {
+        "Authorization": f"Bearer {_user_bearer_token(cookie_header)}",
+        "Accept": "application/json",
+    }
+    try:
+        with path.open("rb") as stream:
+            response = client.post(
+                f"{SHORTS_ORIGIN}/api/v1/upload/cover",
+                files={"cover": (path.name, stream, "image/jpeg")},
+                headers=headers,
+                timeout=timeout,
+                allow_redirects=False,
+            )
+    except requests.RequestException as exc:
+        raise AparatShortsUploadError(
+            "Aparat cover upload ended ambiguously; reconcile before retrying."
+        ) from exc
+    payload = _json_response(response, "cover upload")
+    data = payload.get("data")
+    data = data if isinstance(data, dict) else {}
+    cover_id = data.get("id")
+    try:
+        cover_id = int(cover_id)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise AparatShortsUploadError("Aparat did not return a valid Shorts cover ID.") from exc
+    if cover_id <= 0:
+        raise AparatShortsUploadError("Aparat returned an invalid Shorts cover ID.")
+    return cover_id
+
+
+def create_short_post(
+    *,
+    server_file_id: int,
+    cover_id: int,
+    description: str,
+    is_product: bool = True,
+    comment_policy: str = "EVERYONE",
+    cookie_header: str,
+    session: requests.Session | None = None,
+    timeout: tuple[float, float] = (10, 90),
+) -> dict[str, Any]:
+    """Create one public Shorts post. Call only after explicit one-shot publish approval.
+
+    No automatic retry is performed: a timeout after request submission is
+    ambiguous and must be reconciled via the public profile before any retry.
+    """
+    if isinstance(server_file_id, bool) or int(server_file_id) <= 0:
+        raise ValueError("server_file_id must be a positive numeric media ID.")
+    if isinstance(cover_id, bool) or int(cover_id) <= 0:
+        raise ValueError("cover_id must be a positive numeric ID.")
+    if comment_policy not in {"EVERYONE", "NOBODY"}:
+        raise ValueError("comment_policy must be EVERYONE or NOBODY.")
+    desc = str(description or "").strip()
+    if not desc or len(desc) > 5000:
+        raise ValueError("A non-empty Shorts description of at most 5000 characters is required.")
+    client = _session(cookie_header, session)
+    headers = {
+        "Authorization": f"Bearer {_user_bearer_token(cookie_header)}",
+        "Accept": "application/json",
+        "Content-Type": "application/json; charset=utf-8",
+    }
+    payload = {
+        "comment_policy": comment_policy,
+        "is_product": bool(is_product),
+        "description": desc,
+        "media_ids": [str(int(server_file_id))],
+        "cover_id": str(int(cover_id)),
+    }
+    try:
+        response = client.post(
+            f"{SHORTS_ORIGIN}/api/v1/posts",
+            json=payload,
+            headers=headers,
+            timeout=timeout,
+            allow_redirects=False,
+        )
+    except requests.RequestException as exc:
+        raise AparatShortsUploadError(
+            "Shorts post creation ended ambiguously; inspect the public profile before retrying."
+        ) from exc
+    result = _json_response(response, "Shorts post creation")
+    return result
+
+
 def request_conversion_plan(
     video_path: str | Path,
     cookie_header: str,
