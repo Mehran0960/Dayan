@@ -17,14 +17,7 @@ concurrency:
 
 jobs:
   correct-existing-publications:
-    if: >-
-      github.ref == 'refs/heads/main' &&
-      (
-        (github.event_name == 'push' &&
-         github.actor == 'Mehran0960' &&
-         contains(github.event.head_commit.message, '[DAYAN_EDIT_PUBLISHED_SHORTS]')) ||
-        github.event_name == 'workflow_dispatch'
-      )
+    if: ${{ false }} # TEMP: Dayan publishing paused pending visual template confirmation
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
