@@ -85,17 +85,32 @@ jobs:
           CONFIG_BODY="$RUNNER_TEMP/shorts-configs.json"
           CONFIG_STATUS="$(curl --silent --show-error --output "$CONFIG_BODY" --write-out '%{http_code}' \
             --connect-timeout 10 --max-time 25 \
+            --header "Cookie: $COOKIE" \
             --header 'Accept: application/json' \
             --header 'User-Agent: Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36' \
+            --header 'UserAgent: Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36' \
+            --header 'Origin: https://shorts.aparat.com' \
+            --header 'Referer: https://shorts.aparat.com/' \
             'https://shorts.aparat.com/api/v1/configs')"
           ACCESS_TOKEN="$(python - "$CONFIG_STATUS" "$CONFIG_BODY" <<'PY'
           import json, sys
-          if sys.argv[1] != "200":
+          status = sys.argv[1]
+          try:
+              with open(sys.argv[2], encoding="utf-8") as f:
+                  data = json.load(f)
+          except Exception:
+              print(f"SHORTS_CONFIG_RESULT http={status} json=false")
               raise SystemExit(1)
-          with open(sys.argv[2], encoding="utf-8") as f:
-              data = json.load(f)
           token = (((data.get("data") or {}).get("smarties") or {}).get("token") or {}).get("access_token")
-          if not isinstance(token, str) or not token:
+          print("SHORTS_CONFIG_RESULT " + json.dumps({
+              "http": status,
+              "status": data.get("status"),
+              "message": str(data.get("message") or "")[:200],
+              "data_keys": sorted((data.get("data") or {}).keys())[:20] if isinstance(data.get("data"), dict) else [],
+              "smarties_keys": sorted(((data.get("data") or {}).get("smarties") or {}).keys())[:20],
+              "access_token_present": bool(token),
+          }, sort_keys=True))
+          if status != "200" or str(data.get("status") or "").lower() not in ("ok", "success") or not isinstance(token, str) or not token:
               raise SystemExit(1)
           print(token)
           PY
