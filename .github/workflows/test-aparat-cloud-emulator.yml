@@ -119,9 +119,10 @@ jobs:
             adb shell settings put secure accessibility_enabled 1
             adb shell settings get secure enabled_accessibility_services | grep -Fq "ir.dayan.aparatagent.debug/ir.dayan.aparatagent.AparatUiProbeService"
             adb logcat -c >/dev/null 2>&1 || true
-            adb shell dumpsys accessibility > "$RUNNER_TEMP/accessibility-state-before-launch.txt" 2>&1 || true
+            timeout 20 adb shell dumpsys accessibility > "$RUNNER_TEMP/accessibility-state-before-launch.txt" 2>&1 || true
             timeout 15 adb shell monkey -p com.aparat 1 || true
-            sleep 6
+            sleep 10
+            timeout 20 adb shell dumpsys accessibility > "$RUNNER_TEMP/accessibility-state-after-launch.txt" 2>&1 || true
             echo "=== ADB devices ===" > "$RUNNER_TEMP/aparat-launch-state.txt"
             adb devices -l >> "$RUNNER_TEMP/aparat-launch-state.txt" 2>&1 || true
             echo "=== Aparat PID ===" >> "$RUNNER_TEMP/aparat-launch-state.txt"
@@ -152,7 +153,7 @@ jobs:
           if [ -s "$RUNNER_TEMP/aparat-ui-after-back.png" ]; then
             cp "$RUNNER_TEMP/aparat-ui-after-back.png" artifacts/aparat-diagnostic/aparat-ui-after-back.png
           fi
-          for name in aparat-logcat.txt aparat-launch-state.txt accessibility-state-before-launch.txt screencap.stderr run-as.stderr; do
+          for name in aparat-logcat.txt aparat-launch-state.txt accessibility-state-before-launch.txt accessibility-state-after-launch.txt screencap.stderr run-as.stderr; do
             if [ -s "$RUNNER_TEMP/$name" ]; then
               cp "$RUNNER_TEMP/$name" "artifacts/aparat-diagnostic/$name"
             fi
