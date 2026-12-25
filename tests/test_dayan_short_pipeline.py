@@ -284,34 +284,35 @@ def test_sms_cta_keeps_fades_and_adds_one_second_of_full_readability():
     assert CTA_FADE_IN_FRAMES == 6  # Keep the 0.2-second switch-on.
     assert CTA_FADE_HOLD_FRAMES == 48  # 1.6 seconds; one second longer.
     assert CTA_FADE_OUT_FRAMES == 6  # Keep the 0.2-second switch-off.
-    assert CTA_FADE_OFF_FRAMES == 10  # Keep the 0.33-second fully dark interval.
-    assert CTA_FADE_ON_FRAMES == 60  # Two seconds total presence.
+    assert CTA_FADE_OFF_FRAMES == 10  # Keep a 0.33-second low-opacity interval.
+    assert CTA_FADE_ON_FRAMES == 60  # Two seconds of full/transition visibility.
     assert CTA_FADE_CYCLE_FRAMES == 70  # A 2.33-second complete cycle.
     assert CTA_FADE_ON_FRAMES == 6 * CTA_FADE_OFF_FRAMES
-    assert CTA_FADE_MIN_ALPHA == pytest.approx(0.0)
+    assert CTA_FADE_MIN_ALPHA == pytest.approx(0.40)
 
-    # The panel fades up, remains fully readable for the extended hold, then fades out.
-    assert 0.0 < _sms_cta_fade_alpha(0) < 1.0
+    # The panel fades up, remains fully readable for the extended hold, then dims
+    # without disappearing; the next cycle rises smoothly from that visible floor.
+    assert CTA_FADE_MIN_ALPHA < _sms_cta_fade_alpha(0) < 1.0
     assert _sms_cta_fade_alpha(CTA_FADE_IN_FRAMES - 1) == 1.0
     assert all(
         _sms_cta_fade_alpha(i) == 1.0
         for i in range(CTA_FADE_IN_FRAMES, CTA_FADE_IN_FRAMES + CTA_FADE_HOLD_FRAMES)
     )
     fade_out_first = CTA_FADE_IN_FRAMES + CTA_FADE_HOLD_FRAMES
-    assert 0.0 < _sms_cta_fade_alpha(fade_out_first) < 1.0
-    assert 0.0 < _sms_cta_fade_alpha(CTA_FADE_ON_FRAMES - 1) < 1.0
+    assert CTA_FADE_MIN_ALPHA < _sms_cta_fade_alpha(fade_out_first) < 1.0
+    assert CTA_FADE_MIN_ALPHA < _sms_cta_fade_alpha(CTA_FADE_ON_FRAMES - 1) < 1.0
 
-    # The off interval remains unchanged; the next cycle starts fading in.
     assert all(
-        _sms_cta_fade_alpha(i) == 0.0
+        _sms_cta_fade_alpha(i) == pytest.approx(CTA_FADE_MIN_ALPHA)
         for i in range(CTA_FADE_ON_FRAMES, CTA_FADE_CYCLE_FRAMES)
     )
-    assert 0.0 < _sms_cta_fade_alpha(CTA_FADE_CYCLE_FRAMES) < 1.0
+    assert CTA_FADE_MIN_ALPHA < _sms_cta_fade_alpha(CTA_FADE_CYCLE_FRAMES) < 1.0
 
     values = [_sms_cta_fade_alpha(i) for i in range(CTA_FADE_CYCLE_FRAMES)]
-    assert sum(value > 0.0 for value in values) == 60
-    assert sum(value == 0.0 for value in values) == 10
-    assert min(values) == pytest.approx(0.0)
+    assert all(value >= CTA_FADE_MIN_ALPHA for value in values)
+    assert sum(value > CTA_FADE_MIN_ALPHA for value in values) == 60
+    assert sum(value == pytest.approx(CTA_FADE_MIN_ALPHA) for value in values) == 10
+    assert min(values) == pytest.approx(CTA_FADE_MIN_ALPHA)
     assert max(values) == 1.0
 
 
@@ -335,7 +336,8 @@ def test_sms_cta_fade_frames_have_real_indicator_blink(tmp_path):
     assert alpha_values[2] == 255 and alpha_values[3] == 255  # Extended fully readable hold.
     assert 0 < alpha_values[4] < 255  # Fade-out begins after the extra second.
     assert 0 < alpha_values[5] < 255  # Last fade-out frame remains faintly visible.
-    assert alpha_values[6] == 0 and alpha_values[7] == 0
+    dim_alpha = int(round(pipeline.CTA_FADE_MIN_ALPHA * 255))
+    assert alpha_values[6] == dim_alpha and alpha_values[7] == dim_alpha
 
 
 def test_sms_overlay_falls_back_without_losing_an_unrecognized_instruction():
