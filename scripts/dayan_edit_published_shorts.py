@@ -22,22 +22,13 @@ from dayan_engine.destinations import aparat, youtube  # noqa: E402
 # state.json before any edit, preventing accidental edits to another post.
 TARGETS = (
     {
-        "source_id": 21452,
-        "product_code": "41183",
-        "youtube_id": "YNAuX7atQRc",
-        "telegram_message_id": "2522",
-        "bale_message_id": "3512",
-        "aparat_video_id": "74908442",
-        "aparat_video_hash": "myu0pb9",
-    },
-    {
-        "source_id": 21346,
-        "product_code": "50289",
-        "youtube_id": "9TBvZdjG0-Y",
-        "telegram_message_id": "2524",
-        "bale_message_id": "3516",
-        "aparat_video_id": "74908720",
-        "aparat_video_hash": "xmn0r06",
+        "source_id": 21653,
+        "product_code": "45638",
+        "youtube_id": "WVzbbYWl6QI",
+        "telegram_message_id": "2625",
+        "bale_message_id": "3690",
+        "aparat_video_id": "74993950",
+        "aparat_video_hash": "imw5f36",
     },
 )
 
