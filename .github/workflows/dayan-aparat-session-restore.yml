@@ -1,6 +1,13 @@
 name: Dayan Aparat encrypted session snapshot round-trip
 
 on:
+  push:
+    branches: [feat/aparat-shorts-pipeline-foundation]
+    paths:
+      - ".github/workflows/dayan-aparat-session-restore.yml"
+      - "scripts/aparat_session_crypto.mjs"
+      - "cloudflare/dayan-aparat-key-vault/**"
+      - "android/aparat-agent/**"
   workflow_dispatch:
 
 permissions:
