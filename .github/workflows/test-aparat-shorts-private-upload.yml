@@ -1,0 +1,79 @@
+name: Aparat Shorts Private TUS Upload Probe
+
+on:
+  push:
+    branches:
+      - feat/aparat-shorts-public-verification
+    paths:
+      - "scripts/aparat_shorts_private_upload_probe.py"
+      - ".github/workflows/test-aparat-shorts-private-upload.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aparat-shorts-private-tus-upload
+  cancel-in-progress: false
+
+jobs:
+  private-upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      APARAT_COOKIE_HEADER: \${{ secrets.APARAT_COOKIE_HEADER }}
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - name: Check out private probe implementation
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: feat/aparat-shorts-public-verification
+          persist-credentials: false
+
+      - name: Check out approved Dayan sample builder
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: feat/aparat-shorts-pipeline-foundation
+          path: foundation
+          persist-credentials: false
+
+      - name: Install media tools and Python dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get install -y ffmpeg fontconfig fonts-noto-core fonts-dejavu-core
+          fc-cache -f
+          python -m pip install --disable-pip-version-check --retries 3 --timeout 60 "pytest>=8,<10"
+          python -m pip install --disable-pip-version-check --retries 3 --timeout 60 -e "foundation[dev]"
+          python -m pip install --disable-pip-version-check --retries 3 --timeout 60 -r foundation/scripts/dayan_test_publisher/requirements.txt
+          python -m py_compile scripts/aparat_shorts_private_upload_probe.py
+
+      - name: Run existing Dayan Shorts creative tests
+        working-directory: foundation
+        run: python -m pytest tests/test_dayan_short_pipeline.py -q
+
+      - name: Build one prepared sample from approved source post 3809
+        working-directory: foundation
+        run: python scripts/prepare_aparat_shorts_sample.py
+
+      - name: Stage sample for the isolated private upload probe
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          cp -a foundation/artifacts/aparat-shorts-sample artifacts/
+
+      - name: Verify target account, convert, upload TUS chunks and cover (no public post)
+        run: |
+          set -euo pipefail
+          python scripts/aparat_shorts_private_upload_probe.py
+
+      - name: Preserve private upload result and sample for inspection
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: aparat-shorts-private-upload-probe
+          path: |
+            artifacts/aparat-shorts-sample/
+            artifacts/aparat-shorts-tus-private-test/
+          if-no-files-found: warn
+          retention-days: 7
