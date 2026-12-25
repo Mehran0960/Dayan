@@ -892,12 +892,12 @@ def select_next_price_verified_candidate(
     *, allow_published_product_repeats=False, product_store_resolver=None,
     preserve_queue_order=False, selection_budget=None,
 ):
-    """Select a trusted Dayan source video using its exact product code and live price.
+    """Select the newest eligible source item without adding product-side video gates.
 
-    Dayan source-channel videos are already reviewed upstream. For videos, do not
-    repeat OCR, visual-price, title-alignment, or stock checks here. Still require
-    a current price from the exact product URL before creating the publication.
-    The older photo path keeps its price-removal and stock safeguards.
+    Source-channel videos are pre-reviewed upstream and are authoritative for
+    their product reference/title/available facts. Do not require a live price,
+    current stock lookup, banner/SMS extraction or creative OCR to publish them.
+    The older photo path keeps its independent safeguards.
     """
     stock_skipped_codes = set()
     checks_this_run = 0
