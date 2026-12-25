@@ -1,0 +1,117 @@
+name: Aparat Shorts Conversion Command Probe (No Upload)
+
+on:
+  push:
+    branches:
+      - feat/aparat-shorts-public-verification
+    paths:
+      - ".github/workflows/probe-aparat-shorts-conversion.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: aparat-shorts-conversion-probe
+  cancel-in-progress: false
+
+jobs:
+  conversion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: \${{ github.token }}
+      APARAT_COOKIE_HEADER: \${{ secrets.APARAT_COOKIE_HEADER }}
+      SAMPLE_RUN_ID: "51804056753"
+    steps:
+      - name: Download the already prepared Dayan QA sample
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/sample"
+          gh run download "$SAMPLE_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name dayan-aparat-shorts-existing-sample --dir "$RUNNER_TEMP/sample"
+          FILE="$RUNNER_TEMP/sample/dayan-aparat-shorts-sample.mp4"
+          test -s "$FILE"
+          echo "SAMPLE_BYTES=$(stat -c '%s' "$FILE")" >> "$GITHUB_ENV"
+          sha256sum "$FILE" | awk '{print "SAMPLE_SHA256="$1}' >> "$GITHUB_ENV"
+
+      - name: Probe FFprobe metadata with Aparat conversion endpoint (POST only to conversion)
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "\${APARAT_COOKIE_HEADER:-}" ]]; then
+            echo "SHORTS_CONVERT_RESULT cookie_configured=false"
+            exit 1
+          fi
+          case "$APARAT_COOKIE_HEADER" in
+            *AuthV1=*) COOKIE="$APARAT_COOKIE_HEADER" ;;
+            *)
+              if [[ "$APARAT_COOKIE_HEADER" == *.*.* && "$APARAT_COOKIE_HEADER" != *" "* ]]; then
+                COOKIE="AuthV1=$APARAT_COOKIE_HEADER"
+              else
+                echo "SHORTS_CONVERT_RESULT cookie_format=unsupported"
+                exit 1
+              fi
+              ;;
+          esac
+          FILE="$RUNNER_TEMP/sample/dayan-aparat-shorts-sample.mp4"
+          ffprobe -v error -show_format -show_streams -of json "$FILE" > "$RUNNER_TEMP/ffprobe.json"
+          python - "$RUNNER_TEMP/ffprobe.json" "$RUNNER_TEMP/request.json" <<'PY'
+          import json, sys
+          with open(sys.argv[1], encoding="utf-8") as f:
+              probe = json.load(f)
+          with open(sys.argv[2], "w", encoding="utf-8") as f:
+              json.dump({"ff_probe_result": json.dumps(probe, separators=(",", ":"), ensure_ascii=False)}, f, ensure_ascii=False)
+          PY
+          BODY="$RUNNER_TEMP/convert-response.json"
+          STATUS="$(curl --silent --show-error --output "$BODY" --write-out '%{http_code}' \
+            --connect-timeout 10 --max-time 60 \
+            --request POST \
+            --header "Cookie: $COOKIE" \
+            --header 'Accept: application/json' \
+            --header 'Content-Type: application/json; charset=utf-8' \
+            --header 'User-Agent: Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36' \
+            --header 'Origin: https://shorts.aparat.com' \
+            --header 'Referer: https://shorts.aparat.com/' \
+            --data-binary @"$RUNNER_TEMP/request.json" \
+            'https://shorts.aparat.com/api/v1/upload/convert-command')"
+          unset COOKIE APARAT_COOKIE_HEADER
+          python - "$STATUS" "$BODY" "$SAMPLE_BYTES" "$SAMPLE_SHA256" <<'PY'
+          import json, sys
+          status, path, sample_bytes, sample_sha = sys.argv[1:]
+          try:
+              with open(path, encoding="utf-8") as f:
+                  data = json.load(f)
+          except Exception:
+              print(f"SHORTS_CONVERT_RESULT http={status} json=false")
+              raise SystemExit(1)
+          outer = data.get("data") if isinstance(data.get("data"), dict) else {}
+          params = outer.get("ffmpeg_params")
+          print("SHORTS_CONVERT_RESULT " + json.dumps({
+              "http": status,
+              "status": data.get("status"),
+              "sample_bytes": int(sample_bytes),
+              "sample_sha256": sample_sha,
+              "response_data_keys": sorted(str(k) for k in outer.keys())[:30],
+              "ffmpeg_params_type": type(params).__name__,
+              "ffmpeg_params_count": len(params) if isinstance(params, list) else None,
+              "ffmpeg_params_nonempty": bool(params) if isinstance(params, list) else False,
+              "private_fields_redacted": True,
+          }, ensure_ascii=False, sort_keys=True))
+          if status != "200" or str(data.get("status") or "").lower() not in ("ok", "success"):
+              raise SystemExit(1)
+          if not isinstance(params, list) or not params:
+              raise SystemExit(2)
+          safe = {"status": data.get("status"), "data": {"ffmpeg_params": params}}
+          with open("shorts-convert-plan.json", "w", encoding="utf-8") as f:
+              json.dump(safe, f, ensure_ascii=False, indent=2)
+          PY
+
+      - name: Preserve the redacted conversion plan for adapter work
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: aparat-shorts-convert-plan
+          path: shorts-convert-plan.json
+          if-no-files-found: error
+          retention-days: 7
