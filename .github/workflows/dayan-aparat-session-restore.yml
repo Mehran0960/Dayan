@@ -137,6 +137,12 @@ jobs:
           set -euo pipefail
           test -s "$RUNNER_TEMP/aparat-user-data.tar.gz"
           gzip -t "$RUNNER_TEMP/aparat-user-data.tar.gz"
+          tar -tzf "$RUNNER_TEMP/aparat-user-data.tar.gz" > "$RUNNER_TEMP/snapshot-entries.txt"
+          grep -Eq '^user/0/com\.aparat(/|$)' "$RUNNER_TEMP/snapshot-entries.txt"
+          grep -Eq '^user/0/ir\.dayan\.aparatagent\.debug(/|$)' "$RUNNER_TEMP/snapshot-entries.txt"
+          grep -Fq 'shared_prefs/dayan_session_restore_probe.xml' "$RUNNER_TEMP/snapshot-entries.txt"
+          grep -Eq '^misc/keystore(2)?(/|$)' "$RUNNER_TEMP/snapshot-entries.txt"
+          grep -Fq 'misc/vold' "$RUNNER_TEMP/snapshot-entries.txt"
           ARCHIVE_BYTES="$(stat -c '%s' "$RUNNER_TEMP/aparat-user-data.tar.gz")"
           echo "Minimal encrypted Android app/Keystore snapshot bytes: $ARCHIVE_BYTES"
           test "$ARCHIVE_BYTES" -le 157286384
@@ -146,6 +152,7 @@ jobs:
           cp android/aparat-agent/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk artifacts/aparat-session-test/aparat-agent-test.apk
           cp "$RUNNER_TEMP/aparat-data-paths.txt" artifacts/aparat-session-test/snapshot-paths.txt
           cp "$RUNNER_TEMP/package-uids.txt" artifacts/aparat-session-test/package-uids.txt
+          cp "$RUNNER_TEMP/snapshot-entries.txt" artifacts/aparat-session-test/snapshot-entries.txt
           if [ -s "$RUNNER_TEMP/aparat-ui-probe.xml" ]; then
             cp "$RUNNER_TEMP/aparat-ui-probe.xml" artifacts/aparat-session-test/aparat-ui-probe.xml
           fi
