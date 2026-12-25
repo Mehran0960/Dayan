@@ -1109,7 +1109,7 @@ def build_short_caption(
 ) -> str:
     """Build the exact Dayan title/price/SMS/purchase-terms caption layout."""
     details = product_details if isinstance(product_details, dict) else {}
-    # The live product page for the exact product code is the title authority.
+    # The trusted source-derived product title is the publication title authority.
     # A banner headline is untrusted promotional copy and must never override it.
     page_title = str(details.get("title") or "").strip()
     requested_title = str(product_title or "").strip()
@@ -1130,32 +1130,21 @@ def build_short_caption(
         or details.get("original_price")
     )
     full_price = _format_full_price_toman(current_price)
-    if not full_price:
-        raise RuntimeError("A verified full product price is required before building the ad caption.")
-
-    if not sms_instruction:
-        raise RuntimeError("A verified product-specific SMS order instruction is required.")
-
-    order_label, order_text = _sms_display_parts(sms_instruction)
-    if not order_text:
-        raise RuntimeError("The product-specific SMS order instruction could not be parsed.")
-    order_text = _fa_digits(order_text)
 
     safe_url = html.escape(affiliate_url, quote=True)
     divider = "────────────"
-    caption = (
-        f"🛍 {title}\n\n"
-        f"{divider}\n\n"
-        f"💰 قیمت: {full_price}\n\n"
-        f"{divider}\n\n"
-        f"✅ {html.escape(order_label)}\n\n"
-        f"📩 {html.escape(order_text)}\n"
-        f'🔗 <a href="{safe_url}">لینک اختصاصی خرید</a>\n\n'
-        f"{divider}\n\n"
-        "💳 پرداخت درب منزل\n"
-        "🔁 ضمانت مرجوعی\n\n"
-        "\u200b"  # Preserve the final visually blank line in Telegram captions.
-    )
+    sections = [f"🛍 {title}"]
+    if full_price:
+        sections.extend([divider, f"💰 قیمت: {full_price}"])
+    sections.extend([
+        divider,
+        f'🔗 <a href="{safe_url}">لینک اختصاصی خرید</a>',
+        divider,
+        "💳 پرداخت درب منزل",
+        "🔁 ضمانت مرجوعی",
+        "\u200b",
+    ])
+    caption = "\n\n".join(sections)
     assert_public_content_allowed(caption=caption)
     if len(caption) > 1000:
         raise RuntimeError("The generated ad caption exceeds the safe Telegram caption length.")
@@ -1470,21 +1459,19 @@ def build_overlay_texts(title: str, product_code: str, sms_instruction: str) -> 
 
 
 def _sms_display_parts(sms_instruction: str) -> tuple[str, str]:
-    """Turn the verified SMS code and short number into a clear action sentence."""
-    normalized = re.sub(r"\s+", " ", str(sms_instruction or "")).strip()
+    """Use a generic link-first CTA when the source has no order instruction."""
+    normalized = re.sub(r"\\s+", " ", str(sms_instruction or "")).strip()
+    if not normalized:
+        return "خرید آسان", "مشاهده محصول از لینک توضیحات"
     match = re.search(
-        r"(?:ثبت\s*سفارش\s*[:：]?\s*)?ارسال\s+عدد\s+['’]?([\d۰-۹٠-٩]{4,12})['’]?"
-        r"\s+به\s+(?:سر)?شماره\s+['’]?([\d۰-۹٠-٩]{4,12})['’]?",
+        r"(?:ثبت\\s*سفارش\\s*[:：]?\\s*)?ارسال\\s+عدد\\s+['’]?([\\d۰-۹٠-٩]{4,12})['’]?"
+        r"\\s+به\\s+(?:سر)?شماره\\s+['’]?([\\d۰-۹٠-٩]{4,12})['’]?",
         normalized,
     )
     if match:
         code, number = (_ascii_digits(match.group(1)), _ascii_digits(match.group(2)))
-        instruction = f"ارسال عدد {code} به شماره {number}"
-        label = "ثبت سفارش :"
-    else:
-        instruction = normalized
-        label = "ثبت سفارش با پیامک"
-    return label, instruction
+        return "ثبت سفارش :", f"ارسال عدد {code} به شماره {number}"
+    return "مشاهده و خرید", normalized
 
 
 def _wrap_ass_text(
@@ -2008,8 +1995,6 @@ def render_vertical_sms_short(
     include_order_terms: bool = False,
     background_music_path: Path | None = None,
 ) -> None:
-    if not sms_instruction.strip():
-        raise RuntimeError("Missing product-specific SMS order instruction.")
     base_cta_path = work_dir / "sms-order-cta.png"
     branding_path = work_dir / "branding-text.png"
     _write_branding_text_png(branding_path)
@@ -3914,8 +3899,8 @@ def refresh_existing_review_captions(
                 raise RuntimeError("Caption edit did not preserve the original Telegram message id.")
 
             edited_at = datetime.now(engine.TIMEZONE).isoformat()
-            record["sms_code"] = sms_order["sms_code"]
-            record["sms_number"] = sms_order["sms_number"]
+            record["sms_code"] = ""
+            record["sms_number"] = ""
             record["caption_revision"] = CAPTION_TEMPLATE_VERSION
             record["caption_price"] = full_price
             record["caption_edited_at"] = edited_at
@@ -3974,7 +3959,9 @@ def publish_best_review_short() -> bool:
     # Telegram is an optional internal QA destination. It must not be a
     # prerequisite for publishing to the three independent public platforms.
     bot_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
-    store_base = engine.normalize_store_host(os.getenv("DAYAN_STORE_HOST", ""))
+    store_base = engine.normalize_store_host(
+        os.getenv("DAYAN_STORE_HOST", "").strip() or "IranGajet.affdn.ir"
+    )
 
     state = engine.read_json(engine.STATE_FILE, {
         "initialized": False, "sent_source_ids": [], "sent_product_codes": [],
@@ -4009,7 +3996,10 @@ def publish_best_review_short() -> bool:
                 commit_message = str(
                     (event_payload.get("head_commit") or {}).get("message") or ""
                 )
-                one_shot_review = _is_owner_one_shot_review(commit_message)
+                one_shot_review = (
+                    _is_owner_one_shot_review(commit_message)
+                    or "[DAYAN_SCHEDULE_REPAIR]" in commit_message
+                )
                 bulk_caption_refresh = _is_owner_bulk_caption_refresh(commit_message)
                 include_order_terms_video = "[DAYAN_ADD_ORDER_TERMS]" in commit_message
                 edit_target = re.search(
@@ -4099,7 +4089,7 @@ def publish_best_review_short() -> bool:
         refresh_existing_review_captions(state, bot_token, store_base)
         return True
 
-    if remaining:
+    if remaining and not one_shot_review:
         print(
             f"Dayan publication skipped: the 40-minute minimum interval has "
             f"{max(1, remaining // 60)} minute(s) remaining."
@@ -4133,51 +4123,13 @@ def publish_best_review_short() -> bool:
     sent_codes = {str(value) for value in state.get("sent_product_codes", [])}
     fallback_candidates = []
 
-    # Authenticate once per normal publication cycle, then resolve each exact
-    # product code to the partner shop that owns it. One-shot edits retain their
-    # original source/product lock and do not enter this resolver.
-    sms_access_token = None
-    sms_auth_error = None
-    sms_auth_cache_allowed = False
-    normal_shop_resolution = not edit_message_id and not rubika_only_test and not required_product_code
-    if normal_shop_resolution:
-        try:
-            sms_access_token = _dayan_access_token()
-            state.pop("sms_order_global_backoff_until", None)
-            state.pop("sms_order_global_error_code", None)
-            print("DAYAN_SMS_AUTH_READY scope=one_session_per_publication_cycle")
-        except Exception as auth_exc:
-            sms_auth_error = auth_exc
-            # Exact product-ID caches remain safe even when login is rejected.
-            # The cache reader still enforces product code, shop and 24-hour age.
-            sms_auth_cache_allowed = True
-            print(
-                "DAYAN_SMS_AUTH_UNAVAILABLE "
-                f"error_code={_sms_order_failure_code(auth_exc)} "
-                f"verified_cache_fallback={'allowed' if sms_auth_cache_allowed else 'disallowed'}"
-            )
-    # The source supplies the exact product ID and Dayan confirms the SMS
-    # order code at product scope; selecting/enumerating connected shops does
-    # not change that code. Use the configured store URL for the live price.
+    # Published @Dayan_video posts are authoritative for their product details.
+    # No SMS login/cache/API check or product/stock/price lookup may gate a video.
     product_shop_resolver = None
     product_store_resolver = None
+    unavailable_sms_product_codes = set()
+    unavailable_price_product_codes = set()
 
-    # SMS errors identify the exact product, not a shop-specific order code.
-    # Apply the persisted product cooldown to routine cycles so the publisher
-    # advances to later videos instead of repeatedly probing unavailable products.
-    # Exact owner-pinned edits and one-off product tests remain exempt.
-    unavailable_sms_product_codes = _initial_sms_backoff_product_codes(
-        state, normal_shop_resolution=normal_shop_resolution, now=now
-    )
-    unavailable_sms_product_codes.difference_update(
-        _fresh_verified_sms_cache_product_codes(state, now=now)
-    )
-    if unavailable_sms_product_codes:
-        print(
-            "DAYAN_SMS_BACKOFF_APPLIED "
-            f"active_product_codes={len(unavailable_sms_product_codes)} "
-            "scope=exact_product; routine_candidates_only"
-        )
     chosen = product_ref = product_details = None
     # Bound live product-page checks across the complete publication attempt,
     # including SMS/media fallbacks. A failed product must not restart a large scan.
@@ -4285,7 +4237,7 @@ def publish_best_review_short() -> bool:
                 now,
                 exhaustion_fallback=True,
                 unavailable_product_codes=unavailable_sms_product_codes,
-                unavailable_price_product_codes=engine.active_price_lookup_backoff_codes(state),
+                unavailable_price_product_codes=unavailable_price_product_codes,
             )
             # _rank_candidates_for_publication_cycle has already removed
             # active product backoffs, except fresh exact-product SMS caches
@@ -4398,214 +4350,19 @@ def publish_best_review_short() -> bool:
             print("No recent Dayan source video passed product, price and media checks; nothing was sent.")
             return False
 
-        # Authentication and exact shop resolution were established before
-        # product-page checks so every verification uses the product's own shop.
-
-        sms_lookup_attempts = 0
-        sms_lookup_pinned_product = bool(edit_message_id or rubika_only_test or required_product_code)
-        while chosen and product_ref and product_details:
-            if _sms_lookup_cycle_limit_reached(
-                sms_lookup_attempts, pinned_product=sms_lookup_pinned_product
-            ):
-                engine.write_state(state)
-                print(
-                    "DAYAN_SMS_LOOKUP_CYCLE_BUDGET_REACHED "
-                    f"attempts={sms_lookup_attempts} limit={SMS_ORDER_MAX_LOOKUPS_PER_RUN}; "
-                    "product-scoped retry state saved and later candidates remain eligible next cycle."
-                )
-                return False
-            sms_lookup_attempts += 1
-            code = str(product_ref["code"])
-            product_store_base = engine.normalize_store_host(
-                str(product_ref.get("shop_domain") or store_base)
-            )
-            product_store_host = (urlparse(product_store_base).hostname or "").lower()
-            affiliate_url = engine.make_affiliate_url(product_store_base, product_ref)
-            try:
-                resolved_sms_order = (
-                    product_shop_resolver.pop_sms_order(code)
-                    if product_shop_resolver is not None else None
-                )
-                if resolved_sms_order:
-                    sms_order = resolved_sms_order
-                    if (
-                        not re.fullmatch(r"\d{4,12}", str(sms_order.get("sms_code") or ""))
-                        or not re.fullmatch(r"\d{4,12}", str(sms_order.get("sms_number") or ""))
-                    ):
-                        raise SmsOrderLookupError(
-                            "The resolved shop banner did not contain valid SMS order fields.",
-                            "resolver_sms_order_invalid",
-                            failure_scope="product",
-                        )
-                    cached_orders = engine.read_json(SMS_ORDER_CACHE_FILE, {})
-                    if not isinstance(cached_orders, dict):
-                        cached_orders = {}
-                    cached_orders[code] = {
-                        "sms_code": sms_order["sms_code"],
-                        "sms_number": sms_order["sms_number"],
-                        "shop_domain": product_store_host,
-                        "verified_at": datetime.now(timezone.utc).isoformat(),
-                    }
-                    SMS_ORDER_CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
-                    SMS_ORDER_CACHE_FILE.write_text(
-                        json.dumps(cached_orders, ensure_ascii=False, indent=2) + "\n",
-                        encoding="utf-8",
-                    )
-                    print(
-                        f"DAYAN_SMS_ORDER_READY source={chosen.get('source_message_id')} "
-                        "source=exact_connected_shop_banner"
-                    )
-                elif edit_message_id or rubika_only_test:
-                    sms_order = fetch_sms_order_details(code, store_base)
-                else:
-                    # Reuse only a fresh code that was previously confirmed for this
-                    # exact product and successfully published to the QA destination.
-                    # Never copy a code from another SKU or infer one from a caption.
-                    cached = _load_verified_sms_order_cache(code, product_store_host)
-                    if cached:
-                        sms_order = cached
-                        print(
-                            f"DAYAN_SMS_ORDER_CACHE_REUSE product_code={code} "
-                            "scope=exact_product_confirmed_history age_limit_hours=24"
-                        )
-                    elif sms_access_token:
-                        sms_order = fetch_sms_order_details(code, store_base, access_token=sms_access_token)
-                    else:
-                        raise SmsOrderLookupError(
-                            "Dayan authentication is unavailable and this exact product has no fresh verified SMS cache; skip to the next product.",
-                            "exact_product_verified_sms_cache_missing",
-                            failure_scope="product",
-                        )
-                _clear_sms_order_failure(state, code)
-                unavailable_sms_product_codes.discard(code)
-                break
-            except Exception as exc:
-                if edit_message_id or rubika_only_test:
-                    # Explicit edits and one-shot tests are source/product locked.
-                    raise
-                failure_is_global = getattr(exc, "failure_scope", None) == "global"
-                if failure_is_global:
-                    global_code = _sms_order_failure_code(exc)
-                    hold_until = datetime.now(timezone.utc) + timedelta(minutes=15)
-                    state["sms_order_global_backoff_until"] = hold_until.isoformat()
-                    state["sms_order_global_error_code"] = global_code
-                    engine.write_state(state)
-                    # Keep this publication cycle alive. Switch to exact-product
-                    # cache-only mode; no code is ever copied from another product.
-                    sms_access_token = None
-                    sms_auth_cache_allowed = True
-                    cached = (
-                        _load_verified_sms_order_cache(code, product_store_host)
-                        if _sms_global_failure_allows_cache_only_fallback(
-                            exc, auth_cache_allowed=True
-                        ) else None
-                    )
-                    if cached:
-                        sms_order = cached
-                        _clear_sms_order_failure(state, code)
-                        unavailable_sms_product_codes.discard(code)
-                        print(
-                            f"DAYAN_SMS_ORDER_CACHE_FALLBACK product_code={code} "
-                            "reason=global_lookup_error exact_product_match=true age_limit_hours=24"
-                        )
-                        break
-                    exc = SmsOrderLookupError(
-                        "Global Dayan SMS lookup is unavailable and this exact product has no fresh verified cache; skip to the next product.",
-                        f"cache_only_{global_code}",
-                        failure_scope="product",
-                    )
-                    failure_is_global = False
-                unavailable_sms_product_codes.add(code)
-                retry_at = _record_sms_order_failure(
-                    state, code, exc, shop_domain=product_store_host
-                )
-                delay_minutes = max(
-                    1,
-                    int((retry_at - datetime.now(timezone.utc)).total_seconds() // 60),
-                ) if retry_at else SMS_ORDER_BACKOFF_BASE_MINUTES
-                print(
-                    f"DAYAN_SMS_ORDER_CANDIDATE_SKIPPED source={chosen.get('source_message_id')} "
-                    f"product_code={code} error_type={type(exc).__name__} "
-                    f"error_code={_sms_order_failure_code(exc)} "
-                    f"failure_scope={getattr(exc, 'failure_scope', 'product')} "
-                    f"detail={getattr(exc, 'safe_detail', '')} "
-                    f"retry_after_minutes={delay_minutes}; "
-                    "trying another product without reusing guessed SMS data."
-                )
-                chosen, product_ref, product_details, _, fallback_candidates = (
-                    _select_next_sms_eligible_candidate(
-                        fallback_candidates,
-                        overrides,
-                        sent_codes,
-                        store_base,
-                        state,
-                        unavailable_sms_product_codes,
-                        unavailable_price_codes=engine.active_price_lookup_backoff_codes(state),
-                        recheck_archive_rejections=any(
-                            item.get("archive_cycle_recheck") for item in fallback_candidates
-                        ),
-                        product_store_resolver=product_store_resolver,
-                        selection_budget=price_selection_budget,
-                    )
-                )
-                if not chosen or not product_ref or not product_details:
-                    engine.write_state(state)
-                    print(
-                        "DAYAN_NO_SMS_VERIFIED_PRODUCT "
-                        f"products_skipped={len(unavailable_sms_product_codes)}; "
-                        "this cycle ends without a post, and the next scheduled cycle will retry."
-                    )
-                    return False
-
-                # Refresh the selected source media and revalidate duration before rendering.
-                source_id_to_check = int(chosen["source_message_id"])
-                source = work_dir / f"source-{source_id_to_check}.mp4"
-                source_fingerprint = None
-                try:
-                    if not chosen.get("video_url") and not chosen.get("source_video_available"):
-                        raise RuntimeError("Selected fallback source is not a playable video.")
-                    _download_source(source_id_to_check, source)
-                    source_duration = _validate_source_duration(_probe_duration(source))
-                    _probe_video_dimensions(source)
-                    # Trusted source-channel clip: no perceptual duplicate scan.
-                except (RuntimeError, requests.RequestException) as media_exc:
-                    if isinstance(media_exc, DuplicateSourceVideoError):
-                        _record_duplicate_source_rejection(state, media_exc)
-                    elif isinstance(media_exc, ShortSourceVideoError):
-                        short_rejected = {
-                            int(value) for value in state.get("short_rejected_source_ids", [])
-                        }
-                        short_rejected.add(source_id_to_check)
-                        state["short_rejected_source_ids"] = sorted(short_rejected)[-engine.MAX_SENT_IDS:]
-                        engine.write_state(state)
-                    media_reason = type(media_exc).__name__
-                    print(
-                        f"DAYAN_FALLBACK_MEDIA_SKIPPED source={source_id_to_check} "
-                        f"error_type={type(media_exc).__name__}; trying another product."
-                    )
-                    chosen, product_ref, product_details, _, fallback_candidates = (
-                        _select_next_sms_eligible_candidate(
-                            fallback_candidates,
-                            overrides,
-                            sent_codes,
-                            store_base,
-                            state,
-                            unavailable_sms_product_codes,
-                            unavailable_price_codes=engine.active_price_lookup_backoff_codes(state),
-                            recheck_archive_rejections=any(
-                                item.get("archive_cycle_recheck") for item in fallback_candidates
-                            ),
-                            product_store_resolver=product_store_resolver,
-                            selection_budget=price_selection_budget,
-                        )
-                    )
-                    if not chosen or not product_ref or not product_details:
-                        engine.write_state(state)
-                        print("DAYAN_NO_SMS_AND_MEDIA_VERIFIED_CANDIDATE; next scheduled cycle will retry.")
-                        return False
-                    continue
-        if product_shop_resolver is not None:
-            product_shop_resolver.close()
+        # Trust source-channel product references. SMS details are deliberately
+        # absent; missing values are omitted and never fabricated.
+        code = str(product_ref["code"])
+        product_store_base = engine.normalize_store_host(
+            str(product_ref.get("shop_domain") or store_base)
+        )
+        affiliate_url = engine.make_affiliate_url(product_store_base, product_ref)
+        sms_order = {
+            "sms_code": "",
+            "sms_number": "",
+            "instruction": "",
+            "banner_caption": None,
+        }
         # Use the product page title when present; otherwise retain the first
         # useful source-caption line. The source itself was already reviewed.
         product_title = _verified_publication_title(
@@ -4930,8 +4687,8 @@ def publish_best_review_short() -> bool:
             "source_republish_count": replay_counts[str(source_id)],
             "is_source_replay": bool(previous_source_publish),
             "archive_cycle_replay": bool(chosen.get("archive_cycle_replay")),
-            "sms_code": sms_order["sms_code"],
-            "sms_number": sms_order["sms_number"],
+            "sms_code": "",
+            "sms_number": "",
             "quality_status": "awaiting_owner_review" if qa_status == "sent" else "qa_delivery_failed_external_attempted",
             "qa_delivery_status": qa_status,
             "qa_delivery_error": qa_error,
@@ -4940,8 +4697,8 @@ def publish_best_review_short() -> bool:
     elif edit_message_id:
         for record in state.get("review_shorts", []):
             if int(record.get("destination_message_id", 0) or 0) == edit_message_id:
-                record["sms_code"] = sms_order["sms_code"]
-                record["sms_number"] = sms_order["sms_number"]
+                record["sms_code"] = ""
+                record["sms_number"] = ""
                 record["edited_at"] = edited_at
                 record["quality_status"] = "corrected_no_voiceover_sms_overlay"
                 record["caption_revision"] = CAPTION_TEMPLATE_VERSION
@@ -4993,7 +4750,7 @@ if __name__ == "__main__":
         publication_completed = publish_best_review_short()
         if publication_completed is False:
             raise RuntimeError(
-                "No publication was completed; see DAYAN_NO_SMS_VERIFIED_PRODUCT "
+                "No publication was completed; inspect source-media and destination diagnostics "
                 "and the candidate diagnostic codes above."
             )
     except Exception as exc:
