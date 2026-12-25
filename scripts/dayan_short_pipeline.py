@@ -1481,6 +1481,11 @@ def _sms_display_parts(sms_instruction: str) -> tuple[str, str]:
         code, number = (_ascii_digits(match.group(1)), _ascii_digits(match.group(2)))
         instruction = f"ارسال عدد {code} به شماره {number}"
         label = "ثبت سفارش :"
+    elif "لینک کد" in normalized or "در سایت وارد" in normalized:
+        # Product SKU + verified affiliate URL is the safe fallback; never
+        # mislabel a product code as an SMS code or invent an SMS destination.
+        instruction = normalized
+        label = "ثبت سفارش از سایت"
     else:
         instruction = normalized
         label = "ثبت سفارش با پیامک"
@@ -4483,6 +4488,28 @@ def publish_best_review_short() -> bool:
                 if edit_message_id or rubika_only_test:
                     # Explicit edits and one-shot tests are source/product locked.
                     raise
+                shorts_link_fallback = (
+                    os.getenv("DAYAN_APARAT_SHORTS_LINK_ONLY_FALLBACK", "false").strip().lower()
+                    in {"1", "true", "yes", "on"}
+                )
+                if shorts_link_fallback and re.fullmatch(r"\\d{4,12}", str(code)):
+                    # The exact SKU comes from Dayan's prepared source/product mapping.
+                    # It is a website lookup ID, not an SMS code. The current price
+                    # has already passed the live product-page check above.
+                    sms_order = {
+                        "sms_code": "",
+                        "sms_number": "",
+                        "instruction": f"لینک کد {code} را در سایت وارد کنید",
+                        "banner_caption": None,
+                        "order_method": "website_link",
+                    }
+                    unavailable_sms_product_codes.discard(code)
+                    print(
+                        f"DAYAN_SHORTS_LINK_ONLY_FALLBACK source={chosen.get('source_message_id')} "
+                        f"product_code={code} order_method=verified_product_link "
+                        "sms_code=not_used current_price_verified=yes"
+                    )
+                    break
                 failure_is_global = getattr(exc, "failure_scope", None) == "global"
                 if failure_is_global:
                     global_code = _sms_order_failure_code(exc)
@@ -4651,7 +4678,11 @@ def publish_best_review_short() -> bool:
         render_vertical_sms_short(
             source, output, title, code, sms_order["instruction"],
             source_duration, work_dir,
-            include_order_terms=include_order_terms_video,
+            include_order_terms=(
+                include_order_terms_video
+                or os.getenv("DAYAN_APARAT_SHORTS_LINK_ONLY_FALLBACK", "false").strip().lower()
+                in {"1", "true", "yes", "on"}
+            ),
             background_music_path=background_music_path,
         )
         rendered_duration = _validate_rendered_duration(
@@ -4695,8 +4726,17 @@ def publish_best_review_short() -> bool:
                             "external destination attempts continue independently."
                         )
 
+            caption_with_links = re.sub(
+                r'<a\\s+href="([^"]+)"[^>]*>(.*?)</a>',
+                lambda match: (
+                    f"{html.unescape(match.group(2))}: "
+                    f"{html.unescape(match.group(1))}"
+                ),
+                caption,
+                flags=re.IGNORECASE | re.DOTALL,
+            )
             external_description = html.unescape(
-                re.sub(r"<[^>]+>", "", caption)
+                re.sub(r"<[^>]+>", "", caption_with_links)
             ).strip()
 
             def _persist_external_delivery(destination: str, outcome: dict) -> None:
@@ -4937,8 +4977,9 @@ def publish_best_review_short() -> bool:
             "source_republish_count": replay_counts[str(source_id)],
             "is_source_replay": bool(previous_source_publish),
             "archive_cycle_replay": bool(chosen.get("archive_cycle_replay")),
-            "sms_code": sms_order["sms_code"],
-            "sms_number": sms_order["sms_number"],
+            "sms_code": sms_order.get("sms_code", ""),
+            "sms_number": sms_order.get("sms_number", ""),
+            "order_method": sms_order.get("order_method", "sms"),
             "quality_status": (
                 "awaiting_owner_review"
                 if qa_status == "sent"
