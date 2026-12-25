@@ -9,7 +9,6 @@ on:
       - "scripts/dayan_aparat_shorts_pipeline.py"
       - "scripts/dayan_short_pipeline.py"
       - "scripts/dayan_test_publisher/relay.py"
-      - "scripts/dayan_test_publisher/state.json"
       - "src/dayan_engine/destinations/aparat_shorts.py"
       - "src/dayan_engine/destinations/aparat_shorts_upload.py"
       - "src/dayan_engine/destinations/aparat_shorts_adapter.py"
@@ -50,6 +49,24 @@ jobs:
           ref: feat/aparat-shorts-public-verification
           persist-credentials: true
 
+      - name: Load the latest live Dayan cooldown and video catalog
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git show origin/main:scripts/dayan_test_publisher/state.json > scripts/dayan_test_publisher/state.json
+          git show origin/main:data/dayan_video_catalog.json > data/dayan_video_catalog.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          state = json.loads(Path("scripts/dayan_test_publisher/state.json").read_text(encoding="utf-8"))
+          print("DAYAN_SHARED_STATE " + json.dumps({
+              "last_published_at": state.get("last_published_at"),
+              "last_publish_duration_seconds": state.get("last_publish_duration_seconds"),
+              "target_interval_minutes": state.get("next_publish_interval_minutes", 40),
+          }, sort_keys=True))
+          PY
+
       - name: Install system media, OCR and Persian font support
         run: |
           set -euo pipefail
@@ -76,6 +93,7 @@ jobs:
           set -euo pipefail
           python -m pip install --upgrade pip --retries 3 --timeout 60
           python -m pip install . --retries 3 --timeout 60
+          python -m pip install "pytest>=8,<10" --retries 3 --timeout 60
           python -m pip install -r scripts/dayan_test_publisher/requirements.txt --retries 3 --timeout 60
           python -m pip install -r scripts/dayan_short_pipeline_requirements.txt --retries 3 --timeout 60
 
@@ -101,7 +119,10 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add scripts/dayan_test_publisher/state.json data/aparat_shorts_delivery_ledger.json
+          git add scripts/dayan_test_publisher/state.json
+          if [[ -f data/aparat_shorts_delivery_ledger.json ]]; then
+            git add data/aparat_shorts_delivery_ledger.json
+          fi
           if git diff --cached --quiet; then
             echo "No Dayan Shorts state changes to save."
             exit 0
