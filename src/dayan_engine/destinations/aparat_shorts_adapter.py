@@ -251,8 +251,28 @@ def publish_aparat_shorts_video(
                 cookie_header=cookie,
             )
         except Exception as exc:
-            record["status"] = "submission_unknown"
             record["submission_error_type"] = type(exc).__name__
+            record["submission_error_code"] = str(getattr(exc, "code", "shorts_post_submission_unknown"))[:100]
+            record["submission_http_status"] = getattr(exc, "http_status", None)
+            record["submission_api_status"] = getattr(exc, "api_status", None)
+            submitted = getattr(exc, "submission_started", None)
+            if submitted is False:
+                # The API explicitly rejected the POST. Keep the uploaded
+                # media/cover IDs and allow a deliberate corrected one-shot.
+                record["status"] = "post_rejected"
+                record["last_reconciled_at"] = _now()
+                record["public_post_created"] = False
+                _write_ledger(ledger_path, ledger)
+                return {
+                    "status": "retry",
+                    "error_code": record["submission_error_code"],
+                    "http_status": record["submission_http_status"],
+                    "api_status": record["submission_api_status"],
+                    "visibility": "unknown",
+                    "attempt_started": True,
+                    "submission_started": False,
+                }
+            record["status"] = "submission_unknown"
             record["last_reconciled_at"] = _now()
             _write_ledger(ledger_path, ledger)
             try:
@@ -268,7 +288,15 @@ def publish_aparat_shorts_video(
                 _write_ledger(ledger_path, ledger)
                 return {"status": "published", "post_id": record["post_id"], "visibility": "public", "source_post_id": int(source_id)}
             _write_ledger(ledger_path, ledger)
-            return {"status": "submission_unknown", "error_code": "shorts_post_submission_unknown", "visibility": "unknown", "attempt_started": True}
+            return {
+                "status": "submission_unknown",
+                "error_code": record["submission_error_code"],
+                "http_status": record["submission_http_status"],
+                "api_status": record["submission_api_status"],
+                "visibility": "unknown",
+                "attempt_started": True,
+                "submission_started": True,
+            }
 
         response_data = response.get("data") if isinstance(response.get("data"), dict) else {}
         raw_post_id = response_data.get("id") or response.get("id")
