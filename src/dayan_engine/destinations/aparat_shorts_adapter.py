@@ -255,6 +255,9 @@ def publish_aparat_shorts_video(
             record["submission_error_code"] = str(getattr(exc, "code", "shorts_post_submission_unknown"))[:100]
             record["submission_http_status"] = getattr(exc, "http_status", None)
             record["submission_api_status"] = getattr(exc, "api_status", None)
+            diagnostics = getattr(exc, "diagnostics", None)
+            if isinstance(diagnostics, dict):
+                record["submission_diagnostics"] = diagnostics
             submitted = getattr(exc, "submission_started", None)
             if submitted is False:
                 # The API explicitly rejected the POST. Keep the uploaded
