@@ -2199,6 +2199,41 @@ def test_sms_fallback_prioritizes_fresh_exact_cache_before_unverified_products(m
     assert [item["source_message_id"] for item in rest] == [21819]
 
 
+
+def test_sms_fallback_shares_the_publication_price_selection_budget(monkeypatch):
+    from scripts import dayan_short_pipeline as pipeline
+
+    candidate = {
+        "source_message_id": 21817,
+        "product_refs": [{"route": "fastcart", "code": "51809"}],
+    }
+    monkeypatch.setattr(
+        pipeline, "_fresh_verified_sms_cache_product_codes",
+        lambda state, now=None: set(),
+    )
+    observed = {}
+
+    def fake_reusable(remaining, overrides, sent_codes, store_base, state, **kwargs):
+        observed["budget"] = kwargs.get("selection_budget")
+        observed["budget"]["used"] += 1
+        return candidate, candidate["product_refs"][0], {"title": "Product"}, None
+
+    monkeypatch.setattr(pipeline, "_select_reusable_video_candidate", fake_reusable)
+    budget = {"used": 10, "limit": 24}
+    chosen, ref, details, _, rest = pipeline._select_next_sms_eligible_candidate(
+        [candidate], {}, set(), "https://irangajet.affdn.ir", {}, set(),
+        selection_budget=budget,
+    )
+
+    assert chosen["source_message_id"] == 21817
+    assert ref["code"] == "51809"
+    assert details["title"] == "Product"
+    assert rest == []
+    assert observed["budget"] is budget
+    assert budget["used"] == 11
+
+
+
 def test_price_verified_selector_can_reuse_product_code_for_new_source_video(monkeypatch):
     from dayan_test_publisher import relay as engine
 
@@ -3882,7 +3917,7 @@ def test_reusable_selector_requests_category_queue_order(monkeypatch):
     assert observed["preserve_queue_order"] is True
 
 
-def test_reusable_selector_defers_recent_family_using_live_product_title(monkeypatch):
+def test_reusable_selector_does_not_repeat_price_checks_for_category_rotation(monkeypatch):
     candidates = [
         {
             "source_message_id": 701,
@@ -3915,18 +3950,13 @@ def test_reusable_selector_defers_recent_family_using_live_product_title(monkeyp
     def fake_select(remaining, overrides, sent_codes, store_base, selection_state, **kwargs):
         observed.append({
             "source": remaining[0]["source_message_id"],
-            "preserve": kwargs.get("preserve_queue_order"),
             "budget": kwargs.get("selection_budget"),
+            "preserve": kwargs.get("preserve_queue_order"),
         })
-        title = (
-            "ست سویشرت و شلوار مردانه"
-            if remaining[0]["source_message_id"] == 701
-            else "هندزفری بلوتوثی"
-        )
         return (
             remaining[0],
             remaining[0]["product_refs"][0],
-            {"title": title},
+            {"title": "ست سویشرت و شلوار مردانه"},
             None,
         )
 
@@ -3935,12 +3965,14 @@ def test_reusable_selector_defers_recent_family_using_live_product_title(monkeyp
         candidates, {}, set(), "https://shop.affdn.ir", state
     )
 
-    assert chosen["source_message_id"] == 702
-    assert ref["code"] == "63502"
-    assert details["title"] == "هندزفری بلوتوثی"
-    assert [entry["source"] for entry in observed] == [701, 702]
-    assert all(entry["preserve"] is True for entry in observed)
-    assert observed[0]["budget"] is observed[1]["budget"]
+    # Category rotation already ranked the queue. A recent-family match must
+    # never trigger a second round of live product-page requests.
+    assert chosen["source_message_id"] == 701
+    assert ref["code"] == "63501"
+    assert details["title"] == "ست سویشرت و شلوار مردانه"
+    assert len(observed) == 1
+    assert observed[0]["preserve"] is True
+    assert observed[0]["budget"]["used"] == 0
 
 
 def test_reusable_selector_returns_recent_family_only_when_no_alternative_exists(monkeypatch):
