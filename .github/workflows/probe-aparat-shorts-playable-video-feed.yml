@@ -1,0 +1,70 @@
+name: Aparat Shorts Playable Video Feed Probe (Read Only)
+
+on:
+  push:
+    branches:
+      - feat/aparat-shorts-public-verification
+    paths:
+      - ".github/workflows/probe-aparat-shorts-playable-video-feed.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dayan-playable-video-feed-readonly
+  cancel-in-progress: false
+
+jobs:
+  inspect-playable-videos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check out the Dayan relay's official public-feed parser
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install read-only parser dependencies
+        run: python -m pip install --disable-pip-version-check "requests>=2.32,<3" "beautifulsoup4>=4.12,<5" "Pillow>=10,<13"
+
+      - name: List newest actual video media from Dayan's channel
+        env:
+          PYTHONPATH: scripts
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          python - <<'PY'
+          import json
+          from dayan_test_publisher import relay
+
+          posts = relay.fetch_preview()
+          rows = []
+          for item in reversed(posts):
+              video_url = str(item.get("video_url") or "")
+              if video_url:
+                  from urllib.parse import urlparse
+                  host = urlparse(video_url).hostname or ""
+                  rows.append({
+                      "source_post_id": item.get("source_message_id"),
+                      "posted_at": item.get("source_date"),
+                      "product_refs": item.get("product_refs") or [],
+                      "caption": str(item.get("source_caption") or "")[:700],
+                      "video_url_host": host,
+                      "is_playable_video_reference": host == "telesco.pe" or host.endswith(".telesco.pe"),
+                      "views": item.get("views"),
+                      "source_url": item.get("source_url"),
+                  })
+          print("DAYAN_PLAYABLE_VIDEO_FEED " + json.dumps({
+              "source": "@Dayan_video",
+              "posts_in_page": len(posts),
+              "playable_videos_found": len(rows),
+              "newest_first": rows,
+              "read_only": True,
+          }, ensure_ascii=False))
+          PY
