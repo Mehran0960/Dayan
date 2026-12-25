@@ -53,6 +53,18 @@ def _cookie_header(value: str) -> str:
     raise AparatShortsUploadError("Aparat session cookie has an unsupported format.")
 
 
+def _user_bearer_token(cookie_header: str) -> str:
+    """Extract the account token stored as AuthV1 for the app's Bearer auth."""
+    value = str(cookie_header or "").strip()
+    if "AuthV1=" in value:
+        value = value.split("AuthV1=", 1)[1].split(";", 1)[0].strip()
+    if value.startswith("AuthV1="):
+        value = value[len("AuthV1="):].split(";", 1)[0].strip()
+    if value.count(".") < 2 or any(ch.isspace() for ch in value):
+        raise AparatShortsUploadError("Aparat session does not contain a valid account token.")
+    return value
+
+
 def _session(
     cookie_header: str,
     session: requests.Session | None,
@@ -244,16 +256,19 @@ def request_conversion_plan(
 ) -> list[str]:
     """Request the app's FFmpeg parameters; this does not upload or publish media."""
     client = _session(cookie_header, session)
-    access_token = get_shorts_access_token(cookie_header, session=client, timeout=timeout)
+    criteria = read_upload_criteria(cookie_header, session=client, timeout=timeout)
+    if not criteria.can_upload:
+        raise AparatShortsUploadError("The authenticated Aparat account is not permitted to upload Shorts.")
+    bearer_token = _user_bearer_token(cookie_header)
     ffprobe_data = probe_media(video_path)
     encoded_probe = json.dumps(ffprobe_data, ensure_ascii=False, separators=(",", ":"))
     headers = {
-        "Authorization": f"Bearer {access_token}",
+        "Authorization": f"Bearer {bearer_token}",
         "Accept": "application/json",
         "Content-Type": "application/json; charset=utf-8",
     }
     # The official app model serializes ffProbeResult as the JSON key
-    # ffprobe_result and declares its value as a String.
+    # ffprobe_result and declares its value as a JSON string.
     response = client.post(
         CONVERT_COMMAND_URL,
         json={"ffprobe_result": encoded_probe},
