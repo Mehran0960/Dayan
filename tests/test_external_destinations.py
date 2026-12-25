@@ -12,6 +12,21 @@ def _video(tmp_path: Path) -> Path:
 
 
 
+def test_filo_unknown_numeric_login_status_is_deferred_to_protected_route_check():
+    from dayan_engine.destinations.filo import _explicit_failure_flag
+
+    # Filo may put an application status code (not a boolean) in "s".
+    assert _explicit_failure_flag(104410) is False
+    assert _explicit_failure_flag("104410") is False
+    assert _explicit_failure_flag(False) is True
+    assert _explicit_failure_flag(0) is True
+    assert _explicit_failure_flag("false") is True
+    assert _explicit_failure_flag("rejected") is True
+    assert _explicit_failure_flag(True) is False
+    assert _explicit_failure_flag(1) is False
+    assert _explicit_failure_flag("success") is False
+
+
 def test_filo_login_rejection_classifier_reads_abbreviated_message_fields_without_leaking_them():
     from dayan_engine.destinations.filo import _classify_filo_login_rejection
 
