@@ -483,19 +483,53 @@ jobs:
           timeout 120 adb -s emulator-5556 shell "restorecon -RF /data/user/0/com.aparat /data/user_de/0/com.aparat /data/user/0/ir.dayan.aparatagent.debug /data/user_de/0/ir.dayan.aparatagent.debug /data/misc/keystore /data/misc/keystore2 || true"
           echo "RESTORE: rebooting Android"
           adb -s emulator-5556 reboot || true
-          timeout 180 adb -s emulator-5556 wait-for-device
           BOOTED=""
-          for attempt in $(seq 1 60); do
-            BOOTED="$(timeout 20 adb -s emulator-5556 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
-            [ "$BOOTED" = "1" ] && break
-            sleep 5
+          for attempt in $(seq 1 90); do
+            adb start-server >/dev/null 2>&1 || true
+            ADB_STATE="$(timeout 8 adb -s emulator-5556 get-state 2>/dev/null || true)"
+            if [ "$ADB_STATE" = "device" ]; then
+              BOOTED="$(timeout 12 adb -s emulator-5556 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+              [ "$BOOTED" = "1" ] && break
+            fi
+            sleep 2
           done
-          if [ "$BOOTED" != "1" ]; then tail -n 200 "$RUNNER_TEMP/aparat-fresh-runner-emulator.log" || true; adb devices -l || true; exit 1; fi
+          if [ "$BOOTED" != "1" ]; then
+            echo "RESTORE: Android did not reconnect and complete boot after restore"
+            adb devices -l || true
+            tail -n 200 "$RUNNER_TEMP/aparat-fresh-runner-emulator.log" || true
+            exit 1
+          fi
           echo "RESTORE: post-restore Android boot completed"
-          timeout 30 adb -s emulator-5556 shell pm list instrumentation | tee "$RUNNER_TEMP/fresh-runner-instrumentation-list.txt"
+          sleep 8
+          INSTRUMENTATION_READY=""
+          for attempt in $(seq 1 10); do
+            if timeout 25 adb -s emulator-5556 shell pm list instrumentation > "$RUNNER_TEMP/fresh-runner-instrumentation-list.txt" 2> "$RUNNER_TEMP/package-manager.stderr"; then
+              INSTRUMENTATION_READY="yes"
+              break
+            fi
+            echo "RESTORE: Package Manager not ready after reboot (attempt $attempt); reconnecting ADB"
+            adb reconnect device >/dev/null 2>&1 || true
+            sleep 4
+          done
+          if [ "$INSTRUMENTATION_READY" != "yes" ]; then
+            cat "$RUNNER_TEMP/package-manager.stderr" || true
+            adb devices -l || true
+            exit 1
+          fi
           grep -Fq "instrumentation:ir.dayan.aparatagent.debug.test/androidx.test.runner.AndroidJUnitRunner" "$RUNNER_TEMP/fresh-runner-instrumentation-list.txt"
           echo "RESTORE: verifying pre-restore Keystore key signature"
-          timeout 180 adb -s emulator-5556 shell am instrument -w -e mode verify ir.dayan.aparatagent.debug.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/keystore-fresh-runner-restore.txt"
+          VERIFY_OK=""
+          for attempt in $(seq 1 5); do
+            if timeout 180 adb -s emulator-5556 shell am instrument -w -e mode verify ir.dayan.aparatagent.debug.test/androidx.test.runner.AndroidJUnitRunner > "$RUNNER_TEMP/keystore-fresh-runner-restore.txt" 2>&1; then
+              VERIFY_OK="yes"
+              break
+            fi
+            echo "RESTORE: Keystore verification invocation failed (attempt $attempt); reconnecting ADB"
+            adb reconnect device >/dev/null 2>&1 || true
+            sleep 4
+          done
+          cat "$RUNNER_TEMP/keystore-fresh-runner-restore.txt"
+          test "$VERIFY_OK" = "yes"
           grep -q "OK (1 test)" "$RUNNER_TEMP/keystore-fresh-runner-restore.txt"
           timeout 30 adb -s emulator-5556 shell pm path com.aparat
           echo "FRESH RUNNER: Aparat app data and Android Keystore restore: PASS"
