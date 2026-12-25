@@ -7,6 +7,7 @@ const STATE_URL = "https://raw.githubusercontent.com/Mehran0960/Dayan/main/scrip
 const RUNS_URL = "https://api.github.com/repos/Mehran0960/Dayan/actions/workflows/dayan-auto-publish.yml/runs?per_page=20&branch=main";
 const DISPATCH_URL = "https://api.github.com/repos/Mehran0960/Dayan/actions/workflows/dayan-auto-publish.yml/dispatches";
 const CANCEL_URL = "https://api.github.com/repos/Mehran0960/Dayan/actions/runs/12345/cancel";
+const LEGACY_CANCEL_URL = "https://api.github.com/repos/Mehran0960/Dayan/actions/runs/51731191587/cancel";
 
 function jsonResponse(payload, status = 200) {
   return new Response(JSON.stringify(payload), {
@@ -219,12 +220,12 @@ test("does not cancel the legacy publisher before its 35-minute grace period", a
     if (String(url) === RUNS_URL) return jsonResponse({workflow_runs:[{
       id:51731191587,status:"in_progress",created_at:started,run_started_at:started
     }]});
-    if (String(url) === CANCEL_URL) return new Response(null,{status:202});
+    if (String(url) === LEGACY_CANCEL_URL) return new Response(null,{status:202});
     throw new Error("unexpected URL");
   };
   await runWatchdog({DAYAN_GITHUB_TOKEN:"test-token"},FIXED_NOW,fetchImpl);
   assert.equal(calls.length,2);
-  assert.equal(calls.some(x=>x.url===CANCEL_URL),false);
+  assert.equal(calls.some(x=>x.url===LEGACY_CANCEL_URL),false);
   assert.equal(calls.some(x=>x.url===DISPATCH_URL),false);
 });
 
@@ -237,11 +238,11 @@ test("cancels the legacy publisher even before the next publication cadence is d
     if (String(url) === RUNS_URL) return jsonResponse({workflow_runs:[{
       id:51731191587,status:"in_progress",created_at:started,run_started_at:started
     }]});
-    if (String(url) === CANCEL_URL) return new Response(null,{status:202});
+    if (String(url) === LEGACY_CANCEL_URL) return new Response(null,{status:202});
     throw new Error("unexpected URL");
   };
   await runWatchdog({DAYAN_GITHUB_TOKEN:"test-token"},FIXED_NOW,fetchImpl);
-  assert.deepEqual(calls.map(x=>x.url),[STATE_URL+"?_="+FIXED_NOW,RUNS_URL,CANCEL_URL]);
+  assert.deepEqual(calls.map(x=>x.url),[STATE_URL+"?_="+FIXED_NOW,RUNS_URL,LEGACY_CANCEL_URL]);
 });
 
 test("cancels the legacy publisher after its 35-minute grace period", async () => {
@@ -253,7 +254,7 @@ test("cancels the legacy publisher after its 35-minute grace period", async () =
     if (String(url) === RUNS_URL) return jsonResponse({workflow_runs:[{
       id:51731191587,status:"in_progress",created_at:started,run_started_at:started
     }]});
-    if (String(url) === CANCEL_URL) {
+    if (String(url) === LEGACY_CANCEL_URL) {
       assert.equal(init.method,"POST");
       assert.equal(init.headers.Authorization,"Bearer test-token");
       return new Response(null,{status:202});
@@ -261,7 +262,7 @@ test("cancels the legacy publisher after its 35-minute grace period", async () =
     throw new Error("unexpected URL");
   };
   await runWatchdog({DAYAN_GITHUB_TOKEN:"test-token"},FIXED_NOW,fetchImpl);
-  assert.deepEqual(calls.map(x=>x.url),[STATE_URL+"?_="+FIXED_NOW,RUNS_URL,CANCEL_URL]);
+  assert.deepEqual(calls.map(x=>x.url),[STATE_URL+"?_="+FIXED_NOW,RUNS_URL,LEGACY_CANCEL_URL]);
 });
 
 test("does not cancel a publisher before the 70-minute stale-run threshold", async () => {
