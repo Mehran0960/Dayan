@@ -218,6 +218,9 @@ def publish_aparat_shorts_video(
         record["status"] = "converted"
         _write_ledger(ledger_path, ledger)
 
+        record["status"] = "media_upload_started"
+        record["media_upload_started_at"] = _now()
+        _write_ledger(ledger_path, ledger)
         tus = upload_video_tus(converted, criteria, cookie)
         record["media_id"] = tus.server_file_id
         record["uploaded_bytes"] = tus.bytes_uploaded
@@ -226,6 +229,9 @@ def publish_aparat_shorts_video(
         _write_ledger(ledger_path, ledger)
 
         create_cover_image(converted, cover, criteria, at_seconds=min(1.0, max(0.0, media_metadata["duration_seconds"] / 2)))
+        record["status"] = "cover_upload_started"
+        record["cover_upload_started_at"] = _now()
+        _write_ledger(ledger_path, ledger)
         cover_id = upload_short_cover(cover, criteria, cookie)
         record["cover_id"] = cover_id
         record["status"] = "assets_uploaded"
@@ -309,16 +315,26 @@ def publish_aparat_shorts_video(
         return {"status": "published_unverified", "post_id": post_id, "error_code": "shorts_post_not_yet_visible_in_public_profile", "visibility": "unknown", "attempt_started": True}
 
     except Exception as exc:
-        # Keep the error category only; never persist response bodies or tokens.
-        record["status"] = "preparation_failed" if record.get("status") != "post_submission_started" else "submission_unknown"
+        # Any timeout/error after a write request begins is quarantined. TUS
+        # create, cover creation and public POST must never be blindly repeated.
+        write_in_flight = record.get("status") in {
+            "media_upload_started",
+            "cover_upload_started",
+            "post_submission_started",
+        }
+        record["status"] = "submission_unknown" if write_in_flight else "preparation_failed"
         record["error_type"] = type(exc).__name__
         record["failed_at"] = _now()
         _write_ledger(ledger_path, ledger)
         return {
-            "status": "retry" if record["status"] == "preparation_failed" else "submission_unknown",
-            "error_code": type(exc).__name__,
+            "status": "submission_unknown" if write_in_flight else "retry",
+            "error_code": (
+                f"{record.get('status')}_after_write_started"
+                if write_in_flight else type(exc).__name__
+            ),
             "visibility": "unknown",
-            "attempt_started": record["status"] != "preparation_failed",
+            "attempt_started": True if write_in_flight else False,
+            "submission_started": True if write_in_flight else False,
         }
     finally:
         cookie = ""
