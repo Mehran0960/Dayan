@@ -11,8 +11,8 @@ const EXPECTED = {
   eventNames: ["push", "workflow_dispatch", "schedule"]
 };
 const CHUNK_BYTES = 786432;
-const MAX_CIPHERTEXT_BYTES = 188743680;
-const MAX_CHUNKS = 240;
+const MAX_CIPHERTEXT_BYTES = 157286400;
+const MAX_CHUNKS = 200;
 const KEEP_SNAPSHOTS = 2;
 const utf8 = new TextEncoder();
 const HEADERS = {
