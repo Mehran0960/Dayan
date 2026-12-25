@@ -1527,7 +1527,8 @@ def test_rubika_video_resolves_channel_username_before_upload(tmp_path):
                 })
             if url == "https://upload.rubika.example/video":
                 return FakeResponse({
-                    "status": "OK",
+                    # The upload host returns the file receipt in data; unlike
+                    # Bot API endpoints it may omit the top-level status field.
                     "data": {"file_id": "rubika-file-id"},
                 })
             if url.endswith("/sendFile"):
@@ -1558,6 +1559,69 @@ def test_rubika_video_resolves_channel_username_before_upload(tmp_path):
         "file_id": "rubika-file-id",
         "text": "کپشن ویدئو",
     }
+
+
+
+
+
+def test_rubika_video_upload_rejects_explicit_upload_host_errors(tmp_path):
+    import pytest
+    from dayan_engine.destinations.messengers import (
+        MessengerDeliveryError,
+        upload_rubika_video,
+    )
+
+    class FakeResponse:
+        status_code = 200
+
+        def __init__(self, payload):
+            self.payload = payload
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return self.payload
+
+    class FakeSession:
+        def __init__(self):
+            self.send_calls = 0
+
+        def post(self, url, **kwargs):
+            if url.endswith("/requestSendFile"):
+                return FakeResponse({
+                    "status": "OK",
+                    "data": {"upload_url": "https://upload.rubika.example/video"},
+                })
+            if url == "https://upload.rubika.example/video":
+                return FakeResponse({
+                    "status": "ERROR",
+                    "error_code": "UPLOAD_REJECTED",
+                })
+            if url.endswith("/sendFile"):
+                self.send_calls += 1
+                return FakeResponse({
+                    "status": "OK",
+                    "data": {"message_id": "should-not-send"},
+                })
+            raise AssertionError(f"Unexpected Rubika endpoint: {url}")
+
+    session = FakeSession()
+    with pytest.raises(MessengerDeliveryError) as caught:
+        upload_rubika_video(
+            _video(tmp_path),
+            "عنوان",
+            "کپشن",
+            session=session,
+            env={
+                "RUBIKA_BOT_TOKEN": "test-token",
+                "RUBIKA_CHANNEL_ID": "channel-guid",
+            },
+        )
+
+    assert caught.value.code == "rubika_video_upload_UPLOAD_REJECTED"
+    assert caught.value.submission_started is False
+    assert session.send_calls == 0
 
 
 def test_rubika_username_lookup_failure_is_retryable_before_upload(tmp_path):
