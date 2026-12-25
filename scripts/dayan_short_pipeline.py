@@ -1470,7 +1470,7 @@ def _sms_display_parts(sms_instruction: str) -> tuple[str, str]:
     if match:
         code, number = (_ascii_digits(match.group(1)), _ascii_digits(match.group(2)))
         return "ثبت سفارش :", f"ارسال عدد {code} به شماره {number}"
-    return "ثبت سفارش :", normalized
+    return "مشاهده و خرید", normalized
 
 
 def _wrap_ass_text(
