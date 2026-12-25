@@ -15674,24 +15674,24 @@
       "qa_delivery_error": "",
       "external_deliveries": {
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-25T15:26:17.478442+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/aoyy1r8",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "74990352",
           "video_hash": "aoyy1r8",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
+            "verified": true,
+            "reason": "",
             "title": "برس تمیز کننده ماری مدل 42273",
-            "process": "transferring",
+            "process": "done",
             "is_hidden": false,
             "video_id": "74990352"
           },
           "completed_at": "2026-12-25T15:27:57.294033+00:00",
-          "last_verified_at": "2026-12-25T15:29:28.392386+00:00"
+          "last_verified_at": "2026-12-25T19:43:20.377172+00:00"
         },
         "filo": {
           "status": "submitted_pending_approval",
@@ -27963,27 +27963,27 @@
           "manual_attention_at": "2026-12-25T16:30:34.044872+00:00"
         },
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-25T15:26:17.478442+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/aoyy1r8",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "74990352",
           "video_hash": "aoyy1r8",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
+            "verified": true,
+            "reason": "",
             "title": "برس تمیز کننده ماری مدل 42273",
-            "process": "transferring",
+            "process": "done",
             "is_hidden": false,
             "video_id": "74990352"
           },
           "completed_at": "2026-12-25T15:27:57.294033+00:00",
-          "last_verified_at": "2026-12-25T15:29:28.392386+00:00"
+          "last_verified_at": "2026-12-25T19:43:20.377172+00:00"
         }
       },
-      "updated_at": "2026-12-25T16:30:34.044882+00:00"
+      "updated_at": "2026-12-25T19:43:20.377191+00:00"
     },
     "4780:43333": {
       "source_message_id": 4780,
@@ -28432,8 +28432,8 @@
   "last_rubika_test_at": "2026-12-25T23:09:34.299054+03:30",
   "last_rubika_test_source_id": 21653,
   "last_rubika_test_product_code": "45638",
-  "delivery_self_heal_last_verify_at": "2026-12-25T19:01:06.461373+00:00",
-  "delivery_self_heal_last_verify_count": 0,
+  "delivery_self_heal_last_verify_at": "2026-12-25T19:43:22.251736+00:00",
+  "delivery_self_heal_last_verify_count": 1,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
@@ -33286,8 +33286,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 74,
-  "rubino_route_probe_last_api_host": "rubinog2c74.iranlms.ir",
+  "rubino_route_probe_cursor": 78,
+  "rubino_route_probe_last_api_host": "rubinog2c78.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
