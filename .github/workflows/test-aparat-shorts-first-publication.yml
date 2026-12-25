@@ -12,6 +12,8 @@ on:
       - "src/dayan_engine/destinations/aparat_shorts.py"
       - "src/dayan_engine/destinations/aparat_shorts_upload.py"
       - "src/dayan_engine/destinations/aparat_shorts_adapter.py"
+      - "src/dayan_engine/destinations/dispatcher.py"
+      - "tests/test_external_destinations.py"
       - "src/dayan_engine/telegram.py"
       - "data/dayan_video_catalog.json"
       - "data/dayan_product*"
@@ -99,7 +101,7 @@ jobs:
           python -m pip install -r scripts/dayan_short_pipeline_requirements.txt --retries 3 --timeout 60
 
       - name: Validate Shorts adapter and Dayan link-fallback unit tests
-        run: python -m pytest -q tests/test_aparat_shorts.py tests/test_aparat_shorts_upload.py tests/test_aparat_shorts_adapter.py tests/test_aparat_shorts_pipeline_fallback.py
+        run: python -m pytest -q tests/test_aparat_shorts.py tests/test_aparat_shorts_upload.py tests/test_aparat_shorts_adapter.py tests/test_aparat_shorts_pipeline_fallback.py tests/test_external_destinations.py
 
       - name: Confirm the run is using the configured OfferChin destination
         shell: bash
