@@ -102,42 +102,40 @@ jobs:
             grep -Fq "instrumentation:ir.dayan.aparatagent.debug.test/androidx.test.runner.AndroidJUnitRunner" "$RUNNER_TEMP/instrumentation-list.txt"
             adb shell am instrument -w -e mode create ir.dayan.aparatagent.debug.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/keystore-create-test.txt"
             grep -q "OK (1 test)" "$RUNNER_TEMP/keystore-create-test.txt"
-            adb shell monkey -p com.aparat 1 >/dev/null 2>&1 || true
-            echo "Aparat and diagnostic agent installed; persistent Android Keystore probe created."
-
-      - name: Build a compact Android user-data snapshot
+            adb root
+            adb wait-for-device
+            adb shell am force-stop com.aparat
+            adb shell am force-stop ir.dayan.aparatagent.debug
+            adb shell 'cd /data && for p in user/0/com.aparat user_de/0/com.aparat user/0/ir.dayan.aparatagent.debug user_de/0/ir.dayan.aparatagent.debug misc/keystore misc/keystore2 misc/vold system_de/0/spblob; do [ -e "$p" ] && echo "$p"; done' | tr -d '\r' > "$RUNNER_TEMP/aparat-data-paths.txt"
+            grep -Fxq "user/0/com.aparat" "$RUNNER_TEMP/aparat-data-paths.txt"
+            grep -Fxq "user/0/ir.dayan.aparatagent.debug" "$RUNNER_TEMP/aparat-data-paths.txt"
+            grep -Eq "^misc/keystore(2)?$" "$RUNNER_TEMP/aparat-data-paths.txt"
+            PATHS="$(paste -sd ' ' "$RUNNER_TEMP/aparat-data-paths.txt")" && adb exec-out sh -c "cd /data && tar -cpf - $PATHS" | gzip -9 > "$RUNNER_TEMP/aparat-user-data.tar.gz"
+            test -s "$RUNNER_TEMP/aparat-user-data.tar.gz"
+            echo "Captured application and Android Keystore state: $(stat -c '%s' "$RUNNER_TEMP/aparat-user-data.tar.gz") bytes"
+            echo "Aparat and diagnostic agent installed; app and Keystore data captured."
+      - name: Validate minimal Android app and Keystore snapshot
         shell: bash
         run: |
           set -euo pipefail
-          AVD_CONFIG="$(find "$ANDROID_AVD_HOME" -maxdepth 3 -path "*/config.ini" -print -quit)"
-          test -n "$AVD_CONFIG"
-          AVD_DIR="$(dirname "$AVD_CONFIG")"
-          AVD_NAME="$(basename "$AVD_DIR" .avd)"
-          AVD_INI="$ANDROID_AVD_HOME/$AVD_NAME.ini"
-          test -f "$AVD_INI"
-          for file in userdata-qemu.img userdata-qemu.img.qcow2 encryptionkey.img encryptionkey.img.qcow2; do
-            test -s "$AVD_DIR/$file" || { echo "Missing required persistent AVD file: $file"; exit 1; }
-          done
-          echo "AVD name: $AVD_NAME"
-          find "$AVD_DIR" -maxdepth 1 -type f -printf '%f %s bytes\\n' | sort -k2nr | head -n 30
-          echo "Allocated persistent image sizes:"
-          du -h "$AVD_DIR/userdata-qemu.img" "$AVD_DIR/userdata-qemu.img.qcow2" "$AVD_DIR/encryptionkey.img" "$AVD_DIR/encryptionkey.img.qcow2"
-          if [ -x "$ANDROID_HOME/emulator/qemu-img" ]; then
-            "$ANDROID_HOME/emulator/qemu-img" info "$AVD_DIR/userdata-qemu.img.qcow2"
-            "$ANDROID_HOME/emulator/qemu-img" info "$AVD_DIR/encryptionkey.img.qcow2"
-          fi
-          SNAPSHOT_ROOT="$RUNNER_TEMP/aparat-avd-state"
-          mkdir -p "$SNAPSHOT_ROOT/$AVD_NAME.avd"
-          for file in config.ini hardware-qemu.ini emulator-user.ini userdata-qemu.img userdata-qemu.img.qcow2 encryptionkey.img encryptionkey.img.qcow2; do
-            if [ -s "$AVD_DIR/$file" ]; then cp -a "$AVD_DIR/$file" "$SNAPSHOT_ROOT/$AVD_NAME.avd/$file"; fi
-          done
-          cp -a "$AVD_INI" "$SNAPSHOT_ROOT/$AVD_NAME.ini"
-          tar -czf "$RUNNER_TEMP/aparat-userdata-state.tar.gz" -C "$SNAPSHOT_ROOT" "$AVD_NAME.avd" "$AVD_NAME.ini"
-          ARCHIVE_BYTES="$(stat -c '%s' "$RUNNER_TEMP/aparat-userdata-state.tar.gz")"
-          echo "Complete encrypted Android user-data snapshot bytes: $ARCHIVE_BYTES"
-          test "$ARCHIVE_BYTES" -le 188743680
-          tar -tzf "$RUNNER_TEMP/aparat-userdata-state.tar.gz" | grep -Fx "$AVD_NAME.avd/userdata-qemu.img.qcow2"
-          tar -tzf "$RUNNER_TEMP/aparat-userdata-state.tar.gz" | grep -Fx "$AVD_NAME.avd/encryptionkey.img.qcow2"
+          test -s "$RUNNER_TEMP/aparat-user-data.tar.gz"
+          gzip -t "$RUNNER_TEMP/aparat-user-data.tar.gz"
+          ARCHIVE_BYTES="$(stat -c '%s' "$RUNNER_TEMP/aparat-user-data.tar.gz")"
+          echo "Minimal encrypted Android app/Keystore snapshot bytes: $ARCHIVE_BYTES"
+          test "$ARCHIVE_BYTES" -le 188743664
+          mkdir -p artifacts/aparat-session-test
+          cp "$RUNNER_TEMP/aparat.apk" artifacts/aparat-session-test/aparat.apk
+          cp android/aparat-agent/app/build/outputs/apk/debug/app-debug.apk artifacts/aparat-session-test/aparat-agent-debug.apk
+          cp android/aparat-agent/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk artifacts/aparat-session-test/aparat-agent-test.apk
+          cp "$RUNNER_TEMP/aparat-data-paths.txt" artifacts/aparat-session-test/snapshot-paths.txt
+
+      - name: Upload official and diagnostic APKs for independent restore runner
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: dayan-aparat-restore-apks
+          path: artifacts/aparat-session-test/
+          if-no-files-found: error
+          retention-days: 1
       - name: Obtain short-lived GitHub OIDC token for the vault
         shell: bash
         run: |
@@ -213,7 +211,7 @@ jobs:
             --argjson chunk_count "$CHUNK_COUNT" \
             '{snapshot_id:$snapshot_id,run_id:$run_id,app_version_code:$app_version_code,
               ciphertext_bytes:$ciphertext_bytes,plaintext_bytes:$plaintext_bytes,
-              chunk_count:$chunk_count,chunk_bytes:524288,iv_b64:$iv_b64,
+              chunk_count:$chunk_count,chunk_bytes:786432,iv_b64:$iv_b64,
               auth_tag_b64:$auth_tag_b64,ciphertext_sha256:$ciphertext_sha256,
               plaintext_sha256:$plaintext_sha256,wrapped_key_b64:$wrapped_key_b64,
               wrap_nonce_b64:$wrap_nonce_b64}' > "$RUNNER_TEMP/snapshot-begin.json"
@@ -229,7 +227,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          split -b 524288 -d --numeric-suffixes=0 \
+          split -b 786432 -d --numeric-suffixes=0 \
             "$RUNNER_TEMP/dayan-aparat-smoke.tar.gz.enc" "$RUNNER_TEMP/chunk-"
           for chunk in "$RUNNER_TEMP"/chunk-*; do
             suffix="$(printf '%s' "$chunk" | sed 's/.*-//')"
@@ -319,6 +317,11 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Download official and diagnostic APKs
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: dayan-aparat-restore-apks
+          path: ${{ runner.temp }}/aparat-restore-apks
       - name: Obtain fresh-runner GitHub OIDC token
         shell: bash
         run: |
@@ -403,35 +406,18 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Restore Android user data and verify app plus Keystore on fresh runner
+      - name: Restore Android app and Keystore state on fresh runner
         shell: bash
         run: |
           set -euo pipefail
-          node scripts/aparat_session_crypto.mjs decrypt \
-            "$RUNNER_TEMP/restored-ciphertext.bin" \
-            "$RUNNER_TEMP/restored-userdata.tar.gz" \
-            "$RUNNER_TEMP/snapshot-metadata.json"
-          tar -tzf "$RUNNER_TEMP/restored-userdata.tar.gz" > "$RUNNER_TEMP/restored-files.txt"
-          AVD_INI_ENTRY="$(grep -E '^[^/]+[.]ini$' "$RUNNER_TEMP/restored-files.txt" | head -n 1)"
-          test -n "$AVD_INI_ENTRY"
-          AVD_NAME="${AVD_INI_ENTRY%.ini}"
+          gzip -dc "$RUNNER_TEMP/restored-userdata.tar.gz" > "$RUNNER_TEMP/aparat-user-data.tar"
+          test -s "$RUNNER_TEMP/aparat-user-data.tar"
           AVDMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name avdmanager -print -quit)"
           test -n "$AVDMANAGER"
-          echo "no" | "$AVDMANAGER" create avd -n "$AVD_NAME" -k "system-images;android-35;google_apis;x86_64" -d "pixel_7_pro" --force
-          tar -xzf "$RUNNER_TEMP/restored-userdata.tar.gz" -C "$ANDROID_AVD_HOME"
-          AVD_DIR="$ANDROID_AVD_HOME/$AVD_NAME.avd"
-          for file in userdata-qemu.img userdata-qemu.img.qcow2 encryptionkey.img encryptionkey.img.qcow2 config.ini; do
-            test -s "$AVD_DIR/$file" || { echo "Restored AVD file missing: $file"; find "$AVD_DIR" -maxdepth 1 -type f -printf '%f %s bytes\\n'; exit 1; }
-          done
-          if [ -x "$ANDROID_HOME/emulator/qemu-img" ]; then
-            "$ANDROID_HOME/emulator/qemu-img" info "$AVD_DIR/userdata-qemu.img.qcow2"
-            "$ANDROID_HOME/emulator/qemu-img" check "$AVD_DIR/userdata-qemu.img.qcow2"
-            "$ANDROID_HOME/emulator/qemu-img" info "$AVD_DIR/encryptionkey.img.qcow2"
-          fi
-          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx "$AVD_NAME"
-          "$ANDROID_HOME/emulator/emulator" -avd "$AVD_NAME" -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -port 5556 > "$RUNNER_TEMP/aparat-fresh-runner-emulator.log" 2>&1 &
+          echo "no" | "$AVDMANAGER" create avd -n "dayan_restore" -k "system-images;android-35;google_apis;x86_64" -d "pixel_7_pro" --force
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx "dayan_restore"
+          "$ANDROID_HOME/emulator/emulator" -avd "dayan_restore" -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -port 5556 > "$RUNNER_TEMP/aparat-fresh-runner-emulator.log" 2>&1 &
           adb start-server
-          adb devices -l
           adb -s emulator-5556 wait-for-device
           BOOTED=""
           for attempt in $(seq 1 60); do
@@ -439,19 +425,32 @@ jobs:
             [ "$BOOTED" = "1" ] && break
             sleep 5
           done
-          if [ "$BOOTED" != "1" ]; then
-            echo "Fresh-runner emulator failed to complete boot."
-            tail -n 200 "$RUNNER_TEMP/aparat-fresh-runner-emulator.log" || true
-            adb devices -l || true
-            exit 1
-          fi
-          echo "Fresh-runner emulator boot completed."
-          adb -s emulator-5556 shell pm list packages | tee "$RUNNER_TEMP/fresh-runner-packages.txt"
-          grep -Fx "package:com.aparat" "$RUNNER_TEMP/fresh-runner-packages.txt"
-          grep -Fx "package:ir.dayan.aparatagent.debug" "$RUNNER_TEMP/fresh-runner-packages.txt"
+          if [ "$BOOTED" != "1" ]; then tail -n 200 "$RUNNER_TEMP/aparat-fresh-runner-emulator.log" || true; adb devices -l || true; exit 1; fi
+          adb -s emulator-5556 install -r "$RUNNER_TEMP/aparat-restore-apks/aparat.apk"
+          adb -s emulator-5556 install -r "$RUNNER_TEMP/aparat-restore-apks/aparat-agent-debug.apk"
+          adb -s emulator-5556 install -r "$RUNNER_TEMP/aparat-restore-apks/aparat-agent-test.apk"
+          adb -s emulator-5556 shell pm list packages | grep -Fx "package:com.aparat"
+          adb -s emulator-5556 shell pm list packages | grep -Fx "package:ir.dayan.aparatagent.debug"
+          adb -s emulator-5556 root
+          adb -s emulator-5556 wait-for-device
+          adb -s emulator-5556 shell am force-stop com.aparat
+          adb -s emulator-5556 shell am force-stop ir.dayan.aparatagent.debug
+          adb -s emulator-5556 push "$RUNNER_TEMP/aparat-user-data.tar" /data/local/tmp/aparat-user-data.tar
+          adb -s emulator-5556 shell "cd /data && tar -xpf /data/local/tmp/aparat-user-data.tar"
+          adb -s emulator-5556 shell "restorecon -RF /data/user/0/com.aparat /data/user_de/0/com.aparat /data/user/0/ir.dayan.aparatagent.debug /data/user_de/0/ir.dayan.aparatagent.debug /data/misc/keystore /data/misc/keystore2 /data/misc/vold /data/system_de/0/spblob || true"
+          adb -s emulator-5556 reboot
+          adb -s emulator-5556 wait-for-device
+          BOOTED=""
+          for attempt in $(seq 1 60); do
+            BOOTED="$(timeout 20 adb -s emulator-5556 shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r' || true)"
+            [ "$BOOTED" = "1" ] && break
+            sleep 5
+          done
+          test "$BOOTED" = "1"
           adb -s emulator-5556 shell pm list instrumentation | tee "$RUNNER_TEMP/fresh-runner-instrumentation-list.txt"
           grep -Fq "instrumentation:ir.dayan.aparatagent.debug.test/androidx.test.runner.AndroidJUnitRunner" "$RUNNER_TEMP/fresh-runner-instrumentation-list.txt"
           adb -s emulator-5556 shell am instrument -w -e mode verify ir.dayan.aparatagent.debug.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/keystore-fresh-runner-restore.txt"
           grep -q "OK (1 test)" "$RUNNER_TEMP/keystore-fresh-runner-restore.txt"
+          adb -s emulator-5556 shell pm path com.aparat
           adb -s emulator-5556 shell monkey -p com.aparat 1 >/dev/null 2>&1 || true
-          echo "FRESH RUNNER: encrypted D1 user-data and Android Keystore restore: PASS"
+          echo "FRESH RUNNER: Aparat app data and Android Keystore restore: PASS"
