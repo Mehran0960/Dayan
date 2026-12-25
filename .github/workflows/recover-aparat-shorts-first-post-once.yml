@@ -136,6 +136,7 @@ jobs:
                           "error_code": exc.code,
                           "http_status": exc.http_status,
                           "api_status": exc.api_status,
+                          "error_details": exc.diagnostics,
                           "submission_started": exc.submission_started,
                       })
                       raise SystemExit(0)
