@@ -88,7 +88,10 @@ jobs:
           elif isinstance(config_value, list) and config_value and isinstance(config_value[0], dict):
               url_value = config_value[0].get("video_upload_url") or config_value[0].get("videoUploadUrl")
           from urllib.parse import urlsplit
-          upload_host = urlsplit(str(url_value or "")).hostname
+          upload_parts = urlsplit(str(url_value or ""))
+          upload_host = upload_parts.hostname
+          upload_path = upload_parts.path
+          upload_query_keys = sorted(set(upload_parts.query.split("&")[i].split("=", 1)[0] for i in range(len(upload_parts.query.split("&"))) if upload_parts.query.split("&")[i]))[:20]
           safe_names = (
               "video_aspect_ratio", "video_aspect_ratios", "video_chunk_size",
               "video_duration_range", "video_fps_maximum", "video_height_range",
@@ -121,6 +124,8 @@ jobs:
               "can_upload": can_upload if isinstance(can_upload, bool) else None,
               "configuration_keys": config_keys,
               "upload_host": upload_host,
+              "upload_path": upload_path,
+              "upload_query_keys": upload_query_keys,
               "safe_media_limits": safe_limits,
               "account_videos_http": videos_status,
               "account_username_candidates": sorted(usernames)[:10],
