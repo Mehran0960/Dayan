@@ -35,7 +35,7 @@ def test_caption_contains_verified_price_and_product_link_in_website_fallback():
     )
     assert "قیمت: ۳۴۹،۰۰۰ تومان" in caption
     assert "✅ ثبت سفارش از سایت" in caption
-    assert "📩 لینک کد 51792 را در سایت وارد کنید" in caption
+    assert "📩 لینک کد ۵۱۷۹۲ را در سایت وارد کنید" in caption
     assert 'href="https://irangajet.affdn.ir/fastcart/51792"' in caption
     assert "ارسال عدد" not in caption
     assert "100081" not in caption
