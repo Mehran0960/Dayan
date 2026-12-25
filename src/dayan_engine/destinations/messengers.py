@@ -393,6 +393,65 @@ def _decode_rubika_response(
     return result
 
 
+def _decode_rubika_upload_response(response) -> dict:
+    """Decode the separate file-upload host response.
+
+    Rubika's Bot API file-upload hand-off is distinct from its Bot API JSON
+    envelope. Bot API v3 clients consume data.file_id from the upload host
+    without requiring a top-level status field. Accept that exact receipt,
+    but never accept a response without a file_id or one carrying failure.
+    """
+    try:
+        response.raise_for_status()
+    except requests.HTTPError:
+        status_code = getattr(response, "status_code", None)
+        raise MessengerDeliveryError(
+            f"rubika_video_upload_http_{status_code or 'error'}",
+            submission_started=False,
+        ) from None
+
+    try:
+        payload = response.json()
+    except (ValueError, TypeError):
+        raise MessengerDeliveryError(
+            "rubika_video_upload_invalid_json",
+            submission_started=False,
+        ) from None
+
+    if not isinstance(payload, dict):
+        raise MessengerDeliveryError(
+            "rubika_video_upload_unexpected_response",
+            submission_started=False,
+        )
+
+    status = str(payload.get("status") or "").strip().upper()
+    if status and status not in {"OK", "SUCCESS"}:
+        raw_code = payload.get("error_code") or payload.get("code") or "request_rejected"
+        safe_code = re.sub(r"[^A-Za-z0-9_-]+", "_", str(raw_code)).strip("_")[:64]
+        raise MessengerDeliveryError(
+            f"rubika_video_upload_{safe_code or 'request_rejected'}",
+            submission_started=False,
+        )
+
+    data = payload.get("data")
+    if not isinstance(data, dict):
+        data = payload.get("result")
+    if not isinstance(data, dict) or not str(data.get("file_id") or "").strip():
+        raise MessengerDeliveryError(
+            "rubika_video_upload_file_id_missing",
+            submission_started=False,
+        )
+    return data
+
+
+def _decode_rubika_pre_send_response(response, provider: str) -> dict:
+    if provider == "rubika_video_upload":
+        return _decode_rubika_upload_response(response)
+    return _decode_rubika_response(
+        response, provider, submission_started_on_error=False
+    )
+
+
 def _rubika_pre_send_post(
     session,
     url: str,
@@ -427,9 +486,7 @@ def _rubika_pre_send_post(
         status_code = getattr(response, "status_code", None)
         if status_code in retryable_http_statuses:
             if attempt + 1 >= attempts:
-                return _decode_rubika_response(
-                    response, provider, submission_started_on_error=False
-                )
+                return _decode_rubika_pre_send_response(response, provider)
             retry_after = None
             headers = getattr(response, "headers", {}) or {}
             try:
@@ -440,9 +497,7 @@ def _rubika_pre_send_post(
             time.sleep(delay)
             continue
 
-        return _decode_rubika_response(
-            response, provider, submission_started_on_error=False
-        )
+        return _decode_rubika_pre_send_response(response, provider)
 
     raise MessengerDeliveryError(
         f"{provider}_network_failure_before_publication",
