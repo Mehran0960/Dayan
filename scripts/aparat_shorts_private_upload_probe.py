@@ -41,9 +41,9 @@ def safe_json(response: requests.Response) -> dict:
 
 def redact_text(value: object, limit: int = 300) -> str:
     text = str(value or "")
-    text = re.sub(r"(?i)(bearer\\s+)[A-Za-z0-9._~-]+", r"\\1[redacted]", text)
-    text = re.sub(r"(?i)(AuthV1\\s*[=:]\\s*)[^;\\s]+", r"\\1[redacted]", text)
-    text = re.sub(r"(?i)(token|cookie|authorization)\\s*[=:]\\s*[^,;\\s]+", r"\\1=[redacted]", text)
+    text = re.sub(r"(?i)(bearer\s+)[A-Za-z0-9._~-]+", r"\1[redacted]", text)
+    text = re.sub(r"(?i)(AuthV1\s*[=:]\s*)[^;\s]+", r"\1[redacted]", text)
+    text = re.sub(r"(?i)(token|cookie|authorization)\s*[=:]\s*[^,;\s]+", r"\1=[redacted]", text)
     return re.sub(r"[\x00-\x1f\x7f]+", " ", text)[:limit]
 
 
@@ -101,20 +101,11 @@ def get_smarties_token(session: requests.Session) -> dict:
             + safe_error(payload)
         )
     session.headers["X-API-Key"] = "Bearer " + access_token
-    # Return only safe facts; never expose or store either token.
+    # Return only safe facts; never expose, decode or persist either token.
     return {
         "token_present": True,
         "token_length": len(access_token),
         "refresh_token_present": bool(token_data.get("refresh_token")),
-        "device_claims": (
-            json.loads(
-                base64.urlsafe_b64decode(
-                    access_token.split(".")[1] + "=" * (-len(access_token.split(".")[1]) % 4)
-                )
-            )
-            if access_token.count(".") == 2
-            else {}
-        ),
     }
 
 
@@ -441,7 +432,7 @@ def main() -> int:
     safe_criteria = {key: value for key, value in criteria.items() if key != "upload_url"}
     result = {
         "account": account,
-        "smarties_auth": {key: value for key, value in smarties.items() if key != "device_claims"},
+        "smarties_auth": smarties,
         "criteria": safe_criteria,
         "media": media_info,
         "private_tus_upload": tus,
