@@ -73,6 +73,14 @@ jobs:
 
           state_path = Path("scripts/dayan_test_publisher/state.json")
           state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.exists() else {}
+          force_one_shot = False
+          if os.environ.get("GITHUB_EVENT_NAME") == "push" and os.environ.get("GITHUB_ACTOR") == "Mehran0960":
+              try:
+                  event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+                  message = str((event.get("head_commit") or {}).get("message") or "")
+                  force_one_shot = "[DAYAN_SCHEDULE_REPAIR]" in message
+              except (OSError, ValueError, KeyError):
+                  force_one_shot = False
           raw = str(state.get("last_published_at") or "").strip()
           remaining = 0
           interval = state.get("next_publish_interval_minutes", 40)
@@ -93,7 +101,7 @@ jobs:
                   previous_duration = 0
               dispatch_lead_seconds = min(interval * 60, previous_duration)
               remaining = max(0, int(interval * 60 - dispatch_lead_seconds - elapsed))
-          due = remaining == 0
+          due = force_one_shot or remaining == 0
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write(f"due={'true' if due else 'false'}\n")
               output.write(f"remaining_seconds={remaining}\n")
@@ -104,6 +112,7 @@ jobs:
               + ("due" if due else f"waiting remaining_seconds={remaining}")
               + f" target_interval_minutes={interval} dispatch_lead_seconds={dispatch_lead_seconds}"
               + " target_is_success_to_success_minutes=40"
+              + f" owner_one_shot_override={'true' if force_one_shot else 'false'}"
           )
           PY
 
