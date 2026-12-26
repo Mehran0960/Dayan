@@ -1062,12 +1062,20 @@ def _is_code_entry_instruction_title(value: object) -> bool:
     text = re.sub(r"\s+", " ", text).strip()
     # A product-code instruction is not an identity, regardless of typos in
     # the remaining phrase (for example: "ایین قسمت واردک ند").
-    return bool(
+    explicit_code_reference = bool(
         re.search(
             r"(?:لینک\s*)?کد(?:\s*محصول)?\s*[:：-]?\s*\d{4,8}",
             text,
         )
     )
+    instruction_context = bool(
+        re.search(r"(?:کد|لینک)", text)
+        and re.search(
+            r"(?:وارد|درج|ثبت|بزن|کلیک|انتخاب|اینجا|این\s+(?:قسمت|بخش))",
+            text,
+        )
+    )
+    return explicit_code_reference or instruction_context
 
 
 def _has_meaningful_product_title(value: object) -> bool:

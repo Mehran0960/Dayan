@@ -652,6 +652,8 @@ def test_code_entry_cta_is_never_a_meaningful_product_title():
     assert not pipeline._has_meaningful_product_title(
         "🛍 لینک کد 47454 را در ایین قسمت واردک ند"
     )
+    assert not pipeline._has_meaningful_product_title("کد را وارد کنید")
+    assert not pipeline._has_meaningful_product_title("لینک را در این قسمت وارد کنید")
     assert not pipeline._has_meaningful_product_title("#محصول_کاربردی")
     assert not pipeline._has_meaningful_product_title("#ریلز")
     assert not pipeline._has_meaningful_product_title("کد محصولات")
