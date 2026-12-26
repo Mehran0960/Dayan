@@ -17107,14 +17107,15 @@
           "completed_at": "2026-12-26T07:17:25.303091+00:00"
         },
         "rubika": {
-          "status": "retry",
+          "status": "manual_attention",
           "attempted_at": "2026-12-26T07:17:22.189716+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_video_upload_status_invalid_input",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2026-12-26T07:17:47.552657+00:00"
+          "completed_at": "2026-12-26T07:17:47.552657+00:00",
+          "manual_attention_at": "2026-12-26T07:19:50.399767+00:00"
         },
         "eitaa": {
           "status": "pending_credentials",
@@ -29904,14 +29905,15 @@
           "completed_at": "2026-12-26T07:17:43.293864+00:00"
         },
         "rubika": {
-          "status": "retry",
+          "status": "manual_attention",
           "attempted_at": "2026-12-26T07:17:22.189716+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_video_upload_status_invalid_input",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2026-12-26T07:17:47.552657+00:00"
+          "completed_at": "2026-12-26T07:17:47.552657+00:00",
+          "manual_attention_at": "2026-12-26T07:19:50.399767+00:00"
         },
         "filo": {
           "status": "submitted_unconfirmed",
@@ -29925,7 +29927,7 @@
           "completed_at": "2026-12-26T07:17:49.674748+00:00"
         }
       },
-      "updated_at": "2026-12-26T07:17:49.674863+00:00"
+      "updated_at": "2026-12-26T07:19:50.399778+00:00"
     }
   },
   "last_published_at": "2026-12-26T10:47:49.723432+03:30",
