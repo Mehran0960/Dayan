@@ -4168,6 +4168,30 @@ def refresh_existing_review_captions(
 # [DAYAN_SCHEDULE_REPAIR] Run one due cycle with the current verified SMS recovery path.
 # [DAYAN_SCHEDULE_REPAIR] One controlled recovery cycle after the bounded SMS scan increased to 36 candidates.
 def publish_best_review_short() -> bool:
+    # A manually dispatched workflow is a privileged recovery path. Do not let
+    # a default/empty dispatch publish publicly unless the owner explicitly
+    # enables the workflow's watchdog_dispatch input.
+    if os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch":
+        event_payload = {}
+        event_path = os.getenv("GITHUB_EVENT_PATH", "").strip()
+        if event_path:
+            try:
+                event_payload = json.loads(
+                    Path(event_path).read_text(encoding="utf-8")
+                )
+            except (OSError, ValueError):
+                event_payload = {}
+        inputs = event_payload.get("inputs", {}) if isinstance(event_payload, dict) else {}
+        watchdog_dispatch = (
+            str(inputs.get("watchdog_dispatch", "")).strip().lower()
+            if isinstance(inputs, dict) else ""
+        )
+        if watchdog_dispatch not in {"true", "1", "yes"}:
+            raise RuntimeError(
+                "Unapproved workflow_dispatch blocked before publication; "
+                "set watchdog_dispatch=true only for an explicitly authorized recovery."
+            )
+
     cycle_started_monotonic = time.monotonic()
     # Telegram is an optional internal QA destination. It must not be a
     # prerequisite for publishing to the three independent public platforms.
