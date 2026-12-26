@@ -201,7 +201,7 @@ def video_url_from_node(node):
 
     caption_node = node.select_one(".tgme_widget_message_text")
     caption_text = caption_node.get_text(" ", strip=True) if caption_node else ""
-    if re.search(r"(?:^|[\\s#])#?(?:گیف|gif)(?=$|[\\s#])", caption_text, re.IGNORECASE):
+    if re.search(r"(?:^|[\s#])#?(?:گیف|gif)(?=$|[\s#])", caption_text, re.IGNORECASE):
         return None
 
     # Only accept a real Telegram video player, not arbitrary video-like elements.
