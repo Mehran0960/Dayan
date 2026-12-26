@@ -645,6 +645,100 @@ def test_caption_matches_owner_template_exactly_and_keeps_all_blank_lines():
     assert caption.endswith("\n\n")
 
 
+def test_code_entry_cta_is_never_a_meaningful_product_title():
+    assert not pipeline._has_meaningful_product_title(
+        "لینک کد 45757 را در ایناجا وارد کنید"
+    )
+    assert not pipeline._has_meaningful_product_title(
+        "🛍 لینک کد 47454 را در ایین قسمت واردک ند"
+    )
+    assert pipeline._has_meaningful_product_title(
+        "ایرپاد بلوتوثی Newest M10 V5.3 ORIG"
+    )
+
+
+def test_verified_publication_title_rejects_a_code_entry_cta():
+    title = pipeline._verified_publication_title(
+        "لینک کد 45757 را در ایناجا وارد کنید",
+        {
+            "title": "لینک کد 45757 را در ایناجا وارد کنید",
+            "discounted_price": 969000,
+        },
+        "45757",
+    )
+    assert title == ""
+
+
+def test_required_product_facts_reject_code_entry_title_without_trusting_it(monkeypatch):
+    from scripts import dayan_short_pipeline as pipeline
+    import pytest
+
+    monkeypatch.setattr(
+        pipeline.engine,
+        "make_affiliate_url",
+        lambda *_args, **_kwargs: "https://irangajet.affdn.ir/fastcart/45757",
+    )
+    monkeypatch.setattr(
+        pipeline.engine,
+        "fetch_product_details",
+        lambda *_args, **_kwargs: {
+            "title": "لینک کد 45757 را در ایناجا وارد کنید",
+            "discounted_price": 969000,
+        },
+    )
+    with pytest.raises(pipeline.MissingProductFactError) as error:
+        pipeline._resolve_required_product_facts(
+            {"route": "fastcart", "code": "45757"},
+            "https://irangajet.affdn.ir",
+            {
+                "title": "لینک کد 45757 را در ایناجا وارد کنید",
+                "discounted_price": 969000,
+            },
+            "لینک کد 45757 را در ایناجا وارد کنید",
+        )
+    assert error.value.field == "name"
+
+
+def test_caption_builder_rejects_code_entry_text_instead_of_product_name():
+    import pytest
+
+    with pytest.raises(RuntimeError, match="product title"):
+        build_short_caption(
+            "لینک کد 47454 را در ایین قسمت واردک ند",
+            "لینک کد 47454 را در ایین قسمت واردک ند",
+            "https://irangajet.affdn.ir/fastcart/47454",
+            product_details={
+                "title": "لینک کد 47454 را در ایین قسمت واردک ند",
+                "discounted_price": 2109000,
+            },
+            product_code="47454",
+            sms_instruction="ثبت سفارش : ارسال عدد ۱۱۲۰۴۸۶ به شماره ۱۰۰۰۸۱",
+        )
+
+
+def test_final_caption_validator_rejects_missing_divider_and_cta_title():
+    import pytest
+
+    title = "ایرپاد بلوتوثی Newest M10 V5.3 ORIG مدل 45757"
+    caption = build_short_caption(
+        title,
+        "متن منبع",
+        "https://irangajet.affdn.ir/fastcart/45757",
+        product_details={"title": title, "discounted_price": 969000},
+        product_code="45757",
+        sms_instruction="ثبت سفارش : ارسال عدد ۱۱۸۹۸۱۷ به شماره ۱۰۰۰۸۱",
+    )
+    with pytest.raises(RuntimeError, match="standard layout"):
+        pipeline._validate_standard_caption_structure(
+            caption.replace("────────────", "", 1), title
+        )
+    with pytest.raises(RuntimeError, match="real product name"):
+        pipeline._validate_standard_caption_structure(
+            caption.replace(title, "لینک کد 45757 را در ایناجا وارد کنید", 1),
+            "لینک کد 45757 را در ایناجا وارد کنید",
+        )
+
+
 def test_caption_rejects_missing_or_generic_product_titles():
     import pytest
 

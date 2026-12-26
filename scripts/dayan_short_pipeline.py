@@ -47,7 +47,7 @@ SMS_BANNER_FORMATS = (
     ("1", "2", "Instagram/SMSPost"),
     ("1", "4", "Instagram/NoSize"),
 )
-CAPTION_TEMPLATE_VERSION = "owner_exact_product_name_full_price_sms_link_four_dividers_v10"
+CAPTION_TEMPLATE_VERSION = "owner_exact_product_name_full_price_sms_link_four_dividers_v11"
 # Owner layout: exactly four separators; full price follows the first divider.
 # An owner push tagged [DAYAN_SCHEDULE_REPAIR] requests one immediate publication cycle.
 MIN_SOURCE_DURATION_SECONDS = 0.0  # Kept for compatibility; no content-duration threshold is applied.
@@ -1054,8 +1054,26 @@ def _source_caption_price_toman(source_caption: object) -> int | None:
     return None
 
 
+def _is_code_entry_instruction_title(value: object) -> bool:
+    """Reject Dayan CTA copy that tells viewers where to enter a product code."""
+    text = html.unescape(str(value or "")).casefold()
+    text = text.replace("ي", "ی").replace("ك", "ک")
+    text = engine.normalize_digits(text)
+    text = re.sub(r"\s+", " ", text).strip()
+    # A product-code instruction is not an identity, regardless of typos in
+    # the remaining phrase (for example: "ایین قسمت واردک ند").
+    return bool(
+        re.search(
+            r"(?:لینک\s*)?کد(?:\s*محصول)?\s*[:：-]?\s*\d{4,8}",
+            text,
+        )
+    )
+
+
 def _has_meaningful_product_title(value: object) -> bool:
     text = re.sub(r"\s+", " ", html.unescape(str(value or ""))).strip(" .…-")
+    if _is_code_entry_instruction_title(text):
+        return False
     if sum(1 for character in text if character.isalpha()) < 2:
         return False
 
@@ -1079,7 +1097,6 @@ def _has_meaningful_product_title(value: object) -> bool:
     if re.fullmatch(r"(?:محصول|کالا|product|item)\s*[0-9۰-۹]{4,8}", normalized):
         return False
     return True
-
 
 def _source_product_title_fallback(source_caption: object) -> str:
     """Extract a product noun phrase from source copy, ignoring emoji-only hooks."""
@@ -1356,6 +1373,51 @@ def _summarize_publication_description(
     )
 
 
+def _validate_standard_caption_structure(caption: str, product_title: str) -> None:
+    """Fail closed unless the caption exactly follows the agreed 4-divider layout."""
+    expected_title = f"🛍 {html.escape(build_video_title(product_title, 90), quote=False)}"
+    if not _has_meaningful_product_title(product_title) or _is_code_entry_instruction_title(product_title):
+        raise RuntimeError("The first caption line must be a real product name, not a code-entry instruction.")
+
+    lines = str(caption or "").split("\n")
+    expected_fixed = {
+        0: expected_title,
+        1: "",
+        2: "────────────",
+        3: "",
+        5: "",
+        6: "────────────",
+        7: "",
+        8: "✅ ثبت سفارش :",
+        10: "",
+        11: "🔗 لینک اختصاصی خرید",
+        13: "",
+        14: "────────────",
+        15: "",
+        16: "💳 پرداخت درب منزل",
+        17: "🔁 ضمانت مرجوعی",
+        18: "",
+        19: "────────────",
+        20: "",
+        21: "@OfferChin",
+        22: "",
+        23: "",
+    }
+    if len(lines) != 24:
+        raise RuntimeError("The caption does not match the standard 24-line layout.")
+    for index, expected in expected_fixed.items():
+        if lines[index] != expected:
+            raise RuntimeError("The caption does not match the agreed standard layout.")
+    if not re.fullmatch(r"💰 قیمت: [۰-۹0-9،,٬]+ تومان", lines[4]):
+        raise RuntimeError("The standard caption price line is missing or malformed.")
+    if not re.fullmatch(r"📩 ارسال عدد [۰-۹0-9]+ به شماره ۱۰۰۰۸۱", lines[9]):
+        raise RuntimeError("The standard caption SMS line is missing or malformed.")
+    if not re.fullmatch(r"https://[^/\s]+/fastcart/[۰-۹0-9]{4,8}", lines[12]):
+        raise RuntimeError("The standard caption purchase link is missing or malformed.")
+    if str(caption or "").count("────────────") != 4 or not str(caption or "").endswith("\n\n"):
+        raise RuntimeError("The standard caption must contain exactly four dividers and the final blank line.")
+
+
 def build_short_caption(
     product_title: str,
     source_caption: str,
@@ -1438,6 +1500,7 @@ def build_short_caption(
         "",
     ]
     caption = "\n".join(lines)
+    _validate_standard_caption_structure(caption, verified_title)
     assert_public_content_allowed(caption=caption)
     if len(caption) > 1000:
         raise RuntimeError("The generated ad caption exceeds the safe Telegram caption length.")
@@ -1445,7 +1508,8 @@ def build_short_caption(
 
 
 def _build_external_description(caption: str, product_title: str) -> str:
-    """Keep the exact product title as the first line of every platform description."""
+    """Keep the exact product title and agreed caption layout on every platform."""
+    _validate_standard_caption_structure(caption, product_title)
     expected_title_line = f"🛍 {build_video_title(product_title, 90)}"
     description = html.unescape(re.sub(r"<[^>]+>", "", str(caption or ""))).lstrip("\n")
     actual_title_line = description.splitlines()[0].strip() if description.splitlines() else ""
