@@ -2355,6 +2355,48 @@ def test_historical_sms_code_can_be_reused_only_for_the_exact_product(tmp_path, 
     assert pipeline._historical_sms_order_for_product("12347", history) is None
 
 
+def test_sms_budget_fallback_selects_first_remaining_exact_cached_video(monkeypatch):
+    candidates = [
+        {
+            "source_message_id": 100,
+            "source_video_available": True,
+            "product_refs": [{"route": "fastcart", "code": "41904"}],
+        },
+        {
+            "source_message_id": 99,
+            "source_video_available": True,
+            "product_refs": [{"route": "fastcart", "code": "42586"}],
+        },
+        {
+            "source_message_id": 98,
+            "source_video_available": True,
+            "product_refs": [{"route": "fastcart", "code": "41291"}],
+        },
+    ]
+    monkeypatch.setattr(
+        pipeline,
+        "_historical_sms_order_for_product",
+        lambda code, _state: (
+            {
+                "sms_code": "1190397",
+                "sms_number": "100081",
+                "instruction": "ثبت سفارش : ارسال عدد ۱۱۹۰۳۹۷ به شماره ۱۰۰۰۸۱",
+                "banner_caption": None,
+            }
+            if code == "42586" else None
+        ),
+    )
+
+    chosen, product_ref, order = pipeline._first_sms_cached_video_candidate(
+        candidates, {}, {}
+    )
+
+    assert chosen["source_message_id"] == 99
+    assert product_ref["code"] == "42586"
+    assert order["sms_code"] == "1190397"
+    assert order["sms_number"] == "100081"
+
+
 def test_exact_sms_cache_requeues_only_unpublished_product_groups_marked_seen_after_failure(tmp_path, monkeypatch):
     from scripts import dayan_short_pipeline as pipeline
 
