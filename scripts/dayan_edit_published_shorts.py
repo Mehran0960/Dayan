@@ -7,6 +7,7 @@ import re
 import sys
 import tempfile
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 import requests
@@ -56,6 +57,24 @@ TARGETS = (
         "bale_message_id": "3702",
         "aparat_video_id": "74997675",
         "aparat_video_hash": "loten6t",
+    },
+    {
+        "source_id": 21699,
+        "product_code": "49932",
+        "youtube_id": "pIg3jkNBEUQ",
+        "telegram_message_id": "2642",
+        "bale_message_id": "",
+        "aparat_video_id": "75005157",
+        "aparat_video_hash": "pehlb97",
+    },
+    {
+        "source_id": 21686,
+        "product_code": "39833",
+        "youtube_id": "OTeie28JfjM",
+        "telegram_message_id": "2643",
+        "bale_message_id": "",
+        "aparat_video_id": "75006119",
+        "aparat_video_hash": "kumm00o",
     },
 )
 
@@ -374,6 +393,18 @@ def prepare_content(target: dict, state_record: dict, store_base: str):
     return item, details, affiliate_url, sms, pipeline.build_video_title(product_title), caption, plain_description(caption)
 
 
+def _published_timestamp(record: dict) -> float:
+    try:
+        value = datetime.fromisoformat(
+            str(record.get("published_at") or "").replace("Z", "+00:00")
+        )
+        if value.tzinfo is None:
+            value = value.replace(tzinfo=timezone.utc)
+        return value.timestamp()
+    except (TypeError, ValueError, OverflowError):
+        return 0.0
+
+
 def main() -> int:
     state = engine.read_json(engine.STATE_FILE, {})
     records = state.get("review_shorts", []) if isinstance(state, dict) else []
@@ -403,15 +434,15 @@ def main() -> int:
 
     outcomes = []
     for target in active_targets:
-        record = next(
-            (
-                item for item in records
-                if isinstance(item, dict)
-                and int(item.get("source_message_id", 0) or 0) == target["source_id"]
-                and str(item.get("product_code") or "") == target["product_code"]
-            ),
-            None,
-        )
+        matching_records = [
+            item for item in records
+            if isinstance(item, dict)
+            and int(item.get("source_message_id", 0) or 0) == target["source_id"]
+            and str(item.get("product_code") or "") == target["product_code"]
+        ]
+        # A source/product pair can be republished. Always edit the newest
+        # exact ledger record, not an earlier video with the same product.
+        record = max(matching_records, key=_published_timestamp, default=None)
         if not record:
             print(f"DAYAN_EDIT_ABORT source={target['source_id']} state_record_missing")
             outcomes.append({"source_id": target["source_id"], "fatal": "state_record_missing"})
