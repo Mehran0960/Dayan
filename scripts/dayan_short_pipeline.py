@@ -2489,7 +2489,7 @@ def _recent_video_posts(posts, now, max_age_days: int | None = None):
         if not (item.get("video_url") or item.get("source_video_available")):
             continue
         source_caption = str(item.get("source_caption") or "")
-        if re.search(r"(?:^|[\\s#])#?(?:گیف|gif)(?=$|[\\s#])", source_caption, re.IGNORECASE):
+        if re.search(r"(?:^|[\s#])#?(?:گیف|gif)(?=$|[\s#])", source_caption, re.IGNORECASE):
             continue
         if max_age_days is None:
             selected.append(dict(item))
