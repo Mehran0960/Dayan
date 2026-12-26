@@ -976,9 +976,8 @@ def test_payment_and_return_terms_match_sms_body_font_and_fit_preview_safe_panel
     assert loaded_sizes[-3] == loaded_sizes[-2] == loaded_sizes[-1]
     with Image.open(output) as image:
         assert image.size == (1000, 300)
-    assert pipeline.CTA_PANEL_REFERENCE_HEIGHT == 250
-    assert pipeline.CTA_PANEL_Y == 1180
-    assert pipeline._sms_cta_vertical_position() == 1180
+    assert pipeline.CTA_PANEL_Y == 1100
+    assert pipeline._sms_cta_vertical_position() == 1100
     assert pipeline.CTA_SMS_BODY_CENTER_Y_STANDARD == 174
     assert pipeline.CTA_SMS_BODY_CENTER_Y_WITH_ORDER_TERMS == 150
     assert pipeline.CTA_ORDER_TERMS_CENTER_Y == 264
@@ -993,11 +992,13 @@ def test_foreground_fit_geometry_tracks_the_real_video_aspect_ratio():
     assert _foreground_fit_size(1080, 1080) == (1000, 1000)
 
 
-def test_sms_cta_vertical_position_tracks_its_resized_height():
+def test_sms_cta_vertical_position_keeps_full_panel_above_platform_ui():
     from scripts.dayan_short_pipeline import _sms_cta_vertical_position
 
-    assert _sms_cta_vertical_position(223) == 1244
-    assert _sms_cta_vertical_position(300) == 1180
+    assert _sms_cta_vertical_position(223) == 1177
+    assert _sms_cta_vertical_position(300) == 1100
+    assert 1440 - _sms_cta_vertical_position(223) - 223 == 40
+    assert 1440 - _sms_cta_vertical_position(300) - 300 == 40
 
 def test_sms_cta_copy_is_a_clear_imperative_with_persian_verified_numbers():
     from scripts.dayan_short_pipeline import _sms_display_parts
@@ -1008,15 +1009,15 @@ def test_sms_cta_copy_is_a_clear_imperative_with_persian_verified_numbers():
     assert label == "ثبت سفارش :"
     assert instruction == "ارسال عدد 1189607 به شماره 100081"
 
-def test_sms_cta_keeps_reference_top_anchor_and_extends_down_one_more_row():
+def test_sms_cta_stays_inside_the_safe_lower_video_zone():
     from scripts import dayan_short_pipeline as pipeline
 
     assert pipeline.CTA_SECOND_ZONE_FROM_BOTTOM_TOP == 960
     assert pipeline.CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM == 1440
-    assert pipeline._sms_cta_vertical_position() == 1180
-    assert pipeline.CTA_PANEL_Y == 1180
+    assert pipeline._sms_cta_vertical_position() == 1100
+    assert pipeline.CTA_PANEL_Y == 1100
     assert pipeline.CTA_PANEL_Y >= 960
-    assert pipeline.CTA_PANEL_Y + pipeline.CTA_PANEL_HEIGHT == 1480
+    assert pipeline.CTA_PANEL_Y + pipeline.CTA_PANEL_HEIGHT == 1400
 
 
 def test_sms_cta_keeps_fades_and_adds_one_second_of_full_readability():
@@ -1137,7 +1138,7 @@ def test_sms_cta_render_uses_second_lower_quarter_and_looped_fade_frames(tmp_pat
     assert "-stream_loop" in args and args[args.index("-stream_loop") + 1] == "-1"
     assert str(work_dir / "sms-cta-%03d.png") in args
     graph = args[args.index("-filter_complex") + 1]
-    assert "overlay=(W-w)/2:1244" in graph
+    assert "overlay=(W-w)/2:1177" in graph
     assert "[2:v]format=rgba[branding]" in graph
     assert "overlay=0:0:shortest=1[v]" in graph
 
