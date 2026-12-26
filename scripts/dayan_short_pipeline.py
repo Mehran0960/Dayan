@@ -1027,6 +1027,33 @@ def _format_full_price_toman(raw_value: object) -> str | None:
     return f"{_fa_digits(grouped)} تومان"
 
 
+def _source_caption_price_toman(source_caption: object) -> int | None:
+    """Read an explicit Dayan price line, expanding its documented thousand-toman shorthand."""
+    for raw_line in str(source_caption or "").splitlines():
+        line = engine.normalize_digits(html.unescape(str(raw_line or "")))
+        if "قیمت" not in line or "تومان" not in line or "پورسانت" in line:
+            continue
+        normalized = line.replace("٬", ",").replace("،", ",")
+        matches = re.findall(
+            r"(?<!\\d)(\\d{1,3}(?:,\\d{3})+|\\d{1,9})(?!\\d)",
+            normalized,
+        )
+        if not matches:
+            continue
+        number_text = matches[-1]
+        digits = re.sub(r"\\D", "", number_text)
+        if not digits:
+            continue
+        amount = int(digits)
+        # Dayan source banners shorten toman prices by omitting the final
+        # three zeroes (e.g. 1,999,000 تومان is shown as 1999 تومان).
+        if "," not in number_text and len(digits) <= 4:
+            amount *= 1_000
+        if _format_full_price_toman(amount):
+            return amount
+    return None
+
+
 def _has_meaningful_product_title(value: object) -> bool:
     text = html.unescape(str(value or "")).strip()
     return sum(1 for character in text if character.isalpha()) >= 2
@@ -1038,7 +1065,9 @@ def _source_product_title_fallback(source_caption: object) -> str:
     patterns = (
         r"(?:این|همین)\s+(.+?)\s*(?:رو|را)\s*(?:ببین|از دست نده)",
         r"(نیم.?بوت|کفش(?:\s+اسپرت)?|کاپشن|پالتو|سویشرت|شلوار|هیتر(?:\s+برقی)?|"
-        r"چسب(?:\s+[^،؛.!؟\n]{1,30})?|هندزفری|ایرپاد|چراغ\s*قوه|پنکه|سردوش|دریل|"
+        r"چسب(?:\s+[^،؛.!؟\n]{1,30})?|هندزفری|ایرپاد|"
+        r"چراغ(?:\s+(?:خورشیدی|طرح\s*دوربین|قوه|خواب|اضطراری|دیواری|توپی))?|"
+        r"پنکه|سردوش|دریل|"
         r"شیشه\s*شور|پرزگیر)[^،؛.!؟\n]{0,55}",
     )
     for pattern in patterns:
@@ -1064,7 +1093,7 @@ def _resolve_required_product_facts(
     source_title = _source_product_title_fallback(source_caption)
     title_is_promotional = bool(re.search(
         r"هنوز|قبل از اینکه|اگه دنبال|اگر دنبال|یه انتخاب|قیمتش رو ببین|از دست نده|"
-        r"فرصت خرید|استایل جذاب|یه ست کامل",
+        r"فرصت خرید|استایل جذاب|یه ست کامل|دیگه لازم نیست|لازم نیست|نیازی نیست",
         title,
         flags=re.IGNORECASE,
     ))
@@ -1088,6 +1117,16 @@ def _resolve_required_product_facts(
                 "DAYAN_REQUIRED_FACT_ENRICHMENT_UNAVAILABLE "
                 f"product_code={product_ref.get('code')} error_type={type(exc).__name__}; "
                 "using only the trusted source caption as fallback."
+            )
+
+    if not _format_full_price_toman(raw_price):
+        source_price = _source_caption_price_toman(source_caption)
+        if source_price is not None:
+            raw_price = source_price
+            print(
+                f"DAYAN_SOURCE_PRICE_SHORT_FORMAT_EXPANDED "
+                f"product_code={product_ref.get('code')} source_caption_price_present=true "
+                "format=dayan_thousand_toman_shorthand"
             )
 
     if not _has_meaningful_product_title(title):
