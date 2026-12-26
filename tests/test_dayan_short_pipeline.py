@@ -663,7 +663,7 @@ def test_caption_requires_a_full_price_when_sms_code_is_available():
 
 def test_source_title_fallback_ignores_emoji_only_lines_and_extracts_product_name():
     assert pipeline._source_product_title_fallback(
-        "🎁\\nهنوز برای روز مرد هدیه انتخاب نکردی؟ این نیم‌بوت رو ببین!\\n👞\\n🤎"
+        "🎁\nهنوز برای روز مرد هدیه انتخاب نکردی؟ این نیم‌بوت رو ببین!\n👞\n🤎"
     ) == "نیم‌بوت"
 
 
@@ -802,7 +802,7 @@ def test_short_caption_uses_verified_product_title_without_source_description_co
     assert "برای خانه و سفر" not in caption
     assert "دارای تنظیم باد سه سرعته" not in caption
     assert caption.split("────────────")[0].strip() == (
-        "🛍 پنکه شارژی تلسکوپی نیکا (Nika) مدل 50289\\n"
+        "🛍 پنکه شارژی تلسکوپی نیکا (Nika) مدل 50289\n"
         "💰 قیمت: ۱،۵۸۹،۰۰۰ تومان"
     )
     assert "کد 50289" not in caption.split("قیمت:")[0]
