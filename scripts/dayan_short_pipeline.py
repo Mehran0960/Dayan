@@ -4355,11 +4355,54 @@ def publish_best_review_short() -> bool:
                 _download_source(source_id_to_check, source)
                 source_duration = _validate_source_duration(_probe_duration(source))
                 _probe_video_dimensions(source)
-                # The Dayan source channel has already reviewed the video.
-                # Product-group/source-ID cooldowns handle repetition; no second
-                # visual-fingerprint review is performed here.
+                code = str(product_ref["code"])
+                product_store_base = engine.normalize_store_host(
+                    str(product_ref.get("shop_domain") or store_base)
+                )
+                sms_order = _resolve_sms_order_for_product(
+                    code,
+                    str(chosen.get("source_caption") or ""),
+                    state,
+                    product_store_base,
+                )
+                if not sms_order or not sms_order.get("instruction"):
+                    raise MissingSmsOrderError(code)
+                # Dayan-approved source videos are trusted; only an unavailable
+                # product-specific SMS code skips this product and advances the queue.
                 break
             except (RuntimeError, requests.RequestException) as exc:
+                if isinstance(exc, MissingSmsOrderError):
+                    if edit_message_id or rubika_only_test or test_channel_only:
+                        raise RuntimeError(
+                            f"Exact product SMS order code unavailable for product {exc.product_code}."
+                        ) from None
+                    remaining_candidates = [
+                        item for item in fallback_candidates
+                        if str((engine.resolve_product_ref(item, overrides) or {}).get("code") or "").strip()
+                        != exc.product_code
+                    ]
+                    print(
+                        "DAYAN_PRODUCT_SKIPPED_MISSING_SMS "
+                        f"product_code={exc.product_code}; "
+                        f"next_distinct_product_candidates={len(remaining_candidates)}"
+                    )
+                    if not remaining_candidates:
+                        chosen = product_ref = product_details = None
+                        break
+                    chosen, product_ref, product_details, _ = _select_reusable_video_candidate(
+                        remaining_candidates,
+                        overrides,
+                        sent_codes,
+                        store_base,
+                        state,
+                        product_store_resolver=product_store_resolver,
+                        selection_budget=price_selection_budget,
+                    )
+                    fallback_candidates = _remaining_video_candidates(
+                        remaining_candidates, chosen
+                    )
+                    continue
+
                 if isinstance(exc, DuplicateSourceVideoError):
                     _record_duplicate_source_rejection(state, exc)
                 elif isinstance(exc, ShortSourceVideoError):
@@ -4412,48 +4455,15 @@ def publish_best_review_short() -> bool:
             print("No recent Dayan source video passed product, price and media checks; nothing was sent.")
             return False
 
-        # Trust source-channel product references. SMS details are deliberately
-        # absent; missing values are omitted and never fabricated.
+        # Source-channel details are trusted. A same-product SMS order was
+        # resolved before leaving the candidate loop; missing codes never publish.
         code = str(product_ref["code"])
         product_store_base = engine.normalize_store_host(
             str(product_ref.get("shop_domain") or store_base)
         )
         affiliate_url = engine.make_affiliate_url(product_store_base, product_ref)
-        # Restore the former product-specific SMS CTA, but keep it strictly
-        # optional: a missing/failed Dayan banner lookup must never block a video.
-        sms_order = {
-            "sms_code": "",
-            "sms_number": "",
-            "instruction": "",
-            "banner_caption": None,
-        }
-        product_store_host = (urlparse(product_store_base).hostname or "").lower()
-        try:
-            cached_sms_order = _load_verified_sms_order_cache(
-                code, product_store_host
-            )
-        except Exception as sms_cache_error:
-            cached_sms_order = None
-            print(
-                "DAYAN_SMS_CACHE_OPTIONAL_UNAVAILABLE "
-                f"product_code={code} error_type={type(sms_cache_error).__name__}; "
-                "continuing without a cached SMS instruction."
-            )
-        if cached_sms_order:
-            sms_order = cached_sms_order
-            print(
-                f"DAYAN_SMS_ORDER_CACHE_REUSE product_code={code} "
-                "scope=exact_product_verified_history"
-            )
-        else:
-            try:
-                sms_order = fetch_sms_order_details(code, product_store_base)
-            except Exception as sms_lookup_error:
-                print(
-                    "DAYAN_SMS_ORDER_OPTIONAL_FALLBACK "
-                    f"product_code={code} error_type={type(sms_lookup_error).__name__}; "
-                    "video publication continues without SMS-specific digits."
-                )
+        if not sms_order or not sms_order.get("instruction"):
+            raise RuntimeError("Publication reached caption stage without an exact product SMS code.")
         # Use the product page title when present; otherwise retain the first
         # useful source-caption line. The source itself was already reviewed.
         product_title = _verified_publication_title(
