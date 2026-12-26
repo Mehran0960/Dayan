@@ -36467,10 +36467,20 @@
       "publication_scope": "test_only",
       "sms_code": "1189602",
       "sms_number": "100081"
+    },
+    {
+      "source_message_id": 21765,
+      "product_code": "51792",
+      "destination_message_id": 148,
+      "published_at": "2026-12-26T07:58:30.260289+03:30",
+      "target": "@testeentesharedayan",
+      "publication_scope": "test_only",
+      "sms_code": "1189602",
+      "sms_number": "100081"
     }
   ],
-  "last_test_channel_only_at": "2026-12-25T23:34:51.465102+03:30",
+  "last_test_channel_only_at": "2026-12-26T07:58:30.260289+03:30",
   "last_test_channel_only_source_id": 21765,
   "last_test_channel_only_product_code": "51792",
-  "last_test_channel_only_message_id": 142
+  "last_test_channel_only_message_id": 148
 }
