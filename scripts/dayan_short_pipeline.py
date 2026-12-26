@@ -3631,6 +3631,23 @@ def _fresh_verified_sms_cache_product_codes(state, *, now=None):
     return eligible
 
 
+def _first_sms_cached_video_candidate(candidates, overrides, state):
+    """Choose the first remaining video whose exact product already has SMS evidence."""
+    for item in candidates or []:
+        if not isinstance(item, dict):
+            continue
+        if not (item.get("video_url") or item.get("source_video_available")):
+            continue
+        product_ref = engine.resolve_product_ref(item, overrides)
+        product_code = str((product_ref or {}).get("code") or "").strip()
+        if not product_code:
+            continue
+        sms_order = _historical_sms_order_for_product(product_code, state)
+        if sms_order:
+            return item, product_ref, sms_order
+    return None, None, None
+
+
 def _requeue_verified_sms_unpublished_video_groups(posts, overrides, state):
     """Re-open only previously skipped product groups with exact SMS evidence.
 
@@ -4708,8 +4725,39 @@ def publish_best_review_short() -> bool:
                     state["sms_lookup_budget_last_used"] = sms_lookup_budget["used"]
                     print(
                         "DAYAN_SMS_LOOKUP_BUDGET_EXHAUSTED "
-                        f"used={sms_lookup_budget['used']}; "
-                        "remaining products stay queued for the next scheduled cycle."
+                        f"used={sms_lookup_budget['used']}; live lookups stopped for this run."
+                    )
+                    if edit_message_id or rubika_only_test or test_channel_only:
+                        raise RuntimeError(
+                            "Exact product SMS lookup budget exhausted for the explicitly locked test/edit target."
+                        ) from None
+                    cached_candidate, cached_ref, cached_order = _first_sms_cached_video_candidate(
+                        fallback_candidates, overrides, state
+                    )
+                    if cached_candidate and cached_ref and cached_order:
+                        chosen, product_ref, product_details, _ = _select_reusable_video_candidate(
+                            [cached_candidate],
+                            overrides,
+                            sent_codes,
+                            store_base,
+                            state,
+                            product_store_resolver=product_store_resolver,
+                        )
+                        if chosen and product_ref and product_details:
+                            fallback_candidates = _remaining_video_candidates(
+                                fallback_candidates, chosen
+                            )
+                            print(
+                                "DAYAN_SMS_BUDGET_CACHE_FALLBACK "
+                                f"source={chosen.get('source_message_id')} "
+                                f"product_code={product_ref.get('code')} "
+                                "exact_product_sms_cache=true; no_more_live_sms_lookups=true"
+                            )
+                            continue
+                    print(
+                        "DAYAN_SMS_BUDGET_NO_CACHED_PRODUCT "
+                        f"remaining_candidates={len(fallback_candidates)}; "
+                        "no unverified code was used and no post was sent."
                     )
                     chosen = product_ref = product_details = None
                     break
