@@ -76,6 +76,33 @@ TARGETS = (
         "aparat_video_id": "75006119",
         "aparat_video_hash": "kumm00o",
     },
+    {
+        "source_id": 3549,
+        "product_code": "40418",
+        "youtube_id": "tnGoDHzS8gE",
+        "telegram_message_id": "2634",
+        "bale_message_id": "3708",
+        "aparat_video_id": "74999440",
+        "aparat_video_hash": "ywjbm7a",
+    },
+    {
+        "source_id": 3268,
+        "product_code": "39246",
+        "youtube_id": "faYVj7vnoY4",
+        "telegram_message_id": "2635",
+        "bale_message_id": "3709",
+        "aparat_video_id": "75000097",
+        "aparat_video_hash": "smw55gb",
+    },
+    {
+        "source_id": 3183,
+        "product_code": "38002",
+        "youtube_id": "FnMDBIjg7Kg",
+        "telegram_message_id": "2636",
+        "bale_message_id": "3710",
+        "aparat_video_id": "75000768",
+        "aparat_video_hash": "try9k2l",
+    },
 )
 
 YOUTUBE_VIDEOS_URL = "https://www.googleapis.com/youtube/v3/videos"
