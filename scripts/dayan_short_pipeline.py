@@ -113,6 +113,10 @@ class MissingSmsOrderError(RuntimeError):
         self.product_code = str(product_code or "").strip()
         super().__init__("exact_product_sms_order_code_unavailable")
 
+class SmsOrderLookupBudgetExhausted(RuntimeError):
+    """Stop the current scan cleanly after the per-run live lookup budget is used."""
+
+
 # Owner-requested one-shot QA run with unchanged shared cooldown.
 # One owner-requested visual sample for the SMS-only blinking CTA.
 # One owner-requested visual QA sample uses the standard product/SMS checks and Telegram-only review path.
@@ -293,6 +297,7 @@ def _resolve_sms_order_for_product(
     source_caption: str,
     state: dict,
     store_base: str,
+    lookup_budget: dict | None = None,
 ) -> dict[str, str] | None:
     """Resolve the current video's SMS order without allowing it to block other products."""
     code = str(product_code or "").strip()
@@ -309,7 +314,17 @@ def _resolve_sms_order_for_product(
         print(f"DAYAN_SMS_HISTORICAL_PRODUCT_MATCH product_code={code} exact_product_only=true")
         return order
 
-    # Finally make a best-effort live lookup. Failure skips this product, not the cycle.
+    # Finally make a best-effort live lookup. Bound calls so a large archive
+    # cannot keep one publication run alive indefinitely.
+    if isinstance(lookup_budget, dict):
+        try:
+            used = max(0, int(lookup_budget.get("used", 0) or 0))
+            limit = max(1, int(lookup_budget.get("limit", SMS_ORDER_MAX_LOOKUPS_PER_RUN)))
+        except (TypeError, ValueError, OverflowError):
+            used, limit = 0, SMS_ORDER_MAX_LOOKUPS_PER_RUN
+        if used >= limit:
+            raise SmsOrderLookupBudgetExhausted("dayan_sms_lookup_budget_exhausted")
+        lookup_budget["used"] = used + 1
     try:
         order = fetch_sms_order_details(code, store_base)
         if isinstance(order, dict) and extract_sms_order_details(order.get("instruction") or ""):
@@ -4344,6 +4359,10 @@ def publish_best_review_short() -> bool:
         qa_error = ""
         work_dir = Path(temp)
         output = work_dir / "review-short.mp4"
+        sms_lookup_budget = {
+            "used": 0,
+            "limit": SMS_ORDER_MAX_LOOKUPS_PER_RUN,
+        }
 
         while chosen and product_ref and product_details:
             source_id_to_check = int(chosen["source_message_id"])
@@ -4363,6 +4382,7 @@ def publish_best_review_short() -> bool:
                     str(chosen.get("source_caption") or ""),
                     state,
                     product_store_base,
+                    lookup_budget=sms_lookup_budget,
                 )
                 if not sms_order or not sms_order.get("instruction"):
                     raise MissingSmsOrderError(code)
@@ -4370,6 +4390,16 @@ def publish_best_review_short() -> bool:
                 # product-specific SMS code skips this product and advances the queue.
                 break
             except (RuntimeError, requests.RequestException) as exc:
+                if isinstance(exc, SmsOrderLookupBudgetExhausted):
+                    state["sms_lookup_budget_exhausted_at"] = datetime.now(timezone.utc).isoformat()
+                    state["sms_lookup_budget_last_used"] = sms_lookup_budget["used"]
+                    print(
+                        "DAYAN_SMS_LOOKUP_BUDGET_EXHAUSTED "
+                        f"used={sms_lookup_budget['used']}; "
+                        "remaining products stay queued for the next scheduled cycle."
+                    )
+                    chosen = product_ref = product_details = None
+                    break
                 if isinstance(exc, MissingSmsOrderError):
                     if edit_message_id or rubika_only_test or test_channel_only:
                         raise RuntimeError(
@@ -4380,6 +4410,18 @@ def publish_best_review_short() -> bool:
                         if str((engine.resolve_product_ref(item, overrides) or {}).get("code") or "").strip()
                         != exc.product_code
                     ]
+                    seen_codes = state.setdefault("video_cycle_seen_product_codes", [])
+                    if not isinstance(seen_codes, list):
+                        seen_codes = []
+                    if exc.product_code not in {str(value) for value in seen_codes}:
+                        seen_codes.append(exc.product_code)
+                    state["video_cycle_seen_product_codes"] = seen_codes[-engine.MAX_SENT_IDS:]
+                    seen_ids = state.setdefault("video_cycle_seen_source_ids", [])
+                    if not isinstance(seen_ids, list):
+                        seen_ids = []
+                    if source_id_to_check not in {int(value) for value in seen_ids if str(value).strip().isdigit()}:
+                        seen_ids.append(source_id_to_check)
+                    state["video_cycle_seen_source_ids"] = seen_ids[-engine.MAX_SENT_IDS:]
                     print(
                         "DAYAN_PRODUCT_SKIPPED_MISSING_SMS "
                         f"product_code={exc.product_code}; "
