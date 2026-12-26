@@ -37,7 +37,7 @@ MAX_SOURCE_BYTES = 49 * 1024 * 1024
 MAX_OUTPUT_BYTES = 48 * 1024 * 1024
 # No source-duration filter or output-duration cap: preserve the Dayan video in full.
 SMS_ORDER_CACHE_FILE = ROOT / "scripts" / "dayan_test_publisher" / "sms_order_cache.json"
-SMS_OVERLAY_TEMPLATE_REVISION = 24  # Verified product title and SMS overlay layout.
+SMS_OVERLAY_TEMPLATE_REVISION = 25  # Owner reference image: fixed brand header and SMS/payment CTA.
 SMS_ORDER_CACHE_MAX_AGE = timedelta(hours=24)
 SMS_BANNER_REQUEST_TIMEOUT = (4, 8)
 SMS_BANNER_REQUEST_MAX_ATTEMPTS = 2
@@ -47,7 +47,7 @@ SMS_BANNER_FORMATS = (
     ("1", "2", "Instagram/SMSPost"),
     ("1", "4", "Instagram/NoSize"),
 )
-CAPTION_TEMPLATE_VERSION = "offerchin_exact_order_visible_url_signoff_v7"
+CAPTION_TEMPLATE_VERSION = "owner_exact_price_free_sms_link_three_dividers_v8"
 MIN_SOURCE_DURATION_SECONDS = 0.0  # Kept for compatibility; no content-duration threshold is applied.
 SMS_ORDER_BACKOFF_BASE_MINUTES = 90
 SMS_ORDER_BACKOFF_MAX_MINUTES = 120
@@ -1193,7 +1193,7 @@ def build_short_caption(
     sms_instruction: str | None = None,
     banner_caption: str | None = None,
 ) -> str:
-    """Build the standard OfferChin caption with verified order details and visible URL."""
+    """Build the owner's exact price-free caption template for every destination."""
     details = product_details if isinstance(product_details, dict) else {}
     page_title = str(details.get("title") or "").strip()
     requested_title = str(product_title or "").strip()
@@ -1205,45 +1205,45 @@ def build_short_caption(
         if page_title and len(page_tokens.intersection(requested_tokens)) >= required_matches
         else (page_title or requested_title)
     )
-    title = html.escape(build_video_title(verified_title, 90))
+    title = html.escape(build_video_title(verified_title, 90), quote=False)
 
-    current_price = details.get("discounted_price") or details.get("original_price")
-    full_price = _format_full_price_toman(current_price)
+    # No generic link-only fallback: a product without its own SMS code is skipped upstream.
+    sms_order = (
+        extract_sms_order_details(str(sms_instruction or ""))
+        or extract_sms_order_details(str(banner_caption or ""))
+        or extract_sms_order_details(str(source_caption or ""))
+    )
+    if not sms_order:
+        raise RuntimeError("The exact product has no recoverable SMS order code.")
+    if str(affiliate_url or "").strip() == "":
+        raise RuntimeError("The exact product has no affiliate purchase URL.")
 
-    # Never invent, borrow or reuse another product's SMS digits.
-    sms_order = extract_sms_order_details(str(sms_instruction or ""))
-    if not sms_order and banner_caption:
-        sms_order = extract_sms_order_details(str(banner_caption))
-    if sms_order:
-        sms_code = _fa_digits(str(sms_order["sms_code"]))
-        sms_number = _fa_digits(str(sms_order["sms_number"]))
-        order_instruction = f"📩 ارسال عدد {sms_code} به شماره {sms_number}"
-    else:
-        order_instruction = "📩 ثبت سفارش از طریق لینک اختصاصی خرید"
+    sms_code = _fa_digits(str(sms_order["sms_code"]))
+    sms_number = _fa_digits(str(sms_order["sms_number"]))
+    visible_url = html.escape(str(affiliate_url).strip(), quote=False)
 
-    safe_url = html.escape(str(affiliate_url or "").strip(), quote=True)
-    visible_url = html.escape(str(affiliate_url or "").strip(), quote=False)
-    divider = "────────────"
-    lines = [f"🛍 {title}", "", divider]
-    if full_price:
-        lines.extend(["", f"💰 قیمت: {full_price}", "", divider])
-    lines.extend([
+    lines = [
+        f"🛍 {title}",
+        "",
+        "────────────",
         "",
         "✅ ثبت سفارش :",
-        order_instruction,
+        f"📩 ارسال عدد {sms_code} به شماره {sms_number}",
         "",
         "🔗 لینک اختصاصی خرید",
-        f'<a href="{safe_url}">{visible_url}</a>',
+        visible_url,
         "",
-        divider,
+        "────────────",
         "",
         "💳 پرداخت درب منزل",
         "🔁 ضمانت مرجوعی",
         "",
+        "────────────",
+        "",
         "@OfferChin",
         "",
         "",
-    ])
+    ]
     caption = "\n".join(lines)
     assert_public_content_allowed(caption=caption)
     if len(caption) > 1000:
