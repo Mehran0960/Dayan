@@ -135,8 +135,8 @@ class SmsOrderLookupBudgetExhausted(RuntimeError):
 
 def build_video_title(product_title: str, max_chars: int = 72) -> str:
     title = re.sub(r"\s+", " ", str(product_title or "")).strip(" -|،؛:")
-    if not title:
-        title = "معرفی یک محصول کاربردی"
+    if not _has_meaningful_product_title(title):
+        raise RuntimeError("A meaningful product title is required for publication.")
     if len(title) > max_chars:
         title = title[: max_chars - 1].rsplit(" ", 1)[0].rstrip() + "…"
     assert_public_content_allowed(video_title=title)
@@ -1055,8 +1055,30 @@ def _source_caption_price_toman(source_caption: object) -> int | None:
 
 
 def _has_meaningful_product_title(value: object) -> bool:
-    text = html.unescape(str(value or "")).strip()
-    return sum(1 for character in text if character.isalpha()) >= 2
+    text = re.sub(r"\s+", " ", html.unescape(str(value or ""))).strip(" .…-")
+    if sum(1 for character in text if character.isalpha()) < 2:
+        return False
+
+    normalized = text.casefold()
+    compact = re.sub(r"[\s_—–-]+", "", normalized)
+    generic_titles = {
+        "محصول",
+        "محصولمشخص",
+        "محصولکاربردی",
+        "معرفییکمحصولکاربردی",
+        "کالا",
+        "کالایکاربردی",
+        "product",
+        "genericproduct",
+        "item",
+        "unknown",
+        "نامشخص",
+    }
+    if compact in generic_titles:
+        return False
+    if re.fullmatch(r"(?:محصول|کالا|product|item)\s*[0-9۰-۹]{4,8}", normalized):
+        return False
+    return True
 
 
 def _source_product_title_fallback(source_caption: object) -> str:
@@ -1283,7 +1305,7 @@ def _verified_publication_title(
     """Prefer a source-post product name only when it strongly matches the live page title."""
     details = product_details if isinstance(product_details, dict) else {}
     page_title = str(details.get("title") or "").strip()
-    if not page_title:
+    if not _has_meaningful_product_title(page_title):
         return ""
     page_tokens = _product_title_tokens(page_title)
     if not page_tokens:
@@ -1347,14 +1369,25 @@ def build_short_caption(
     details = product_details if isinstance(product_details, dict) else {}
     page_title = str(details.get("title") or "").strip()
     requested_title = str(product_title or "").strip()
+    page_title_valid = _has_meaningful_product_title(page_title)
+    requested_title_valid = _has_meaningful_product_title(requested_title)
     page_tokens = _product_title_tokens(page_title)
     requested_tokens = _product_title_tokens(requested_title)
     required_matches = max(1, (len(page_tokens) * 80 + 99) // 100) if page_tokens else 1
-    verified_title = (
-        requested_title
-        if page_title and len(page_tokens.intersection(requested_tokens)) >= required_matches
-        else (page_title or requested_title)
-    )
+
+    if (
+        page_title_valid
+        and requested_title_valid
+        and len(page_tokens.intersection(requested_tokens)) >= required_matches
+    ):
+        verified_title = requested_title
+    elif page_title_valid:
+        verified_title = page_title
+    elif requested_title_valid:
+        verified_title = requested_title
+    else:
+        raise RuntimeError("A meaningful product title is required for the publication caption.")
+
     title = html.escape(build_video_title(verified_title, 90), quote=False)
 
     # No generic link-only fallback: a product without its own SMS code is skipped upstream.
@@ -1409,6 +1442,16 @@ def build_short_caption(
     if len(caption) > 1000:
         raise RuntimeError("The generated ad caption exceeds the safe Telegram caption length.")
     return caption
+
+
+def _build_external_description(caption: str, product_title: str) -> str:
+    """Keep the exact product title as the first line of every platform description."""
+    expected_title_line = f"🛍 {build_video_title(product_title, 90)}"
+    description = html.unescape(re.sub(r"<[^>]+>", "", str(caption or ""))).lstrip("\n")
+    actual_title_line = description.splitlines()[0].strip() if description.splitlines() else ""
+    if actual_title_line != expected_title_line:
+        raise RuntimeError("The external description must begin with the exact product title.")
+    return description
 
 
 def _run(command: list[str], timeout: int = 180) -> str:
@@ -4767,27 +4810,41 @@ def publish_best_review_short() -> bool:
                         raise RuntimeError(
                             f"Exact product required {missing_field} unavailable for product {exc.product_code}."
                         ) from None
-                    remaining_candidates = [
-                        item for item in fallback_candidates
-                        if str((engine.resolve_product_ref(item, overrides) or {}).get("code") or "").strip()
-                        != exc.product_code
-                    ]
-                    seen_codes = state.setdefault("video_cycle_seen_product_codes", [])
-                    if not isinstance(seen_codes, list):
-                        seen_codes = []
-                    if exc.product_code not in {str(value) for value in seen_codes}:
-                        seen_codes.append(exc.product_code)
-                    state["video_cycle_seen_product_codes"] = seen_codes[-engine.MAX_SENT_IDS:]
+                    source_title_failure = (
+                        isinstance(exc, MissingProductFactError) and missing_field == "name"
+                    )
+                    if source_title_failure:
+                        # Product title may be recoverable from another video variant
+                        # of the same product. Reject only this source video.
+                        remaining_candidates = [
+                            item for item in fallback_candidates
+                            if int(item.get("source_message_id", 0) or 0) != source_id_to_check
+                        ]
+                    else:
+                        # SMS and price facts are product-scoped; reject that product group.
+                        remaining_candidates = [
+                            item for item in fallback_candidates
+                            if str((engine.resolve_product_ref(item, overrides) or {}).get("code") or "").strip()
+                            != exc.product_code
+                        ]
+                        seen_codes = state.setdefault("video_cycle_seen_product_codes", [])
+                        if not isinstance(seen_codes, list):
+                            seen_codes = []
+                        if exc.product_code not in {str(value) for value in seen_codes}:
+                            seen_codes.append(exc.product_code)
+                        state["video_cycle_seen_product_codes"] = seen_codes[-engine.MAX_SENT_IDS:]
                     seen_ids = state.setdefault("video_cycle_seen_source_ids", [])
                     if not isinstance(seen_ids, list):
                         seen_ids = []
                     if source_id_to_check not in {int(value) for value in seen_ids if str(value).strip().isdigit()}:
                         seen_ids.append(source_id_to_check)
                     state["video_cycle_seen_source_ids"] = seen_ids[-engine.MAX_SENT_IDS:]
+                    scope = "source_video" if source_title_failure else "product_group"
                     print(
                         f"DAYAN_PRODUCT_SKIPPED_MISSING_{missing_field.upper()} "
+                        f"scope={scope} source={source_id_to_check} "
                         f"product_code={exc.product_code}; "
-                        f"next_distinct_product_candidates={len(remaining_candidates)}"
+                        f"next_eligible_candidates={len(remaining_candidates)}"
                     )
                     if not remaining_candidates:
                         chosen = product_ref = product_details = None
@@ -4865,24 +4922,13 @@ def publish_best_review_short() -> bool:
         affiliate_url = engine.make_affiliate_url(product_store_base, product_ref)
         if not sms_order or not sms_order.get("instruction"):
             raise RuntimeError("Publication reached caption stage without an exact product SMS code.")
-        # Use the product page title when present; otherwise retain the first
-        # useful source-caption line. The source itself was already reviewed.
+        # A real product name is mandatory. Missing names are rejected during
+        # candidate selection; this final guard prevents any generic fallback.
         product_title = _verified_publication_title(
             chosen.get("source_caption", ""), product_details, code
         )
-        if not product_title:
-            source_lines = [
-                line.strip() for line in engine.clean_caption(
-                    chosen.get("source_caption", "")
-                ).splitlines() if line.strip()
-            ]
-            product_title = next(
-                (
-                    line for line in source_lines
-                    if not re.fullmatch(r"\d{4,8}", engine.normalize_digits(line))
-                ),
-                f"محصول {code}",
-            )
+        if not _has_meaningful_product_title(product_title):
+            raise MissingProductFactError(code, "name")
         title = build_video_title(product_title)
         caption = build_short_caption(
             product_title, chosen.get("source_caption", ""), affiliate_url,
@@ -4950,9 +4996,7 @@ def publish_best_review_short() -> bool:
                     )
 
             # Preserve the requested final blank line after @OfferChin.
-            external_description = html.unescape(
-                re.sub(r"<[^>]+>", "", caption)
-            ).lstrip("\n")
+            external_description = _build_external_description(caption, product_title)
 
             def _persist_external_delivery(destination: str, outcome: dict) -> None:
                 try:
