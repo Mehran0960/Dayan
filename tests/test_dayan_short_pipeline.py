@@ -2318,6 +2318,60 @@ def test_historical_sms_code_can_be_reused_only_for_the_exact_product(tmp_path, 
     assert pipeline._historical_sms_order_for_product("12347", history) is None
 
 
+def test_exact_sms_cache_requeues_only_unpublished_product_groups_marked_seen_after_failure(tmp_path, monkeypatch):
+    from scripts import dayan_short_pipeline as pipeline
+
+    cache = tmp_path / "sms-cache.json"
+    cache.write_text(json.dumps({
+        "42586": {
+            "sms_code": "1190397",
+            "sms_number": "100081",
+            "shop_domain": "irangajet.affdn.ir",
+            "verified_at": "2026-12-26T04:35:13+00:00",
+        },
+    }), encoding="utf-8")
+    monkeypatch.setattr(pipeline, "SMS_ORDER_CACHE_FILE", cache)
+
+    posts = [
+        {
+            "source_message_id": 20466,
+            "source_video_available": True,
+            "product_refs": [{"route": "fastcart", "code": "42586"}],
+        },
+        {
+            "source_message_id": 20425,
+            "source_video_available": True,
+            "product_refs": [{"route": "fastcart", "code": "42586"}],
+        },
+        {
+            "source_message_id": 21765,
+            "source_video_available": True,
+            "product_refs": [{"route": "fastcart", "code": "51792"}],
+        },
+        {
+            "source_message_id": 20424,
+            "source_video_available": True,
+            "product_refs": [{"route": "fastcart", "code": "42587"}],
+        },
+    ]
+    state = {
+        "sent_source_ids": [21765],
+        "sent_product_codes": ["51792"],
+        "product_last_published_at": {"51792": "2026-12-26T07:58:30+03:30"},
+        "video_cycle_seen_source_ids": [20466, 20425, 21765, 20424],
+        "video_cycle_seen_product_codes": ["42586", "51792", "42587"],
+        "review_shorts": [],
+        "test_publications": [],
+    }
+
+    result = pipeline._requeue_verified_sms_unpublished_video_groups(posts, {}, state)
+
+    assert result["product_codes"] == {"42586"}
+    assert result["source_ids"] == {20466, 20425}
+    assert state["video_cycle_seen_product_codes"] == ["51792", "42587"]
+    assert state["video_cycle_seen_source_ids"] == [21765, 20424]
+
+
 def test_source_caption_sms_code_is_used_before_history_or_live_lookup(monkeypatch):
     from scripts import dayan_short_pipeline as pipeline
 
