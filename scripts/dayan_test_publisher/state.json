@@ -15973,22 +15973,24 @@
       "qa_delivery_error": "",
       "external_deliveries": {
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-26T09:34:35.673846+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/fezxnj1",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "75002433",
           "video_hash": "fezxnj1",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
-            "process": "transferring",
+            "verified": true,
+            "reason": "",
+            "title": "هیتر برقی دیواری مدل 48671",
+            "process": "done",
             "is_hidden": false,
             "video_id": "75002433"
           },
-          "completed_at": "2026-12-26T09:36:32.880432+00:00"
+          "completed_at": "2026-12-26T09:36:32.880432+00:00",
+          "last_verified_at": "2026-12-26T09:38:14.689454+00:00"
         },
         "filo": {
           "status": "submitted_pending_approval",
@@ -16727,22 +16729,24 @@
       "first_attempted_at": "2026-12-19T22:56:13.070914+00:00",
       "destinations": {
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-26T09:34:35.673846+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/fezxnj1",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "75002433",
           "video_hash": "fezxnj1",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
-            "process": "transferring",
+            "verified": true,
+            "reason": "",
+            "title": "هیتر برقی دیواری مدل 48671",
+            "process": "done",
             "is_hidden": false,
             "video_id": "75002433"
           },
-          "completed_at": "2026-12-26T09:36:32.880432+00:00"
+          "completed_at": "2026-12-26T09:36:32.880432+00:00",
+          "last_verified_at": "2026-12-26T09:38:14.689454+00:00"
         },
         "filo": {
           "status": "submitted_pending_approval",
@@ -16814,7 +16818,7 @@
           "completed_at": "2026-12-26T09:34:35.683452+00:00"
         }
       },
-      "updated_at": "2026-12-26T09:36:32.880541+00:00"
+      "updated_at": "2026-12-26T09:38:14.689481+00:00"
     },
     "21699:49932": {
       "source_message_id": 21699,
@@ -28979,8 +28983,8 @@
   "last_rubika_test_at": "2026-12-25T23:09:34.299054+03:30",
   "last_rubika_test_source_id": 21653,
   "last_rubika_test_product_code": "45638",
-  "delivery_self_heal_last_verify_at": "2026-12-26T08:54:06.710482+00:00",
-  "delivery_self_heal_last_verify_count": 0,
+  "delivery_self_heal_last_verify_at": "2026-12-26T09:38:16.361166+00:00",
+  "delivery_self_heal_last_verify_count": 1,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
@@ -33876,8 +33880,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 29,
-  "rubino_route_probe_last_api_host": "rubinog2c29.iranlms.ir",
+  "rubino_route_probe_cursor": 33,
+  "rubino_route_probe_last_api_host": "rubinog2c33.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
