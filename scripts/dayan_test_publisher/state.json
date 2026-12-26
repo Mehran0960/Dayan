@@ -16294,16 +16294,32 @@
       "qa_delivery_error": "",
       "external_deliveries": {
         "aparat": {
-          "status": "repair_in_progress",
-          "attempted_at": "2026-12-26T15:22:18.653510+00:00",
+          "status": "uploaded_non_public_test",
+          "attempted_at": "2026-12-26T15:24:29.717365+00:00",
           "url": "",
-          "visibility": "unknown",
-          "error_code": "ConnectionError",
+          "visibility": "non_public_test",
+          "error_code": "title_or_public_processing_check_failed",
           "attempt_started": true,
-          "submission_started": false,
-          "completed_at": "2026-12-26T15:22:35.853726+00:00",
-          "repair_attempt_number": 1,
-          "repair_claimed_at": "2026-12-26T15:24:24.015445+00:00"
+          "video_id": "75008133",
+          "video_hash": "ouowfb8",
+          "verification": {
+            "verified": false,
+            "reason": "title_or_public_processing_check_failed",
+            "process": "pending",
+            "is_hidden": true,
+            "video_id": "75008133"
+          },
+          "completed_at": "2026-12-26T15:24:36.396559+00:00",
+          "repair_attempt_count": 1,
+          "repair_history": [
+            {
+              "at": "2026-12-26T15:24:36.397223+00:00",
+              "attempt_number": 1,
+              "status": "uploaded_non_public_test",
+              "error_code": "title_or_public_processing_check_failed",
+              "submission_started": null
+            }
+          ]
         },
         "filo": {
           "status": "submitted_unconfirmed",
@@ -28278,19 +28294,35 @@
           "completed_at": "2026-12-26T15:22:46.332582+00:00"
         },
         "aparat": {
-          "status": "repair_in_progress",
-          "attempted_at": "2026-12-26T15:22:18.653510+00:00",
+          "status": "uploaded_non_public_test",
+          "attempted_at": "2026-12-26T15:24:29.717365+00:00",
           "url": "",
-          "visibility": "unknown",
-          "error_code": "ConnectionError",
+          "visibility": "non_public_test",
+          "error_code": "title_or_public_processing_check_failed",
           "attempt_started": true,
-          "submission_started": false,
-          "completed_at": "2026-12-26T15:22:35.853726+00:00",
-          "repair_attempt_number": 1,
-          "repair_claimed_at": "2026-12-26T15:24:24.015445+00:00"
+          "video_id": "75008133",
+          "video_hash": "ouowfb8",
+          "verification": {
+            "verified": false,
+            "reason": "title_or_public_processing_check_failed",
+            "process": "pending",
+            "is_hidden": true,
+            "video_id": "75008133"
+          },
+          "completed_at": "2026-12-26T15:24:36.396559+00:00",
+          "repair_attempt_count": 1,
+          "repair_history": [
+            {
+              "at": "2026-12-26T15:24:36.397223+00:00",
+              "attempt_number": 1,
+              "status": "uploaded_non_public_test",
+              "error_code": "title_or_public_processing_check_failed",
+              "submission_started": null
+            }
+          ]
         }
       },
-      "updated_at": "2026-12-26T15:24:25.723379+00:00"
+      "updated_at": "2026-12-26T15:24:36.397240+00:00"
     },
     "21752:51668": {
       "source_message_id": 21752,
@@ -30440,31 +30472,23 @@
         "submission_started": false
       }
     ],
-    "21653:45638:aparat": []
-  },
-  "delivery_repair_claim": {
-    "key": "21653:45638",
-    "source_message_id": 21653,
-    "product_code": "45638",
-    "qa_message_id": 163,
-    "claim_id": "f187ab6f-40d2-4ccc-9de9-a15be8452d15",
-    "claimed_at": "2026-12-26T15:24:24.015445+00:00",
-    "status": "attempting",
-    "items": [
+    "21653:45638:aparat": [
       {
-        "destination": "aparat",
+        "at": "2026-12-26T15:24:36.397223+00:00",
         "attempt_number": 1,
-        "previous_status": "retry"
+        "status": "uploaded_non_public_test",
+        "error_code": "title_or_public_processing_check_failed",
+        "submission_started": null
       }
-    ],
-    "armed_at": "2026-12-26T15:24:25.723412+00:00"
+    ]
   },
-  "delivery_self_heal_last_attempt_at": "2026-12-26T14:40:24.337863+00:00",
+  "delivery_repair_claim": null,
+  "delivery_self_heal_last_attempt_at": "2026-12-26T15:24:36.397289+00:00",
   "delivery_self_heal_last_attempt": {
-    "key": "21686:39833",
-    "destination": "rubika",
-    "status": "manual_attention",
-    "error_code": "rubika_video_upload_status_invalid_input"
+    "key": "21653:45638",
+    "destination": "aparat",
+    "status": "uploaded_non_public_test",
+    "error_code": "title_or_public_processing_check_failed"
   },
   "source_last_published_at": {
     "3183": "2026-12-26T11:29:33.284593+03:30",
@@ -37281,14 +37305,14 @@
   ],
   "last_publish_duration_seconds": 143,
   "product_price_backoff": {},
-  "delivery_self_heal_last_batch_at": "2026-12-26T14:40:24.337895+00:00",
+  "delivery_self_heal_last_batch_at": "2026-12-26T15:24:36.397322+00:00",
   "delivery_self_heal_last_batch": {
-    "key": "21686:39833",
+    "key": "21653:45638",
     "destinations": [
-      "rubika"
+      "aparat"
     ],
     "results": {
-      "rubika": "retry"
+      "aparat": "uploaded_non_public_test"
     }
   },
   "filo_account_login_last_success_at": "2026-12-26T14:37:24.479237+00:00",
