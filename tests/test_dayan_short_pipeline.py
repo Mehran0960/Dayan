@@ -1364,7 +1364,7 @@ def test_caption_preserves_one_visually_blank_final_line_for_telegram():
         sms_instruction="ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱",
     )
     lines = caption.splitlines()
-    assert lines[-4:] == ["🔁 ضمانت مرجوعی", "", "@OfferChin", ""]
+    assert lines[-4:] == ["────────────", "", "@OfferChin", ""]
     assert caption.endswith("\n\n")
 
 
