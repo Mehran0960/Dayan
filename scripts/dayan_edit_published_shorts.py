@@ -22,13 +22,31 @@ from dayan_engine.destinations import aparat, youtube  # noqa: E402
 # state.json before any edit, preventing accidental edits to another post.
 TARGETS = (
     {
-        "source_id": 21653,
-        "product_code": "45638",
-        "youtube_id": "WVzbbYWl6QI",
-        "telegram_message_id": "2625",
-        "bale_message_id": "3690",
-        "aparat_video_id": "74993950",
-        "aparat_video_hash": "imw5f36",
+        "source_id": 21731,
+        "product_code": "49741",
+        "youtube_id": "Vm_Y0hf-GBM",
+        "telegram_message_id": "2639",
+        "bale_message_id": "",
+        "aparat_video_id": "75003041",
+        "aparat_video_hash": "bbsu695",
+    },
+    {
+        "source_id": 21724,
+        "product_code": "48671",
+        "youtube_id": "_eXsthQD6M8",
+        "telegram_message_id": "2638",
+        "bale_message_id": "3712",
+        "aparat_video_id": "75002433",
+        "aparat_video_hash": "fezxnj1",
+    },
+    {
+        "source_id": 21765,
+        "product_code": "51792",
+        "youtube_id": "Jws2r-8-yaA",
+        "telegram_message_id": "2637",
+        "bale_message_id": "3711",
+        "aparat_video_id": "75001728",
+        "aparat_video_hash": "xra2259",
     },
     {
         "source_id": 21727,
@@ -404,7 +422,7 @@ def main() -> int:
             "youtube": str(target["youtube_id"]),
             "aparat": str(target["aparat_video_id"]),
             "telegram": str(target["telegram_message_id"]),
-            "bale": str(target["bale_message_id"]),
+            **({"bale": str(target["bale_message_id"])} if target.get("bale_message_id") else {}),
         }
         mismatches = []
         for destination, expected in expected_public_ids.items():
@@ -447,7 +465,7 @@ def main() -> int:
             ("youtube", lambda: update_youtube(target["youtube_id"], title, description)),
             ("aparat", lambda: update_aparat(target["aparat_video_hash"], target["aparat_video_id"], title, description)),
             ("telegram", lambda: update_telegram(target["telegram_message_id"], caption, affiliate_url)),
-            ("bale", lambda: update_bale(target["bale_message_id"], plain_description(caption))),
+            *((("bale", lambda: update_bale(target["bale_message_id"], plain_description(caption))),) if target.get("bale_message_id") else ()),
         )
         only_destinations = {
             value.strip().lower()
