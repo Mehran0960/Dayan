@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   publication-gate:
-    if: ${{ false }} # TEMP: Dayan publishing paused pending visual template confirmation
+    if: true # Owner-approved visual template confirmed; recover only after a persisted publication.
     runs-on: ubuntu-latest
     timeout-minutes: 2
     outputs:

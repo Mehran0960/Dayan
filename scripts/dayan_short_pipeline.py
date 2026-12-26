@@ -3591,6 +3591,145 @@ def _fresh_verified_sms_cache_product_codes(state, *, now=None):
     return eligible
 
 
+def _requeue_verified_sms_unpublished_video_groups(posts, overrides, state):
+    """Re-open only previously skipped product groups with exact SMS evidence.
+
+    Missing SMS details can be temporary. A source/product marked as seen after
+    a failed SMS lookup must become eligible again when the exact product later
+    has a saved or historical SMS code. Successfully published products and
+    source clips remain excluded.
+    """
+    sent_codes = {
+        str(value).strip()
+        for value in state.get("sent_product_codes", [])
+        if str(value).strip()
+    }
+    product_history = state.get("product_last_published_at", {})
+    if isinstance(product_history, dict):
+        sent_codes.update(str(value).strip() for value in product_history if str(value).strip())
+
+    sent_ids = set()
+    for value in state.get("sent_source_ids", []):
+        try:
+            sent_ids.add(int(value))
+        except (TypeError, ValueError, OverflowError):
+            continue
+    source_history = state.get("source_last_published_at", {})
+    if isinstance(source_history, dict):
+        for value in source_history:
+            try:
+                sent_ids.add(int(value))
+            except (TypeError, ValueError, OverflowError):
+                continue
+
+    # Load the product-scoped cache once per cycle; do not make a network call
+    # just to decide whether previously skipped groups can re-enter the queue.
+    try:
+        cached_orders = engine.read_json(SMS_ORDER_CACHE_FILE, {})
+    except Exception as exc:
+        cached_orders = {}
+        print(
+            "DAYAN_SMS_REQUEUE_CACHE_UNAVAILABLE "
+            f"error_type={type(exc).__name__}; historical publication evidence remains usable."
+        )
+    if not isinstance(cached_orders, dict):
+        cached_orders = {}
+
+    verified_codes = set()
+    for collection_name in ("review_shorts", "test_publications"):
+        records = state.get(collection_name, [])
+        if not isinstance(records, list):
+            continue
+        for record in records:
+            if not isinstance(record, dict):
+                continue
+            product_code = str(record.get("product_code") or "").strip()
+            sms_code = engine.normalize_digits(str(record.get("sms_code") or "")).strip()
+            sms_number = engine.normalize_digits(str(record.get("sms_number") or "")).strip()
+            if (
+                re.fullmatch(r"\d{4,8}", product_code)
+                and re.fullmatch(r"\d{4,12}", sms_code)
+                and sms_number == "100081"
+            ):
+                verified_codes.add(product_code)
+
+    for raw_code, record in cached_orders.items():
+        product_code = str(raw_code or "").strip()
+        if not isinstance(record, dict):
+            continue
+        sms_code = engine.normalize_digits(str(record.get("sms_code") or "")).strip()
+        sms_number = engine.normalize_digits(str(record.get("sms_number") or "")).strip()
+        if (
+            re.fullmatch(r"\d{4,8}", product_code)
+            and re.fullmatch(r"\d{4,12}", sms_code)
+            and sms_number == "100081"
+        ):
+            verified_codes.add(product_code)
+
+    source_ids_by_code = {}
+    ready_codes = set()
+    for item in posts or []:
+        if not isinstance(item, dict):
+            continue
+        if not (item.get("video_url") or item.get("source_video_available")):
+            continue
+        product_ref = engine.resolve_product_ref(item, overrides)
+        product_code = str((product_ref or {}).get("code") or "").strip()
+        if not product_code or product_code in sent_codes:
+            continue
+        source_caption_order = extract_sms_order_details(str(item.get("source_caption") or ""))
+        if product_code not in verified_codes and not source_caption_order:
+            continue
+        try:
+            source_id = int(item.get("source_message_id", 0) or 0)
+        except (TypeError, ValueError, OverflowError):
+            source_id = 0
+        if not source_id or source_id in sent_ids:
+            continue
+        ready_codes.add(product_code)
+        source_ids_by_code.setdefault(product_code, set()).add(source_id)
+
+    ready_source_ids = {
+        source_id
+        for product_code, source_ids in source_ids_by_code.items()
+        if product_code in ready_codes
+        for source_id in source_ids
+    }
+    old_seen_codes = state.get("video_cycle_seen_product_codes", [])
+    old_seen_ids = state.get("video_cycle_seen_source_ids", [])
+    if not isinstance(old_seen_codes, list):
+        old_seen_codes = []
+    if not isinstance(old_seen_ids, list):
+        old_seen_ids = []
+
+    new_seen_codes = [
+        str(value).strip() for value in old_seen_codes
+        if str(value).strip() not in ready_codes
+    ]
+    new_seen_ids = []
+    for value in old_seen_ids:
+        try:
+            source_id = int(value)
+        except (TypeError, ValueError, OverflowError):
+            continue
+        if source_id not in ready_source_ids:
+            new_seen_ids.append(source_id)
+
+    removed_codes = len(old_seen_codes) - len(new_seen_codes)
+    removed_ids = len(old_seen_ids) - len(new_seen_ids)
+    state["video_cycle_seen_product_codes"] = list(dict.fromkeys(new_seen_codes))[-engine.MAX_SENT_IDS:]
+    state["video_cycle_seen_source_ids"] = list(dict.fromkeys(new_seen_ids))[-engine.MAX_SENT_IDS:]
+    if removed_codes or removed_ids:
+        print(
+            "DAYAN_SMS_VERIFIED_PRODUCT_REQUEUED "
+            f"products={len(ready_codes)} sources={len(ready_source_ids)} "
+            f"cycle_product_flags_cleared={removed_codes} "
+            f"cycle_source_flags_cleared={removed_ids} "
+            "exact_product_sms_evidence=true; already_published_products_preserved=true"
+        )
+    return {"product_codes": ready_codes, "source_ids": ready_source_ids}
+
+
 def _rank_owner_publication_cycle(posts, overrides, state, now):
     """Rank one product-group-per-cycle, newest Dayan source post first.
 
@@ -4424,6 +4563,7 @@ def publish_best_review_short() -> bool:
                 f"product_code={required_product_code}; all other destinations and cadence are unchanged."
             )
     else:
+        _requeue_verified_sms_unpublished_video_groups(posts, overrides, state)
         ranked, _cycle_reset = _rank_owner_publication_cycle(
             posts,
             overrides,
