@@ -47,7 +47,7 @@ SMS_BANNER_FORMATS = (
     ("1", "2", "Instagram/SMSPost"),
     ("1", "4", "Instagram/NoSize"),
 )
-CAPTION_TEMPLATE_VERSION = "owner_exact_price_free_sms_link_three_dividers_v8"
+CAPTION_TEMPLATE_VERSION = "owner_exact_product_name_full_price_sms_link_three_dividers_v9"
 MIN_SOURCE_DURATION_SECONDS = 0.0  # Kept for compatibility; no content-duration threshold is applied.
 SMS_ORDER_BACKOFF_BASE_MINUTES = 90
 SMS_ORDER_BACKOFF_MAX_MINUTES = 120
@@ -112,6 +112,15 @@ class MissingSmsOrderError(RuntimeError):
     def __init__(self, product_code: str) -> None:
         self.product_code = str(product_code or "").strip()
         super().__init__("exact_product_sms_order_code_unavailable")
+
+
+class MissingProductFactError(RuntimeError):
+    """A mandatory product name or price could not be populated without guessing."""
+
+    def __init__(self, product_code: str, field: str) -> None:
+        self.product_code = str(product_code or "").strip()
+        self.field = str(field or "product_fact").strip().lower()
+        super().__init__(f"exact_product_{self.field}_unavailable")
 
 class SmsOrderLookupBudgetExhausted(RuntimeError):
     """Stop the current scan cleanly after the per-run live lookup budget is used."""
@@ -1016,6 +1025,84 @@ def _format_full_price_toman(raw_value: object) -> str | None:
     return f"{_fa_digits(grouped)} تومان"
 
 
+def _has_meaningful_product_title(value: object) -> bool:
+    text = html.unescape(str(value or "")).strip()
+    return bool(re.search(r"[A-Za-z\\u0600-\\u06FF]{2,}", text))
+
+
+def _source_product_title_fallback(source_caption: object) -> str:
+    """Extract a product noun phrase from source copy, ignoring emoji-only hooks."""
+    text = html.unescape(str(source_caption or ""))
+    patterns = (
+        r"(?:این|همین)\\s+(.+?)\\s*(?:رو|را)\\s*(?:ببین|از دست نده)",
+        r"(نیم.?بوت|کفش(?:\\s+اسپرت)?|کاپشن|پالتو|سویشرت|شلوار|هیتر(?:\\s+برقی)?|"
+        r"چسب(?:\\s+[^،؛.!؟\\n]{1,30})?|هندزفری|ایرپاد|چراغ\\s*قوه|پنکه|سردوش|دریل|"
+        r"شیشه\\s*شور|پرزگیر)[^،؛.!؟\\n]{0,55}",
+    )
+    for pattern in patterns:
+        match = re.search(pattern, text, flags=re.IGNORECASE)
+        if match:
+            candidate = match.group(1) if match.lastindex else match.group(0)
+            candidate = re.sub(r"\\s+", " ", candidate).strip(" \\t|،؛:!؟.")
+            candidate = re.sub(r"^(?:یه|یک)\\s+", "", candidate)
+            if _has_meaningful_product_title(candidate):
+                return candidate[:90]
+    return ""
+
+
+def _resolve_required_product_facts(
+    product_ref: dict,
+    product_store_base: str,
+    product_details: dict | None,
+    source_caption: str,
+) -> dict:
+    """Fill required title/price only; never use inventory checks as publication gates."""
+    details = dict(product_details) if isinstance(product_details, dict) else {}
+    title = str(details.get("title") or "").strip()
+    source_title = _source_product_title_fallback(source_caption)
+    title_is_promotional = bool(re.search(
+        r"هنوز|قبل از اینکه|اگه دنبال|اگر دنبال|یه انتخاب|قیمتش رو ببین|از دست نده|"
+        r"فرصت خرید|استایل جذاب|یه ست کامل",
+        title,
+        flags=re.IGNORECASE,
+    ))
+    if not _has_meaningful_product_title(title) or title_is_promotional or len(title) > 85:
+        title = ""
+
+    raw_price = details.get("discounted_price") or details.get("original_price")
+    if not title or not _format_full_price_toman(raw_price):
+        try:
+            exact_product_url = engine.make_affiliate_url(product_store_base, product_ref)
+            page_details = engine.fetch_product_details(exact_product_url)
+            if isinstance(page_details, dict):
+                if not title:
+                    page_title = str(page_details.get("title") or "").strip()
+                    if _has_meaningful_product_title(page_title):
+                        title = page_title
+                if not _format_full_price_toman(raw_price):
+                    raw_price = page_details.get("discounted_price") or page_details.get("original_price")
+        except Exception as exc:
+            print(
+                "DAYAN_REQUIRED_FACT_ENRICHMENT_UNAVAILABLE "
+                f"product_code={product_ref.get('code')} error_type={type(exc).__name__}; "
+                "using only the trusted source caption as fallback."
+            )
+
+    if not _has_meaningful_product_title(title):
+        title = source_title
+    if not _has_meaningful_product_title(title):
+        raise MissingProductFactError(str(product_ref.get("code") or ""), "name")
+
+    full_price = _format_full_price_toman(raw_price)
+    if not full_price:
+        raise MissingProductFactError(str(product_ref.get("code") or ""), "price")
+
+    details["title"] = title
+    if not _format_full_price_toman(details.get("discounted_price") or details.get("original_price")):
+        details["discounted_price"] = raw_price
+    return details
+
+
 def _extract_caption_guarantee(banner_caption: str | None) -> str | None:
     """Return guarantee/return claims only when the Dayan banner explicitly states them."""
     raw = html.unescape(str(banner_caption or ""))
@@ -1215,7 +1302,7 @@ def build_short_caption(
     sms_instruction: str | None = None,
     banner_caption: str | None = None,
 ) -> str:
-    """Build the owner's exact price-free caption template for every destination."""
+    """Build the owner's exact name/price/SMS-required caption template for every destination."""
     details = product_details if isinstance(product_details, dict) else {}
     page_title = str(details.get("title") or "").strip()
     requested_title = str(product_title or "").strip()
@@ -1240,12 +1327,19 @@ def build_short_caption(
     if str(affiliate_url or "").strip() == "":
         raise RuntimeError("The exact product has no affiliate purchase URL.")
 
+    full_price = _format_full_price_toman(
+        details.get("discounted_price") or details.get("original_price")
+    )
+    if not full_price:
+        raise RuntimeError("The exact product has no recoverable price for the required caption.")
+
     sms_code = _fa_digits(str(sms_order["sms_code"]))
     sms_number = _fa_digits(str(sms_order["sms_number"]))
     visible_url = html.escape(str(affiliate_url).strip(), quote=False)
 
     lines = [
         f"🛍 {title}",
+        f"💰 قیمت: {full_price}",
         "",
         "────────────",
         "",
@@ -4384,8 +4478,13 @@ def publish_best_review_short() -> bool:
                 )
                 if not sms_order or not sms_order.get("instruction"):
                     raise MissingSmsOrderError(code)
-                # Dayan-approved source videos are trusted; only an unavailable
-                # product-specific SMS code skips this product and advances the queue.
+                product_details = _resolve_required_product_facts(
+                    product_ref,
+                    product_store_base,
+                    product_details,
+                    str(chosen.get("source_caption") or ""),
+                )
+                # Only required caption facts are populated; no inventory or content revalidation.
                 break
             except (RuntimeError, requests.RequestException) as exc:
                 if isinstance(exc, SmsOrderLookupBudgetExhausted):
@@ -4398,10 +4497,11 @@ def publish_best_review_short() -> bool:
                     )
                     chosen = product_ref = product_details = None
                     break
-                if isinstance(exc, MissingSmsOrderError):
+                if isinstance(exc, (MissingSmsOrderError, MissingProductFactError)):
+                    missing_field = "sms" if isinstance(exc, MissingSmsOrderError) else exc.field
                     if edit_message_id or rubika_only_test or test_channel_only:
                         raise RuntimeError(
-                            f"Exact product SMS order code unavailable for product {exc.product_code}."
+                            f"Exact product required {missing_field} unavailable for product {exc.product_code}."
                         ) from None
                     remaining_candidates = [
                         item for item in fallback_candidates
@@ -4421,7 +4521,7 @@ def publish_best_review_short() -> bool:
                         seen_ids.append(source_id_to_check)
                     state["video_cycle_seen_source_ids"] = seen_ids[-engine.MAX_SENT_IDS:]
                     print(
-                        "DAYAN_PRODUCT_SKIPPED_MISSING_SMS "
+                        f"DAYAN_PRODUCT_SKIPPED_MISSING_{missing_field.upper()} "
                         f"product_code={exc.product_code}; "
                         f"next_distinct_product_candidates={len(remaining_candidates)}"
                     )
@@ -4489,7 +4589,7 @@ def publish_best_review_short() -> bool:
 
         if not chosen or not product_ref or not product_details:
             engine.write_state(state)
-            print("No recent Dayan source video passed product, price and media checks; nothing was sent.")
+            print("No remaining Dayan source video has all required caption fields; nothing was sent this cycle.")
             return False
 
         # Source-channel details are trusted. A same-product SMS order was
