@@ -807,6 +807,49 @@ def test_short_caption_uses_verified_product_title_without_source_description_co
     )
     assert "کد 50289" not in caption.split("قیمت:")[0]
 
+def test_telegram_media_parser_rejects_animations_and_gif_hashtags():
+    from bs4 import BeautifulSoup
+    from scripts.dayan_test_publisher.relay import video_url_from_node
+
+    animation = BeautifulSoup(
+        """
+        <div class="tgme_widget_message" id="animation">
+          <div class="tgme_widget_message_animation">
+            <video class="tgme_widget_message_video" src="https://cdn.example/animated.mp4"></video>
+          </div>
+          <div class="tgme_widget_message_text">یک گیف</div>
+        </div>
+        """,
+        "html.parser",
+    ).select_one("#animation")
+    tagged_gif = BeautifulSoup(
+        """
+        <div class="tgme_widget_message" id="tagged">
+          <div class="tgme_widget_message_video_player">
+            <video src="https://cdn.example/tagged.mp4"></video>
+          </div>
+          <div class="tgme_widget_message_text">#گیف #پیام‌رسان</div>
+        </div>
+        """,
+        "html.parser",
+    ).select_one("#tagged")
+    real_video = BeautifulSoup(
+        """
+        <div class="tgme_widget_message" id="video">
+          <div class="tgme_widget_message_video_player">
+            <video src="https://cdn.example/real.mp4"></video>
+          </div>
+          <div class="tgme_widget_message_text">ویدئوی معرفی محصول</div>
+        </div>
+        """,
+        "html.parser",
+    ).select_one("#video")
+
+    assert video_url_from_node(animation) is None
+    assert video_url_from_node(tagged_gif) is None
+    assert video_url_from_node(real_video) == "https://cdn.example/real.mp4"
+
+
 def test_recent_source_window_accepts_videos_only_and_rejects_photos():
     from datetime import datetime, timezone
     from scripts.dayan_short_pipeline import _recent_video_posts
@@ -820,13 +863,18 @@ def test_recent_source_window_accepts_videos_only_and_rejects_photos():
         "photo_url": "https://telesco.pe/example.jpg",
         "source_date": "2026-12-17T14:06:33+00:00",
     }
+    gif = {
+        "video_url": "https://telesco.pe/example-animation.mp4",
+        "source_caption": "#گیف #پیام‌رسان",
+        "source_date": "2026-12-17T14:07:33+00:00",
+    }
     old_video = {
         "video_url": "https://telesco.pe/old.mp4",
         "source_date": "2026-11-05T14:05:33+00:00",
     }
     # The normal source pool includes older archived videos; an age limit is opt-in.
-    assert _recent_video_posts([video, photo, old_video], now) == [video, old_video]
-    assert _recent_video_posts([video, photo, old_video], now, max_age_days=30) == [video]
+    assert _recent_video_posts([video, photo, gif, old_video], now) == [video, old_video]
+    assert _recent_video_posts([video, photo, gif, old_video], now, max_age_days=30) == [video]
     assert _recent_video_posts([old_video], now, max_age_days=180) == [old_video]
 
 
