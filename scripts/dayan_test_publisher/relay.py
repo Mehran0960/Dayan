@@ -192,14 +192,24 @@ def photo_url_from_node(node):
     return None
 
 def video_url_from_node(node):
-    # Do not confuse a thumbnail/image with a playable video.
+    # Telegram animations/GIFs can be encoded as MP4; their media marker wins.
+    if node.select_one(
+        ".tgme_widget_message_animation, .tgme_widget_message_gif, "
+        "[data-media-type='animation'], [data-content-type='animation']"
+    ):
+        return None
+
+    caption_node = node.select_one(".tgme_widget_message_text")
+    caption_text = caption_node.get_text(" ", strip=True) if caption_node else ""
+    if re.search(r"(?:^|[\s#])#?(?:گیف|gif)(?=$|[\s#])", caption_text, re.IGNORECASE):
+        return None
+
+    # Only accept a real Telegram video player, not arbitrary video-like elements.
     selectors = [
         "video.tgme_widget_message_video",
         ".tgme_widget_message_video video",
         ".js-video-player video",
         ".tgme_widget_message_video_player video",
-        "video[src]",
-        "video[data-src]",
     ]
     for selector in selectors:
         element = node.select_one(selector)
@@ -208,7 +218,10 @@ def video_url_from_node(node):
             if url:
                 return url
 
-    for element in node.select("[data-video]"):
+    for element in node.select(
+        ".tgme_widget_message_video_player[data-video], "
+        ".js-video-player[data-video], [data-media-type='video'][data-video]"
+    ):
         url = direct_video_url(element)
         if url and any(part in url.lower() for part in (".mp4", "video", "stream")):
             return url
