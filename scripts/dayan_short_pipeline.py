@@ -4244,8 +4244,9 @@ def publish_best_review_short() -> bool:
     sent_codes = {str(value) for value in state.get("sent_product_codes", [])}
     fallback_candidates = []
 
-    # Published @Dayan_video posts are authoritative for their product details.
-    # No SMS login/cache/API check or product/stock/price lookup may gate a video.
+    # Published @Dayan_video posts are authoritative for product details.
+    # No product-page, price, stock or feature check gates a video; only the
+    # exact product SMS instruction required by the owner-approved order panel is needed.
     product_shop_resolver = None
     product_store_resolver = None
     unavailable_sms_product_codes = set()
