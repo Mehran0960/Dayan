@@ -1759,10 +1759,15 @@ CTA_ZONE_HEIGHT = CTA_VIDEO_HEIGHT // 4
 # Counting from the bottom: zone 1 is y=1440..1920; zone 2 is y=960..1440.
 CTA_SECOND_ZONE_FROM_BOTTOM_TOP = CTA_VIDEO_HEIGHT - (2 * CTA_ZONE_HEIGHT)
 CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM = CTA_VIDEO_HEIGHT - CTA_ZONE_HEIGHT
-CTA_PANEL_REFERENCE_HEIGHT = 250
 CTA_PANEL_HEIGHT = 300
-# Keep the panel top aligned to the Enzo reference while extending its lower edge.
-CTA_PANEL_Y = CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM - CTA_PANEL_REFERENCE_HEIGHT - 10
+# Reserve a 40px clearance above the lower edge of the second video zone so
+# YouTube Shorts and other platforms' bottom UI cannot obscure the SMS number.
+CTA_PLATFORM_UI_CLEARANCE = 40
+CTA_PANEL_Y = (
+    CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM
+    - CTA_PANEL_HEIGHT
+    - CTA_PLATFORM_UI_CLEARANCE
+)
 CTA_SMS_BODY_CENTER_Y_STANDARD = 174
 CTA_SMS_BODY_CENTER_Y_WITH_ORDER_TERMS = 150
 CTA_ORDER_TERMS_CENTER_Y = 264
@@ -1780,9 +1785,9 @@ CTA_FADE_MIN_ALPHA = 0.0  # The CTA fully switches off between flashes.
 
 
 def _sms_cta_vertical_position(panel_height: int = CTA_PANEL_HEIGHT) -> int:
-    """Keep the original Enzo top anchor while the expanded panel grows downward."""
-    anchor_height = int(round(int(panel_height) * CTA_PANEL_REFERENCE_HEIGHT / CTA_PANEL_HEIGHT))
-    return CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM - anchor_height - 10
+    """Keep the full SMS panel above the platform bottom controls on every aspect ratio."""
+    height = max(2, int(panel_height))
+    return CTA_SECOND_ZONE_FROM_BOTTOM_BOTTOM - height - CTA_PLATFORM_UI_CLEARANCE
 
 
 def _foreground_fit_size(source_width: int, source_height: int) -> tuple[int, int]:
