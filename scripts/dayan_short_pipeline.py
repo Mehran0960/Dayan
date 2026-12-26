@@ -1078,7 +1078,7 @@ def _has_meaningful_product_title(value: object) -> bool:
         return False
 
     normalized = text.casefold()
-    compact = re.sub(r"[\s_—–-]+", "", normalized)
+    compact = re.sub(r"[\W_]+", "", normalized, flags=re.UNICODE)
     generic_titles = {
         "محصول",
         "محصولمشخص",
@@ -1091,6 +1091,11 @@ def _has_meaningful_product_title(value: object) -> bool:
         "item",
         "unknown",
         "نامشخص",
+        "ریلز",
+        "کدمحصولات",
+        "کدهایمحصولات",
+        "لینککد",
+        "لینککدهایخرید",
     }
     if compact in generic_titles:
         return False
