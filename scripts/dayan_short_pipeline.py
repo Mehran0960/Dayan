@@ -1375,9 +1375,9 @@ def _summarize_publication_description(
 
 def _validate_standard_caption_structure(caption: str, product_title: str) -> None:
     """Fail closed unless the caption exactly follows the agreed 4-divider layout."""
-    expected_title = f"🛍 {html.escape(build_video_title(product_title, 90), quote=False)}"
     if not _has_meaningful_product_title(product_title) or _is_code_entry_instruction_title(product_title):
         raise RuntimeError("The first caption line must be a real product name, not a code-entry instruction.")
+    expected_title = f"🛍 {html.escape(build_video_title(product_title, 90), quote=False)}"
 
     lines = str(caption or "").split("\n")
     expected_fixed = {
@@ -1509,12 +1509,12 @@ def build_short_caption(
 
 def _build_external_description(caption: str, product_title: str) -> str:
     """Keep the exact product title and agreed caption layout on every platform."""
-    _validate_standard_caption_structure(caption, product_title)
     expected_title_line = f"🛍 {build_video_title(product_title, 90)}"
     description = html.unescape(re.sub(r"<[^>]+>", "", str(caption or ""))).lstrip("\n")
     actual_title_line = description.splitlines()[0].strip() if description.splitlines() else ""
     if actual_title_line != expected_title_line:
         raise RuntimeError("The external description must begin with the exact product title.")
+    _validate_standard_caption_structure(caption, product_title)
     return description
 
 
