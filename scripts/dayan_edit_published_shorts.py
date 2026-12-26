@@ -123,6 +123,13 @@ TARGETS = (
     },
 )
 
+# One-time exact page-title fallback for a verified current product page.
+# This is keyed by exact Dayan product code and is used only when both the
+# partner catalog and the live page enrichment are temporarily unavailable.
+VERIFIED_PRODUCT_TITLE_FALLBACKS = {
+    "47454": "پنکه مه پاش رومیزی Air Cooler Fan",
+}
+
 YOUTUBE_VIDEOS_URL = "https://www.googleapis.com/youtube/v3/videos"
 
 
@@ -459,6 +466,14 @@ def prepare_content(target: dict, state_record: dict, store_base: str, shop_reso
                 f"DAYAN_EDIT_HISTORICAL_TITLE_FALLBACK source={source_id} "
                 f"product_code={product_code} exact_product_history=yes"
             )
+        else:
+            verified_fallback = VERIFIED_PRODUCT_TITLE_FALLBACKS.get(product_code, "")
+            if _is_real_product_title(verified_fallback, product_code):
+                details["title"] = verified_fallback
+                print(
+                    f"DAYAN_EDIT_VERIFIED_PAGE_TITLE_FALLBACK source={source_id} "
+                    f"product_code={product_code} exact_product_page_title=yes"
+                )
 
     product_title = pipeline._verified_publication_title(
         source_caption, details, product_code
