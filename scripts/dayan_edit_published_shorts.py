@@ -30,6 +30,15 @@ TARGETS = (
         "aparat_video_id": "74993950",
         "aparat_video_hash": "imw5f36",
     },
+    {
+        "source_id": 21727,
+        "product_code": "50713",
+        "youtube_id": "nXuWg8C42Ag",
+        "telegram_message_id": "2631",
+        "bale_message_id": "3702",
+        "aparat_video_id": "74997675",
+        "aparat_video_hash": "loten6t",
+    },
 )
 
 YOUTUBE_VIDEOS_URL = "https://www.googleapis.com/youtube/v3/videos"
@@ -315,19 +324,26 @@ def prepare_content(target: dict, state_record: dict, store_base: str):
             f"product_code={product_code} exact_product_sms=true"
         )
     except Exception as exc:
-        # SMS details are optional for metadata correction. Never let a missing,
-        # out-of-stock or unreadable banner block valid title/price/link updates.
-        sms = {
-            "sms_code": "",
-            "sms_number": "",
-            "instruction": "",
-            "banner_caption": None,
-        }
-        print(
-            f"DAYAN_EDIT_SMS_OPTIONAL_FALLBACK source={source_id} "
-            f"product_code={product_code} error={type(exc).__name__}; "
-            "caption_and_metadata_updates_continue_without_unverified_digits."
-        )
+        # The publication ledger stores the exact SMS pair used on the original
+        # post. Reuse it only when the code and fixed Dayan order number validate.
+        saved_code = engine.normalize_digits(str(state_record.get("sms_code") or "")).strip()
+        saved_number = engine.normalize_digits(str(state_record.get("sms_number") or "")).strip()
+        if re.fullmatch(r"\d{4,12}", saved_code) and saved_number == "100081":
+            sms = {
+                "sms_code": saved_code,
+                "sms_number": saved_number,
+                "instruction": pipeline._format_sms_order_instruction(saved_code, saved_number),
+                "banner_caption": None,
+            }
+            print(
+                f"DAYAN_EDIT_SMS_LEDGER_FALLBACK source={source_id} "
+                f"product_code={product_code} saved_exact_sms_pair=yes "
+                f"lookup_error={type(exc).__name__}"
+            )
+        else:
+            raise RuntimeError(
+                f"Exact SMS instruction is unavailable for product {product_code}; refusing incomplete caption."
+            ) from None
     caption = pipeline.build_short_caption(
         product_title,
         item.get("source_caption", ""),
@@ -352,8 +368,23 @@ def main() -> int:
         print("DAYAN_EDIT_ABORT store_host_not_configured")
         return 2
 
+    raw_only_source_ids = os.environ.get("DAYAN_EDIT_ONLY_SOURCE_IDS", "").strip()
+    only_source_ids = {
+        value.strip() for value in raw_only_source_ids.split(",")
+        if value.strip().isdigit()
+    }
+    active_targets = tuple(
+        target for target in TARGETS
+        if not only_source_ids or str(target["source_id"]) in only_source_ids
+    )
+    if raw_only_source_ids and not active_targets:
+        print("DAYAN_EDIT_ABORT requested_source_filter_matched_no_saved_target")
+        return 2
+    if only_source_ids:
+        print(f"DAYAN_EDIT_ONLY_SOURCE_IDS={','.join(sorted(only_source_ids))}")
+
     outcomes = []
-    for target in TARGETS:
+    for target in active_targets:
         record = next(
             (
                 item for item in records
@@ -484,9 +515,12 @@ def main() -> int:
         # They are explicitly not re-uploaded by a metadata-only repair.
         for destination in ("filo", "rubika", "eitaa", "rubino"):
             saved = deliveries.get(destination) or {}
-            row["destinations"][destination] = (
-                f"not_published:{saved.get('status') or 'no_record'}"
-            )
+            saved_status = str(saved.get("status") or "no_record")
+            if destination == "filo" and saved_status == "submitted_pending_approval":
+                edit_status = "skipped_pending_platform_approval"
+            else:
+                edit_status = f"not_published:{saved_status}"
+            row["destinations"][destination] = edit_status
             print(
                 f"DAYAN_EDIT_RESULT source={target['source_id']} destination={destination} "
                 f"status={row['destinations'][destination]}"
