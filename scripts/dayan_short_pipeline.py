@@ -47,7 +47,7 @@ SMS_BANNER_FORMATS = (
     ("1", "2", "Instagram/SMSPost"),
     ("1", "4", "Instagram/NoSize"),
 )
-CAPTION_TEMPLATE_VERSION = "owner_exact_product_name_full_price_sms_link_three_dividers_v9"
+CAPTION_TEMPLATE_VERSION = "owner_exact_product_name_full_price_sms_link_four_dividers_v10"
 # An owner push tagged [DAYAN_SCHEDULE_REPAIR] requests one immediate publication cycle.
 MIN_SOURCE_DURATION_SECONDS = 0.0  # Kept for compatibility; no content-duration threshold is applied.
 SMS_ORDER_BACKOFF_BASE_MINUTES = 90
@@ -1339,6 +1339,9 @@ def build_short_caption(
 
     lines = [
         f"🛍 {title}",
+        "",
+        "────────────",
+        "",
         f"💰 قیمت: {full_price}",
         "",
         "────────────",

@@ -607,6 +607,9 @@ def test_caption_matches_owner_template_exactly_and_keeps_all_blank_lines():
     )
     expected = "\n".join([
         "🛍 گجت &lt;مدل ویژه&gt;",
+        "",
+        "────────────",
+        "",
         "💰 قیمت: ۱،۲۳۴،۰۰۰ تومان",
         "",
         "────────────",
@@ -629,7 +632,7 @@ def test_caption_matches_owner_template_exactly_and_keeps_all_blank_lines():
         "",
     ])
     assert caption == expected
-    assert caption.count("────────────") == 3
+    assert caption.count("────────────") == 4
     assert "💰 قیمت: ۱،۲۳۴،۰۰۰ تومان" in caption
     assert "href=" not in caption
     assert "ویژگی کاربردی محصول" not in caption
@@ -659,6 +662,34 @@ def test_caption_requires_a_full_price_when_sms_code_is_available():
             product_code="12345",
             sms_instruction="ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱",
         )
+
+
+def test_caption_has_exactly_four_dividers_and_price_after_the_first_divider():
+    caption = build_short_caption(
+        "کفش مردانه اسپرت چرم مصنوعی مشکی Nike مدل 50713",
+        "متن منبع",
+        "https://irangajet.affdn.ir/fastcart/50713",
+        product_details={"discounted_price": 1409000},
+        product_code="50713",
+        sms_instruction="ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۶ به شماره ۱۰۰۰۸۱",
+    )
+    expected = (
+        "🛍 کفش مردانه اسپرت چرم مصنوعی مشکی Nike مدل 50713\n\n"
+        "────────────\n\n"
+        "💰 قیمت: ۱،۴۰۹،۰۰۰ تومان\n\n"
+        "────────────\n\n"
+        "✅ ثبت سفارش :\n"
+        "📩 ارسال عدد ۱۱۸۹۶۰۶ به شماره ۱۰۰۰۸۱\n\n"
+        "🔗 لینک اختصاصی خرید\n"
+        "https://irangajet.affdn.ir/fastcart/50713\n\n"
+        "────────────\n\n"
+        "💳 پرداخت درب منزل\n"
+        "🔁 ضمانت مرجوعی\n\n"
+        "────────────\n\n"
+        "@OfferChin\n\n"
+    )
+    assert caption == expected
+    assert caption.count("────────────") == 4
 
 
 def test_source_title_fallback_ignores_emoji_only_lines_and_extracts_product_name():
@@ -801,10 +832,8 @@ def test_short_caption_uses_verified_product_title_without_source_description_co
     assert "سردوش استارک" not in caption
     assert "برای خانه و سفر" not in caption
     assert "دارای تنظیم باد سه سرعته" not in caption
-    assert caption.split("────────────")[0].strip() == (
-        "🛍 پنکه شارژی تلسکوپی نیکا (Nika) مدل 50289\n"
-        "💰 قیمت: ۱،۵۸۹،۰۰۰ تومان"
-    )
+    assert caption.split("────────────")[0].strip() == "🛍 پنکه شارژی تلسکوپی نیکا (Nika) مدل 50289"
+    assert caption.split("────────────")[1].strip() == "💰 قیمت: ۱،۵۸۹،۰۰۰ تومان"
     assert "کد 50289" not in caption.split("قیمت:")[0]
 
 def test_telegram_media_parser_rejects_animations_and_gif_hashtags():
