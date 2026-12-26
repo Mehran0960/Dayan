@@ -277,7 +277,14 @@ def _historical_sms_order_for_product(product_code: str, state: dict | None = No
                     "banner_caption": None,
                 }
 
-    cache = engine.read_json(SMS_ORDER_CACHE_FILE, {})
+    try:
+        cache = engine.read_json(SMS_ORDER_CACHE_FILE, {})
+    except Exception as exc:
+        cache = {}
+        print(
+            "DAYAN_SMS_HISTORY_CACHE_UNAVAILABLE "
+            f"error_type={type(exc).__name__}; checking the live source as fallback."
+        )
     entry = cache.get(code) if isinstance(cache, dict) else None
     if isinstance(entry, dict):
         sms_code = engine.normalize_digits(str(entry.get("sms_code") or "")).strip()
@@ -2783,12 +2790,10 @@ def _select_reusable_video_candidate(
     product_store_resolver=None,
     selection_budget=None,
 ):
-    """Choose the first live-price-verified item in the already ranked source queue.
+    """Choose the first source-ranked Dayan video using the source post as authority.
 
-    Category diversity is applied when the queue is ranked. Do not fetch extra
-    product pages just to re-enforce that preference after a live-price check:
-    category rotation is advisory, while an exact current price and exact-product
-    SMS instructions remain strict publication gates.
+    Product-page, price, stock and banner verification are not publication gates
+    for this owner's approved source-channel videos.
     """
     if recheck_archive_rejections:
         _reset_retryable_archive_rejections(state)
@@ -2839,11 +2844,10 @@ def _select_reusable_video_candidate(
                 "reason=queue_already_ranked; continuity_priority=true"
             )
         print(
-            "DAYAN_PRICE_VERIFIED_CANDIDATE "
+            "DAYAN_SOURCE_VIDEO_SELECTED "
             f"source={chosen.get('source_message_id')} "
             f"product_code={product_ref.get('code')} "
-            f"price_checks_used={budget.get('used', 0)} "
-            "live_price_verified=true"
+            "source_channel_authoritative=true external_product_checks=disabled"
         )
     return chosen, product_ref, product_details, sanitized_photo_path
 
