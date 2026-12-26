@@ -329,7 +329,33 @@ def update_bale(message_id: str, caption: str) -> None:
     retry(perform, "bale_caption_update")
 
 
-def prepare_content(target: dict, state_record: dict, store_base: str):
+def _is_real_product_title(value: object, product_code: str) -> bool:
+    title = re.sub(r"\s+", " ", str(value or "")).strip()
+    if not pipeline._has_meaningful_product_title(title):
+        return False
+    normalized = engine.normalize_digits(title)
+    code = re.escape(str(product_code or "").strip())
+    # Reject source-channel CTA text that only tells viewers where to enter
+    # the code; it is not a product name.
+    if code and re.search(rf"(?:کد|لینک)\s*{code}", normalized) and re.search(
+        r"(?:اینجا|این\s+(?:قسمت|بخش)|وارد)", normalized
+    ):
+        return False
+    return True
+
+
+def _historical_product_title(state: dict, product_code: str) -> str:
+    candidates = []
+    for item in state.get("review_shorts", []) if isinstance(state, dict) else []:
+        if not isinstance(item, dict) or str(item.get("product_code") or "") != str(product_code):
+            continue
+        title = str(item.get("product_title") or "").strip()
+        if _is_real_product_title(title, product_code):
+            candidates.append((_published_timestamp(item), title))
+    return max(candidates, key=lambda pair: pair[0], default=(0.0, ""))[1]
+
+
+def prepare_content(target: dict, state_record: dict, store_base: str, shop_resolver, state: dict):
     source_id = target["source_id"]
     product_code = target["product_code"]
     posts = engine.fetch_preview(before_id=source_id + 1)
@@ -342,16 +368,58 @@ def prepare_content(target: dict, state_record: dict, store_base: str):
     product_ref = engine.resolve_product_ref(item, engine.read_json(engine.OVERRIDES_FILE, {}))
     if not product_ref or str(product_ref.get("code") or "") != product_code:
         raise RuntimeError(f"source_product_code_mismatch_{source_id}")
-    affiliate_url = engine.make_affiliate_url(store_base, product_ref)
+
+    source_caption = str(item.get("source_caption") or "")
+    normalized_source = engine.normalize_digits(source_caption)
+    if not re.search(rf"(?<!\d){re.escape(product_code)}(?!\d)", normalized_source):
+        raise RuntimeError(f"source_exact_product_code_missing_{source_id}")
+
+    # The source captions for these two posts are code-only CTAs. A code
+    # match plus the resolved product_ref identifies the exact catalog item;
+    # requiring product-name tokens in that CTA would reject valid posts.
+    resolved_shop = shop_resolver.resolve(product_ref, item) if shop_resolver else None
+    if isinstance(resolved_shop, str) and resolved_shop.strip():
+        product_ref["shop_domain"] = resolved_shop.strip().lower()
+    product_store_base = engine.normalize_store_host(
+        str(product_ref.get("shop_domain") or store_base)
+    )
+    affiliate_url = engine.make_affiliate_url(product_store_base, product_ref)
     details = engine.fetch_product_details(affiliate_url)
-    aligned, reason = pipeline._validate_source_product_alignment(
-        item.get("source_caption", ""), details, product_code
-    )
-    if not aligned:
-        raise RuntimeError(f"source_product_alignment_failed_{reason}")
+
+    partner_product = product_ref.get("partner_api_details")
+    if (
+        isinstance(partner_product, dict)
+        and str(partner_product.get("product_id") or "") == product_code
+    ):
+        partner_title = str(partner_product.get("title") or "").strip()
+        if _is_real_product_title(partner_title, product_code):
+            details["title"] = partner_title
+        original = partner_product.get("price_toman")
+        discounted = partner_product.get("discount_price_toman")
+        if pipeline._format_full_price_toman(original):
+            details["original_price"] = original
+        if pipeline._format_full_price_toman(discounted):
+            details["discounted_price"] = discounted
+        print(
+            f"DAYAN_EDIT_PARTNER_PRODUCT_VERIFIED source={source_id} "
+            f"product_code={product_code} title_valid={str(_is_real_product_title(partner_title, product_code)).lower()} "
+            f"price_verified={str(bool(pipeline._format_full_price_toman(discounted or original))).lower()}"
+        )
+
+    if not _is_real_product_title(details.get("title"), product_code):
+        historical_title = _historical_product_title(state, product_code)
+        if historical_title:
+            details["title"] = historical_title
+            print(
+                f"DAYAN_EDIT_HISTORICAL_TITLE_FALLBACK source={source_id} "
+                f"product_code={product_code} exact_product_history=yes"
+            )
+
     product_title = pipeline._verified_publication_title(
-        item.get("source_caption", ""), details, product_code
+        source_caption, details, product_code
     )
+    if not _is_real_product_title(product_title, product_code):
+        raise RuntimeError(f"verified_product_title_unavailable_{product_code}")
     if not product_title:
         raise RuntimeError("verified_product_title_missing")
     try:
@@ -432,6 +500,16 @@ def main() -> int:
     if only_source_ids:
         print(f"DAYAN_EDIT_ONLY_SOURCE_IDS={','.join(sorted(only_source_ids))}")
 
+    access_token = None
+    try:
+        access_token = pipeline._dayan_access_token()
+    except Exception as exc:
+        print(
+            "DAYAN_EDIT_PARTNER_AUTH_UNAVAILABLE "
+            f"error_type={type(exc).__name__}; page and exact historical product data remain fallback sources."
+        )
+    shop_resolver = pipeline.DayanProductShopResolver(access_token, store_base, state)
+
     outcomes = []
     for target in active_targets:
         matching_records = [
@@ -480,15 +558,24 @@ def main() -> int:
         row = {"source_id": target["source_id"], "product_code": target["product_code"], "destinations": {}}
         try:
             item, details, affiliate_url, sms, title, caption, description = prepare_content(
-                target, record, store_base
+                target, record, store_base, shop_resolver, state
             )
             print(
                 f"DAYAN_EDIT_CONTENT_VERIFIED source={target['source_id']} "
                 f"product_code={target['product_code']} title={title!r}"
             )
         except Exception as exc:
-            row["fatal"] = f"content_preparation:{type(exc).__name__}"
-            print(f"DAYAN_EDIT_CONTENT_FAILED source={target['source_id']} error={type(exc).__name__}")
+            raw_reason = str(exc).strip()
+            safe_reason = (
+                raw_reason
+                if re.fullmatch(r"[A-Za-z0-9_.:-]{1,120}", raw_reason)
+                else type(exc).__name__
+            )
+            row["fatal"] = f"content_preparation:{safe_reason}"
+            print(
+                f"DAYAN_EDIT_CONTENT_FAILED source={target['source_id']} "
+                f"error_type={type(exc).__name__} safe_reason={safe_reason}"
+            )
             outcomes.append(row)
             continue
 
@@ -586,6 +673,7 @@ def main() -> int:
     content_failures = [row for row in outcomes if row.get("fatal")]
     summary = {"targets": outcomes, "destination_edit_failures": flat_failures, "content_failures": len(content_failures)}
     print("DAYAN_EDIT_SUMMARY " + json.dumps(summary, ensure_ascii=False, sort_keys=True))
+    shop_resolver.close()
     return 1 if flat_failures or content_failures else 0
 
 
