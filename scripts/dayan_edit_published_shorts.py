@@ -662,7 +662,7 @@ def main() -> int:
         review_message_id = int(record.get("destination_message_id", 0) or 0)
         qa_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
         if only_destinations and "internal_review" not in only_destinations:
-            row["destinations"]["internal_review"] = "skipped_already_corrected_by_prior_run"
+            row["destinations"]["internal_review"] = "skipped_by_explicit_destination_scope"
         elif review_message_id and qa_token:
             try:
                 with tempfile.TemporaryDirectory(prefix="dayan-metadata-repair-") as tmp:
