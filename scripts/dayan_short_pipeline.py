@@ -4248,12 +4248,6 @@ def publish_best_review_short() -> bool:
     unavailable_price_product_codes = set()
 
     chosen = product_ref = product_details = None
-    # Bound live product-page checks across the complete publication attempt,
-    # including SMS/media fallbacks. A failed product must not restart a large scan.
-    price_selection_budget = {
-        "used": 0,
-        "limit": engine.MAX_PRICE_CHECK_CANDIDATES_PER_RUN,
-    }
     if edit_message_id or rubika_only_test or test_channel_only:
         edit_candidates = []
         for item in posts:
@@ -4343,7 +4337,6 @@ def publish_best_review_short() -> bool:
                     state,
                     unavailable_sms_product_codes,
                     product_store_resolver=product_store_resolver,
-                    selection_budget=price_selection_budget,
                 )
             )
 
@@ -4437,7 +4430,6 @@ def publish_best_review_short() -> bool:
                         store_base,
                         state,
                         product_store_resolver=product_store_resolver,
-                        selection_budget=price_selection_budget,
                     )
                     fallback_candidates = _remaining_video_candidates(
                         remaining_candidates, chosen
@@ -4485,7 +4477,6 @@ def publish_best_review_short() -> bool:
                         item.get("archive_cycle_recheck") for item in remaining_candidates
                     ),
                     product_store_resolver=product_store_resolver,
-                    selection_budget=price_selection_budget,
                 )
                 fallback_candidates = _remaining_video_candidates(
                     remaining_candidates, chosen
