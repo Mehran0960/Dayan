@@ -1027,24 +1027,24 @@ def _format_full_price_toman(raw_value: object) -> str | None:
 
 def _has_meaningful_product_title(value: object) -> bool:
     text = html.unescape(str(value or "")).strip()
-    return bool(re.search(r"[A-Za-z\\u0600-\\u06FF]{2,}", text))
+    return sum(1 for character in text if character.isalpha()) >= 2
 
 
 def _source_product_title_fallback(source_caption: object) -> str:
     """Extract a product noun phrase from source copy, ignoring emoji-only hooks."""
     text = html.unescape(str(source_caption or ""))
     patterns = (
-        r"(?:این|همین)\\s+(.+?)\\s*(?:رو|را)\\s*(?:ببین|از دست نده)",
-        r"(نیم.?بوت|کفش(?:\\s+اسپرت)?|کاپشن|پالتو|سویشرت|شلوار|هیتر(?:\\s+برقی)?|"
-        r"چسب(?:\\s+[^،؛.!؟\\n]{1,30})?|هندزفری|ایرپاد|چراغ\\s*قوه|پنکه|سردوش|دریل|"
-        r"شیشه\\s*شور|پرزگیر)[^،؛.!؟\\n]{0,55}",
+        r"(?:این|همین)\s+(.+?)\s*(?:رو|را)\s*(?:ببین|از دست نده)",
+        r"(نیم.?بوت|کفش(?:\s+اسپرت)?|کاپشن|پالتو|سویشرت|شلوار|هیتر(?:\s+برقی)?|"
+        r"چسب(?:\s+[^،؛.!؟\n]{1,30})?|هندزفری|ایرپاد|چراغ\s*قوه|پنکه|سردوش|دریل|"
+        r"شیشه\s*شور|پرزگیر)[^،؛.!؟\n]{0,55}",
     )
     for pattern in patterns:
         match = re.search(pattern, text, flags=re.IGNORECASE)
         if match:
             candidate = match.group(1) if match.lastindex else match.group(0)
-            candidate = re.sub(r"\\s+", " ", candidate).strip(" \\t|،؛:!؟.")
-            candidate = re.sub(r"^(?:یه|یک)\\s+", "", candidate)
+            candidate = re.sub(r"\s+", " ", candidate).strip(" \t|،؛:!؟.")
+            candidate = re.sub(r"^(?:یه|یک)\s+", "", candidate)
             if _has_meaningful_product_title(candidate):
                 return candidate[:90]
     return ""
@@ -1101,7 +1101,6 @@ def _resolve_required_product_facts(
     if not _format_full_price_toman(details.get("discounted_price") or details.get("original_price")):
         details["discounted_price"] = raw_price
     return details
-
 
 def _extract_caption_guarantee(banner_caption: str | None) -> str | None:
     """Return guarantee/return claims only when the Dayan banner explicitly states them."""
