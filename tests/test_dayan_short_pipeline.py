@@ -607,6 +607,7 @@ def test_caption_matches_owner_template_exactly_and_keeps_all_blank_lines():
     )
     expected = "\n".join([
         "🛍 گجت &lt;مدل ویژه&gt;",
+        "💰 قیمت: ۱،۲۳۴،۰۰۰ تومان",
         "",
         "────────────",
         "",
@@ -629,7 +630,7 @@ def test_caption_matches_owner_template_exactly_and_keeps_all_blank_lines():
     ])
     assert caption == expected
     assert caption.count("────────────") == 3
-    assert "قیمت:" not in caption
+    assert "💰 قیمت: ۱،۲۳۴،۰۰۰ تومان" in caption
     assert "href=" not in caption
     assert "ویژگی کاربردی محصول" not in caption
     assert "کد محصول:" not in caption
@@ -646,6 +647,25 @@ def test_caption_requires_an_exact_product_sms_code():
             product_details={},
             product_code="12345",
         )
+
+def test_caption_requires_a_full_price_when_sms_code_is_available():
+    import pytest
+    with pytest.raises(RuntimeError, match="recoverable price"):
+        build_short_caption(
+            "محصول مشخص",
+            "متن منبع",
+            "https://irangajet.affdn.ir/fastcart/12345",
+            product_details={},
+            product_code="12345",
+            sms_instruction="ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱",
+        )
+
+
+def test_source_title_fallback_ignores_emoji_only_lines_and_extracts_product_name():
+    assert pipeline._source_product_title_fallback(
+        "🎁\\nهنوز برای روز مرد هدیه انتخاب نکردی؟ این نیم‌بوت رو ببین!\\n👞\\n🤎"
+    ) == "نیم‌بوت"
+
 
 def test_remaining_video_candidates_excludes_only_the_chosen_source_and_keeps_rank_order():
     from scripts.dayan_short_pipeline import _remaining_video_candidates
@@ -708,7 +728,7 @@ def test_caption_uses_exact_product_title_and_ignores_source_features():
     assert "📩 ارسال عدد ۱۱۲۷۹۱۲ به شماره ۱۰۰۰۸۱" in caption
     assert "🔗 لینک اختصاصی خرید" in caption
     assert "https://irangajet.affdn.ir/fastcart/41669" in caption
-    assert "قیمت:" not in caption
+    assert "💰 قیمت: ۹۶۹،۰۰۰ تومان" in caption
     assert "ضمانت تعویض و برگشت" not in caption
     assert "💳 پرداخت درب منزل\n🔁 ضمانت مرجوعی" in caption
     assert caption.endswith("\n\n")
@@ -781,7 +801,10 @@ def test_short_caption_uses_verified_product_title_without_source_description_co
     assert "سردوش استارک" not in caption
     assert "برای خانه و سفر" not in caption
     assert "دارای تنظیم باد سه سرعته" not in caption
-    assert caption.split("────────────")[0].strip() == "🛍 پنکه شارژی تلسکوپی نیکا (Nika) مدل 50289"
+    assert caption.split("────────────")[0].strip() == (
+        "🛍 پنکه شارژی تلسکوپی نیکا (Nika) مدل 50289\\n"
+        "💰 قیمت: ۱،۵۸۹،۰۰۰ تومان"
+    )
     assert "کد 50289" not in caption.split("قیمت:")[0]
 
 def test_recent_source_window_accepts_videos_only_and_rejects_photos():
@@ -1232,7 +1255,7 @@ def test_only_transient_dayan_authentication_failures_allow_cache_fallback():
 
 
 
-def test_caption_omits_price_and_features_from_the_owner_template():
+def test_caption_includes_full_price_but_omits_features_from_the_owner_template():
     caption = build_short_caption(
         "کفش رسمی مردانه چرم مصنوعی مشکی",
         "ویژگی‌های ویدئو",
@@ -1245,7 +1268,7 @@ def test_caption_omits_price_and_features_from_the_owner_template():
         product_code="49932",
         sms_instruction="ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱",
     )
-    assert "قیمت:" not in caption
+    assert "💰 قیمت: ۱،۷۳۹،۰۰۰ تومان" in caption
     assert "جنس رویه: چرم مصنوعی" not in caption
     assert "جنس زیره: Pu" not in caption
     assert "📩 ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱" in caption
@@ -1263,22 +1286,17 @@ def test_full_price_formatter_preserves_zeros_and_persian_separators():
     assert _format_full_price_toman("969") is None
 
 
-def test_caption_uses_no_price_even_when_source_has_no_price():
-    caption = build_short_caption(
-        "محصول",
-        "",
-        "https://irangajet.affdn.ir/fastcart/49932",
-        product_details={"availability_status": "unknown"},
-        product_code="49932",
-        sms_instruction="ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱",
-    )
-    assert "قیمت:" not in caption
-    assert "✅ ثبت سفارش :" in caption
-    assert "📩 ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱" in caption
-    assert "🔗 لینک اختصاصی خرید" in caption
-    assert "https://irangajet.affdn.ir/fastcart/49932" in caption
-    assert "@OfferChin" in caption
-    assert caption.endswith("\n\n")
+def test_caption_requires_a_price_even_when_source_has_no_price():
+    import pytest
+    with pytest.raises(RuntimeError, match="recoverable price"):
+        build_short_caption(
+            "محصول",
+            "",
+            "https://irangajet.affdn.ir/fastcart/49932",
+            product_details={"availability_status": "unknown"},
+            product_code="49932",
+            sms_instruction="ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱",
+        )
 
 def test_caption_selects_between_one_and_five_high_value_features():
     from scripts.dayan_short_pipeline import _select_key_product_features
@@ -1339,7 +1357,7 @@ def test_product_page_specs_are_extracted_from_tables_and_jsonld():
 
 
 
-def test_caption_does_not_require_product_features_and_omits_price():
+def test_caption_does_not_require_product_features_and_includes_price():
     caption = build_short_caption(
         "چسب پلی اورتان",
         "",
@@ -1349,7 +1367,7 @@ def test_caption_does_not_require_product_features_and_omits_price():
         sms_instruction="ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۴ به شماره ۱۰۰۰۸۱",
     )
     assert "چسب پلی اورتان" in caption
-    assert "قیمت:" not in caption
+    assert "💰 قیمت: ۱،۴۹۹،۰۰۰ تومان" in caption
     assert "ویژگی" not in caption
     assert "💳 پرداخت درب منزل\n🔁 ضمانت مرجوعی" in caption
     assert caption.endswith("\n\n")
