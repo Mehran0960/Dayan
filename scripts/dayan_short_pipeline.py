@@ -3037,7 +3037,7 @@ def _select_next_sms_eligible_candidate(
     product_store_resolver=None,
     selection_budget=None,
 ):
-    """Try exact cached-SMS continuity products before spending time on unknown codes."""
+    """Preserve newest-first source order; never prioritize a historical cache over newer videos."""
     remaining = _without_unavailable_sms_products(
         candidates, overrides, unavailable_product_codes, state=state
     )
@@ -3054,86 +3054,6 @@ def _select_next_sms_eligible_candidate(
     if not remaining:
         return None, None, None, None, []
 
-    # After one candidate's SMS banner fails, prefer a previously confirmed code
-    # for that exact product ID. During archive continuity this is the safe path
-    # that avoids scanning dozens of new SKUs whose banners may be unavailable.
-    # Current product price is still fetched and verified before publication.
-    verified_cache_codes = _fresh_verified_sms_cache_product_codes(state)
-    continuity_candidates = []
-    continuity_codes_seen = set()
-    for item in remaining:
-        product_ref = engine.resolve_product_ref(item, overrides) or {}
-        code = str(product_ref.get("code") or "").strip()
-        if code and code in verified_cache_codes and code not in continuity_codes_seen:
-            continuity_candidates.append(item)
-            continuity_codes_seen.add(code)
-            if len(continuity_candidates) >= SMS_CACHE_CONTINUITY_MAX_PRODUCTS_PER_SWITCH:
-                break
-
-    shared_price_budget = (
-        selection_budget
-        if isinstance(selection_budget, dict)
-        else {"used": 0, "limit": engine.MAX_PRICE_CHECK_CANDIDATES_PER_RUN}
-    )
-    if continuity_candidates:
-        try:
-            checks_used = max(0, int(shared_price_budget.get("used", 0) or 0))
-            checks_limit = max(
-                checks_used,
-                int(shared_price_budget.get("limit", engine.MAX_PRICE_CHECK_CANDIDATES_PER_RUN)),
-            )
-        except (TypeError, ValueError, OverflowError):
-            checks_used = 0
-            checks_limit = engine.MAX_PRICE_CHECK_CANDIDATES_PER_RUN
-        continuity_budget = {
-            "used": checks_used,
-            "limit": min(
-                checks_limit,
-                checks_used + min(SMS_CACHE_CONTINUITY_MAX_PRODUCTS_PER_SWITCH, len(continuity_candidates)),
-            ),
-        }
-        continuity_choice = engine.select_next_price_verified_candidate(
-            continuity_candidates,
-            overrides,
-            sent_codes,
-            store_base,
-            state,
-            allow_published_product_repeats=True,
-            product_store_resolver=product_store_resolver,
-            preserve_queue_order=True,
-            selection_budget=continuity_budget,
-        )
-        shared_price_budget["used"] = max(
-            checks_used, int(continuity_budget.get("used", checks_used) or checks_used)
-        )
-        cached_chosen, cached_ref, cached_details, cached_photo = continuity_choice
-        if cached_chosen and cached_ref and cached_details:
-            rest = _remaining_video_candidates(remaining, cached_chosen)
-            rest = _without_unavailable_sms_products(
-                rest, overrides, unavailable_product_codes, state=state
-            )
-            print(
-                "DAYAN_VERIFIED_SMS_CONTINUITY_PRIORITY "
-                f"source={cached_chosen.get('source_message_id')} "
-                f"product_code={cached_ref.get('code')} "
-                f"eligible_exact_cache_products={len(continuity_candidates)} "
-                f"price_checks_used={continuity_budget['used']} "
-                "exact_product_sms_cache=true live_price_verified=true"
-            )
-            return cached_chosen, cached_ref, cached_details, cached_photo, rest
-
-        # Do not repeat failed price requests for the cache-priority candidates
-        # in the general queue later in this same publication cycle.
-        newly_blocked = engine.active_price_lookup_backoff_codes(state)
-        if newly_blocked:
-            remaining = [
-                item for item in remaining
-                if str((engine.resolve_product_ref(item, overrides) or {}).get("code") or "").strip()
-                not in newly_blocked
-            ]
-        if not remaining:
-            return None, None, None, None, []
-
     chosen, product_ref, product_details, sanitized_photo_path = _select_reusable_video_candidate(
         remaining,
         overrides,
@@ -3142,13 +3062,15 @@ def _select_next_sms_eligible_candidate(
         state,
         recheck_archive_rejections=recheck_archive_rejections,
         product_store_resolver=product_store_resolver,
-        selection_budget=shared_price_budget,
+        selection_budget=selection_budget,
     )
     rest = _remaining_video_candidates(remaining, chosen)
     rest = _without_unavailable_sms_products(
         rest, overrides, unavailable_product_codes, state=state
     )
     return chosen, product_ref, product_details, sanitized_photo_path, rest
+
+
 
 
 def _product_category_for_item(
@@ -3542,6 +3464,70 @@ def _fresh_verified_sms_cache_product_codes(state, *, now=None):
             continue
         eligible.add(code)
     return eligible
+
+
+def _rank_owner_publication_cycle(posts, overrides, state, now):
+    """Rank one product-group-per-cycle, newest Dayan source post first.
+
+    Once every product group in the current rotation has been consumed, reset the
+    cycle and immediately restart from the newest available source video.
+    """
+    seen_source_ids = state.get("video_cycle_seen_source_ids", [])
+    seen_product_codes = state.get("video_cycle_seen_product_codes", [])
+    if not isinstance(seen_source_ids, list):
+        seen_source_ids = []
+    if not isinstance(seen_product_codes, list):
+        seen_product_codes = []
+    state["video_cycle_seen_source_ids"] = list(dict.fromkeys(
+        int(value) for value in seen_source_ids
+        if str(value).strip().isdigit()
+    ))
+    state["video_cycle_seen_product_codes"] = list(dict.fromkeys(
+        str(value).strip() for value in seen_product_codes if str(value).strip()
+    ))
+
+    ranked = engine.rank_video_cycle_candidates(
+        posts,
+        overrides,
+        cycle_seen_source_ids=state["video_cycle_seen_source_ids"],
+        cycle_seen_product_codes=state["video_cycle_seen_product_codes"],
+        now=now,
+    )
+    reset = False
+    if not ranked:
+        state["video_cycle_seen_source_ids"] = []
+        state["video_cycle_seen_product_codes"] = []
+        try:
+            state["video_cycle_number"] = max(0, int(state.get("video_cycle_number", 0) or 0)) + 1
+        except (TypeError, ValueError, OverflowError):
+            state["video_cycle_number"] = 1
+        state["video_cycle_started_at"] = now.isoformat()
+        ranked = engine.rank_video_cycle_candidates(
+            posts,
+            overrides,
+            cycle_seen_source_ids=[],
+            cycle_seen_product_codes=[],
+            now=now,
+        )
+        reset = bool(ranked)
+        if ranked:
+            print(
+                "DAYAN_PUBLICATION_CYCLE_RESTART "
+                f"cycle={state['video_cycle_number']} candidates={len(ranked)} "
+                "order=newest_dayan_video_first; product_group_once_per_cycle=true"
+            )
+        else:
+            print(
+                "DAYAN_PUBLICATION_CYCLE_EMPTY "
+                "reason=no_source_video_with_product_code; waiting_for_next_source_scan"
+            )
+    else:
+        print(
+            "DAYAN_PUBLICATION_CYCLE_CONTINUE "
+            f"cycle={state.get('video_cycle_number', 1)} candidates={len(ranked)} "
+            "order=newest_dayan_video_first; product_group_once_per_cycle=true"
+        )
+    return ranked, reset
 
 
 def _rank_candidates_for_publication_cycle(
@@ -4294,16 +4280,11 @@ def publish_best_review_short() -> bool:
                 f"product_code={required_product_code}; all other destinations and cadence are unchanged."
             )
     else:
-        ranked, _cycle_reset = _rank_candidates_for_publication_cycle(
+        ranked, _cycle_reset = _rank_owner_publication_cycle(
             posts,
             overrides,
             state,
             now,
-            # Only a Rubika-only repair of an already-published item may bypass
-            # the product cooldown; one-shot production posts must respect it.
-            ignore_product_cooldown=bool(rubika_only_test and required_product_code and required_source_id),
-            unavailable_product_codes=unavailable_sms_product_codes,
-            unavailable_price_product_codes=engine.active_price_lookup_backoff_codes(state, now=now),
         )
         candidates = [
             item for item in ranked
@@ -4352,54 +4333,7 @@ def publish_best_review_short() -> bool:
                 )
             )
 
-        # Build the next archive pass as a standby queue even when a normal
-        # candidate is currently selected. If that video's media download or
-        # fingerprint check fails, the publisher can continue into the archive
-        # without waiting for another scheduled run.
-        cycle_candidates = []
-        if not required_product_code:
-            cycle_ranked, _cycle_reset = _rank_candidates_for_publication_cycle(
-                posts,
-                overrides,
-                state,
-                now,
-                exhaustion_fallback=True,
-                unavailable_product_codes=unavailable_sms_product_codes,
-                unavailable_price_product_codes=unavailable_price_product_codes,
-            )
-            # _rank_candidates_for_publication_cycle has already removed
-            # active product backoffs, except fresh exact-product SMS caches
-            # explicitly allowed for archive replay. Do not reapply the raw
-            # backoff set here or those safe continuity candidates disappear.
-            cycle_candidates = [
-                item for item in cycle_ranked
-                if int(item.get("source_message_id", 0) or 0) not in attempted_source_ids
-                and engine.resolve_product_ref(item, overrides)
-            ]
-
-        if cycle_candidates:
-            if not chosen:
-                print(
-                    "DAYAN_ARCHIVE_CYCLE_FALLBACK "
-                    f"eligible={len(cycle_candidates)} "
-                    "reason=all_normal_candidates_exhausted; "
-                    "rechecking_oldest_published_content_first"
-                )
-                chosen, product_ref, product_details, _ = _select_reusable_video_candidate(
-                    cycle_candidates,
-                    overrides,
-                    sent_codes,
-                    store_base,
-                    state,
-                    recheck_archive_rejections=True,
-                    product_store_resolver=product_store_resolver,
-                    selection_budget=price_selection_budget,
-                )
-                fallback_candidates = _remaining_video_candidates(cycle_candidates, chosen)
-            else:
-                # Consume every normally ranked candidate before selecting one
-                # from the relaxed archive cycle.
-                fallback_candidates.extend(cycle_candidates)
+        # The remaining queue already contains every distinct product group in this cycle.
 
     if not chosen or not product_ref or not product_details:
         engine.write_state(state)
