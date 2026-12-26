@@ -280,9 +280,14 @@ def test_music_mux_failure_retries_render_without_music(monkeypatch, tmp_path):
     assert output.exists() and output.stat().st_size >= 10000
 
 
-def test_video_title_is_compact_and_not_empty():
-    assert build_video_title("   ").startswith("معرفی")
-    assert len(build_video_title("محصول کاربردی " * 20)) <= 72
+def test_video_title_is_compact_and_requires_a_real_product_name():
+    import pytest
+
+    with pytest.raises(RuntimeError, match="product title"):
+        build_video_title("   ")
+    with pytest.raises(RuntimeError, match="product title"):
+        build_video_title("معرفی یک محصول کاربردی")
+    assert len(build_video_title("چراغ قوه چندکاره " * 20)) <= 72
 
 
 def test_sms_order_details_are_read_from_instagram_sms_post_caption():
@@ -640,11 +645,68 @@ def test_caption_matches_owner_template_exactly_and_keeps_all_blank_lines():
     assert caption.endswith("\n\n")
 
 
+def test_caption_rejects_missing_or_generic_product_titles():
+    import pytest
+
+    with pytest.raises(RuntimeError, match="product title"):
+        build_short_caption(
+            "",
+            "متن بدون نام محصول",
+            "https://irangajet.affdn.ir/fastcart/12345",
+            product_details={"discounted_price": 1234000},
+            product_code="12345",
+            sms_instruction="ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱",
+        )
+
+
+def test_external_description_repeats_the_exact_product_title_as_its_first_line():
+    import pytest
+
+    product_title = "پنکه شارژی تلسکوپی مدل 50289"
+    caption = build_short_caption(
+        product_title,
+        "متن منبع",
+        "https://irangajet.affdn.ir/fastcart/50289",
+        product_details={"title": product_title, "discounted_price": 1589000},
+        product_code="50289",
+        sms_instruction="ثبت سفارش : ارسال عدد ۱۱۸۹۸۳۰ به شماره ۱۰۰۰۸۱",
+    )
+    description = pipeline._build_external_description(caption, product_title)
+    assert description.splitlines()[0] == f"🛍 {product_title}"
+
+    wrong_caption = caption.replace(product_title, "عنوان نامشخص", 1)
+    with pytest.raises(RuntimeError, match="external description"):
+        pipeline._build_external_description(wrong_caption, product_title)
+
+
+def test_required_product_facts_skip_a_product_without_a_recoverable_name(monkeypatch):
+    import pytest
+
+    monkeypatch.setattr(
+        pipeline.engine,
+        "make_affiliate_url",
+        lambda *_args, **_kwargs: "https://irangajet.affdn.ir/fastcart/42586",
+    )
+    monkeypatch.setattr(
+        pipeline.engine,
+        "fetch_product_details",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("temporary product page failure")),
+    )
+    with pytest.raises(pipeline.MissingProductFactError) as error:
+        pipeline._resolve_required_product_facts(
+            {"route": "fastcart", "code": "42586"},
+            "https://irangajet.affdn.ir",
+            {"title": "", "discounted_price": 1234000},
+            "لینک کد 42586 را در این قسمت وارد کنید",
+        )
+    assert error.value.field == "name"
+
+
 def test_caption_requires_an_exact_product_sms_code():
     import pytest
     with pytest.raises(RuntimeError, match="SMS order code"):
         build_short_caption(
-            "محصول",
+            "چراغ قوه",
             "توضیحات بدون کد",
             "https://irangajet.affdn.ir/fastcart/12345",
             product_details={},
@@ -655,7 +717,7 @@ def test_caption_requires_a_full_price_when_sms_code_is_available():
     import pytest
     with pytest.raises(RuntimeError, match="recoverable price"):
         build_short_caption(
-            "محصول مشخص",
+            "چراغ قوه چندکاره",
             "متن منبع",
             "https://irangajet.affdn.ir/fastcart/12345",
             product_details={},
@@ -1405,7 +1467,7 @@ def test_caption_requires_a_price_even_when_source_has_no_price():
     import pytest
     with pytest.raises(RuntimeError, match="recoverable price"):
         build_short_caption(
-            "محصول",
+            "کفش مردانه",
             "",
             "https://irangajet.affdn.ir/fastcart/49932",
             product_details={"availability_status": "unknown"},
