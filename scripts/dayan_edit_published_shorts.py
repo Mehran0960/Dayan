@@ -330,15 +330,15 @@ def update_bale(message_id: str, caption: str) -> None:
 
 
 def _is_real_product_title(value: object, product_code: str) -> bool:
-    title = re.sub(r"\\s+", " ", str(value or "")).strip()
+    title = re.sub(r"\s+", " ", str(value or "")).strip()
     if not pipeline._has_meaningful_product_title(title):
         return False
     normalized = engine.normalize_digits(title)
     code = re.escape(str(product_code or "").strip())
     # Reject source-channel CTA text that only tells viewers where to enter
     # the code; it is not a product name.
-    if code and re.search(rf"(?:کد|لینک)\\s*{code}", normalized) and re.search(
-        r"(?:اینجا|این\\s+(?:قسمت|بخش)|وارد)", normalized
+    if code and re.search(rf"(?:کد|لینک)\s*{code}", normalized) and re.search(
+        r"(?:اینجا|این\s+(?:قسمت|بخش)|وارد)", normalized
     ):
         return False
     return True
@@ -371,7 +371,7 @@ def prepare_content(target: dict, state_record: dict, store_base: str, shop_reso
 
     source_caption = str(item.get("source_caption") or "")
     normalized_source = engine.normalize_digits(source_caption)
-    if not re.search(rf"(?<!\\d){re.escape(product_code)}(?!\\d)", normalized_source):
+    if not re.search(rf"(?<!\d){re.escape(product_code)}(?!\d)", normalized_source):
         raise RuntimeError(f"source_exact_product_code_missing_{source_id}")
 
     # The source captions for these two posts are code-only CTAs. A code
