@@ -2235,7 +2235,7 @@ def test_source_caption_sms_code_is_used_before_history_or_live_lookup(monkeypat
     )
     order = pipeline._resolve_sms_order_for_product(
         "12345",
-        "نام محصول\\nارسال عدد 1189602 به شماره 100081",
+        "نام محصول\nارسال عدد 1189602 به شماره 100081",
         {},
         "https://irangajet.affdn.ir",
     )
