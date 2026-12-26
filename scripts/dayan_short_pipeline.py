@@ -1035,13 +1035,13 @@ def _source_caption_price_toman(source_caption: object) -> int | None:
             continue
         normalized = line.replace("٬", ",").replace("،", ",")
         matches = re.findall(
-            r"(?<!\\d)(\\d{1,3}(?:,\\d{3})+|\\d{1,9})(?!\\d)",
+            r"(?<!\d)(\d{1,3}(?:,\d{3})+|\d{1,9})(?!\d)",
             normalized,
         )
         if not matches:
             continue
         number_text = matches[-1]
-        digits = re.sub(r"\\D", "", number_text)
+        digits = re.sub(r"\D", "", number_text)
         if not digits:
             continue
         amount = int(digits)
