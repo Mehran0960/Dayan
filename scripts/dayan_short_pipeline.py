@@ -252,7 +252,7 @@ def _historical_sms_order_for_product(product_code: str, state: dict | None = No
     product-scoped cache. Age is not a rejection criterion for this fallback.
     """
     code = str(product_code or "").strip()
-    if not re.fullmatch(r"\\d{4,8}", code):
+    if not re.fullmatch(r"\d{4,8}", code):
         return None
 
     history = state if isinstance(state, dict) else {}
@@ -265,7 +265,7 @@ def _historical_sms_order_for_product(product_code: str, state: dict | None = No
                 continue
             sms_code = engine.normalize_digits(str(record.get("sms_code") or "")).strip()
             sms_number = engine.normalize_digits(str(record.get("sms_number") or "")).strip()
-            if re.fullmatch(r"\\d{4,12}", sms_code) and sms_number == "100081":
+            if re.fullmatch(r"\d{4,12}", sms_code) and sms_number == "100081":
                 return {
                     "sms_code": sms_code,
                     "sms_number": sms_number,
@@ -278,7 +278,7 @@ def _historical_sms_order_for_product(product_code: str, state: dict | None = No
     if isinstance(entry, dict):
         sms_code = engine.normalize_digits(str(entry.get("sms_code") or "")).strip()
         sms_number = engine.normalize_digits(str(entry.get("sms_number") or "")).strip()
-        if re.fullmatch(r"\\d{4,12}", sms_code) and sms_number == "100081":
+        if re.fullmatch(r"\d{4,12}", sms_code) and sms_number == "100081":
             return {
                 "sms_code": sms_code,
                 "sms_number": sms_number,
