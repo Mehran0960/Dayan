@@ -3956,7 +3956,11 @@ def _rank_candidates_for_publication_cycle(
     # Source videos from Dayan_video have already passed upstream review.
     # Historical OCR, title-alignment and clip-length rejections are no longer
     # allowed to permanently remove them from the publication rotation.
-    rejected_source_ids = []
+    rejected_source_ids = [
+        int(value)
+        for value in state.get("silent_audio_rejected_source_ids", [])
+        if str(value).strip().isdigit()
+    ]
     unresolved_rubino_codes = state.get("rubino_unresolved_product_codes", [])
     if not isinstance(unresolved_rubino_codes, (list, tuple, set)):
         unresolved_rubino_codes = []
@@ -4739,6 +4743,16 @@ def publish_best_review_short() -> bool:
                 if not chosen.get("video_url") and not chosen.get("source_video_available"):
                     raise RuntimeError("Selected source-channel post is not a playable video.")
                 _download_source(source_id_to_check, source)
+                try:
+                    source_is_silent = _source_audio_is_silent(source)
+                except Exception as audio_exc:
+                    raise RuntimeError(
+                        f"DAYAN_SOURCE_AUDIO_REQUIRED: audio inspection failed ({type(audio_exc).__name__})"
+                    ) from None
+                if source_is_silent:
+                    raise RuntimeError(
+                        "DAYAN_SOURCE_AUDIO_REQUIRED: source video has no audible original audio"
+                    )
                 source_duration = _validate_source_duration(_probe_duration(source))
                 _probe_video_dimensions(source)
                 code = str(product_ref["code"])
@@ -4862,7 +4876,19 @@ def publish_best_review_short() -> bool:
                     )
                     continue
 
-                if isinstance(exc, DuplicateSourceVideoError):
+                if "DAYAN_SOURCE_AUDIO_REQUIRED:" in str(exc):
+                    audio_rejected = {
+                        int(value) for value in state.get("silent_audio_rejected_source_ids", [])
+                        if str(value).strip().isdigit()
+                    }
+                    audio_rejected.add(source_id_to_check)
+                    state["silent_audio_rejected_source_ids"] = sorted(audio_rejected)[-engine.MAX_SENT_IDS:]
+                    engine.write_state(state)
+                    print(
+                        f"DAYAN_SOURCE_AUDIO_REJECTED source={source_id_to_check}; "
+                        "original_audio_required=true; trying_next_source=true"
+                    )
+                elif isinstance(exc, DuplicateSourceVideoError):
                     _record_duplicate_source_rejection(state, exc)
                 elif isinstance(exc, ShortSourceVideoError):
                     short_rejected = {
@@ -4936,23 +4962,10 @@ def publish_best_review_short() -> bool:
             sms_instruction=sms_order["instruction"],
             banner_caption=sms_order.get("banner_caption"),
         )
+        # Only videos with measurable, audible original audio reach this stage.
+        # Preserve that soundtrack; never replace silence with generated music.
         background_music_path = None
-        try:
-            if _source_audio_is_silent(source):
-                background_music_path = work_dir / "dayan-gentle-original-music.wav"
-                _write_gentle_original_music(background_music_path, source_duration)
-                print(
-                    "DAYAN_GENTLE_MUSIC_READY "
-                    f"duration_seconds={source_duration:.2f} source_audio=silent"
-                )
-            else:
-                print("DAYAN_GENTLE_MUSIC_SKIPPED source_audio=audible; preserving_original_sound=true")
-        except Exception as exc:
-            background_music_path = None
-            print(
-                "DAYAN_GENTLE_MUSIC_FAIL_OPEN "
-                f"error_type={type(exc).__name__}; publication_will_continue_without_music=true"
-            )
+        print("DAYAN_ORIGINAL_AUDIO_CONFIRMED preserving_original_sound=true generated_music=false")
         render_vertical_sms_short(
             source, output, title, code, sms_order["instruction"],
             source_duration, work_dir,
