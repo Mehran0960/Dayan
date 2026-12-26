@@ -106,6 +106,13 @@ class DuplicateSourceVideoError(RuntimeError):
         self.matched_source_id = int(matched_source_id)
         super().__init__("source_video_matches_previously_published_content")
 
+class MissingSmsOrderError(RuntimeError):
+    """An exact Dayan product has no recoverable SMS order code in this cycle."""
+
+    def __init__(self, product_code: str) -> None:
+        self.product_code = str(product_code or "").strip()
+        super().__init__("exact_product_sms_order_code_unavailable")
+
 # Owner-requested one-shot QA run with unchanged shared cooldown.
 # One owner-requested visual sample for the SMS-only blinking CTA.
 # One owner-requested visual QA sample uses the standard product/SMS checks and Telegram-only review path.
@@ -236,6 +243,85 @@ def _load_verified_sms_order_cache(
         "instruction": _format_sms_order_instruction(sms_code, sms_number),
         "banner_caption": None,
     }
+
+
+def _historical_sms_order_for_product(product_code: str, state: dict | None = None) -> dict[str, str] | None:
+    """Reuse an SMS code only when prior evidence is tied to this exact product ID.
+
+    The owner explicitly allows historical publication records and the local
+    product-scoped cache. Age is not a rejection criterion for this fallback.
+    """
+    code = str(product_code or "").strip()
+    if not re.fullmatch(r"\\d{4,8}", code):
+        return None
+
+    history = state if isinstance(state, dict) else {}
+    for key in ("review_shorts", "test_publications"):
+        records = history.get(key, [])
+        if not isinstance(records, list):
+            continue
+        for record in reversed(records):
+            if not isinstance(record, dict) or str(record.get("product_code") or "").strip() != code:
+                continue
+            sms_code = engine.normalize_digits(str(record.get("sms_code") or "")).strip()
+            sms_number = engine.normalize_digits(str(record.get("sms_number") or "")).strip()
+            if re.fullmatch(r"\\d{4,12}", sms_code) and sms_number == "100081":
+                return {
+                    "sms_code": sms_code,
+                    "sms_number": sms_number,
+                    "instruction": _format_sms_order_instruction(sms_code, sms_number),
+                    "banner_caption": None,
+                }
+
+    cache = engine.read_json(SMS_ORDER_CACHE_FILE, {})
+    entry = cache.get(code) if isinstance(cache, dict) else None
+    if isinstance(entry, dict):
+        sms_code = engine.normalize_digits(str(entry.get("sms_code") or "")).strip()
+        sms_number = engine.normalize_digits(str(entry.get("sms_number") or "")).strip()
+        if re.fullmatch(r"\\d{4,12}", sms_code) and sms_number == "100081":
+            return {
+                "sms_code": sms_code,
+                "sms_number": sms_number,
+                "instruction": _format_sms_order_instruction(sms_code, sms_number),
+                "banner_caption": None,
+            }
+    return None
+
+
+def _resolve_sms_order_for_product(
+    product_code: str,
+    source_caption: str,
+    state: dict,
+    store_base: str,
+) -> dict[str, str] | None:
+    """Resolve the current video's SMS order without allowing it to block other products."""
+    code = str(product_code or "").strip()
+
+    # First trust an explicit instruction in the exact source post.
+    order = extract_sms_order_details(source_caption)
+    if order:
+        order["banner_caption"] = None
+        return order
+
+    # Then reuse only history/cache entries for the same product ID.
+    order = _historical_sms_order_for_product(code, state)
+    if order:
+        print(f"DAYAN_SMS_HISTORICAL_PRODUCT_MATCH product_code={code} exact_product_only=true")
+        return order
+
+    # Finally make a best-effort live lookup. Failure skips this product, not the cycle.
+    try:
+        order = fetch_sms_order_details(code, store_base)
+        if isinstance(order, dict) and extract_sms_order_details(order.get("instruction") or ""):
+            order.setdefault("banner_caption", None)
+            return order
+    except Exception as exc:
+        print(
+            "DAYAN_SMS_LOOKUP_UNAVAILABLE "
+            f"product_code={code} error_type={type(exc).__name__}; "
+            "skipping this product and continuing with the next source candidate."
+        )
+    return None
 
 
 def _is_temporary_auth_failure(exc: Exception) -> bool:
