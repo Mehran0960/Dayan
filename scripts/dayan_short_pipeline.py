@@ -4317,7 +4317,7 @@ def publish_best_review_short() -> bool:
                 f"Source-video scan: {len(candidates)} product-linked video(s) "
                 f"found; ranked source IDs="
                 f"{[int(item.get('source_message_id', 0) or 0) for item in candidates[:12]]}. "
-                "Normal product/source cooldowns remain active."
+                "Order=newest_source_first; only product-group cycle history prevents repeats."
             )
             chosen, product_ref, product_details, _, fallback_candidates = (
                 _select_next_sms_eligible_candidate(
@@ -4327,7 +4327,6 @@ def publish_best_review_short() -> bool:
                     store_base,
                     state,
                     unavailable_sms_product_codes,
-                    unavailable_price_codes=engine.active_price_lookup_backoff_codes(state, now=now),
                     product_store_resolver=product_store_resolver,
                     selection_budget=price_selection_budget,
                 )
@@ -4337,7 +4336,7 @@ def publish_best_review_short() -> bool:
 
     if not chosen or not product_ref or not product_details:
         engine.write_state(state)
-        print("No recent Dayan source media passed current product-page and creative-price checks; nothing was sent.")
+        print("No remaining Dayan source video has a recoverable exact-product SMS code; nothing was sent this cycle.")
         return False
     with tempfile.TemporaryDirectory(prefix="dayan-short-") as temp:
         external_delivery_results: dict[str, dict] = {}
