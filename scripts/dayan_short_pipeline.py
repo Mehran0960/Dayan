@@ -3647,8 +3647,8 @@ def _requeue_verified_sms_unpublished_video_groups(posts, overrides, state):
             sms_code = engine.normalize_digits(str(record.get("sms_code") or "")).strip()
             sms_number = engine.normalize_digits(str(record.get("sms_number") or "")).strip()
             if (
-                re.fullmatch(r"\\d{4,8}", product_code)
-                and re.fullmatch(r"\\d{4,12}", sms_code)
+                re.fullmatch(r"\d{4,8}", product_code)
+                and re.fullmatch(r"\d{4,12}", sms_code)
                 and sms_number == "100081"
             ):
                 verified_codes.add(product_code)
@@ -3660,8 +3660,8 @@ def _requeue_verified_sms_unpublished_video_groups(posts, overrides, state):
         sms_code = engine.normalize_digits(str(record.get("sms_code") or "")).strip()
         sms_number = engine.normalize_digits(str(record.get("sms_number") or "")).strip()
         if (
-            re.fullmatch(r"\\d{4,8}", product_code)
-            and re.fullmatch(r"\\d{4,12}", sms_code)
+            re.fullmatch(r"\d{4,8}", product_code)
+            and re.fullmatch(r"\d{4,12}", sms_code)
             and sms_number == "100081"
         ):
             verified_codes.add(product_code)
