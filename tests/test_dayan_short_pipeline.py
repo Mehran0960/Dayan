@@ -698,6 +698,43 @@ def test_source_title_fallback_ignores_emoji_only_lines_and_extracts_product_nam
     ) == "نیم‌بوت"
 
 
+def test_source_caption_title_and_compact_price_fallback_are_exact():
+    assert pipeline._source_product_title_fallback(
+        "دیگه لازم نیست دوربین واقعی بخری!\n💥\nچراغ خورشیدی طرح دوربین\nقیمت با تخفیف ویژه 499 تومان"
+    ) == "چراغ خورشیدی طرح دوربین"
+    assert pipeline._source_caption_price_toman("قیمت با تخفیف ویژه ۴۹۹ تومان") == 499000
+    assert pipeline._source_caption_price_toman("قیمت: ۱،۴۰۹،۰۰۰ تومان") == 1409000
+    assert pipeline._source_caption_price_toman("پورسانت: ۴۹۹ تومان") is None
+    assert pipeline._source_caption_price_toman("ارسال عدد 1189602 به شماره 100081") is None
+
+
+def test_required_facts_fall_back_to_exact_source_title_and_explicit_compact_price(monkeypatch):
+    monkeypatch.setattr(
+        pipeline.engine,
+        "make_affiliate_url",
+        lambda *_args, **_kwargs: "https://irangajet.affdn.ir/fastcart/42586",
+    )
+    monkeypatch.setattr(
+        pipeline.engine,
+        "fetch_product_details",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("temporary product page failure")),
+    )
+    details = pipeline._resolve_required_product_facts(
+        {"route": "fastcart", "code": "42586"},
+        "https://irangajet.affdn.ir",
+        {
+            "title": "دیگه لازم نیست دوربین واقعی بخری!",
+            "discounted_price": None,
+            "original_price": None,
+        },
+        "دیگه لازم نیست دوربین واقعی بخری!\n💥\nچراغ خورشیدی طرح دوربین\nقیمت با تخفیف ویژه 499 تومان",
+    )
+    assert details["title"] == "چراغ خورشیدی طرح دوربین"
+    assert pipeline._format_full_price_toman(
+        details.get("discounted_price") or details.get("original_price")
+    ) == "۴۹۹،۰۰۰ تومان"
+
+
 def test_remaining_video_candidates_excludes_only_the_chosen_source_and_keeps_rank_order():
     from scripts.dayan_short_pipeline import _remaining_video_candidates
 
@@ -2316,6 +2353,48 @@ def test_historical_sms_code_can_be_reused_only_for_the_exact_product(tmp_path, 
     assert cached["sms_code"] == "1189602"
     assert historical["sms_code"] == "1189603"
     assert pipeline._historical_sms_order_for_product("12347", history) is None
+
+
+def test_sms_budget_fallback_selects_first_remaining_exact_cached_video(monkeypatch):
+    candidates = [
+        {
+            "source_message_id": 100,
+            "source_video_available": True,
+            "product_refs": [{"route": "fastcart", "code": "41904"}],
+        },
+        {
+            "source_message_id": 99,
+            "source_video_available": True,
+            "product_refs": [{"route": "fastcart", "code": "42586"}],
+        },
+        {
+            "source_message_id": 98,
+            "source_video_available": True,
+            "product_refs": [{"route": "fastcart", "code": "41291"}],
+        },
+    ]
+    monkeypatch.setattr(
+        pipeline,
+        "_historical_sms_order_for_product",
+        lambda code, _state: (
+            {
+                "sms_code": "1190397",
+                "sms_number": "100081",
+                "instruction": "ثبت سفارش : ارسال عدد ۱۱۹۰۳۹۷ به شماره ۱۰۰۰۸۱",
+                "banner_caption": None,
+            }
+            if code == "42586" else None
+        ),
+    )
+
+    chosen, product_ref, order = pipeline._first_sms_cached_video_candidate(
+        candidates, {}, {}
+    )
+
+    assert chosen["source_message_id"] == 99
+    assert product_ref["code"] == "42586"
+    assert order["sms_code"] == "1190397"
+    assert order["sms_number"] == "100081"
 
 
 def test_exact_sms_cache_requeues_only_unpublished_product_groups_marked_seen_after_failure(tmp_path, monkeypatch):

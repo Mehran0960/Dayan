@@ -1027,6 +1027,33 @@ def _format_full_price_toman(raw_value: object) -> str | None:
     return f"{_fa_digits(grouped)} تومان"
 
 
+def _source_caption_price_toman(source_caption: object) -> int | None:
+    """Read an explicit Dayan price line, expanding its documented thousand-toman shorthand."""
+    for raw_line in str(source_caption or "").splitlines():
+        line = engine.normalize_digits(html.unescape(str(raw_line or "")))
+        if "قیمت" not in line or "تومان" not in line or "پورسانت" in line:
+            continue
+        normalized = line.replace("٬", ",").replace("،", ",")
+        matches = re.findall(
+            r"(?<!\d)(\d{1,3}(?:,\d{3})+|\d{1,9})(?!\d)",
+            normalized,
+        )
+        if not matches:
+            continue
+        number_text = matches[-1]
+        digits = re.sub(r"\D", "", number_text)
+        if not digits:
+            continue
+        amount = int(digits)
+        # Dayan source banners shorten toman prices by omitting the final
+        # three zeroes (e.g. 1,999,000 تومان is shown as 1999 تومان).
+        if "," not in number_text and len(digits) <= 4:
+            amount *= 1_000
+        if _format_full_price_toman(amount):
+            return amount
+    return None
+
+
 def _has_meaningful_product_title(value: object) -> bool:
     text = html.unescape(str(value or "")).strip()
     return sum(1 for character in text if character.isalpha()) >= 2
@@ -1037,8 +1064,11 @@ def _source_product_title_fallback(source_caption: object) -> str:
     text = html.unescape(str(source_caption or ""))
     patterns = (
         r"(?:این|همین)\s+(.+?)\s*(?:رو|را)\s*(?:ببین|از دست نده)",
+        r"(چراغ\s*(?:خورشیدی|طرح\s*دوربین)[^،؛.!؟\n]{0,30})",
         r"(نیم.?بوت|کفش(?:\s+اسپرت)?|کاپشن|پالتو|سویشرت|شلوار|هیتر(?:\s+برقی)?|"
-        r"چسب(?:\s+[^،؛.!؟\n]{1,30})?|هندزفری|ایرپاد|چراغ\s*قوه|پنکه|سردوش|دریل|"
+        r"چسب(?:\s+[^،؛.!؟\n]{1,30})?|هندزفری|ایرپاد|"
+        r"چراغ(?:\s+(?:خورشیدی|طرح\s*دوربین|قوه|خواب|اضطراری|دیواری|توپی))?|"
+        r"پنکه|سردوش|دریل|"
         r"شیشه\s*شور|پرزگیر)[^،؛.!؟\n]{0,55}",
     )
     for pattern in patterns:
@@ -1064,7 +1094,7 @@ def _resolve_required_product_facts(
     source_title = _source_product_title_fallback(source_caption)
     title_is_promotional = bool(re.search(
         r"هنوز|قبل از اینکه|اگه دنبال|اگر دنبال|یه انتخاب|قیمتش رو ببین|از دست نده|"
-        r"فرصت خرید|استایل جذاب|یه ست کامل",
+        r"فرصت خرید|استایل جذاب|یه ست کامل|دیگه لازم نیست|لازم نیست|نیازی نیست",
         title,
         flags=re.IGNORECASE,
     ))
@@ -1088,6 +1118,16 @@ def _resolve_required_product_facts(
                 "DAYAN_REQUIRED_FACT_ENRICHMENT_UNAVAILABLE "
                 f"product_code={product_ref.get('code')} error_type={type(exc).__name__}; "
                 "using only the trusted source caption as fallback."
+            )
+
+    if not _format_full_price_toman(raw_price):
+        source_price = _source_caption_price_toman(source_caption)
+        if source_price is not None:
+            raw_price = source_price
+            print(
+                f"DAYAN_SOURCE_PRICE_SHORT_FORMAT_EXPANDED "
+                f"product_code={product_ref.get('code')} source_caption_price_present=true "
+                "format=dayan_thousand_toman_shorthand"
             )
 
     if not _has_meaningful_product_title(title):
@@ -3591,6 +3631,23 @@ def _fresh_verified_sms_cache_product_codes(state, *, now=None):
     return eligible
 
 
+def _first_sms_cached_video_candidate(candidates, overrides, state):
+    """Choose the first remaining video whose exact product already has SMS evidence."""
+    for item in candidates or []:
+        if not isinstance(item, dict):
+            continue
+        if not (item.get("video_url") or item.get("source_video_available")):
+            continue
+        product_ref = engine.resolve_product_ref(item, overrides)
+        product_code = str((product_ref or {}).get("code") or "").strip()
+        if not product_code:
+            continue
+        sms_order = _historical_sms_order_for_product(product_code, state)
+        if sms_order:
+            return item, product_ref, sms_order
+    return None, None, None
+
+
 def _requeue_verified_sms_unpublished_video_groups(posts, overrides, state):
     """Re-open only previously skipped product groups with exact SMS evidence.
 
@@ -4668,8 +4725,39 @@ def publish_best_review_short() -> bool:
                     state["sms_lookup_budget_last_used"] = sms_lookup_budget["used"]
                     print(
                         "DAYAN_SMS_LOOKUP_BUDGET_EXHAUSTED "
-                        f"used={sms_lookup_budget['used']}; "
-                        "remaining products stay queued for the next scheduled cycle."
+                        f"used={sms_lookup_budget['used']}; live lookups stopped for this run."
+                    )
+                    if edit_message_id or rubika_only_test or test_channel_only:
+                        raise RuntimeError(
+                            "Exact product SMS lookup budget exhausted for the explicitly locked test/edit target."
+                        ) from None
+                    cached_candidate, cached_ref, cached_order = _first_sms_cached_video_candidate(
+                        fallback_candidates, overrides, state
+                    )
+                    if cached_candidate and cached_ref and cached_order:
+                        chosen, product_ref, product_details, _ = _select_reusable_video_candidate(
+                            [cached_candidate],
+                            overrides,
+                            sent_codes,
+                            store_base,
+                            state,
+                            product_store_resolver=product_store_resolver,
+                        )
+                        if chosen and product_ref and product_details:
+                            fallback_candidates = _remaining_video_candidates(
+                                fallback_candidates, chosen
+                            )
+                            print(
+                                "DAYAN_SMS_BUDGET_CACHE_FALLBACK "
+                                f"source={chosen.get('source_message_id')} "
+                                f"product_code={product_ref.get('code')} "
+                                "exact_product_sms_cache=true; no_more_live_sms_lookups=true"
+                            )
+                            continue
+                    print(
+                        "DAYAN_SMS_BUDGET_NO_CACHED_PRODUCT "
+                        f"remaining_candidates={len(fallback_candidates)}; "
+                        "no unverified code was used and no post was sent."
                     )
                     chosen = product_ref = product_details = None
                     break
