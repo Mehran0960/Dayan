@@ -10,8 +10,10 @@ on:
       - "src/dayan_engine/telegram.py"
       - "src/dayan_engine/catalog.py"
       - "cloudflare/dayan-private-ledger.js"
+  # Three daily source-channel checks (Tehran local time).
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "0 6,14,22 * * *"
+      timezone: "Asia/Tehran"
   workflow_dispatch:
     inputs:
       pages:
