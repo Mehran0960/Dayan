@@ -48,6 +48,7 @@ SMS_BANNER_FORMATS = (
     ("1", "4", "Instagram/NoSize"),
 )
 CAPTION_TEMPLATE_VERSION = "owner_exact_product_name_full_price_sms_link_three_dividers_v9"
+# An owner push tagged [DAYAN_SCHEDULE_REPAIR] requests one immediate publication cycle.
 MIN_SOURCE_DURATION_SECONDS = 0.0  # Kept for compatibility; no content-duration threshold is applied.
 SMS_ORDER_BACKOFF_BASE_MINUTES = 90
 SMS_ORDER_BACKOFF_MAX_MINUTES = 120
