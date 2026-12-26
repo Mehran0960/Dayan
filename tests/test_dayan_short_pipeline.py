@@ -430,7 +430,7 @@ def test_dayans_standalone_final_product_code_is_recognized_without_misreading_p
         "محصول با لینک اختصاصی\nhttps://shop.example/fastcart/12345"
     ) == [{"route": "fastcart", "code": "12345"}]
     assert engine.extract_product_refs(
-        "مشاهده قیمت و ثبت سفارش\\nلینکدک 51668 را در اینجا وارد کنید"
+        "مشاهده قیمت و ثبت سفارش\nلینکدک 51668 را در اینجا وارد کنید"
     ) == [{"route": "fastcart", "code": "51668"}]
     assert engine.extract_product_refs(
         "برای اطلاعات بیشتر، لینک کد: 51669"
@@ -591,7 +591,7 @@ def test_video_overlays_are_only_product_title_code_and_sms_instruction():
     assert "\n" not in order
 
 
-def test_caption_contains_sms_instruction_and_encoded_affiliate_url_in_fixed_layout():
+def test_caption_matches_owner_template_exactly_and_keeps_all_blank_lines():
     url = "https://shop.affdn.ir/fastcart/12345?a=1&b=2"
     caption = build_short_caption(
         "گجت <مدل ویژه>",
@@ -605,38 +605,47 @@ def test_caption_contains_sms_instruction_and_encoded_affiliate_url_in_fixed_lay
         product_code="12345",
         sms_instruction="ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱",
     )
-    divider = "────────────"
-    assert caption.startswith("🛍 گجت &lt;مدل ویژه&gt;")
-    assert caption.count(divider) == 3
-    assert len(divider) <= 12
-    assert caption.index(divider) < caption.index("💰 قیمت: ۱،۲۳۴،۰۰۰ تومان")
-    assert caption.index("💰 قیمت: ۱،۲۳۴،۰۰۰ تومان") < caption.index("✅ ثبت سفارش :")
-    assert "✅ ثبت سفارش :" in caption
-    assert "📩 ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱" in caption
-    assert "🔗 لینک اختصاصی خرید" in caption
-    assert 'href="https://shop.affdn.ir/fastcart/12345?a=1&amp;b=2"' in caption
-    assert "https://shop.affdn.ir/fastcart/12345?a=1&amp;b=2</a>" in caption
-    assert "ویژگی کاربردی محصول" not in caption
-    assert "ضمانت تعویض و برگشت" not in caption
-    assert "کد محصول:" not in caption
-    assert "•" not in caption
-    assert caption.splitlines() == [
-        "🛍 گجت &lt;مدل ویژه&gt;", "",
-        "────────────", "",
-        "💰 قیمت: ۱،۲۳۴،۰۰۰ تومان", "",
-        "────────────", "",
+    expected = "\n".join([
+        "🛍 گجت &lt;مدل ویژه&gt;",
+        "",
+        "────────────",
+        "",
         "✅ ثبت سفارش :",
-        "📩 ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱", "",
+        "📩 ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱",
+        "",
         "🔗 لینک اختصاصی خرید",
-        '<a href="https://shop.affdn.ir/fastcart/12345?a=1&amp;b=2">https://shop.affdn.ir/fastcart/12345?a=1&amp;b=2</a>', "",
-        "────────────", "",
+        "https://shop.affdn.ir/fastcart/12345?a=1&amp;b=2",
+        "",
+        "────────────",
+        "",
         "💳 پرداخت درب منزل",
-        "🔁 ضمانت مرجوعی", "",
-        "@OfferChin", "",
-    ]
+        "🔁 ضمانت مرجوعی",
+        "",
+        "────────────",
+        "",
+        "@OfferChin",
+        "",
+        "",
+    ])
+    assert caption == expected
+    assert caption.count("────────────") == 3
+    assert "قیمت:" not in caption
+    assert "href=" not in caption
+    assert "ویژگی کاربردی محصول" not in caption
+    assert "کد محصول:" not in caption
     assert caption.endswith("\n\n")
 
 
+def test_caption_requires_an_exact_product_sms_code():
+    import pytest
+    with pytest.raises(RuntimeError, match="SMS order code"):
+        build_short_caption(
+            "محصول",
+            "توضیحات بدون کد",
+            "https://irangajet.affdn.ir/fastcart/12345",
+            product_details={},
+            product_code="12345",
+        )
 
 def test_remaining_video_candidates_excludes_only_the_chosen_source_and_keeps_rank_order():
     from scripts.dayan_short_pipeline import _remaining_video_candidates
@@ -676,9 +685,7 @@ def test_banner_copy_uses_dayans_exact_product_heading_and_verified_features():
     assert delivery == "ارسال سریع و ارزان و پرداخت درب منزل"
 
 
-def test_caption_uses_banner_features_without_rewriting_the_sms_instruction():
-    from scripts.dayan_short_pipeline import build_short_caption
-
+def test_caption_uses_exact_product_title_and_ignores_source_features():
     sms = "ثبت سفارش : ارسال عدد ۱۱۲۷۹۱۲ به شماره ۱۰۰۰۸۱"
     caption = build_short_caption(
         "چراغ قوه چند کاره مدل 41669",
@@ -694,22 +701,17 @@ def test_caption_uses_banner_features_without_rewriting_the_sms_instruction():
             "1- 💌 عدد 1127912 را به شماره 100081 اس ام اس کنید."
         ),
     )
-    assert "چراغ قوه چند کاره مدل 41669" in caption
+    assert caption.startswith("🛍 چراغ قوه چند کاره مدل 41669")
     assert "چراغ قوه چند کاره انزو" not in caption
     assert "طراحی ضد آب" not in caption
     assert "۴ حالت نوردهی" not in caption
-    assert "✅ ثبت سفارش :" in caption
     assert "📩 ارسال عدد ۱۱۲۷۹۱۲ به شماره ۱۰۰۰۸۱" in caption
     assert "🔗 لینک اختصاصی خرید" in caption
-    assert "https://irangajet.affdn.ir/fastcart/41669</a>" in caption
+    assert "https://irangajet.affdn.ir/fastcart/41669" in caption
+    assert "قیمت:" not in caption
+    assert "ضمانت تعویض و برگشت" not in caption
     assert "💳 پرداخت درب منزل\n🔁 ضمانت مرجوعی" in caption
-    assert "قیمت: ۹۶۹،۰۰۰ تومان" in caption
     assert caption.endswith("\n\n")
-    assert "موجودی نهایی را در صفحهٔ خرید بررسی کنید." not in caption
-    assert "برای بررسی موجودی و قیمت لحظه‌ای، لینک خرید را باز کنید." not in caption
-
-
-
 
 def test_source_product_alignment_requires_product_code_and_title_overlap():
     from scripts.dayan_short_pipeline import _validate_source_product_alignment
@@ -1230,9 +1232,7 @@ def test_only_transient_dayan_authentication_failures_allow_cache_fallback():
 
 
 
-def test_caption_uses_key_features_full_price_and_requested_sms_layout():
-    from scripts.dayan_short_pipeline import build_short_caption
-
+def test_caption_omits_price_and_features_from_the_owner_template():
     caption = build_short_caption(
         "کفش رسمی مردانه چرم مصنوعی مشکی",
         "ویژگی‌های ویدئو",
@@ -1244,26 +1244,15 @@ def test_caption_uses_key_features_full_price_and_requested_sms_layout():
         },
         product_code="49932",
         sms_instruction="ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱",
-        banner_caption=(
-            "🔺کفش رسمی مردانه چرم مصنوعی مشکی<br>"
-            "♦️جنس رویه: چرم مصنوعی<br>"
-            "♦️جنس زیره: Pu<br>"
-            "🔴 پرداخت درب منزل<br>"
-            "🔁 ضمانت تعویض و برگشت<br>"
-            "🛍 روش های خرید:<br>عدد 1189607 را به شماره 100081 پیامک کنید."
-        ),
     )
-    assert "💰 قیمت: ۱،۷۳۹،۰۰۰ تومان" in caption
+    assert "قیمت:" not in caption
     assert "جنس رویه: چرم مصنوعی" not in caption
     assert "جنس زیره: Pu" not in caption
-    assert "✅ ثبت سفارش :" in caption
     assert "📩 ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱" in caption
-    assert "💳 پرداخت درب منزل\n🔁 ضمانت مرجوعی" in caption
-    assert "ضمانت تعویض و برگشت" not in caption
-    assert 'href="https://irangajet.affdn.ir/fastcart/49932"' in caption
+    assert "https://irangajet.affdn.ir/fastcart/49932" in caption
+    assert "────────────\n\n💳 پرداخت درب منزل" in caption
+    assert "🔁 ضمانت مرجوعی\n\n────────────\n\n@OfferChin" in caption
     assert caption.endswith("\n\n")
-    assert "کد محصول:" not in caption
-
 
 def test_full_price_formatter_preserves_zeros_and_persian_separators():
     from scripts.dayan_short_pipeline import _format_full_price_toman
@@ -1274,25 +1263,22 @@ def test_full_price_formatter_preserves_zeros_and_persian_separators():
     assert _format_full_price_toman("969") is None
 
 
-def test_caption_omits_price_when_source_has_no_verified_price():
-    from scripts.dayan_short_pipeline import build_short_caption
-
+def test_caption_uses_no_price_even_when_source_has_no_price():
     caption = build_short_caption(
         "محصول",
         "",
         "https://irangajet.affdn.ir/fastcart/49932",
         product_details={"availability_status": "unknown"},
         product_code="49932",
+        sms_instruction="ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱",
     )
-    assert "💰 قیمت:" not in caption
+    assert "قیمت:" not in caption
     assert "✅ ثبت سفارش :" in caption
-    assert "📩 ثبت سفارش از طریق لینک اختصاصی خرید" in caption
+    assert "📩 ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱" in caption
     assert "🔗 لینک اختصاصی خرید" in caption
-    assert "https://irangajet.affdn.ir/fastcart/49932</a>" in caption
+    assert "https://irangajet.affdn.ir/fastcart/49932" in caption
     assert "@OfferChin" in caption
     assert caption.endswith("\n\n")
-
-
 
 def test_caption_selects_between_one_and_five_high_value_features():
     from scripts.dayan_short_pipeline import _select_key_product_features
@@ -1353,7 +1339,7 @@ def test_product_page_specs_are_extracted_from_tables_and_jsonld():
 
 
 
-def test_caption_does_not_require_product_features_and_keeps_a_blank_final_line():
+def test_caption_does_not_require_product_features_and_omits_price():
     caption = build_short_caption(
         "چسب پلی اورتان",
         "",
@@ -1363,12 +1349,10 @@ def test_caption_does_not_require_product_features_and_keeps_a_blank_final_line(
         sms_instruction="ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۴ به شماره ۱۰۰۰۸۱",
     )
     assert "چسب پلی اورتان" in caption
-    assert "قیمت: ۱،۴۹۹،۰۰۰ تومان" in caption
+    assert "قیمت:" not in caption
     assert "ویژگی" not in caption
     assert "💳 پرداخت درب منزل\n🔁 ضمانت مرجوعی" in caption
     assert caption.endswith("\n\n")
-
-
 
 def test_caption_preserves_one_visually_blank_final_line_for_telegram():
     caption = build_short_caption(
@@ -1380,7 +1364,7 @@ def test_caption_preserves_one_visually_blank_final_line_for_telegram():
         sms_instruction="ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۷ به شماره ۱۰۰۰۸۱",
     )
     lines = caption.splitlines()
-    assert lines[-4:] == ["🔁 ضمانت مرجوعی", "", "@OfferChin", ""]
+    assert lines[-4:] == ["────────────", "", "@OfferChin", ""]
     assert caption.endswith("\n\n")
 
 
@@ -2183,7 +2167,7 @@ def test_sms_fallback_candidate_helper_tries_next_distinct_product(monkeypatch):
     assert rest == []
 
 
-def test_sms_fallback_prioritizes_fresh_exact_cache_before_unverified_products(monkeypatch):
+def test_sms_fallback_preserves_newest_first_order_over_cached_sms(monkeypatch):
     from scripts import dayan_short_pipeline as pipeline
 
     candidates = [
@@ -2191,34 +2175,137 @@ def test_sms_fallback_prioritizes_fresh_exact_cache_before_unverified_products(m
         {"source_message_id": 21818, "product_refs": [{"route": "fastcart", "code": "51808"}]},
     ]
     observed = {}
+    monkeypatch.setattr(pipeline, "_fresh_verified_sms_cache_product_codes", lambda *a, **k: {"51808"})
 
-    monkeypatch.setattr(
-        pipeline, "_fresh_verified_sms_cache_product_codes",
-        lambda state, now=None: {"51808"},
-    )
-
-    def fake_price_select(queue, overrides, sent_codes, store_base, state, **kwargs):
+    def fake_reusable(queue, overrides, sent_codes, store_base, state, **kwargs):
         observed["queue"] = [item["source_message_id"] for item in queue]
-        observed["allow_repeats"] = kwargs.get("allow_published_product_repeats")
-        return queue[0], {"route": "fastcart", "code": "51808"}, {"title": "Cached product"}, None
+        observed["budget"] = kwargs.get("selection_budget")
+        return queue[0], queue[0]["product_refs"][0], {"title": "Newest product"}, None
 
-    monkeypatch.setattr(pipeline.engine, "select_next_price_verified_candidate", fake_price_select)
-    monkeypatch.setattr(
-        pipeline, "_select_reusable_video_candidate",
-        lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("uncached products must not be checked first")),
-    )
-
+    monkeypatch.setattr(pipeline, "_select_reusable_video_candidate", fake_reusable)
     chosen, ref, details, _, rest = pipeline._select_next_sms_eligible_candidate(
         candidates, {}, set(), "https://irangajet.affdn.ir", {}, set(),
     )
+    assert observed["queue"] == [21819, 21818]
+    assert chosen["source_message_id"] == 21819
+    assert ref["code"] == "39833"
+    assert details["title"] == "Newest product"
+    assert [item["source_message_id"] for item in rest] == [21818]
 
-    assert observed["queue"] == [21818]
-    assert observed["allow_repeats"] is True
-    assert chosen["source_message_id"] == 21818
-    assert ref["code"] == "51808"
-    assert details["title"] == "Cached product"
-    assert [item["source_message_id"] for item in rest] == [21819]
+def test_historical_sms_code_can_be_reused_only_for_the_exact_product(tmp_path, monkeypatch):
+    from scripts import dayan_short_pipeline as pipeline
 
+    cache = tmp_path / "sms-cache.json"
+    cache.write_text(json.dumps({
+        "12345": {
+            "sms_code": "1189602",
+            "sms_number": "100081",
+            "shop_domain": "irangajet.affdn.ir",
+            "verified_at": "2020-01-01T00:00:00+00:00",
+        },
+    }), encoding="utf-8")
+    monkeypatch.setattr(pipeline, "SMS_ORDER_CACHE_FILE", cache)
+
+    history = {
+        "review_shorts": [{
+            "product_code": "12346",
+            "sms_code": "1189603",
+            "sms_number": "100081",
+        }],
+        "test_publications": [],
+    }
+    cached = pipeline._historical_sms_order_for_product("12345", history)
+    historical = pipeline._historical_sms_order_for_product("12346", history)
+
+    assert cached["sms_code"] == "1189602"
+    assert historical["sms_code"] == "1189603"
+    assert pipeline._historical_sms_order_for_product("12347", history) is None
+
+
+def test_source_caption_sms_code_is_used_before_history_or_live_lookup(monkeypatch):
+    from scripts import dayan_short_pipeline as pipeline
+
+    monkeypatch.setattr(
+        pipeline, "_historical_sms_order_for_product",
+        lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("history should not be needed")),
+    )
+    monkeypatch.setattr(
+        pipeline, "fetch_sms_order_details",
+        lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("live lookup should not be needed")),
+    )
+    order = pipeline._resolve_sms_order_for_product(
+        "12345",
+        "نام محصول\nارسال عدد 1189602 به شماره 100081",
+        {},
+        "https://irangajet.affdn.ir",
+    )
+    assert order["sms_code"] == "1189602"
+    assert order["sms_number"] == "100081"
+
+
+def test_owner_publication_cycle_resets_to_newest_video_when_exhausted():
+    from datetime import datetime, timezone
+    from scripts import dayan_short_pipeline as pipeline
+
+    now = datetime(2026, 12, 26, 6, 0, tzinfo=timezone.utc)
+    posts = [
+        {
+            "source_message_id": 300,
+            "source_date": "2026-12-26T05:30:00+00:00",
+            "video_url": "https://example.test/300.mp4",
+            "product_refs": [{"route": "fastcart", "code": "12345"}],
+        },
+        {
+            "source_message_id": 299,
+            "source_date": "2026-12-26T05:00:00+00:00",
+            "video_url": "https://example.test/299.mp4",
+            "product_refs": [{"route": "fastcart", "code": "12346"}],
+        },
+    ]
+    state = {
+        "video_cycle_seen_source_ids": [300, 299],
+        "video_cycle_seen_product_codes": ["12345", "12346"],
+        "video_cycle_number": 2,
+    }
+
+    ranked, reset = pipeline._rank_owner_publication_cycle(posts, {}, state, now)
+
+    assert reset is True
+    assert ranked[0]["source_message_id"] == 300
+    assert state["video_cycle_seen_source_ids"] == []
+    assert state["video_cycle_seen_product_codes"] == []
+    assert state["video_cycle_number"] == 3
+
+
+def test_owner_publication_cycle_skips_product_groups_already_used_this_cycle():
+    from datetime import datetime, timezone
+    from scripts import dayan_short_pipeline as pipeline
+
+    now = datetime(2026, 12, 26, 6, 0, tzinfo=timezone.utc)
+    posts = [
+        {
+            "source_message_id": 310,
+            "source_date": "2026-12-26T05:50:00+00:00",
+            "video_url": "https://example.test/310.mp4",
+            "product_refs": [{"route": "fastcart", "code": "12345"}],
+        },
+        {
+            "source_message_id": 309,
+            "source_date": "2026-12-26T05:40:00+00:00",
+            "video_url": "https://example.test/309.mp4",
+            "product_refs": [{"route": "fastcart", "code": "12346"}],
+        },
+    ]
+    state = {
+        "video_cycle_seen_source_ids": [310],
+        "video_cycle_seen_product_codes": ["12345"],
+        "video_cycle_number": 4,
+    }
+
+    ranked, reset = pipeline._rank_owner_publication_cycle(posts, {}, state, now)
+
+    assert reset is False
+    assert [item["source_message_id"] for item in ranked] == [309]
 
 
 def test_sms_fallback_shares_the_publication_price_selection_budget(monkeypatch):
@@ -3736,7 +3823,7 @@ def test_generic_source_caption_uses_cached_exact_product_title_for_category():
     item = {
         "source_message_id": 46081,
         "product_refs": [{"route": "fastcart", "code": "46081"}],
-        "source_caption": "#پیامرسان\\nلینک کد 46081 را در این قسمت وارد کنید",
+        "source_caption": "#پیامرسان\nلینک کد 46081 را در این قسمت وارد کنید",
     }
     state = {
         "product_shop_lookup_cache": {

@@ -37,7 +37,7 @@ MAX_SOURCE_BYTES = 49 * 1024 * 1024
 MAX_OUTPUT_BYTES = 48 * 1024 * 1024
 # No source-duration filter or output-duration cap: preserve the Dayan video in full.
 SMS_ORDER_CACHE_FILE = ROOT / "scripts" / "dayan_test_publisher" / "sms_order_cache.json"
-SMS_OVERLAY_TEMPLATE_REVISION = 24  # Verified product title and SMS overlay layout.
+SMS_OVERLAY_TEMPLATE_REVISION = 25  # Owner reference image: fixed brand header and SMS/payment CTA.
 SMS_ORDER_CACHE_MAX_AGE = timedelta(hours=24)
 SMS_BANNER_REQUEST_TIMEOUT = (4, 8)
 SMS_BANNER_REQUEST_MAX_ATTEMPTS = 2
@@ -47,7 +47,7 @@ SMS_BANNER_FORMATS = (
     ("1", "2", "Instagram/SMSPost"),
     ("1", "4", "Instagram/NoSize"),
 )
-CAPTION_TEMPLATE_VERSION = "offerchin_exact_order_visible_url_signoff_v7"
+CAPTION_TEMPLATE_VERSION = "owner_exact_price_free_sms_link_three_dividers_v8"
 MIN_SOURCE_DURATION_SECONDS = 0.0  # Kept for compatibility; no content-duration threshold is applied.
 SMS_ORDER_BACKOFF_BASE_MINUTES = 90
 SMS_ORDER_BACKOFF_MAX_MINUTES = 120
@@ -105,6 +105,17 @@ class DuplicateSourceVideoError(RuntimeError):
         self.source_id = int(source_id)
         self.matched_source_id = int(matched_source_id)
         super().__init__("source_video_matches_previously_published_content")
+
+class MissingSmsOrderError(RuntimeError):
+    """An exact Dayan product has no recoverable SMS order code in this cycle."""
+
+    def __init__(self, product_code: str) -> None:
+        self.product_code = str(product_code or "").strip()
+        super().__init__("exact_product_sms_order_code_unavailable")
+
+class SmsOrderLookupBudgetExhausted(RuntimeError):
+    """Stop the current scan cleanly after the per-run live lookup budget is used."""
+
 
 # Owner-requested one-shot QA run with unchanged shared cooldown.
 # One owner-requested visual sample for the SMS-only blinking CTA.
@@ -236,6 +247,103 @@ def _load_verified_sms_order_cache(
         "instruction": _format_sms_order_instruction(sms_code, sms_number),
         "banner_caption": None,
     }
+
+
+def _historical_sms_order_for_product(product_code: str, state: dict | None = None) -> dict[str, str] | None:
+    """Reuse an SMS code only when prior evidence is tied to this exact product ID.
+
+    The owner explicitly allows historical publication records and the local
+    product-scoped cache. Age is not a rejection criterion for this fallback.
+    """
+    code = str(product_code or "").strip()
+    if not re.fullmatch(r"\d{4,8}", code):
+        return None
+
+    history = state if isinstance(state, dict) else {}
+    for key in ("review_shorts", "test_publications"):
+        records = history.get(key, [])
+        if not isinstance(records, list):
+            continue
+        for record in reversed(records):
+            if not isinstance(record, dict) or str(record.get("product_code") or "").strip() != code:
+                continue
+            sms_code = engine.normalize_digits(str(record.get("sms_code") or "")).strip()
+            sms_number = engine.normalize_digits(str(record.get("sms_number") or "")).strip()
+            if re.fullmatch(r"\d{4,12}", sms_code) and sms_number == "100081":
+                return {
+                    "sms_code": sms_code,
+                    "sms_number": sms_number,
+                    "instruction": _format_sms_order_instruction(sms_code, sms_number),
+                    "banner_caption": None,
+                }
+
+    try:
+        cache = engine.read_json(SMS_ORDER_CACHE_FILE, {})
+    except Exception as exc:
+        cache = {}
+        print(
+            "DAYAN_SMS_HISTORY_CACHE_UNAVAILABLE "
+            f"error_type={type(exc).__name__}; checking the live source as fallback."
+        )
+    entry = cache.get(code) if isinstance(cache, dict) else None
+    if isinstance(entry, dict):
+        sms_code = engine.normalize_digits(str(entry.get("sms_code") or "")).strip()
+        sms_number = engine.normalize_digits(str(entry.get("sms_number") or "")).strip()
+        if re.fullmatch(r"\d{4,12}", sms_code) and sms_number == "100081":
+            return {
+                "sms_code": sms_code,
+                "sms_number": sms_number,
+                "instruction": _format_sms_order_instruction(sms_code, sms_number),
+                "banner_caption": None,
+            }
+    return None
+
+
+def _resolve_sms_order_for_product(
+    product_code: str,
+    source_caption: str,
+    state: dict,
+    store_base: str,
+    lookup_budget: dict | None = None,
+) -> dict[str, str] | None:
+    """Resolve the current video's SMS order without allowing it to block other products."""
+    code = str(product_code or "").strip()
+
+    # First trust an explicit instruction in the exact source post.
+    order = extract_sms_order_details(source_caption)
+    if order:
+        order["banner_caption"] = None
+        return order
+
+    # Then reuse only history/cache entries for the same product ID.
+    order = _historical_sms_order_for_product(code, state)
+    if order:
+        print(f"DAYAN_SMS_HISTORICAL_PRODUCT_MATCH product_code={code} exact_product_only=true")
+        return order
+
+    # Finally make a best-effort live lookup. Bound calls so a large archive
+    # cannot keep one publication run alive indefinitely.
+    if isinstance(lookup_budget, dict):
+        try:
+            used = max(0, int(lookup_budget.get("used", 0) or 0))
+            limit = max(1, int(lookup_budget.get("limit", SMS_ORDER_MAX_LOOKUPS_PER_RUN)))
+        except (TypeError, ValueError, OverflowError):
+            used, limit = 0, SMS_ORDER_MAX_LOOKUPS_PER_RUN
+        if used >= limit:
+            raise SmsOrderLookupBudgetExhausted("dayan_sms_lookup_budget_exhausted")
+        lookup_budget["used"] = used + 1
+    try:
+        order = fetch_sms_order_details(code, store_base)
+        if isinstance(order, dict) and extract_sms_order_details(order.get("instruction") or ""):
+            order.setdefault("banner_caption", None)
+            return order
+    except Exception as exc:
+        print(
+            "DAYAN_SMS_LOOKUP_UNAVAILABLE "
+            f"product_code={code} error_type={type(exc).__name__}; "
+            "skipping this product and continuing with the next source candidate."
+        )
+    return None
 
 
 def _is_temporary_auth_failure(exc: Exception) -> bool:
@@ -1107,7 +1215,7 @@ def build_short_caption(
     sms_instruction: str | None = None,
     banner_caption: str | None = None,
 ) -> str:
-    """Build the standard OfferChin caption with verified order details and visible URL."""
+    """Build the owner's exact price-free caption template for every destination."""
     details = product_details if isinstance(product_details, dict) else {}
     page_title = str(details.get("title") or "").strip()
     requested_title = str(product_title or "").strip()
@@ -1119,45 +1227,45 @@ def build_short_caption(
         if page_title and len(page_tokens.intersection(requested_tokens)) >= required_matches
         else (page_title or requested_title)
     )
-    title = html.escape(build_video_title(verified_title, 90))
+    title = html.escape(build_video_title(verified_title, 90), quote=False)
 
-    current_price = details.get("discounted_price") or details.get("original_price")
-    full_price = _format_full_price_toman(current_price)
+    # No generic link-only fallback: a product without its own SMS code is skipped upstream.
+    sms_order = (
+        extract_sms_order_details(str(sms_instruction or ""))
+        or extract_sms_order_details(str(banner_caption or ""))
+        or extract_sms_order_details(str(source_caption or ""))
+    )
+    if not sms_order:
+        raise RuntimeError("The exact product has no recoverable SMS order code.")
+    if str(affiliate_url or "").strip() == "":
+        raise RuntimeError("The exact product has no affiliate purchase URL.")
 
-    # Never invent, borrow or reuse another product's SMS digits.
-    sms_order = extract_sms_order_details(str(sms_instruction or ""))
-    if not sms_order and banner_caption:
-        sms_order = extract_sms_order_details(str(banner_caption))
-    if sms_order:
-        sms_code = _fa_digits(str(sms_order["sms_code"]))
-        sms_number = _fa_digits(str(sms_order["sms_number"]))
-        order_instruction = f"📩 ارسال عدد {sms_code} به شماره {sms_number}"
-    else:
-        order_instruction = "📩 ثبت سفارش از طریق لینک اختصاصی خرید"
+    sms_code = _fa_digits(str(sms_order["sms_code"]))
+    sms_number = _fa_digits(str(sms_order["sms_number"]))
+    visible_url = html.escape(str(affiliate_url).strip(), quote=False)
 
-    safe_url = html.escape(str(affiliate_url or "").strip(), quote=True)
-    visible_url = html.escape(str(affiliate_url or "").strip(), quote=False)
-    divider = "────────────"
-    lines = [f"🛍 {title}", "", divider]
-    if full_price:
-        lines.extend(["", f"💰 قیمت: {full_price}", "", divider])
-    lines.extend([
+    lines = [
+        f"🛍 {title}",
+        "",
+        "────────────",
         "",
         "✅ ثبت سفارش :",
-        order_instruction,
+        f"📩 ارسال عدد {sms_code} به شماره {sms_number}",
         "",
         "🔗 لینک اختصاصی خرید",
-        f'<a href="{safe_url}">{visible_url}</a>',
+        visible_url,
         "",
-        divider,
+        "────────────",
         "",
         "💳 پرداخت درب منزل",
         "🔁 ضمانت مرجوعی",
         "",
+        "────────────",
+        "",
         "@OfferChin",
         "",
         "",
-    ])
+    ]
     caption = "\n".join(lines)
     assert_public_content_allowed(caption=caption)
     if len(caption) > 1000:
@@ -2682,12 +2790,10 @@ def _select_reusable_video_candidate(
     product_store_resolver=None,
     selection_budget=None,
 ):
-    """Choose the first live-price-verified item in the already ranked source queue.
+    """Choose the first source-ranked Dayan video using the source post as authority.
 
-    Category diversity is applied when the queue is ranked. Do not fetch extra
-    product pages just to re-enforce that preference after a live-price check:
-    category rotation is advisory, while an exact current price and exact-product
-    SMS instructions remain strict publication gates.
+    Product-page, price, stock and banner verification are not publication gates
+    for this owner's approved source-channel videos.
     """
     if recheck_archive_rejections:
         _reset_retryable_archive_rejections(state)
@@ -2738,11 +2844,10 @@ def _select_reusable_video_candidate(
                 "reason=queue_already_ranked; continuity_priority=true"
             )
         print(
-            "DAYAN_PRICE_VERIFIED_CANDIDATE "
+            "DAYAN_SOURCE_VIDEO_SELECTED "
             f"source={chosen.get('source_message_id')} "
             f"product_code={product_ref.get('code')} "
-            f"price_checks_used={budget.get('used', 0)} "
-            "live_price_verified=true"
+            "source_channel_authoritative=true external_product_checks=disabled"
         )
     return chosen, product_ref, product_details, sanitized_photo_path
 
@@ -2951,7 +3056,7 @@ def _select_next_sms_eligible_candidate(
     product_store_resolver=None,
     selection_budget=None,
 ):
-    """Try exact cached-SMS continuity products before spending time on unknown codes."""
+    """Preserve newest-first source order; never prioritize a historical cache over newer videos."""
     remaining = _without_unavailable_sms_products(
         candidates, overrides, unavailable_product_codes, state=state
     )
@@ -2968,86 +3073,6 @@ def _select_next_sms_eligible_candidate(
     if not remaining:
         return None, None, None, None, []
 
-    # After one candidate's SMS banner fails, prefer a previously confirmed code
-    # for that exact product ID. During archive continuity this is the safe path
-    # that avoids scanning dozens of new SKUs whose banners may be unavailable.
-    # Current product price is still fetched and verified before publication.
-    verified_cache_codes = _fresh_verified_sms_cache_product_codes(state)
-    continuity_candidates = []
-    continuity_codes_seen = set()
-    for item in remaining:
-        product_ref = engine.resolve_product_ref(item, overrides) or {}
-        code = str(product_ref.get("code") or "").strip()
-        if code and code in verified_cache_codes and code not in continuity_codes_seen:
-            continuity_candidates.append(item)
-            continuity_codes_seen.add(code)
-            if len(continuity_candidates) >= SMS_CACHE_CONTINUITY_MAX_PRODUCTS_PER_SWITCH:
-                break
-
-    shared_price_budget = (
-        selection_budget
-        if isinstance(selection_budget, dict)
-        else {"used": 0, "limit": engine.MAX_PRICE_CHECK_CANDIDATES_PER_RUN}
-    )
-    if continuity_candidates:
-        try:
-            checks_used = max(0, int(shared_price_budget.get("used", 0) or 0))
-            checks_limit = max(
-                checks_used,
-                int(shared_price_budget.get("limit", engine.MAX_PRICE_CHECK_CANDIDATES_PER_RUN)),
-            )
-        except (TypeError, ValueError, OverflowError):
-            checks_used = 0
-            checks_limit = engine.MAX_PRICE_CHECK_CANDIDATES_PER_RUN
-        continuity_budget = {
-            "used": checks_used,
-            "limit": min(
-                checks_limit,
-                checks_used + min(SMS_CACHE_CONTINUITY_MAX_PRODUCTS_PER_SWITCH, len(continuity_candidates)),
-            ),
-        }
-        continuity_choice = engine.select_next_price_verified_candidate(
-            continuity_candidates,
-            overrides,
-            sent_codes,
-            store_base,
-            state,
-            allow_published_product_repeats=True,
-            product_store_resolver=product_store_resolver,
-            preserve_queue_order=True,
-            selection_budget=continuity_budget,
-        )
-        shared_price_budget["used"] = max(
-            checks_used, int(continuity_budget.get("used", checks_used) or checks_used)
-        )
-        cached_chosen, cached_ref, cached_details, cached_photo = continuity_choice
-        if cached_chosen and cached_ref and cached_details:
-            rest = _remaining_video_candidates(remaining, cached_chosen)
-            rest = _without_unavailable_sms_products(
-                rest, overrides, unavailable_product_codes, state=state
-            )
-            print(
-                "DAYAN_VERIFIED_SMS_CONTINUITY_PRIORITY "
-                f"source={cached_chosen.get('source_message_id')} "
-                f"product_code={cached_ref.get('code')} "
-                f"eligible_exact_cache_products={len(continuity_candidates)} "
-                f"price_checks_used={continuity_budget['used']} "
-                "exact_product_sms_cache=true live_price_verified=true"
-            )
-            return cached_chosen, cached_ref, cached_details, cached_photo, rest
-
-        # Do not repeat failed price requests for the cache-priority candidates
-        # in the general queue later in this same publication cycle.
-        newly_blocked = engine.active_price_lookup_backoff_codes(state)
-        if newly_blocked:
-            remaining = [
-                item for item in remaining
-                if str((engine.resolve_product_ref(item, overrides) or {}).get("code") or "").strip()
-                not in newly_blocked
-            ]
-        if not remaining:
-            return None, None, None, None, []
-
     chosen, product_ref, product_details, sanitized_photo_path = _select_reusable_video_candidate(
         remaining,
         overrides,
@@ -3056,13 +3081,15 @@ def _select_next_sms_eligible_candidate(
         state,
         recheck_archive_rejections=recheck_archive_rejections,
         product_store_resolver=product_store_resolver,
-        selection_budget=shared_price_budget,
+        selection_budget=selection_budget,
     )
     rest = _remaining_video_candidates(remaining, chosen)
     rest = _without_unavailable_sms_products(
         rest, overrides, unavailable_product_codes, state=state
     )
     return chosen, product_ref, product_details, sanitized_photo_path, rest
+
+
 
 
 def _product_category_for_item(
@@ -3456,6 +3483,70 @@ def _fresh_verified_sms_cache_product_codes(state, *, now=None):
             continue
         eligible.add(code)
     return eligible
+
+
+def _rank_owner_publication_cycle(posts, overrides, state, now):
+    """Rank one product-group-per-cycle, newest Dayan source post first.
+
+    Once every product group in the current rotation has been consumed, reset the
+    cycle and immediately restart from the newest available source video.
+    """
+    seen_source_ids = state.get("video_cycle_seen_source_ids", [])
+    seen_product_codes = state.get("video_cycle_seen_product_codes", [])
+    if not isinstance(seen_source_ids, list):
+        seen_source_ids = []
+    if not isinstance(seen_product_codes, list):
+        seen_product_codes = []
+    state["video_cycle_seen_source_ids"] = list(dict.fromkeys(
+        int(value) for value in seen_source_ids
+        if str(value).strip().isdigit()
+    ))
+    state["video_cycle_seen_product_codes"] = list(dict.fromkeys(
+        str(value).strip() for value in seen_product_codes if str(value).strip()
+    ))
+
+    ranked = engine.rank_video_cycle_candidates(
+        posts,
+        overrides,
+        cycle_seen_source_ids=state["video_cycle_seen_source_ids"],
+        cycle_seen_product_codes=state["video_cycle_seen_product_codes"],
+        now=now,
+    )
+    reset = False
+    if not ranked:
+        state["video_cycle_seen_source_ids"] = []
+        state["video_cycle_seen_product_codes"] = []
+        try:
+            state["video_cycle_number"] = max(0, int(state.get("video_cycle_number", 0) or 0)) + 1
+        except (TypeError, ValueError, OverflowError):
+            state["video_cycle_number"] = 1
+        state["video_cycle_started_at"] = now.isoformat()
+        ranked = engine.rank_video_cycle_candidates(
+            posts,
+            overrides,
+            cycle_seen_source_ids=[],
+            cycle_seen_product_codes=[],
+            now=now,
+        )
+        reset = bool(ranked)
+        if ranked:
+            print(
+                "DAYAN_PUBLICATION_CYCLE_RESTART "
+                f"cycle={state['video_cycle_number']} candidates={len(ranked)} "
+                "order=newest_dayan_video_first; product_group_once_per_cycle=true"
+            )
+        else:
+            print(
+                "DAYAN_PUBLICATION_CYCLE_EMPTY "
+                "reason=no_source_video_with_product_code; waiting_for_next_source_scan"
+            )
+    else:
+        print(
+            "DAYAN_PUBLICATION_CYCLE_CONTINUE "
+            f"cycle={state.get('video_cycle_number', 1)} candidates={len(ranked)} "
+            "order=newest_dayan_video_first; product_group_once_per_cycle=true"
+        )
+    return ranked, reset
 
 
 def _rank_candidates_for_publication_cycle(
@@ -4153,20 +4244,15 @@ def publish_best_review_short() -> bool:
     sent_codes = {str(value) for value in state.get("sent_product_codes", [])}
     fallback_candidates = []
 
-    # Published @Dayan_video posts are authoritative for their product details.
-    # No SMS login/cache/API check or product/stock/price lookup may gate a video.
+    # Published @Dayan_video posts are authoritative for product details.
+    # No product-page, price, stock or feature check gates a video; only the
+    # exact product SMS instruction required by the owner-approved order panel is needed.
     product_shop_resolver = None
     product_store_resolver = None
     unavailable_sms_product_codes = set()
     unavailable_price_product_codes = set()
 
     chosen = product_ref = product_details = None
-    # Bound live product-page checks across the complete publication attempt,
-    # including SMS/media fallbacks. A failed product must not restart a large scan.
-    price_selection_budget = {
-        "used": 0,
-        "limit": engine.MAX_PRICE_CHECK_CANDIDATES_PER_RUN,
-    }
     if edit_message_id or rubika_only_test or test_channel_only:
         edit_candidates = []
         for item in posts:
@@ -4208,16 +4294,11 @@ def publish_best_review_short() -> bool:
                 f"product_code={required_product_code}; all other destinations and cadence are unchanged."
             )
     else:
-        ranked, _cycle_reset = _rank_candidates_for_publication_cycle(
+        ranked, _cycle_reset = _rank_owner_publication_cycle(
             posts,
             overrides,
             state,
             now,
-            # Only a Rubika-only repair of an already-published item may bypass
-            # the product cooldown; one-shot production posts must respect it.
-            ignore_product_cooldown=bool(rubika_only_test and required_product_code and required_source_id),
-            unavailable_product_codes=unavailable_sms_product_codes,
-            unavailable_price_product_codes=engine.active_price_lookup_backoff_codes(state, now=now),
         )
         candidates = [
             item for item in ranked
@@ -4250,7 +4331,7 @@ def publish_best_review_short() -> bool:
                 f"Source-video scan: {len(candidates)} product-linked video(s) "
                 f"found; ranked source IDs="
                 f"{[int(item.get('source_message_id', 0) or 0) for item in candidates[:12]]}. "
-                "Normal product/source cooldowns remain active."
+                "Order=newest_source_first; only product-group cycle history prevents repeats."
             )
             chosen, product_ref, product_details, _, fallback_candidates = (
                 _select_next_sms_eligible_candidate(
@@ -4260,64 +4341,15 @@ def publish_best_review_short() -> bool:
                     store_base,
                     state,
                     unavailable_sms_product_codes,
-                    unavailable_price_codes=engine.active_price_lookup_backoff_codes(state, now=now),
                     product_store_resolver=product_store_resolver,
-                    selection_budget=price_selection_budget,
                 )
             )
 
-        # Build the next archive pass as a standby queue even when a normal
-        # candidate is currently selected. If that video's media download or
-        # fingerprint check fails, the publisher can continue into the archive
-        # without waiting for another scheduled run.
-        cycle_candidates = []
-        if not required_product_code:
-            cycle_ranked, _cycle_reset = _rank_candidates_for_publication_cycle(
-                posts,
-                overrides,
-                state,
-                now,
-                exhaustion_fallback=True,
-                unavailable_product_codes=unavailable_sms_product_codes,
-                unavailable_price_product_codes=unavailable_price_product_codes,
-            )
-            # _rank_candidates_for_publication_cycle has already removed
-            # active product backoffs, except fresh exact-product SMS caches
-            # explicitly allowed for archive replay. Do not reapply the raw
-            # backoff set here or those safe continuity candidates disappear.
-            cycle_candidates = [
-                item for item in cycle_ranked
-                if int(item.get("source_message_id", 0) or 0) not in attempted_source_ids
-                and engine.resolve_product_ref(item, overrides)
-            ]
-
-        if cycle_candidates:
-            if not chosen:
-                print(
-                    "DAYAN_ARCHIVE_CYCLE_FALLBACK "
-                    f"eligible={len(cycle_candidates)} "
-                    "reason=all_normal_candidates_exhausted; "
-                    "rechecking_oldest_published_content_first"
-                )
-                chosen, product_ref, product_details, _ = _select_reusable_video_candidate(
-                    cycle_candidates,
-                    overrides,
-                    sent_codes,
-                    store_base,
-                    state,
-                    recheck_archive_rejections=True,
-                    product_store_resolver=product_store_resolver,
-                    selection_budget=price_selection_budget,
-                )
-                fallback_candidates = _remaining_video_candidates(cycle_candidates, chosen)
-            else:
-                # Consume every normally ranked candidate before selecting one
-                # from the relaxed archive cycle.
-                fallback_candidates.extend(cycle_candidates)
+        # The remaining queue already contains every distinct product group in this cycle.
 
     if not chosen or not product_ref or not product_details:
         engine.write_state(state)
-        print("No recent Dayan source media passed current product-page and creative-price checks; nothing was sent.")
+        print("No remaining Dayan source video has a recoverable exact-product SMS code; nothing was sent this cycle.")
         return False
     with tempfile.TemporaryDirectory(prefix="dayan-short-") as temp:
         external_delivery_results: dict[str, dict] = {}
@@ -4325,6 +4357,10 @@ def publish_best_review_short() -> bool:
         qa_error = ""
         work_dir = Path(temp)
         output = work_dir / "review-short.mp4"
+        sms_lookup_budget = {
+            "used": 0,
+            "limit": SMS_ORDER_MAX_LOOKUPS_PER_RUN,
+        }
 
         while chosen and product_ref and product_details:
             source_id_to_check = int(chosen["source_message_id"])
@@ -4335,11 +4371,76 @@ def publish_best_review_short() -> bool:
                 _download_source(source_id_to_check, source)
                 source_duration = _validate_source_duration(_probe_duration(source))
                 _probe_video_dimensions(source)
-                # The Dayan source channel has already reviewed the video.
-                # Product-group/source-ID cooldowns handle repetition; no second
-                # visual-fingerprint review is performed here.
+                code = str(product_ref["code"])
+                product_store_base = engine.normalize_store_host(
+                    str(product_ref.get("shop_domain") or store_base)
+                )
+                sms_order = _resolve_sms_order_for_product(
+                    code,
+                    str(chosen.get("source_caption") or ""),
+                    state,
+                    product_store_base,
+                    lookup_budget=sms_lookup_budget,
+                )
+                if not sms_order or not sms_order.get("instruction"):
+                    raise MissingSmsOrderError(code)
+                # Dayan-approved source videos are trusted; only an unavailable
+                # product-specific SMS code skips this product and advances the queue.
                 break
             except (RuntimeError, requests.RequestException) as exc:
+                if isinstance(exc, SmsOrderLookupBudgetExhausted):
+                    state["sms_lookup_budget_exhausted_at"] = datetime.now(timezone.utc).isoformat()
+                    state["sms_lookup_budget_last_used"] = sms_lookup_budget["used"]
+                    print(
+                        "DAYAN_SMS_LOOKUP_BUDGET_EXHAUSTED "
+                        f"used={sms_lookup_budget['used']}; "
+                        "remaining products stay queued for the next scheduled cycle."
+                    )
+                    chosen = product_ref = product_details = None
+                    break
+                if isinstance(exc, MissingSmsOrderError):
+                    if edit_message_id or rubika_only_test or test_channel_only:
+                        raise RuntimeError(
+                            f"Exact product SMS order code unavailable for product {exc.product_code}."
+                        ) from None
+                    remaining_candidates = [
+                        item for item in fallback_candidates
+                        if str((engine.resolve_product_ref(item, overrides) or {}).get("code") or "").strip()
+                        != exc.product_code
+                    ]
+                    seen_codes = state.setdefault("video_cycle_seen_product_codes", [])
+                    if not isinstance(seen_codes, list):
+                        seen_codes = []
+                    if exc.product_code not in {str(value) for value in seen_codes}:
+                        seen_codes.append(exc.product_code)
+                    state["video_cycle_seen_product_codes"] = seen_codes[-engine.MAX_SENT_IDS:]
+                    seen_ids = state.setdefault("video_cycle_seen_source_ids", [])
+                    if not isinstance(seen_ids, list):
+                        seen_ids = []
+                    if source_id_to_check not in {int(value) for value in seen_ids if str(value).strip().isdigit()}:
+                        seen_ids.append(source_id_to_check)
+                    state["video_cycle_seen_source_ids"] = seen_ids[-engine.MAX_SENT_IDS:]
+                    print(
+                        "DAYAN_PRODUCT_SKIPPED_MISSING_SMS "
+                        f"product_code={exc.product_code}; "
+                        f"next_distinct_product_candidates={len(remaining_candidates)}"
+                    )
+                    if not remaining_candidates:
+                        chosen = product_ref = product_details = None
+                        break
+                    chosen, product_ref, product_details, _ = _select_reusable_video_candidate(
+                        remaining_candidates,
+                        overrides,
+                        sent_codes,
+                        store_base,
+                        state,
+                        product_store_resolver=product_store_resolver,
+                    )
+                    fallback_candidates = _remaining_video_candidates(
+                        remaining_candidates, chosen
+                    )
+                    continue
+
                 if isinstance(exc, DuplicateSourceVideoError):
                     _record_duplicate_source_rejection(state, exc)
                 elif isinstance(exc, ShortSourceVideoError):
@@ -4381,7 +4482,6 @@ def publish_best_review_short() -> bool:
                         item.get("archive_cycle_recheck") for item in remaining_candidates
                     ),
                     product_store_resolver=product_store_resolver,
-                    selection_budget=price_selection_budget,
                 )
                 fallback_candidates = _remaining_video_candidates(
                     remaining_candidates, chosen
@@ -4392,48 +4492,15 @@ def publish_best_review_short() -> bool:
             print("No recent Dayan source video passed product, price and media checks; nothing was sent.")
             return False
 
-        # Trust source-channel product references. SMS details are deliberately
-        # absent; missing values are omitted and never fabricated.
+        # Source-channel details are trusted. A same-product SMS order was
+        # resolved before leaving the candidate loop; missing codes never publish.
         code = str(product_ref["code"])
         product_store_base = engine.normalize_store_host(
             str(product_ref.get("shop_domain") or store_base)
         )
         affiliate_url = engine.make_affiliate_url(product_store_base, product_ref)
-        # Restore the former product-specific SMS CTA, but keep it strictly
-        # optional: a missing/failed Dayan banner lookup must never block a video.
-        sms_order = {
-            "sms_code": "",
-            "sms_number": "",
-            "instruction": "",
-            "banner_caption": None,
-        }
-        product_store_host = (urlparse(product_store_base).hostname or "").lower()
-        try:
-            cached_sms_order = _load_verified_sms_order_cache(
-                code, product_store_host
-            )
-        except Exception as sms_cache_error:
-            cached_sms_order = None
-            print(
-                "DAYAN_SMS_CACHE_OPTIONAL_UNAVAILABLE "
-                f"product_code={code} error_type={type(sms_cache_error).__name__}; "
-                "continuing without a cached SMS instruction."
-            )
-        if cached_sms_order:
-            sms_order = cached_sms_order
-            print(
-                f"DAYAN_SMS_ORDER_CACHE_REUSE product_code={code} "
-                "scope=exact_product_verified_history"
-            )
-        else:
-            try:
-                sms_order = fetch_sms_order_details(code, product_store_base)
-            except Exception as sms_lookup_error:
-                print(
-                    "DAYAN_SMS_ORDER_OPTIONAL_FALLBACK "
-                    f"product_code={code} error_type={type(sms_lookup_error).__name__}; "
-                    "video publication continues without SMS-specific digits."
-                )
+        if not sms_order or not sms_order.get("instruction"):
+            raise RuntimeError("Publication reached caption stage without an exact product SMS code.")
         # Use the product page title when present; otherwise retain the first
         # useful source-caption line. The source itself was already reviewed.
         product_title = _verified_publication_title(
