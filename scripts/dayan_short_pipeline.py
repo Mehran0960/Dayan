@@ -1108,9 +1108,9 @@ def _is_promotional_product_title(value: object) -> bool:
         r"یه\s+انتخاب|فرصت\s+خرید|استایل\s+جذاب|یه\s+ست\s+کامل",
         r"لازم\s+نیست|نیازی\s+نیست",
         # Conversational benefit headlines are claims, not product identities.
-        r"^(?:دیگه|دیگر)\\s+(?:خبری|نیازی|لازم)\\s+از\\b",
-        r"^(?:دیگه|دیگر)\\s+.*\\b(?:نیست|نخواهد\\s+بود|نخواهد\\s+شد)\\s*[!؟.]*$",
-        r"\\b(?:نیست|نخواهد\\s+بود|نخواهد\\s+شد)\\s*[!؟.]*$",
+        r"^(?:دیگه|دیگر)\s+(?:خبری|نیازی|لازم)\s+از\b",
+        r"^(?:دیگه|دیگر)\s+.*\b(?:نیست|نخواهد\s+بود|نخواهد\s+شد)\s*[!؟.]*$",
+        r"\b(?:نیست|نخواهد\s+بود|نخواهد\s+شد)\s*[!؟.]*$",
     )
     return any(re.search(pattern, text) for pattern in promotional_patterns)
 
