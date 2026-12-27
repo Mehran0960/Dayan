@@ -89,3 +89,30 @@ def test_46730_target_uses_latest_state_backed_public_ids_and_verified_title():
         "46730",
     )
     assert edit._is_real_product_title("کمربند اصلاح قوز کمر ضربدری", "46730")
+
+
+
+def test_46730_fast_metadata_repair_uses_verified_data_without_partner_or_source_lookups(monkeypatch):
+    def unexpected(*_args, **_kwargs):
+        raise AssertionError("fast metadata repair must not perform auxiliary lookups")
+
+    monkeypatch.setattr(edit.engine, "fetch_preview", unexpected)
+    monkeypatch.setattr(edit.engine, "resolve_product_ref", unexpected)
+    monkeypatch.setattr(edit.engine, "fetch_product_details", unexpected)
+    monkeypatch.setattr(edit.engine, "make_affiliate_url", lambda *_a, **_k: "https://irangajet.affdn.ir/fastcart/46730")
+
+    target = {"source_id": 21415, "product_code": "46730"}
+    state_record = {"sms_code": "1138305", "sms_number": "100081"}
+
+    _item, details, url, sms, title, caption, description = edit.prepare_content(
+        target, state_record, "https://irangajet.affdn.ir", None, {}
+    )
+
+    assert details["title"] == "کمربند اصلاح قوز کمر ضربدری مدل 46730"
+    assert details["discounted_price"] == 1019000
+    assert url == "https://irangajet.affdn.ir/fastcart/46730"
+    assert sms["instruction"] == "ثبت سفارش : ارسال عدد ۱۱۳۸۳۰۵ به شماره ۱۰۰۰۸۱"
+    assert title == "کمربند اصلاح قوز کمر ضربدری مدل 46730"
+    assert "شما هم مثل خیلی‌ها" not in caption
+    assert "💰 قیمت: ۱،۰۱۹،۰۰۰ تومان" in caption
+    assert "📩 ارسال عدد ۱۱۳۸۳۰۵ به شماره ۱۰۰۰۸۱" in description

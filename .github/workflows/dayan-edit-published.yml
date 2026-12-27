@@ -15,13 +15,13 @@ permissions:
 
 concurrency:
   group: dayan-published-metadata-edit-public
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   correct-existing-publications:
     if: true # Owner-approved exact caption layout; source/product IDs are tightly scoped below.
     env:
-      DAYAN_EDIT_ONLY_DESTINATIONS: "youtube,aparat,telegram,bale,rubika,internal_review"
+      DAYAN_EDIT_ONLY_DESTINATIONS: "youtube,aparat,telegram,bale"
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:

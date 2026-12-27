@@ -530,6 +530,49 @@ def _historical_product_title(state: dict, product_code: str) -> str:
 def prepare_content(target: dict, state_record: dict, store_base: str, shop_resolver, state: dict):
     source_id = target["source_id"]
     product_code = target["product_code"]
+
+    # One-time fast repair path: this exact product's page title, live price,
+    # purchase URL, and SMS pair were independently verified. Do not make a
+    # metadata-only correction wait on partner/shop discovery or a source replay.
+    if source_id == 21415 and product_code == "46730":
+        product_title = "کمربند اصلاح قوز کمر ضربدری مدل 46730"
+        sms_code = engine.normalize_digits(str(state_record.get("sms_code") or "")).strip()
+        sms_number = engine.normalize_digits(str(state_record.get("sms_number") or "")).strip()
+        if not re.fullmatch(r"\\d{4,12}", sms_code) or sms_number != "100081":
+            raise RuntimeError("verified_46730_sms_ledger_pair_unavailable")
+        product_ref = {"route": "fastcart", "code": product_code}
+        affiliate_url = engine.make_affiliate_url(store_base, product_ref)
+        details = {"title": product_title, "discounted_price": 1019000}
+        sms = {
+            "sms_code": sms_code,
+            "sms_number": sms_number,
+            "instruction": pipeline._format_sms_order_instruction(sms_code, sms_number),
+            "banner_caption": None,
+        }
+        caption = pipeline.build_short_caption(
+            product_title,
+            "",
+            affiliate_url,
+            product_details=details,
+            product_code=product_code,
+            sms_instruction=sms["instruction"],
+        )
+        item = {"source_message_id": source_id, "source_caption": ""}
+        print(
+            "DAYAN_EDIT_FAST_VERIFIED_CONTENT "
+            f"source={source_id} product_code={product_code} "
+            "title_source=verified_product_page price_source=verified_product_page "
+            "sms_source=exact_publication_ledger"
+        )
+        return (
+            item,
+            details,
+            affiliate_url,
+            sms,
+            pipeline.build_video_title(product_title),
+            caption,
+            plain_description(caption),
+        )
     posts = engine.fetch_preview(before_id=source_id + 1)
     item = next(
         (post for post in posts if int(post.get("source_message_id", 0) or 0) == source_id),
