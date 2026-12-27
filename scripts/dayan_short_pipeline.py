@@ -1102,6 +1102,11 @@ def _is_promotional_product_title(value: object) -> bool:
         r"قیمت(?:ش)?\s+(?:رو|را)\s+ببین",
         r"تخفیف\s*های\s*واقعی",
         r"آفرچین\s*\|",
+        # Preserve broad anti-hook checks from the prior rule set.
+        r"قبل\s+از\s+اینکه|هنوز",
+        r"اگه\s+دنبال|اگر\s+دنبال",
+        r"یه\s+انتخاب|فرصت\s+خرید|استایل\s+جذاب|یه\s+ست\s+کامل",
+        r"لازم\s+نیست|نیازی\s+نیست",
     )
     return any(re.search(pattern, text) for pattern in promotional_patterns)
 
