@@ -282,7 +282,8 @@
     21451,
     21415,
     21407,
-    21353
+    21353,
+    21346
   ],
   "video_cycle_seen_product_codes": [
     "51792",
@@ -314,7 +315,8 @@
     "47210",
     "46730",
     "44820",
-    "45272"
+    "45272",
+    "50289"
   ],
   "video_cycle_number": 4,
   "video_cycle_initialized": true,
@@ -5504,111 +5506,6 @@
     }
   },
   "review_shorts": [
-    {
-      "source_message_id": 21452,
-      "product_code": "41183",
-      "destination": "@testeentesharedayan",
-      "destination_message_id": 84,
-      "published_at": "2026-12-23T14:11:09.304609+03:30",
-      "source_republish_count": 1,
-      "is_source_replay": true,
-      "archive_cycle_replay": true,
-      "sms_code": "1117522",
-      "sms_number": "100081",
-      "quality_status": "awaiting_owner_review",
-      "qa_delivery_status": "sent",
-      "qa_delivery_error": "",
-      "external_deliveries": {
-        "aparat": {
-          "status": "uploaded_unverified_visibility",
-          "attempted_at": "2026-12-23T10:39:36.660125+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
-          "attempt_started": true,
-          "video_id": "74951799",
-          "video_hash": "ojtq0en",
-          "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
-            "title": "سردوش حرفه ای چند حالته مدل 41183",
-            "process": "done",
-            "is_hidden": null,
-            "video_id": "74951799"
-          },
-          "completed_at": "2026-12-23T10:40:41.351117+00:00",
-          "last_verified_at": "2026-12-23T16:24:45.433213+00:00"
-        },
-        "filo": {
-          "status": "retry",
-          "attempted_at": "2026-12-23T10:39:36.660460+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "filo_login_api_rejected",
-          "attempt_started": true,
-          "submission_started": false,
-          "completed_at": "2026-12-23T10:39:50.737136+00:00"
-        },
-        "youtube": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-23T10:39:36.660809+00:00",
-          "url": "https://www.youtube.com/shorts/86rOj2JOZgs",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "86rOj2JOZgs",
-          "completed_at": "2026-12-23T10:39:38.226237+00:00"
-        },
-        "telegram": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-23T10:39:36.661061+00:00",
-          "url": "https://t.me/OfferChin/2569",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "2569",
-          "completed_at": "2026-12-23T10:39:38.816111+00:00"
-        },
-        "bale": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-23T10:39:36.665457+00:00",
-          "url": "",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "3600",
-          "completed_at": "2026-12-23T10:39:39.776001+00:00"
-        },
-        "rubika": {
-          "status": "retry",
-          "attempted_at": "2026-12-23T10:39:36.666178+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "rubika_video_upload_network_failure_before_publication",
-          "attempt_started": true,
-          "submission_started": false,
-          "completed_at": "2026-12-23T10:41:09.275118+00:00"
-        },
-        "eitaa": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-23T10:39:36.667877+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-23T10:39:36.667894+00:00"
-        },
-        "rubino": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-23T10:39:36.686261+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-23T10:39:36.686279+00:00"
-        }
-      }
-    },
     {
       "source_message_id": 20907,
       "product_code": "47321",
@@ -16451,6 +16348,113 @@
           "completed_at": "2026-12-27T05:21:20.763086+00:00"
         }
       }
+    },
+    {
+      "source_message_id": 21346,
+      "product_code": "50289",
+      "product_title": "پنکه شارژی تلسکوپی مدل 50289",
+      "product_category": "power_backup",
+      "product_main_category": "technology",
+      "destination": "@testeentesharedayan",
+      "destination_message_id": 182,
+      "published_at": "2026-12-27T09:35:12.790326+03:30",
+      "source_republish_count": 1,
+      "is_source_replay": true,
+      "archive_cycle_replay": false,
+      "sms_code": "1189830",
+      "sms_number": "100081",
+      "quality_status": "awaiting_owner_review",
+      "qa_delivery_status": "sent",
+      "qa_delivery_error": "",
+      "external_deliveries": {
+        "aparat": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-27T06:04:07.249440+00:00",
+          "url": "https://www.aparat.com/v/kkv77a6",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "75016551",
+          "video_hash": "kkv77a6",
+          "verification": {
+            "verified": true,
+            "reason": "",
+            "process": "done",
+            "is_hidden": false,
+            "video_id": "75016551"
+          },
+          "completed_at": "2026-12-27T06:05:00.708241+00:00"
+        },
+        "filo": {
+          "status": "submitted_pending_approval",
+          "attempted_at": "2026-12-27T06:04:07.249766+00:00",
+          "url": "https://ifilo.net/v/oxQVI1m",
+          "visibility": "pending_review",
+          "error_code": "",
+          "attempt_started": true,
+          "http_status": 200,
+          "submission_started": true,
+          "completed_at": "2026-12-27T06:04:32.998085+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-27T06:04:07.249990+00:00",
+          "url": "https://www.youtube.com/shorts/ESpPwH2fhJ4",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "ESpPwH2fhJ4",
+          "completed_at": "2026-12-27T06:04:08.453355+00:00"
+        },
+        "telegram": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-27T06:04:07.251152+00:00",
+          "url": "https://t.me/OfferChin/2666",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "2666",
+          "completed_at": "2026-12-27T06:04:08.927655+00:00"
+        },
+        "bale": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-27T06:04:07.251447+00:00",
+          "url": "",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "3752",
+          "completed_at": "2026-12-27T06:04:10.399614+00:00"
+        },
+        "rubika": {
+          "status": "retry",
+          "attempted_at": "2026-12-27T06:04:07.251639+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "rubika_video_upload_status_invalid_input",
+          "attempt_started": true,
+          "submission_started": false,
+          "completed_at": "2026-12-27T06:05:12.761502+00:00"
+        },
+        "eitaa": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-27T06:04:07.253225+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-27T06:04:07.253239+00:00"
+        },
+        "rubino": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-27T06:04:07.269244+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-27T06:04:07.269261+00:00"
+        }
+      }
     }
   ],
   "short_rejected_source_ids": [
@@ -18426,124 +18430,94 @@
       "first_attempted_at": "2026-12-21T02:11:02.906407+00:00",
       "destinations": {
         "filo": {
-          "status": "login_cooldown_hold",
-          "attempted_at": "2026-12-21T02:11:02.891786+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "filo_login_backoff_active",
-          "attempt_started": false,
-          "submission_started": false,
-          "completed_at": "2026-12-21T02:11:02.891807+00:00"
+          "status": "submitted_pending_approval",
+          "attempted_at": "2026-12-27T06:04:07.249766+00:00",
+          "url": "https://ifilo.net/v/oxQVI1m",
+          "visibility": "pending_review",
+          "error_code": "",
+          "attempt_started": true,
+          "http_status": 200,
+          "submission_started": true,
+          "completed_at": "2026-12-27T06:04:32.998085+00:00"
         },
         "eitaa": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-21T02:11:02.906238+00:00",
+          "attempted_at": "2026-12-27T06:04:07.253225+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-21T02:11:02.906278+00:00"
+          "completed_at": "2026-12-27T06:04:07.253239+00:00"
         },
         "rubino": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-21T02:11:02.910666+00:00",
+          "attempted_at": "2026-12-27T06:04:07.269244+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-21T02:11:02.910682+00:00"
+          "completed_at": "2026-12-27T06:04:07.269261+00:00"
         },
         "telegram": {
           "status": "uploaded",
-          "attempted_at": "2026-12-21T02:11:02.892285+00:00",
-          "url": "https://t.me/OfferChin/2524",
+          "attempted_at": "2026-12-27T06:04:07.251152+00:00",
+          "url": "https://t.me/OfferChin/2666",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "2524",
-          "completed_at": "2026-12-21T02:11:04.465897+00:00"
+          "message_id": "2666",
+          "completed_at": "2026-12-27T06:04:08.927655+00:00"
         },
         "youtube": {
           "status": "uploaded",
-          "attempted_at": "2026-12-21T02:11:02.892095+00:00",
-          "url": "https://www.youtube.com/shorts/9TBvZdjG0-Y",
+          "attempted_at": "2026-12-27T06:04:07.249990+00:00",
+          "url": "https://www.youtube.com/shorts/ESpPwH2fhJ4",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "9TBvZdjG0-Y",
-          "completed_at": "2026-12-21T02:11:04.639983+00:00"
+          "video_id": "ESpPwH2fhJ4",
+          "completed_at": "2026-12-27T06:04:08.453355+00:00"
         },
         "bale": {
           "status": "uploaded",
-          "attempted_at": "2026-12-21T02:11:02.893516+00:00",
+          "attempted_at": "2026-12-27T06:04:07.251447+00:00",
           "url": "",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "3516",
-          "completed_at": "2026-12-21T02:11:05.759231+00:00"
+          "message_id": "3752",
+          "completed_at": "2026-12-27T06:04:10.399614+00:00"
         },
         "aparat": {
-          "status": "uploaded_unverified_visibility",
-          "attempted_at": "2026-12-21T02:11:02.891541+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "status": "uploaded",
+          "attempted_at": "2026-12-27T06:04:07.249440+00:00",
+          "url": "https://www.aparat.com/v/kkv77a6",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
-          "video_id": "74908720",
-          "video_hash": "xmn0r06",
+          "video_id": "75016551",
+          "video_hash": "kkv77a6",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
-            "title": "پنکه شارژی تلسکوپی نیکا (Nika) مدل 50289",
+            "verified": true,
+            "reason": "",
             "process": "done",
-            "is_hidden": null,
-            "video_id": "74908720"
+            "is_hidden": false,
+            "video_id": "75016551"
           },
-          "completed_at": "2026-12-21T02:12:05.876170+00:00",
-          "last_verified_at": "2026-12-21T11:28:39.178655+00:00"
+          "completed_at": "2026-12-27T06:05:00.708241+00:00"
         },
         "rubika": {
-          "status": "manual_attention",
-          "error_code": "repair_preparation_RuntimeError",
+          "status": "retry",
+          "attempted_at": "2026-12-27T06:04:07.251639+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "rubika_video_upload_status_invalid_input",
+          "attempt_started": true,
           "submission_started": false,
-          "attempt_started": false,
-          "attempted_at": "2026-12-22T20:10:02.761980+00:00",
-          "completed_at": "2026-12-22T20:10:02.761991+00:00",
-          "repair_attempt_count": 4,
-          "repair_history": [
-            {
-              "at": "2026-12-22T14:13:26.834242+00:00",
-              "attempt_number": 1,
-              "status": "retry",
-              "error_code": "repair_preparation_RuntimeError",
-              "submission_started": false
-            },
-            {
-              "at": "2026-12-22T15:52:13.190529+00:00",
-              "attempt_number": 2,
-              "status": "retry",
-              "error_code": "repair_preparation_RuntimeError",
-              "submission_started": false
-            },
-            {
-              "at": "2026-12-22T17:10:14.807130+00:00",
-              "attempt_number": 3,
-              "status": "retry",
-              "error_code": "repair_preparation_RuntimeError",
-              "submission_started": false
-            },
-            {
-              "at": "2026-12-22T20:10:02.761997+00:00",
-              "attempt_number": 4,
-              "status": "retry",
-              "error_code": "repair_preparation_RuntimeError",
-              "submission_started": false
-            }
-          ]
+          "completed_at": "2026-12-27T06:05:12.761502+00:00"
         }
       },
-      "updated_at": "2026-12-22T20:10:02.762008+00:00"
+      "updated_at": "2026-12-27T06:05:12.761607+00:00"
     },
     "21308:41442": {
       "source_message_id": 21308,
@@ -29261,9 +29235,9 @@
       "updated_at": "2026-12-27T01:52:16.119137+00:00"
     }
   },
-  "last_published_at": "2026-12-27T08:51:52.852609+03:30",
-  "last_destination_message_id": "181",
-  "last_publish_success_at": "2026-12-27T08:51:52.852448+03:30",
+  "last_published_at": "2026-12-27T09:35:12.790503+03:30",
+  "last_destination_message_id": "182",
+  "last_publish_success_at": "2026-12-27T09:35:12.790326+03:30",
   "publish_error_history": [
     {
       "at": "2026-12-25T19:53:00.260306+03:30",
@@ -30479,7 +30453,7 @@
     "21311": "2026-12-22T00:04:04.280309+03:30",
     "21312": "2026-12-26T17:26:19.159069+03:30",
     "21314": "2026-12-24T11:53:43.424209+03:30",
-    "21346": "2026-12-21T05:42:33.350679+03:30",
+    "21346": "2026-12-27T09:35:12.790326+03:30",
     "21353": "2026-12-27T08:51:52.852448+03:30",
     "21407": "2026-12-27T08:10:35.474074+03:30",
     "21409": "2026-12-22T08:32:31.804670+03:30",
@@ -30614,7 +30588,7 @@
     "21311": 0,
     "21312": 0,
     "21314": 0,
-    "21346": 0,
+    "21346": 1,
     "21353": 2,
     "21407": 1,
     "21409": 0,
@@ -30656,7 +30630,7 @@
     "21765": 2,
     "21455": 0
   },
-  "filo_account_login_attempted_at": "2026-12-27T05:21:20.735470+00:00",
+  "filo_account_login_attempted_at": "2026-12-27T06:04:07.249766+00:00",
   "filo_login_last_failure_at": "2026-12-25T12:51:27.104920+00:00",
   "product_last_published_at": {
     "35144": "2026-12-24T03:30:52.449945+03:30",
@@ -30752,7 +30726,7 @@
     "49500": "2026-12-21T13:05:56.998031+03:30",
     "49741": "2026-12-26T13:46:26.599484+03:30",
     "49932": "2026-12-26T15:51:46.451069+03:30",
-    "50289": "2026-12-21T05:42:33.350679+03:30",
+    "50289": "2026-12-27T09:35:12.790326+03:30",
     "50428": "2026-12-23T22:08:50.510150+03:30",
     "50713": "2026-12-26T15:11:11.048965+03:30",
     "50821": "2026-12-27T03:17:56.848406+03:30",
@@ -37341,9 +37315,16 @@
       "product_category": "home_living",
       "product_main_category": "home_living",
       "published_at": "2026-12-27T08:51:52.852448+03:30"
+    },
+    {
+      "product_code": "50289",
+      "product_title": "پنکه شارژی تلسکوپی مدل 50289",
+      "product_category": "power_backup",
+      "product_main_category": "technology",
+      "published_at": "2026-12-27T09:35:12.790326+03:30"
     }
   ],
-  "last_publish_duration_seconds": 82,
+  "last_publish_duration_seconds": 137,
   "product_price_backoff": {},
   "delivery_self_heal_last_batch_at": "2026-12-26T18:13:12.034904+00:00",
   "delivery_self_heal_last_batch": {
@@ -37355,7 +37336,7 @@
       "rubika": "retry"
     }
   },
-  "filo_account_login_last_success_at": "2026-12-27T05:21:49.669434+00:00",
+  "filo_account_login_last_success_at": "2026-12-27T06:04:32.998202+00:00",
   "test_sent_source_ids": [
     21765
   ],
