@@ -4502,3 +4502,61 @@ def test_reusable_selector_returns_recent_family_only_when_no_alternative_exists
     assert chosen["source_message_id"] == 711
     assert ref["code"] == "63511"
     assert details["title"] == "کاپشن مردانه"
+
+
+
+def test_promotional_hooks_and_platform_hashtags_are_not_product_titles():
+    invalid = (
+        "#استوری",
+        "آفِرچین | شکار تخفیف های واقعی",
+        "با هزینه یک بار کافه رفتن",
+        "خداحافظی با غبغب، بدون نیاز به جراحی!",
+        "یه آفتاب‌گیر چتری میتونه از کوره شدن ماشینت زمان پارک نجاتت بده",
+    )
+    for title in invalid:
+        assert not pipeline._has_meaningful_product_title(title), title
+
+    valid = (
+        "هولدر موبایل 360 درجه",
+        "شیکر حرفه ای دوقلو شارژی",
+        "گن لیفت صورت",
+        "چتر آفتابگیر خودرو",
+    )
+    for title in valid:
+        assert pipeline._has_meaningful_product_title(title), title
+
+
+def test_verified_publication_title_uses_exact_product_page_name_over_source_hooks():
+    examples = (
+        ("#استوری\n39224", "هولدر موبایل 360 درجه", "39224"),
+        ("با هزینه یک بار کافه رفتن\nکد 48100", "شیکر حرفه ای دوقلو شارژی", "48100"),
+        ("خداحافظی با غبغب، بدون نیاز به جراحی!\nکد 50898", "گن لیفت صورت", "50898"),
+        ("یه آفتاب‌گیر چتری میتونه از کوره شدن ماشینت زمان پارک نجاتت بده\nچتر آفتابگیر خودرو\nکد 41442", "چتر آفتابگیر خودرو", "41442"),
+    )
+    for source_caption, page_title, code in examples:
+        resolved = pipeline._verified_publication_title(
+            source_caption,
+            {"title": page_title, "discounted_price": 669000},
+            code,
+        )
+        assert resolved == page_title
+
+
+def test_caption_builder_cannot_fall_back_to_promotional_hook():
+    import pytest
+
+    for hook in (
+        "#استوری",
+        "با هزینه یک بار کافه رفتن",
+        "خداحافظی با غبغب، بدون نیاز به جراحی!",
+        "یه آفتاب‌گیر چتری میتونه از کوره شدن ماشینت زمان پارک نجاتت بده",
+    ):
+        with pytest.raises(RuntimeError, match="product title"):
+            build_short_caption(
+                hook,
+                hook,
+                "https://irangajet.affdn.ir/fastcart/12345",
+                product_details={"title": hook, "discounted_price": 669000},
+                product_code="12345",
+                sms_instruction="ثبت سفارش : ارسال عدد ۱۱۲۸۶۸۶ به شماره ۱۰۰۰۸۱",
+            )

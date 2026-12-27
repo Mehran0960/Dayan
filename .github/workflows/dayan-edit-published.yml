@@ -20,7 +20,7 @@ jobs:
   correct-existing-publications:
     if: true # Owner-approved exact caption layout; source/product IDs are tightly scoped below.
     env:
-      DAYAN_EDIT_ONLY_DESTINATIONS: "youtube,aparat,telegram,bale"
+      DAYAN_EDIT_ONLY_DESTINATIONS: "youtube,aparat,telegram,bale,rubika,internal_review"
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -72,7 +72,7 @@ jobs:
             scripts/dayan_short_pipeline_requirements.txt
 
       - name: Install media rendering support
-        if: env.DAYAN_EDIT_ONLY_DESTINATIONS == ''
+        if: contains(env.DAYAN_EDIT_ONLY_DESTINATIONS, 'internal_review')
         run: |
           sudo apt-get -o Acquire::Retries=3 update
           sudo apt-get install -y ffmpeg fontconfig fonts-noto-core fonts-noto-color-emoji fonts-dejavu-core
@@ -98,7 +98,10 @@ jobs:
           OFFERCHIN_TELEGRAM_CHAT_ID: "@OfferChin"
           BALE_BOT_TOKEN: ${{ secrets.BALE_BOT_TOKEN }}
           BALE_CHANNEL_ID: ${{ secrets.BALE_CHANNEL_ID }}
-          DAYAN_EDIT_ONLY_SOURCE_IDS: "21581"
+          RUBIKA_BOT_TOKEN: ${{ secrets.RUBIKA_BOT_TOKEN }}
+          RUBIKA_CHANNEL_ID: ${{ secrets.RUBIKA_CHANNEL_ID }}
+          RUBIKA_CHANNEL_USERNAME: "offerchin"
+          DAYAN_EDIT_ONLY_SOURCE_IDS: "21513,21485,21484,21455"
           APARAT_COOKIE_HEADER: ${{ secrets.APARAT_COOKIE_HEADER }}
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}

@@ -1078,9 +1078,37 @@ def _is_code_entry_instruction_title(value: object) -> bool:
     return explicit_code_reference or instruction_context
 
 
+def _is_promotional_product_title(value: object) -> bool:
+    """Reject campaign headers and benefit/CTA sentences as product identities."""
+    text = html.unescape(str(value or "")).casefold()
+    text = text.translate(str.maketrans({"ي": "ی", "ك": "ک"}))
+    text = engine.normalize_digits(text)
+    text = re.sub(r"[\u200c\u200e\u200f]+", " ", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    if not text:
+        return False
+    # Hashtags and platform labels (e.g. #استوری) are never product names.
+    if re.search(r"(?:^|\s)#", text):
+        return True
+    promotional_patterns = (
+        r"شکار\s+تخفیف",
+        r"با\s+هزینه",
+        r"خداحافظی\s+با",
+        r"بدون\s+نیاز(?:ی)?\s+به",
+        r"می\s*تونه|میتونه|می\s*تونی|میتونی|می\s*تواند|میتواند",
+        r"نجاتت|نجات\s+می\s*ده|نجات\s+می\s*دهد",
+        r"از\s+دست\s+نده",
+        r"همین\s+حالا",
+        r"قیمت(?:ش)?\s+(?:رو|را)\s+ببین",
+        r"تخفیف\s*های\s*واقعی",
+        r"آفرچین\s*\|",
+    )
+    return any(re.search(pattern, text) for pattern in promotional_patterns)
+
+
 def _has_meaningful_product_title(value: object) -> bool:
     text = re.sub(r"\s+", " ", html.unescape(str(value or ""))).strip(" .…-")
-    if _is_code_entry_instruction_title(text):
+    if _is_code_entry_instruction_title(text) or _is_promotional_product_title(text):
         return False
     if sum(1 for character in text if character.isalpha()) < 2:
         return False
@@ -1099,6 +1127,7 @@ def _has_meaningful_product_title(value: object) -> bool:
         "item",
         "unknown",
         "نامشخص",
+        "استوری",
         "ریلز",
         "کدمحصولات",
         "کدهایمحصولات",
@@ -1110,6 +1139,7 @@ def _has_meaningful_product_title(value: object) -> bool:
     if re.fullmatch(r"(?:محصول|کالا|product|item)\s*[0-9۰-۹]{4,8}", normalized):
         return False
     return True
+
 
 def _source_product_title_fallback(source_caption: object) -> str:
     """Extract a product noun phrase from source copy, ignoring emoji-only hooks."""
@@ -1144,12 +1174,7 @@ def _resolve_required_product_facts(
     details = dict(product_details) if isinstance(product_details, dict) else {}
     title = str(details.get("title") or "").strip()
     source_title = _source_product_title_fallback(source_caption)
-    title_is_promotional = bool(re.search(
-        r"هنوز|قبل از اینکه|اگه دنبال|اگر دنبال|یه انتخاب|قیمتش رو ببین|از دست نده|"
-        r"فرصت خرید|استایل جذاب|یه ست کامل|دیگه لازم نیست|لازم نیست|نیازی نیست",
-        title,
-        flags=re.IGNORECASE,
-    ))
+    title_is_promotional = _is_promotional_product_title(title)
     if not _has_meaningful_product_title(title) or title_is_promotional or len(title) > 85:
         title = ""
 

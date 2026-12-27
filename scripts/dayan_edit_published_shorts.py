@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from dayan_test_publisher import relay as engine  # noqa: E402
 import dayan_short_pipeline as pipeline  # noqa: E402
-from dayan_engine.destinations import aparat, youtube  # noqa: E402
+from dayan_engine.destinations import aparat, messengers, youtube  # noqa: E402
 
 # Exact, state-backed targets. These IDs are independently checked against
 # state.json before any edit, preventing accidental edits to another post.
@@ -121,6 +121,46 @@ TARGETS = (
         "aparat_video_id": "75010184",
         "aparat_video_hash": "wdznlbu",
     },
+    {
+        "source_id": 21513,
+        "product_code": "39224",
+        "youtube_id": "_2R1K5rulVU",
+        "telegram_message_id": "2655",
+        "bale_message_id": "3735",
+        "aparat_video_id": "75014094",
+        "aparat_video_hash": "cuvtptq",
+        "rubika_message_id": "2021555261058588651",
+    },
+    {
+        "source_id": 21485,
+        "product_code": "48100",
+        "youtube_id": "aYBeS-UP1yE",
+        "telegram_message_id": "2658",
+        "bale_message_id": "3739",
+        "aparat_video_id": "75014658",
+        "aparat_video_hash": "ohn1748",
+        "rubika_message_id": "2021611287085588651",
+    },
+    {
+        "source_id": 21484,
+        "product_code": "50898",
+        "youtube_id": "Scf0zpAvZyM",
+        "telegram_message_id": "2659",
+        "bale_message_id": "3740",
+        "aparat_video_id": "75014804",
+        "aparat_video_hash": "toz4l88",
+        "rubika_message_id": "2021616291448588651",
+    },
+    {
+        "source_id": 21455,
+        "product_code": "41442",
+        "youtube_id": "pgiguoYJgN8",
+        "telegram_message_id": "2660",
+        "bale_message_id": "3742",
+        "aparat_video_id": "75014924",
+        "aparat_video_hash": "eyc3aq2",
+        "rubika_message_id": "2021617293084588651",
+    },
 )
 
 # One-time exact page-title fallback for a verified current product page.
@@ -128,6 +168,10 @@ TARGETS = (
 # partner catalog and the live page enrichment are temporarily unavailable.
 VERIFIED_PRODUCT_TITLE_FALLBACKS = {
     "47454": "پنکه مه پاش رومیزی Air Cooler Fan",
+    "39224": "هولدر موبایل 360 درجه",
+    "48100": "شیکر حرفه ای دوقلو شارژی",
+    "50898": "گن لیفت صورت",
+    "41442": "چتر آفتابگیر خودرو",
 }
 
 YOUTUBE_VIDEOS_URL = "https://www.googleapis.com/youtube/v3/videos"
@@ -381,6 +425,48 @@ def update_bale(message_id: str, caption: str) -> None:
     retry(perform, "bale_caption_update")
 
 
+def update_rubika(message_id: str, caption: str) -> None:
+    """Edit the text attached to an existing Rubika media message; never re-upload it."""
+    token = os.environ.get("RUBIKA_BOT_TOKEN", "").strip()
+    chat_id = os.environ.get("RUBIKA_CHANNEL_ID", "").strip()
+    username = os.environ.get("RUBIKA_CHANNEL_USERNAME", "offerchin").strip()
+    if not token or not str(message_id or "").strip():
+        raise RuntimeError("rubika_credentials_or_message_id_missing")
+
+    http = requests.Session()
+    if not chat_id:
+        chat_id = messengers._resolve_rubika_chat_id(token, username, session=http)
+    text_value = plain_description(caption)
+    if not text_value or len(text_value) > 3800:
+        raise RuntimeError("rubika_caption_length_invalid")
+    url = f"https://botapi.rubika.ir/v3/{token}/editMessageText"
+    payload = {
+        "chat_id": chat_id,
+        "message_id": str(message_id),
+        "text": text_value,
+    }
+
+    def perform():
+        response = http.post(url, json=payload, timeout=(15, 45))
+        response.raise_for_status()
+        try:
+            result = response.json()
+        except (ValueError, TypeError):
+            raise RuntimeError("rubika_edit_invalid_json") from None
+        if not isinstance(result, dict) or str(result.get("status") or "").upper() not in {"OK", "SUCCESS"}:
+            raise RuntimeError("rubika_edit_rejected")
+        returned = result.get("data") if isinstance(result.get("data"), dict) else result.get("result")
+        if isinstance(returned, dict):
+            returned_id = str(returned.get("message_id") or "")
+            if returned_id and returned_id != str(message_id):
+                raise RuntimeError("rubika_edit_message_id_mismatch")
+        return True
+
+    # editMessageText is idempotent for a fixed message ID and exact text.
+    # An acknowledgement may not include a result object, so log it as acknowledged.
+    retry(perform, "rubika_text_update")
+
+
 def _is_real_product_title(value: object, product_code: str) -> bool:
     title = re.sub(r"\s+", " ", str(value or "")).strip()
     if not pipeline._has_meaningful_product_title(title):
@@ -592,6 +678,7 @@ def main() -> int:
             "aparat": str(target["aparat_video_id"]),
             "telegram": str(target["telegram_message_id"]),
             **({"bale": str(target["bale_message_id"])} if target.get("bale_message_id") else {}),
+            **({"rubika": str(target["rubika_message_id"])} if target.get("rubika_message_id") else {}),
         }
         mismatches = []
         for destination, expected in expected_public_ids.items():
@@ -643,6 +730,7 @@ def main() -> int:
             ("youtube", lambda: update_youtube(target["youtube_id"], title, description)),
             ("aparat", lambda: update_aparat(target["aparat_video_hash"], target["aparat_video_id"], title, description)),
             ("telegram", lambda: update_telegram(target["telegram_message_id"], caption, affiliate_url)),
+            *((("rubika", lambda: update_rubika(target["rubika_message_id"], caption)),) if target.get("rubika_message_id") else ()),
             *((("bale", lambda: update_bale(target["bale_message_id"], plain_description(caption))),) if target.get("bale_message_id") else ()),
         )
         only_destinations = {
@@ -656,8 +744,9 @@ def main() -> int:
         for destination, action in tasks:
             try:
                 action()
-                row["destinations"][destination] = "edited_verified"
-                print(f"DAYAN_EDIT_RESULT source={target['source_id']} destination={destination} status=edited_verified")
+                edit_status = "edited_acknowledged" if destination == "rubika" else "edited_verified"
+                row["destinations"][destination] = edit_status
+                print(f"DAYAN_EDIT_RESULT source={target['source_id']} destination={destination} status={edit_status}")
             except Exception as exc:
                 raw_reason = str(exc).strip()
                 safe_reason = (
@@ -707,13 +796,16 @@ def main() -> int:
         else:
             row["destinations"]["internal_review"] = "skipped_missing_qa_token_or_message_id"
 
-        # These targets have no existing public media ID in the saved ledger.
-        # They are explicitly not re-uploaded by a metadata-only repair.
-        for destination in ("filo", "rubika", "eitaa", "rubino"):
+        # Filo has no supported metadata-edit adapter in this project; do not
+        # create duplicate media by deleting/re-uploading an item under review.
+        # Eitaa and Rubino have no published message IDs in the saved ledger.
+        for destination in ("filo", "eitaa", "rubino"):
             saved = deliveries.get(destination) or {}
             saved_status = str(saved.get("status") or "no_record")
-            if destination == "filo" and saved_status == "submitted_pending_approval":
-                edit_status = "skipped_pending_platform_approval"
+            if destination == "filo" and saved_status in {
+                "submitted_pending_approval", "submitted_unconfirmed", "uploaded"
+            }:
+                edit_status = "skipped_no_safe_filo_metadata_edit_adapter"
             else:
                 edit_status = f"not_published:{saved_status}"
             row["destinations"][destination] = edit_status
