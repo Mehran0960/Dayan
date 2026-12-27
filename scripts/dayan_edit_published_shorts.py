@@ -161,6 +161,16 @@ TARGETS = (
         "aparat_video_hash": "eyc3aq2",
         "rubika_message_id": "2021617293084588651",
     },
+    {
+        "source_id": 21452,
+        "product_code": "41183",
+        "youtube_id": "cxCUmK0KoRA",
+        "telegram_message_id": "2661",
+        "bale_message_id": "3743",
+        "aparat_video_id": "75015020",
+        "aparat_video_hash": "han1b5e",
+        "rubika_message_id": "2021619294562588651",
+    },
 )
 
 # One-time exact page-title fallback for a verified current product page.
@@ -172,6 +182,7 @@ VERIFIED_PRODUCT_TITLE_FALLBACKS = {
     "48100": "شیکر حرفه ای دوقلو شارژی",
     "50898": "گن لیفت صورت",
     "41442": "چتر آفتابگیر خودرو",
+    "41183": "سردوش حرفه ای چند حالته",
 }
 
 YOUTUBE_VIDEOS_URL = "https://www.googleapis.com/youtube/v3/videos"

@@ -41,3 +41,18 @@ def test_update_rubika_edits_the_existing_message_without_reupload(monkeypatch):
         "message_id": "2021617293084588651",
         "text": "🛍 چتر آفتابگیر خودرو\n\nقیمت: ۱،۳۶۹،۰۰۰ تومان",
     }
+
+
+
+def test_41183_target_uses_only_saved_public_ids_and_exact_product_title():
+    target = next(
+        item for item in edit.TARGETS
+        if item["source_id"] == 21452 and item["product_code"] == "41183"
+    )
+    assert target["youtube_id"] == "cxCUmK0KoRA"
+    assert target["aparat_video_id"] == "75015020"
+    assert target["aparat_video_hash"] == "han1b5e"
+    assert target["telegram_message_id"] == "2661"
+    assert target["bale_message_id"] == "3743"
+    assert target["rubika_message_id"] == "2021619294562588651"
+    assert edit.VERIFIED_PRODUCT_TITLE_FALLBACKS["41183"] == "سردوش حرفه ای چند حالته"
