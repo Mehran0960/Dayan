@@ -4510,6 +4510,7 @@ def test_promotional_hooks_and_platform_hashtags_are_not_product_titles():
         "#استوری",
         "آفِرچین | شکار تخفیف های واقعی",
         "دیگه لازم نیست دوربین واقعی بخری!",
+        "دیگه خبری از دل‌دردای کلافه‌کننده نیست!",
         "با هزینه یک بار کافه رفتن",
         "خداحافظی با غبغب، بدون نیاز به جراحی!",
         "یه آفتاب‌گیر چتری میتونه از کوره شدن ماشینت زمان پارک نجاتت بده",
@@ -4534,6 +4535,7 @@ def test_verified_publication_title_uses_exact_product_page_name_over_source_hoo
         ("خداحافظی با غبغب، بدون نیاز به جراحی!\nکد 50898", "گن لیفت صورت", "50898"),
         ("یه آفتاب‌گیر چتری میتونه از کوره شدن ماشینت زمان پارک نجاتت بده\nچتر آفتابگیر خودرو\nکد 41442", "چتر آفتابگیر خودرو", "41442"),
         ("با یک سردوش، چند تجربه متفاوت از حمام رو امتحان کن!\\nکد 41183", "سردوش حرفه ای چند حالته", "41183"),
+        ("دیگه خبری از دل‌دردای کلافه‌کننده نیست!", "کمربند و شکم بند ماساژور دار حرارتی قاعدگی", "47210"),
     )
     for source_caption, page_title, code in examples:
         resolved = pipeline._verified_publication_title(
@@ -4562,3 +4564,39 @@ def test_caption_builder_cannot_fall_back_to_promotional_hook():
                 product_code="12345",
                 sms_instruction="ثبت سفارش : ارسال عدد ۱۱۲۸۶۸۶ به شماره ۱۰۰۰۸۱",
             )
+
+def test_benefit_headline_for_47210_is_rejected_and_exact_product_page_name_wins(monkeypatch):
+    official_title = "کمربند و شکم بند ماساژور دار حرارتی قاعدگی"
+    headline = "دیگه خبری از دل‌دردای کلافه‌کننده نیست!"
+    assert pipeline._is_promotional_product_title(headline)
+    assert not pipeline._has_meaningful_product_title(headline)
+
+    requested_urls = []
+    monkeypatch.setattr(
+        pipeline.engine,
+        "make_affiliate_url",
+        lambda *_args, **_kwargs: "https://irangajet.affdn.ir/fastcart/47210",
+    )
+
+    def fetch_exact_page(url):
+        requested_urls.append(url)
+        return {
+            "title": official_title,
+            "discounted_price": 1489000,
+        }
+
+    monkeypatch.setattr(pipeline.engine, "fetch_product_details", fetch_exact_page)
+    details = pipeline._resolve_required_product_facts(
+        {"route": "fastcart", "code": "47210"},
+        "https://irangajet.affdn.ir",
+        {
+            "title": headline,
+            "discounted_price": 1489000,
+            "original_price": 1990000,
+        },
+        headline,
+    )
+
+    assert requested_urls == ["https://irangajet.affdn.ir/fastcart/47210"]
+    assert details["title"] == official_title
+    assert pipeline._format_full_price_toman(details["discounted_price"]) == "۱،۴۸۹،۰۰۰ تومان"

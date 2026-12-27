@@ -171,6 +171,15 @@ TARGETS = (
         "aparat_video_hash": "han1b5e",
         "rubika_message_id": "2021619294562588651",
     },
+    {
+        "source_id": 21451,
+        "product_code": "47210",
+        "youtube_id": "JpBQLSz3npo",
+        "telegram_message_id": "2662",
+        "bale_message_id": "3744",
+        "aparat_video_id": "75015171",
+        "aparat_video_hash": "mry417d",
+    },
 )
 
 # One-time exact page-title fallback for a verified current product page.
@@ -183,6 +192,7 @@ VERIFIED_PRODUCT_TITLE_FALLBACKS = {
     "50898": "گن لیفت صورت",
     "41442": "چتر آفتابگیر خودرو",
     "41183": "سردوش حرفه ای چند حالته",
+    "47210": "کمربند و شکم بند ماساژور دار حرارتی قاعدگی",
 }
 
 YOUTUBE_VIDEOS_URL = "https://www.googleapis.com/youtube/v3/videos"
@@ -480,7 +490,10 @@ def update_rubika(message_id: str, caption: str) -> None:
 
 def _is_real_product_title(value: object, product_code: str) -> bool:
     title = re.sub(r"\s+", " ", str(value or "")).strip()
-    if not pipeline._has_meaningful_product_title(title):
+    if (
+        not pipeline._has_meaningful_product_title(title)
+        or pipeline._is_promotional_product_title(title)
+    ):
         return False
     normalized = engine.normalize_digits(title)
     code = re.escape(str(product_code or "").strip())

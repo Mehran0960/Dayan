@@ -56,3 +56,17 @@ def test_41183_target_uses_only_saved_public_ids_and_exact_product_title():
     assert target["bale_message_id"] == "3743"
     assert target["rubika_message_id"] == "2021619294562588651"
     assert edit.VERIFIED_PRODUCT_TITLE_FALLBACKS["41183"] == "سردوش حرفه ای چند حالته"
+
+def test_47210_published_target_and_title_fallback_are_exact():
+    target = next(
+        item for item in edit.TARGETS
+        if item["source_id"] == 21451 and item["product_code"] == "47210"
+    )
+    assert target["youtube_id"] == "JpBQLSz3npo"
+    assert target["aparat_video_id"] == "75015171"
+    assert target["aparat_video_hash"] == "mry417d"
+    assert target["telegram_message_id"] == "2662"
+    assert target["bale_message_id"] == "3744"
+    assert edit.VERIFIED_PRODUCT_TITLE_FALLBACKS["47210"] == "کمربند و شکم بند ماساژور دار حرارتی قاعدگی"
+    assert not edit._is_real_product_title("دیگه خبری از دل‌دردای کلافه‌کننده نیست!", "47210")
+    assert edit._is_real_product_title("کمربند و شکم بند ماساژور دار حرارتی قاعدگی", "47210")
