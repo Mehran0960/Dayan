@@ -1087,7 +1087,7 @@ def _is_promotional_product_title(value: object) -> bool:
     text = re.sub(r"\s+", " ", text).strip()
     if not text:
         return False
-    if not is_likely_product_name(text, max_length=85):
+    if not is_likely_product_name(text, max_length=max(85, len(text))):
         return True
     # Hashtags and platform labels (e.g. #استوری) are never product names.
     if re.search(r"(?:^|\s)#", text):
