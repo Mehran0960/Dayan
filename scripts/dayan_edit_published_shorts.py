@@ -538,7 +538,7 @@ def prepare_content(target: dict, state_record: dict, store_base: str, shop_reso
         product_title = "کمربند اصلاح قوز کمر ضربدری مدل 46730"
         sms_code = engine.normalize_digits(str(state_record.get("sms_code") or "")).strip()
         sms_number = engine.normalize_digits(str(state_record.get("sms_number") or "")).strip()
-        if not re.fullmatch(r"\\d{4,12}", sms_code) or sms_number != "100081":
+        if not re.fullmatch(r"\d{4,12}", sms_code) or sms_number != "100081":
             raise RuntimeError("verified_46730_sms_ledger_pair_unavailable")
         product_ref = {"route": "fastcart", "code": product_code}
         affiliate_url = engine.make_affiliate_url(store_base, product_ref)
