@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/dayan-edit-published.yml"
       - "scripts/dayan_edit_published_shorts.py"
+      - "scripts/dayan_short_pipeline.py"
   workflow_dispatch:
 
 permissions:
