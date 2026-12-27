@@ -172,6 +172,15 @@ TARGETS = (
         "rubika_message_id": "2021619294562588651",
     },
     {
+        "source_id": 21415,
+        "product_code": "46730",
+        "youtube_id": "jM2QCTHtWoE",
+        "telegram_message_id": "2663",
+        "bale_message_id": "3745",
+        "aparat_video_id": "75015349",
+        "aparat_video_hash": "eoq25o8",
+    },
+    {
         "source_id": 21451,
         "product_code": "47210",
         "youtube_id": "JpBQLSz3npo",
@@ -193,6 +202,7 @@ VERIFIED_PRODUCT_TITLE_FALLBACKS = {
     "41442": "چتر آفتابگیر خودرو",
     "41183": "سردوش حرفه ای چند حالته",
     "47210": "کمربند و شکم بند ماساژور دار حرارتی قاعدگی",
+    "46730": "کمربند اصلاح قوز کمر ضربدری",
 }
 
 YOUTUBE_VIDEOS_URL = "https://www.googleapis.com/youtube/v3/videos"

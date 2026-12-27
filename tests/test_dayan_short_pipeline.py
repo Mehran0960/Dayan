@@ -4600,3 +4600,96 @@ def test_benefit_headline_for_47210_is_rejected_and_exact_product_page_name_wins
     assert requested_urls == ["https://irangajet.affdn.ir/fastcart/47210"]
     assert details["title"] == official_title
     assert pipeline._format_full_price_toman(details["discounted_price"]) == "۱،۴۸۹،۰۰۰ تومان"
+
+
+
+def test_source_video_selector_never_promotes_a_question_as_the_product_name(monkeypatch):
+    candidate = {
+        "source_message_id": 21415,
+        "source_caption": "شما هم مثل خیلی‌ها، تمام روز را با کمردرد و قوز کمر سپری می‌کنید؟",
+        "source_video_available": True,
+    }
+    product_ref = {"route": "fastcart", "code": "46730"}
+    monkeypatch.setattr(pipeline.engine, "resolve_product_ref", lambda *_args, **_kwargs: product_ref)
+    monkeypatch.setattr(pipeline.engine, "select_next_candidate", lambda *_args, **_kwargs: (candidate, product_ref))
+
+    chosen, ref, details, _ = pipeline.engine.select_next_price_verified_candidate(
+        [candidate], {}, set(), "https://irangajet.affdn.ir", {}
+    )
+
+    assert chosen is candidate
+    assert ref["code"] == "46730"
+    assert details["title"] == ""
+    assert details["source_title_unverified"] is True
+
+
+def test_unverified_source_headline_is_replaced_by_exact_product_page_title(monkeypatch):
+    official_title = "کمربند اصلاح قوز کمر ضربدری"
+    headline = "شما هم مثل خیلی‌ها، تمام روز را با کمردرد و قوز کمر سپری می‌کنید؟"
+    requested = []
+    monkeypatch.setattr(
+        pipeline.engine,
+        "make_affiliate_url",
+        lambda *_args, **_kwargs: "https://irangajet.affdn.ir/fastcart/46730",
+    )
+
+    def fetch_page(url):
+        requested.append(url)
+        return {"title": official_title, "discounted_price": 1019000}
+
+    monkeypatch.setattr(pipeline.engine, "fetch_product_details", fetch_page)
+    details = pipeline._resolve_required_product_facts(
+        {"route": "fastcart", "code": "46730"},
+        "https://irangajet.affdn.ir",
+        {
+            "title": headline,
+            "discounted_price": 1019000,
+            "source_title_unverified": True,
+        },
+        headline,
+        state={"review_shorts": []},
+    )
+
+    assert requested == ["https://irangajet.affdn.ir/fastcart/46730"]
+    assert details["title"] == official_title
+    assert details["title_source"] == "exact_product_page"
+
+
+def test_unverified_source_headline_uses_exact_product_history_if_page_fails(monkeypatch):
+    headline = "شما هم مثل خیلی‌ها، تمام روز را با کمردرد و قوز کمر سپری می‌کنید؟"
+    monkeypatch.setattr(
+        pipeline.engine,
+        "make_affiliate_url",
+        lambda *_args, **_kwargs: "https://irangajet.affdn.ir/fastcart/46730",
+    )
+    monkeypatch.setattr(
+        pipeline.engine,
+        "fetch_product_details",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("temporary product page failure")),
+    )
+    details = pipeline._resolve_required_product_facts(
+        {"route": "fastcart", "code": "46730"},
+        "https://irangajet.affdn.ir",
+        {
+            "title": headline,
+            "discounted_price": 1019000,
+            "source_title_unverified": True,
+        },
+        headline,
+        state={
+            "review_shorts": [
+                {
+                    "product_code": "46730",
+                    "product_title": "کمربند اصلاح قوز کمر ضربدری مدل 46730",
+                    "published_at": "2026-12-25T01:02:42+03:30",
+                },
+                {
+                    "product_code": "46730",
+                    "product_title": headline,
+                    "published_at": "2026-12-27T07:28:20+03:30",
+                },
+            ]
+        },
+    )
+
+    assert details["title"] == "کمربند اصلاح قوز کمر ضربدری مدل 46730"

@@ -1,4 +1,4 @@
-from dayan_engine.products import normalize_product, normalize_products
+from dayan_engine.products import is_likely_product_name, normalize_product, normalize_products
 
 
 def test_product_normalization_uses_observed_dayan_fields():
@@ -36,3 +36,15 @@ def test_normalize_products_ignores_non_product_values():
     result = normalize_products([{"id": 1, "title": "A"}, None, "invalid", {"title": "B"}])
     assert len(result) == 1
     assert result[0].product_id == "1"
+
+
+
+def test_product_name_validator_rejects_conversational_questions_and_accepts_real_names():
+    assert not is_likely_product_name(
+        "شما هم مثل خیلی‌ها، تمام روز را با کمردرد و قوز کمر سپری می‌کنید؟"
+    )
+    assert not is_likely_product_name("با یک سردوش، چند تجربه متفاوت از حمام رو امتحان کن!")
+    assert not is_likely_product_name("آیا دنبال یک انتخاب بهتر هستید؟")
+    assert is_likely_product_name("کمربند اصلاح قوز کمر ضربدری")
+    assert is_likely_product_name("سردوش حرفه ای چند حالته")
+    assert is_likely_product_name("هولدر موبایل 360 درجه")

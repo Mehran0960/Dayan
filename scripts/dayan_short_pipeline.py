@@ -20,7 +20,7 @@ import requests
 
 from dayan_engine.api import DayanAPIError, DayanPartnerClient
 from dayan_engine.product_scan import collection_items, extract_shop_domains
-from dayan_engine.products import normalize_products
+from dayan_engine.products import is_likely_product_name, normalize_products
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
@@ -1087,6 +1087,8 @@ def _is_promotional_product_title(value: object) -> bool:
     text = re.sub(r"\s+", " ", text).strip()
     if not text:
         return False
+    if not is_likely_product_name(text, max_length=85):
+        return True
     # Hashtags and platform labels (e.g. #استوری) are never product names.
     if re.search(r"(?:^|\s)#", text):
         return True
@@ -1173,30 +1175,74 @@ def _source_product_title_fallback(source_caption: object) -> str:
     return ""
 
 
+
+def _historical_verified_product_title(state: dict | None, product_code: str) -> str:
+    """Return the newest previously published title tied to this exact product ID."""
+    records = state.get("review_shorts", []) if isinstance(state, dict) else []
+    candidates = []
+    for record in records if isinstance(records, list) else []:
+        if not isinstance(record, dict) or str(record.get("product_code") or "") != str(product_code):
+            continue
+        candidate = re.sub(r"\s+", " ", str(record.get("product_title") or "")).strip()
+        if not _has_meaningful_product_title(candidate) or _is_promotional_product_title(candidate):
+            continue
+        try:
+            published = datetime.fromisoformat(
+                str(record.get("published_at") or "").replace("Z", "+00:00")
+            )
+            if published.tzinfo is None:
+                published = published.replace(tzinfo=timezone.utc)
+            rank = published.timestamp()
+        except (TypeError, ValueError, OverflowError):
+            rank = 0.0
+        candidates.append((rank, candidate))
+    return max(candidates, key=lambda item: item[0], default=(0.0, ""))[1]
+
+
 def _resolve_required_product_facts(
     product_ref: dict,
     product_store_base: str,
     product_details: dict | None,
     source_caption: str,
+    state: dict | None = None,
 ) -> dict:
-    """Fill required title/price only; never use inventory checks as publication gates."""
+    """Resolve a real product name without letting a source-video hook become the identity."""
     details = dict(product_details) if isinstance(product_details, dict) else {}
     title = str(details.get("title") or "").strip()
+    source_title_unverified = bool(details.pop("source_title_unverified", False))
     source_title = _source_product_title_fallback(source_caption)
-    title_is_promotional = _is_promotional_product_title(title)
-    if not _has_meaningful_product_title(title) or title_is_promotional or len(title) > 85:
+    source_title_candidate = title
+    if (
+        source_title_unverified
+        or not _has_meaningful_product_title(title)
+        or _is_promotional_product_title(title)
+        or not is_likely_product_name(title, max_length=85)
+        or len(title) > 85
+    ):
         title = ""
 
+    product_code = str(product_ref.get("code") or "").strip()
+    if source_title_unverified and not title:
+        title = _historical_verified_product_title(state, product_code)
+        if title:
+            print(f"DAYAN_TITLE_HISTORY_FALLBACK product_code={product_code} exact_product_history=yes")
+
     raw_price = details.get("discounted_price") or details.get("original_price")
-    if not title or not _format_full_price_toman(raw_price):
+    force_exact_page_title = source_title_unverified and not title
+    if force_exact_page_title or not title or not _format_full_price_toman(raw_price):
         try:
             exact_product_url = engine.make_affiliate_url(product_store_base, product_ref)
             page_details = engine.fetch_product_details(exact_product_url)
             if isinstance(page_details, dict):
-                if not title:
-                    page_title = str(page_details.get("title") or "").strip()
-                    if _has_meaningful_product_title(page_title):
-                        title = page_title
+                page_title = str(page_details.get("title") or "").strip()
+                if (
+                    _has_meaningful_product_title(page_title)
+                    and not _is_promotional_product_title(page_title)
+                    and is_likely_product_name(page_title, max_length=85)
+                ):
+                    # The exact product page is authoritative; never retain an unverified source hook.
+                    title = page_title
+                    details["title_source"] = "exact_product_page"
                 if not _format_full_price_toman(raw_price):
                     raw_price = page_details.get("discounted_price") or page_details.get("original_price")
         except Exception as exc:
@@ -1216,9 +1262,16 @@ def _resolve_required_product_facts(
                 "format=dayan_thousand_toman_shorthand"
             )
 
+    if not _has_meaningful_product_title(title) and source_title_unverified:
+        history_title = _historical_verified_product_title(state, product_code)
+        if history_title:
+            title = history_title
+            details["title_source"] = "exact_product_history"
+        elif is_likely_product_name(source_title_candidate, max_length=85):
+            title = source_title_candidate
     if not _has_meaningful_product_title(title):
         title = source_title
-    if not _has_meaningful_product_title(title):
+    if not _has_meaningful_product_title(title) or not is_likely_product_name(title, max_length=85):
         raise MissingProductFactError(str(product_ref.get("code") or ""), "name")
 
     full_price = _format_full_price_toman(raw_price)
@@ -1369,7 +1422,11 @@ def _verified_publication_title(
     """Prefer a source-post product name only when it strongly matches the live page title."""
     details = product_details if isinstance(product_details, dict) else {}
     page_title = str(details.get("title") or "").strip()
-    if not _has_meaningful_product_title(page_title):
+    if (
+        not _has_meaningful_product_title(page_title)
+        or _is_promotional_product_title(page_title)
+        or not is_likely_product_name(page_title, max_length=85)
+    ):
         return ""
     page_tokens = _product_title_tokens(page_title)
     if not page_tokens:
@@ -4884,6 +4941,7 @@ def publish_best_review_short() -> bool:
                     product_store_base,
                     product_details,
                     str(chosen.get("source_caption") or ""),
+                    state=state,
                 )
                 # Only required caption facts are populated; no inventory or content revalidation.
                 break

@@ -8,6 +8,8 @@ separate verified campaign or order source.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+import html
+import re
 from typing import Any, Iterable
 
 
@@ -97,3 +99,47 @@ def normalize_products(items: Iterable[Any]) -> list[ProductRecord]:
             if product is not None:
                 normalized.append(product)
     return normalized
+
+
+
+def is_likely_product_name(value: Any, *, max_length: int = 85) -> bool:
+    """Reject conversational hooks/benefit claims before treating text as a product identity."""
+    raw = html.unescape(str(value or "")).strip()
+    if not raw or "\n" in raw or "\r" in raw:
+        return False
+
+    text = raw.translate(str.maketrans({"ي": "ی", "ك": "ک"}))
+    text = re.sub(r"[\u200c\u200e\u200f]+", " ", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    if not text or len(text) > max(1, int(max_length)):
+        return False
+
+    if re.search(r"[؟?]", text) or re.search(r"[!！。]\s*$", text):
+        return False
+    if re.search(r"(?:^|\s)#|https?://|www\.", text, re.IGNORECASE):
+        return False
+
+    if re.search(
+        r"(?:^|\s)(?:شما|تو|آیا|چرا|چطور|چگونه|کِی|کجا|همین\s+الان|"
+        r"مثل\s+خیلی|like\s+you|you\s+all|are\s+you|do\s+you)(?:\s|$)",
+        text,
+        re.IGNORECASE,
+    ):
+        return False
+
+    if re.search(
+        r"(?:^|\s)(?:می|نمی)\s*(?:کنید|کنی|کنم|کنیم|کنند|کند|شوید|شوی|شوند|خواهید|دارید)\b"
+        r"|(?:سپری\s+می\s+کنید|استفاده\s+می\s+کنید|"
+        r"می\s+گذرانید|می\s+کنید|می\s+کنی|می\s+شوید)\s*$",
+        text,
+    ):
+        return False
+
+    if re.search(
+        r"(?:^|\s)(?:تمام\s+روز|روز\s+را|از\s+کمردرد|"
+        r"خسته\s+شدید|دنبال\s+این\s+هستید)(?:\s|$)",
+        text,
+    ):
+        return False
+
+    return True

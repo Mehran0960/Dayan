@@ -20,6 +20,8 @@ from PIL import Image, ImageFilter
 import requests
 from bs4 import BeautifulSoup
 
+from dayan_engine.products import is_likely_product_name
+
 ROOT = Path(__file__).resolve().parent
 CONFIG = ROOT / "config"
 STATE_FILE = ROOT / "state.json"
@@ -907,8 +909,9 @@ def select_next_price_verified_candidate(
 ):
     """Select the newest eligible source item without adding product-side video gates.
 
-    Source-channel videos are pre-reviewed upstream and are authoritative for
-    their product reference/title/available facts. Do not require a live price,
+    Source-channel videos are pre-reviewed upstream and authoritative for
+    their product reference and media. Their first caption line is only an
+    unverified title candidate, never proof of the product name. Do not require a live price,
     current stock lookup, banner/SMS extraction or creative OCR to publish them.
     The older photo path keeps its independent safeguards.
     """
@@ -995,6 +998,7 @@ def select_next_price_verified_candidate(
                 (
                     line for line in clean_lines
                     if len(line) <= 100
+                    and is_likely_product_name(line, max_length=85)
                     and not URL_RE.search(line)
                     and not re.fullmatch(r"\\d{4,8}", normalize_digits(line))
                     and not re.search(r"قیمت|تومان|ریال|پیامک|ثبت سفارش|ارسال عدد|شماره", line)
@@ -1022,6 +1026,7 @@ def select_next_price_verified_candidate(
                 "availability_source": "dayan_source_channel",
                 "page_found": False,
                 "source_details_trusted": True,
+                "source_title_unverified": True,
                 "partner_api_verified": False,
             }
             chosen["stock_confidence"] = "dayan_source_channel_trusted"

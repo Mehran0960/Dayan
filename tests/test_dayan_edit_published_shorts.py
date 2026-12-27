@@ -70,3 +70,22 @@ def test_47210_published_target_and_title_fallback_are_exact():
     assert edit.VERIFIED_PRODUCT_TITLE_FALLBACKS["47210"] == "کمربند و شکم بند ماساژور دار حرارتی قاعدگی"
     assert not edit._is_real_product_title("دیگه خبری از دل‌دردای کلافه‌کننده نیست!", "47210")
     assert edit._is_real_product_title("کمربند و شکم بند ماساژور دار حرارتی قاعدگی", "47210")
+
+
+
+def test_46730_target_uses_latest_state_backed_public_ids_and_verified_title():
+    target = next(
+        item for item in edit.TARGETS
+        if item["source_id"] == 21415 and item["product_code"] == "46730"
+    )
+    assert target["youtube_id"] == "jM2QCTHtWoE"
+    assert target["aparat_video_id"] == "75015349"
+    assert target["aparat_video_hash"] == "eoq25o8"
+    assert target["telegram_message_id"] == "2663"
+    assert target["bale_message_id"] == "3745"
+    assert edit.VERIFIED_PRODUCT_TITLE_FALLBACKS["46730"] == "کمربند اصلاح قوز کمر ضربدری"
+    assert not edit._is_real_product_title(
+        "شما هم مثل خیلی‌ها، تمام روز را با کمردرد و قوز کمر سپری می‌کنید؟",
+        "46730",
+    )
+    assert edit._is_real_product_title("کمربند اصلاح قوز کمر ضربدری", "46730")
