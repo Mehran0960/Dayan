@@ -280,7 +280,8 @@
     21455,
     21452,
     21451,
-    21415
+    21415,
+    21407
   ],
   "video_cycle_seen_product_codes": [
     "51792",
@@ -310,7 +311,8 @@
     "41442",
     "41183",
     "47210",
-    "46730"
+    "46730",
+    "44820"
   ],
   "video_cycle_number": 4,
   "video_cycle_initialized": true,
@@ -5500,112 +5502,6 @@
     }
   },
   "review_shorts": [
-    {
-      "source_message_id": 10817,
-      "product_code": "47221",
-      "destination": "@testeentesharedayan",
-      "destination_message_id": 83,
-      "published_at": "2026-12-22T20:36:20.195624+03:30",
-      "source_republish_count": 0,
-      "is_source_replay": false,
-      "archive_cycle_replay": false,
-      "sms_code": "1190020",
-      "sms_number": "100081",
-      "quality_status": "awaiting_owner_review",
-      "qa_delivery_status": "sent",
-      "qa_delivery_error": "",
-      "external_deliveries": {
-        "aparat": {
-          "status": "uploaded_unverified_visibility",
-          "attempted_at": "2026-12-22T17:05:13.483184+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
-          "attempt_started": true,
-          "video_id": "74941158",
-          "video_hash": "fat6m2o",
-          "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
-            "title": "کلاه ضد سردرد و میگرن مدل 47221",
-            "process": "done",
-            "is_hidden": null,
-            "video_id": "74941158"
-          },
-          "completed_at": "2026-12-22T17:06:20.165170+00:00",
-          "last_verified_at": "2026-12-23T19:45:02.056217+00:00"
-        },
-        "filo": {
-          "status": "retry",
-          "attempted_at": "2026-12-22T17:05:13.483382+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "filo_login_api_rejected",
-          "attempt_started": true,
-          "submission_started": false,
-          "completed_at": "2026-12-22T17:05:30.495542+00:00"
-        },
-        "youtube": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-22T17:05:13.484547+00:00",
-          "url": "https://www.youtube.com/shorts/35Gn4OO-2cE",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "35Gn4OO-2cE",
-          "completed_at": "2026-12-22T17:05:14.837843+00:00"
-        },
-        "telegram": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-22T17:05:13.485055+00:00",
-          "url": "https://t.me/OfferChin/2567",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "2567",
-          "completed_at": "2026-12-22T17:05:15.472545+00:00"
-        },
-        "bale": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-22T17:05:13.485394+00:00",
-          "url": "",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "3594",
-          "completed_at": "2026-12-22T17:05:16.692101+00:00"
-        },
-        "rubika": {
-          "status": "manual_attention",
-          "attempted_at": "2026-12-22T17:05:13.486100+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "rubika_video_upload_request_rejected",
-          "attempt_started": true,
-          "submission_started": false,
-          "completed_at": "2026-12-22T17:05:24.657997+00:00",
-          "manual_attention_at": "2026-12-24T06:46:49.495668+00:00"
-        },
-        "eitaa": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-22T17:05:13.486364+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-22T17:05:13.486376+00:00"
-        },
-        "rubino": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-22T17:05:13.505555+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-22T17:05:13.505575+00:00"
-        }
-      }
-    },
     {
       "source_message_id": 9254,
       "product_code": "39244",
@@ -16441,6 +16337,113 @@
           "completed_at": "2026-12-27T03:57:48.304576+00:00"
         }
       }
+    },
+    {
+      "source_message_id": 21407,
+      "product_code": "44820",
+      "product_title": "دستگاه فشار سنج الکترونیکی دیجیتالی مدل 44820",
+      "product_category": "power_backup",
+      "product_main_category": "technology",
+      "destination": "@testeentesharedayan",
+      "destination_message_id": 180,
+      "published_at": "2026-12-27T08:10:35.474074+03:30",
+      "source_republish_count": 1,
+      "is_source_replay": true,
+      "archive_cycle_replay": false,
+      "sms_code": "1130278",
+      "sms_number": "100081",
+      "quality_status": "awaiting_owner_review",
+      "qa_delivery_status": "sent",
+      "qa_delivery_error": "",
+      "external_deliveries": {
+        "aparat": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-27T04:39:54.701828+00:00",
+          "url": "https://www.aparat.com/v/xgo12ui",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "75015592",
+          "video_hash": "xgo12ui",
+          "verification": {
+            "verified": true,
+            "reason": "",
+            "process": "done",
+            "is_hidden": false,
+            "video_id": "75015592"
+          },
+          "completed_at": "2026-12-27T04:40:35.430337+00:00"
+        },
+        "filo": {
+          "status": "submitted_pending_approval",
+          "attempted_at": "2026-12-27T04:39:54.702023+00:00",
+          "url": "https://ifilo.net/v/ZoGW1Rc",
+          "visibility": "pending_review",
+          "error_code": "",
+          "attempt_started": true,
+          "http_status": 200,
+          "submission_started": true,
+          "completed_at": "2026-12-27T04:40:21.224224+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-27T04:39:54.702528+00:00",
+          "url": "https://www.youtube.com/shorts/UXVNAH9ekyY",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "UXVNAH9ekyY",
+          "completed_at": "2026-12-27T04:39:56.131230+00:00"
+        },
+        "telegram": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-27T04:39:54.702988+00:00",
+          "url": "https://t.me/OfferChin/2664",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "2664",
+          "completed_at": "2026-12-27T04:39:56.540582+00:00"
+        },
+        "bale": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-27T04:39:54.707735+00:00",
+          "url": "",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "3746",
+          "completed_at": "2026-12-27T04:39:57.223197+00:00"
+        },
+        "rubika": {
+          "status": "retry",
+          "attempted_at": "2026-12-27T04:39:54.708396+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "rubika_video_upload_status_invalid_input",
+          "attempt_started": true,
+          "submission_started": false,
+          "completed_at": "2026-12-27T04:40:24.064326+00:00"
+        },
+        "eitaa": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-27T04:39:54.710902+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-27T04:39:54.710919+00:00"
+        },
+        "rubino": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-27T04:39:54.716365+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-27T04:39:54.716378+00:00"
+        }
+      }
     }
   ],
   "short_rejected_source_ids": [
@@ -25143,105 +25146,93 @@
       "destinations": {
         "eitaa": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-24T15:45:23.259457+00:00",
+          "attempted_at": "2026-12-27T04:39:54.710902+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-24T15:45:23.259477+00:00"
+          "completed_at": "2026-12-27T04:39:54.710919+00:00"
         },
         "filo": {
-          "status": "login_cooldown_hold",
-          "attempted_at": "2026-12-24T15:45:23.245361+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "filo_login_backoff_active",
-          "attempt_started": false,
-          "submission_started": false,
-          "completed_at": "2026-12-24T15:45:23.245371+00:00"
+          "status": "submitted_pending_approval",
+          "attempted_at": "2026-12-27T04:39:54.702023+00:00",
+          "url": "https://ifilo.net/v/ZoGW1Rc",
+          "visibility": "pending_review",
+          "error_code": "",
+          "attempt_started": true,
+          "http_status": 200,
+          "submission_started": true,
+          "completed_at": "2026-12-27T04:40:21.224224+00:00"
         },
         "rubino": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-24T15:45:23.268973+00:00",
+          "attempted_at": "2026-12-27T04:39:54.716365+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-24T15:45:23.268989+00:00"
+          "completed_at": "2026-12-27T04:39:54.716378+00:00"
         },
         "youtube": {
           "status": "uploaded",
-          "attempted_at": "2026-12-24T15:45:23.245682+00:00",
-          "url": "https://www.youtube.com/shorts/AFATrcYjmXE",
+          "attempted_at": "2026-12-27T04:39:54.702528+00:00",
+          "url": "https://www.youtube.com/shorts/UXVNAH9ekyY",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "AFATrcYjmXE",
-          "completed_at": "2026-12-24T15:45:25.256255+00:00"
+          "video_id": "UXVNAH9ekyY",
+          "completed_at": "2026-12-27T04:39:56.131230+00:00"
         },
         "telegram": {
           "status": "uploaded",
-          "attempted_at": "2026-12-24T15:45:23.247158+00:00",
-          "url": "https://t.me/OfferChin/2596",
+          "attempted_at": "2026-12-27T04:39:54.702988+00:00",
+          "url": "https://t.me/OfferChin/2664",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "2596",
-          "completed_at": "2026-12-24T15:45:25.526442+00:00"
+          "message_id": "2664",
+          "completed_at": "2026-12-27T04:39:56.540582+00:00"
         },
         "bale": {
           "status": "uploaded",
-          "attempted_at": "2026-12-24T15:45:23.247700+00:00",
+          "attempted_at": "2026-12-27T04:39:54.707735+00:00",
           "url": "",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "3643",
-          "completed_at": "2026-12-24T15:45:26.514253+00:00"
+          "message_id": "3746",
+          "completed_at": "2026-12-27T04:39:57.223197+00:00"
         },
         "aparat": {
-          "status": "uploaded_unverified_visibility",
-          "attempted_at": "2026-12-24T15:45:23.245107+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "status": "uploaded",
+          "attempted_at": "2026-12-27T04:39:54.701828+00:00",
+          "url": "https://www.aparat.com/v/xgo12ui",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
-          "video_id": "74973661",
-          "video_hash": "lpsn55h",
+          "video_id": "75015592",
+          "video_hash": "xgo12ui",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
-            "title": "دستگاه فشار سنج الکترونیکی دیجیتالی مدل 44820",
+            "verified": true,
+            "reason": "",
             "process": "done",
-            "is_hidden": null,
-            "video_id": "74973661"
+            "is_hidden": false,
+            "video_id": "75015592"
           },
-          "completed_at": "2026-12-24T15:46:28.680637+00:00",
-          "last_verified_at": "2026-12-25T00:10:42.245670+00:00"
+          "completed_at": "2026-12-27T04:40:35.430337+00:00"
         },
         "rubika": {
-          "status": "manual_attention",
-          "attempted_at": "2026-12-24T15:48:57.800650+00:00",
+          "status": "retry",
+          "attempted_at": "2026-12-27T04:39:54.708396+00:00",
           "url": "",
           "visibility": "unknown",
-          "error_code": "rubika_video_upload_request_rejected",
+          "error_code": "rubika_video_upload_status_invalid_input",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2026-12-24T15:49:09.945985+00:00",
-          "repair_attempt_count": 1,
-          "repair_history": [
-            {
-              "at": "2026-12-24T15:49:09.946556+00:00",
-              "attempt_number": 1,
-              "status": "retry",
-              "error_code": "rubika_video_upload_request_rejected",
-              "submission_started": false
-            }
-          ],
-          "manual_attention_at": "2026-12-24T15:49:09.946705+00:00"
+          "completed_at": "2026-12-27T04:40:24.064326+00:00"
         }
       },
-      "updated_at": "2026-12-25T00:10:42.245694+00:00"
+      "updated_at": "2026-12-27T04:40:35.430447+00:00"
     },
     "20298:39842": {
       "source_message_id": 20298,
@@ -29253,9 +29244,9 @@
       "updated_at": "2026-12-27T01:52:16.119137+00:00"
     }
   },
-  "last_published_at": "2026-12-27T07:28:20.903101+03:30",
-  "last_destination_message_id": "179",
-  "last_publish_success_at": "2026-12-27T07:28:20.902923+03:30",
+  "last_published_at": "2026-12-27T08:10:35.474328+03:30",
+  "last_destination_message_id": "180",
+  "last_publish_success_at": "2026-12-27T08:10:35.474074+03:30",
   "publish_error_history": [
     {
       "at": "2026-12-25T19:53:00.260306+03:30",
@@ -30473,7 +30464,7 @@
     "21314": "2026-12-24T11:53:43.424209+03:30",
     "21346": "2026-12-21T05:42:33.350679+03:30",
     "21353": "2026-12-24T07:48:12.485346+03:30",
-    "21407": "2026-12-24T19:16:55.676007+03:30",
+    "21407": "2026-12-27T08:10:35.474074+03:30",
     "21409": "2026-12-22T08:32:31.804670+03:30",
     "21415": "2026-12-27T07:28:20.902923+03:30",
     "21437": "2026-12-22T03:42:59.727900+03:30",
@@ -30608,7 +30599,7 @@
     "21314": 0,
     "21346": 0,
     "21353": 1,
-    "21407": 0,
+    "21407": 1,
     "21409": 0,
     "21415": 1,
     "21437": 0,
@@ -30648,7 +30639,7 @@
     "21765": 2,
     "21455": 0
   },
-  "filo_account_login_attempted_at": "2026-12-27T03:57:48.297289+00:00",
+  "filo_account_login_attempted_at": "2026-12-27T04:39:54.702023+00:00",
   "filo_login_last_failure_at": "2026-12-25T12:51:27.104920+00:00",
   "product_last_published_at": {
     "35144": "2026-12-24T03:30:52.449945+03:30",
@@ -30693,7 +30684,7 @@
     "43335": "2026-12-24T10:14:44.000863+03:30",
     "43765": "2026-12-26T22:21:09.541082+03:30",
     "44273": "2026-12-26T21:41:12.473346+03:30",
-    "44820": "2026-12-24T19:16:55.676007+03:30",
+    "44820": "2026-12-27T08:10:35.474074+03:30",
     "45143": "2026-12-25T12:12:23.568764+03:30",
     "45162": "2026-12-26T23:06:02.085871+03:30",
     "45272": "2026-12-24T07:48:12.485346+03:30",
@@ -37319,9 +37310,16 @@
       "product_category": "smartphones",
       "product_main_category": "technology",
       "published_at": "2026-12-27T07:28:20.902923+03:30"
+    },
+    {
+      "product_code": "44820",
+      "product_title": "دستگاه فشار سنج الکترونیکی دیجیتالی مدل 44820",
+      "product_category": "power_backup",
+      "product_main_category": "technology",
+      "published_at": "2026-12-27T08:10:35.474074+03:30"
     }
   ],
-  "last_publish_duration_seconds": 85,
+  "last_publish_duration_seconds": 124,
   "product_price_backoff": {},
   "delivery_self_heal_last_batch_at": "2026-12-26T18:13:12.034904+00:00",
   "delivery_self_heal_last_batch": {
@@ -37333,7 +37331,7 @@
       "rubika": "retry"
     }
   },
-  "filo_account_login_last_success_at": "2026-12-27T03:58:15.569256+00:00",
+  "filo_account_login_last_success_at": "2026-12-27T04:40:21.224333+00:00",
   "test_sent_source_ids": [
     21765
   ],
