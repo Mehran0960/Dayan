@@ -15693,24 +15693,24 @@
       "qa_delivery_error": "",
       "external_deliveries": {
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-27T15:09:19.692037+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/bgvb750",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "75025514",
           "video_hash": "bgvb750",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
+            "verified": true,
+            "reason": "",
             "title": "ماساژور پروانه ای مدل 39353",
-            "process": "transferring",
+            "process": "done",
             "is_hidden": false,
             "video_id": "75025514"
           },
           "completed_at": "2026-12-27T15:10:28.882046+00:00",
-          "last_verified_at": "2026-12-27T15:12:10.648051+00:00"
+          "last_verified_at": "2026-12-27T19:23:52.662864+00:00"
         },
         "filo": {
           "status": "submitted_pending_approval",
@@ -24865,27 +24865,27 @@
           "manual_attention_at": "2026-12-27T15:12:14.852615+00:00"
         },
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-27T15:09:19.692037+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/bgvb750",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "75025514",
           "video_hash": "bgvb750",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
+            "verified": true,
+            "reason": "",
             "title": "ماساژور پروانه ای مدل 39353",
-            "process": "transferring",
+            "process": "done",
             "is_hidden": false,
             "video_id": "75025514"
           },
           "completed_at": "2026-12-27T15:10:28.882046+00:00",
-          "last_verified_at": "2026-12-27T15:12:10.648051+00:00"
+          "last_verified_at": "2026-12-27T19:23:52.662864+00:00"
         }
       },
-      "updated_at": "2026-12-27T15:12:14.852627+00:00"
+      "updated_at": "2026-12-27T19:23:52.662918+00:00"
     },
     "20655:41233": {
       "source_message_id": 20655,
@@ -29553,8 +29553,8 @@
   "last_rubika_test_at": "2026-12-25T23:09:34.299054+03:30",
   "last_rubika_test_source_id": 21653,
   "last_rubika_test_product_code": "45638",
-  "delivery_self_heal_last_verify_at": "2026-12-27T18:41:18.865689+00:00",
-  "delivery_self_heal_last_verify_count": 0,
+  "delivery_self_heal_last_verify_at": "2026-12-27T19:23:54.913872+00:00",
+  "delivery_self_heal_last_verify_count": 1,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
@@ -34534,8 +34534,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 51,
-  "rubino_route_probe_last_api_host": "rubinog2c51.iranlms.ir",
+  "rubino_route_probe_cursor": 55,
+  "rubino_route_probe_last_api_host": "rubinog2c55.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
