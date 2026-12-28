@@ -16655,22 +16655,24 @@
       "qa_delivery_error": "",
       "external_deliveries": {
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-28T16:10:45.781625+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/tud66wu",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "75043827",
           "video_hash": "tud66wu",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
-            "process": "transferring",
+            "verified": true,
+            "reason": "",
+            "title": "کلاه ضد سردرد و میگرن مدل 47221",
+            "process": "done",
             "is_hidden": false,
             "video_id": "75043827"
           },
-          "completed_at": "2026-12-28T16:11:54.528075+00:00"
+          "completed_at": "2026-12-28T16:11:54.528075+00:00",
+          "last_verified_at": "2026-12-28T16:13:43.366150+00:00"
         },
         "filo": {
           "status": "submitted_pending_approval",
@@ -23410,25 +23412,27 @@
           "completed_at": "2026-12-28T16:11:13.140869+00:00"
         },
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-28T16:10:45.781625+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/tud66wu",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "75043827",
           "video_hash": "tud66wu",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
-            "process": "transferring",
+            "verified": true,
+            "reason": "",
+            "title": "کلاه ضد سردرد و میگرن مدل 47221",
+            "process": "done",
             "is_hidden": false,
             "video_id": "75043827"
           },
-          "completed_at": "2026-12-28T16:11:54.528075+00:00"
+          "completed_at": "2026-12-28T16:11:54.528075+00:00",
+          "last_verified_at": "2026-12-28T16:13:43.366150+00:00"
         }
       },
-      "updated_at": "2026-12-28T16:11:54.528191+00:00"
+      "updated_at": "2026-12-28T16:13:43.366174+00:00"
     },
     "9254:39244": {
       "source_message_id": 9254,
@@ -30426,7 +30430,7 @@
   "last_rubika_test_at": "2026-12-25T23:09:34.299054+03:30",
   "last_rubika_test_source_id": 21653,
   "last_rubika_test_product_code": "45638",
-  "delivery_self_heal_last_verify_at": "2026-12-28T15:33:00.713523+00:00",
+  "delivery_self_heal_last_verify_at": "2026-12-28T16:13:45.410261+00:00",
   "delivery_self_heal_last_verify_count": 1,
   "delivery_repair_history": {
     "21731:49741:rubika": [
@@ -35480,8 +35484,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 78,
-  "rubino_route_probe_last_api_host": "rubinog2c78.iranlms.ir",
+  "rubino_route_probe_cursor": 82,
+  "rubino_route_probe_last_api_host": "rubinog2c82.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
