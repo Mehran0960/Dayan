@@ -16449,22 +16449,24 @@
       "qa_delivery_error": "",
       "external_deliveries": {
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-28T00:57:17.793116+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/ufz1dgg",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "75032202",
           "video_hash": "ufz1dgg",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
-            "process": "transferring",
+            "verified": true,
+            "reason": "",
+            "title": "زانوبند حرارتی مدل 48693",
+            "process": "done",
             "is_hidden": false,
             "video_id": "75032202"
           },
-          "completed_at": "2026-12-28T00:58:26.961080+00:00"
+          "completed_at": "2026-12-28T00:58:26.961080+00:00",
+          "last_verified_at": "2026-12-28T00:59:56.218391+00:00"
         },
         "filo": {
           "status": "submitted_pending_approval",
@@ -29694,25 +29696,27 @@
           "completed_at": "2026-12-28T00:57:48.459648+00:00"
         },
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-28T00:57:17.793116+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/ufz1dgg",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "75032202",
           "video_hash": "ufz1dgg",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
-            "process": "transferring",
+            "verified": true,
+            "reason": "",
+            "title": "زانوبند حرارتی مدل 48693",
+            "process": "done",
             "is_hidden": false,
             "video_id": "75032202"
           },
-          "completed_at": "2026-12-28T00:58:26.961080+00:00"
+          "completed_at": "2026-12-28T00:58:26.961080+00:00",
+          "last_verified_at": "2026-12-28T00:59:56.218391+00:00"
         }
       },
-      "updated_at": "2026-12-28T00:58:26.961258+00:00"
+      "updated_at": "2026-12-28T00:59:56.218415+00:00"
     }
   },
   "last_published_at": "2026-12-28T04:28:27.008960+03:30",
@@ -29774,8 +29778,8 @@
   "last_rubika_test_at": "2026-12-25T23:09:34.299054+03:30",
   "last_rubika_test_source_id": 21653,
   "last_rubika_test_product_code": "45638",
-  "delivery_self_heal_last_verify_at": "2026-12-28T00:20:33.463937+00:00",
-  "delivery_self_heal_last_verify_count": 0,
+  "delivery_self_heal_last_verify_at": "2026-12-28T00:59:58.587823+00:00",
+  "delivery_self_heal_last_verify_count": 1,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
@@ -34795,8 +34799,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 2,
-  "rubino_route_probe_last_api_host": "rubinog2c1.iranlms.ir",
+  "rubino_route_probe_cursor": 6,
+  "rubino_route_probe_last_api_host": "rubinog2c6.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
