@@ -16832,14 +16832,15 @@
           "completed_at": "2026-12-28T20:22:43.003579+00:00"
         },
         "rubika": {
-          "status": "retry",
+          "status": "manual_attention",
           "attempted_at": "2026-12-28T20:22:39.347040+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_video_upload_status_invalid_input",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2026-12-28T20:23:37.077889+00:00"
+          "completed_at": "2026-12-28T20:23:37.077889+00:00",
+          "manual_attention_at": "2026-12-28T20:25:53.633735+00:00"
         },
         "eitaa": {
           "status": "pending_credentials",
@@ -27526,17 +27527,18 @@
           "completed_at": "2026-12-28T20:23:31.081991+00:00"
         },
         "rubika": {
-          "status": "retry",
+          "status": "manual_attention",
           "attempted_at": "2026-12-28T20:22:39.347040+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_video_upload_status_invalid_input",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2026-12-28T20:23:37.077889+00:00"
+          "completed_at": "2026-12-28T20:23:37.077889+00:00",
+          "manual_attention_at": "2026-12-28T20:25:53.633735+00:00"
         }
       },
-      "updated_at": "2026-12-28T20:23:37.078011+00:00"
+      "updated_at": "2026-12-28T20:25:53.633743+00:00"
     },
     "5436:40488": {
       "source_message_id": 5436,
@@ -31922,7 +31924,22 @@
       }
     ]
   },
-  "delivery_repair_claim": null,
+  "delivery_repair_claim": {
+    "key": "5610:35144",
+    "source_message_id": 5610,
+    "product_code": "35144",
+    "qa_message_id": 232,
+    "claim_id": "cf8440e3-bdc1-4b26-988e-4b7eea4b914e",
+    "claimed_at": "2026-12-28T20:25:53.634397+00:00",
+    "status": "claimed",
+    "items": [
+      {
+        "destination": "rubika",
+        "attempt_number": 2,
+        "previous_status": "retry"
+      }
+    ]
+  },
   "delivery_self_heal_last_attempt_at": "2026-12-28T19:48:37.848742+00:00",
   "delivery_self_heal_last_attempt": {
     "key": "5610:35144",
