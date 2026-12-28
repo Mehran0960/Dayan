@@ -16715,7 +16715,7 @@
           "completed_at": "2026-12-28T19:43:39.204681+00:00"
         },
         "rubika": {
-          "status": "retry",
+          "status": "repair_in_progress",
           "attempted_at": "2026-12-28T19:47:03.379228+00:00",
           "url": "",
           "visibility": "unknown",
@@ -16732,7 +16732,9 @@
               "error_code": "rubika_video_upload_network_failure_before_publication",
               "submission_started": false
             }
-          ]
+          ],
+          "repair_attempt_number": 2,
+          "repair_claimed_at": "2026-12-28T20:25:53.634397+00:00"
         },
         "eitaa": {
           "status": "pending_credentials",
@@ -30675,7 +30677,7 @@
           "completed_at": "2026-12-28T19:44:09.319618+00:00"
         },
         "rubika": {
-          "status": "retry",
+          "status": "repair_in_progress",
           "attempted_at": "2026-12-28T19:47:03.379228+00:00",
           "url": "",
           "visibility": "unknown",
@@ -30692,10 +30694,12 @@
               "error_code": "rubika_video_upload_network_failure_before_publication",
               "submission_started": false
             }
-          ]
+          ],
+          "repair_attempt_number": 2,
+          "repair_claimed_at": "2026-12-28T20:25:53.634397+00:00"
         }
       },
-      "updated_at": "2026-12-28T19:48:37.848694+00:00"
+      "updated_at": "2026-12-28T20:25:55.504849+00:00"
     }
   },
   "last_published_at": "2026-12-28T23:53:37.124270+03:30",
@@ -31931,14 +31935,15 @@
     "qa_message_id": 232,
     "claim_id": "cf8440e3-bdc1-4b26-988e-4b7eea4b914e",
     "claimed_at": "2026-12-28T20:25:53.634397+00:00",
-    "status": "claimed",
+    "status": "attempting",
     "items": [
       {
         "destination": "rubika",
         "attempt_number": 2,
         "previous_status": "retry"
       }
-    ]
+    ],
+    "armed_at": "2026-12-28T20:25:55.504887+00:00"
   },
   "delivery_self_heal_last_attempt_at": "2026-12-28T19:48:37.848742+00:00",
   "delivery_self_heal_last_attempt": {
