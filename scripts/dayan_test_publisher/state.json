@@ -546,7 +546,28 @@
     5121,
     5103,
     5101,
-    5095
+    5095,
+    5093,
+    5089,
+    4931,
+    4929,
+    4927,
+    4905,
+    4903,
+    4901,
+    4899,
+    4897,
+    4895,
+    4893,
+    4891,
+    4887,
+    4885,
+    4883,
+    4863,
+    4821,
+    4819,
+    4786,
+    4780
   ],
   "video_cycle_seen_product_codes": [
     "51792",
@@ -828,7 +849,28 @@
     "44442",
     "44272",
     "41304",
-    "39222"
+    "39222",
+    "41928",
+    "39812",
+    "43866",
+    "43869",
+    "43929",
+    "43497",
+    "43506",
+    "43501",
+    "43528",
+    "43564",
+    "43575",
+    "43578",
+    "43576",
+    "43782",
+    "43787",
+    "43488",
+    "43509",
+    "43485",
+    "43496",
+    "43083",
+    "43333"
   ],
   "video_cycle_number": 4,
   "video_cycle_initialized": true,
@@ -6018,33 +6060,6 @@
     }
   },
   "review_shorts": [
-    {
-      "source_message_id": 20256,
-      "product_code": "48604",
-      "product_title": "پمپ باد کمپرسور برقی فندکی خودرو مدل 48604",
-      "product_category": "automotive",
-      "product_main_category": "automotive",
-      "destination": "@OfferChin",
-      "destination_message_id": null,
-      "published_at": "2026-12-25T21:56:28.809183+03:30",
-      "source_republish_count": 0,
-      "is_source_replay": false,
-      "archive_cycle_replay": false,
-      "sms_code": "",
-      "sms_number": "",
-      "order_method": "website_link",
-      "quality_status": "aparat_shorts_publication_only",
-      "qa_delivery_status": "skipped_aparat_shorts_only",
-      "qa_delivery_error": "",
-      "external_deliveries": {
-        "aparat_shorts": {
-          "status": "submission_unknown",
-          "error_code": "shorts_post_submission_unknown",
-          "visibility": "unknown",
-          "attempt_started": true
-        }
-      }
-    },
     {
       "source_message_id": 21653,
       "product_code": "45638",
@@ -16890,6 +16905,113 @@
           "error_code": "required_credentials_missing",
           "attempt_started": false,
           "completed_at": "2026-12-28T21:50:41.146340+00:00"
+        }
+      }
+    },
+    {
+      "source_message_id": 4780,
+      "product_code": "43333",
+      "product_title": "کاور 3 عددی میوه و سبزیجات مدل 43333",
+      "product_category": "other",
+      "product_main_category": "other",
+      "destination": "@testeentesharedayan",
+      "destination_message_id": 236,
+      "published_at": "2026-12-29T02:05:21.382676+03:30",
+      "source_republish_count": 1,
+      "is_source_replay": true,
+      "archive_cycle_replay": false,
+      "sms_code": "1190038",
+      "sms_number": "100081",
+      "quality_status": "awaiting_owner_review",
+      "qa_delivery_status": "sent",
+      "qa_delivery_error": "",
+      "external_deliveries": {
+        "aparat": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-28T22:34:21.289033+00:00",
+          "url": "https://www.aparat.com/v/hcyfi83",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "75048968",
+          "video_hash": "hcyfi83",
+          "verification": {
+            "verified": true,
+            "reason": "",
+            "process": "done",
+            "is_hidden": false,
+            "video_id": "75048968"
+          },
+          "completed_at": "2026-12-28T22:35:21.330975+00:00"
+        },
+        "filo": {
+          "status": "submitted_pending_approval",
+          "attempted_at": "2026-12-28T22:34:21.289321+00:00",
+          "url": "https://ifilo.net/v/ed8hpfH",
+          "visibility": "pending_review",
+          "error_code": "",
+          "attempt_started": true,
+          "http_status": 200,
+          "submission_started": true,
+          "completed_at": "2026-12-28T22:34:48.811401+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-28T22:34:21.289762+00:00",
+          "url": "https://www.youtube.com/shorts/A_5E__VgVXk",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "A_5E__VgVXk",
+          "completed_at": "2026-12-28T22:34:22.921389+00:00"
+        },
+        "telegram": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-28T22:34:21.290196+00:00",
+          "url": "https://t.me/OfferChin/2718",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "2718",
+          "completed_at": "2026-12-28T22:34:23.404671+00:00"
+        },
+        "bale": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-28T22:34:21.290958+00:00",
+          "url": "",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "3835",
+          "completed_at": "2026-12-28T22:34:24.658616+00:00"
+        },
+        "rubika": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-28T22:34:21.291240+00:00",
+          "url": "https://rubika.ir/offerchin",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "2023992385984588651",
+          "completed_at": "2026-12-28T22:34:27.767247+00:00"
+        },
+        "eitaa": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-28T22:34:21.292452+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-28T22:34:21.292464+00:00"
+        },
+        "rubino": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-28T22:34:21.302883+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-28T22:34:21.302896+00:00"
         }
       }
     }
@@ -28384,94 +28506,93 @@
       "destinations": {
         "eitaa": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-25T16:27:08.191089+00:00",
+          "attempted_at": "2026-12-28T22:34:21.292452+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-25T16:27:08.191105+00:00"
+          "completed_at": "2026-12-28T22:34:21.292464+00:00"
         },
         "rubino": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-25T16:27:08.223219+00:00",
+          "attempted_at": "2026-12-28T22:34:21.302883+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-25T16:27:08.223237+00:00"
+          "completed_at": "2026-12-28T22:34:21.302896+00:00"
         },
         "youtube": {
           "status": "uploaded",
-          "attempted_at": "2026-12-25T16:27:08.184139+00:00",
-          "url": "https://www.youtube.com/shorts/gKNYJ5TOYU8",
+          "attempted_at": "2026-12-28T22:34:21.289762+00:00",
+          "url": "https://www.youtube.com/shorts/A_5E__VgVXk",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "gKNYJ5TOYU8",
-          "completed_at": "2026-12-25T16:27:10.149814+00:00"
+          "video_id": "A_5E__VgVXk",
+          "completed_at": "2026-12-28T22:34:22.921389+00:00"
         },
         "telegram": {
           "status": "uploaded",
-          "attempted_at": "2026-12-25T16:27:08.187252+00:00",
-          "url": "https://t.me/OfferChin/2623",
+          "attempted_at": "2026-12-28T22:34:21.290196+00:00",
+          "url": "https://t.me/OfferChin/2718",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "2623",
-          "completed_at": "2026-12-25T16:27:10.849345+00:00"
+          "message_id": "2718",
+          "completed_at": "2026-12-28T22:34:23.404671+00:00"
         },
         "bale": {
           "status": "uploaded",
-          "attempted_at": "2026-12-25T16:27:08.187700+00:00",
+          "attempted_at": "2026-12-28T22:34:21.290958+00:00",
           "url": "",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "3687",
-          "completed_at": "2026-12-25T16:27:12.611486+00:00"
+          "message_id": "3835",
+          "completed_at": "2026-12-28T22:34:24.658616+00:00"
         },
         "rubika": {
-          "status": "manual_attention",
-          "attempted_at": "2026-12-25T16:27:08.189917+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "rubika_video_upload_request_rejected",
+          "status": "uploaded",
+          "attempted_at": "2026-12-28T22:34:21.291240+00:00",
+          "url": "https://rubika.ir/offerchin",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
-          "submission_started": false,
-          "completed_at": "2026-12-25T16:27:19.914586+00:00",
-          "manual_attention_at": "2026-12-25T16:30:11.694458+00:00"
+          "message_id": "2023992385984588651",
+          "completed_at": "2026-12-28T22:34:27.767247+00:00"
         },
         "filo": {
           "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-25T16:27:08.183889+00:00",
-          "url": "https://ifilo.net/v/6In0EaQ",
+          "attempted_at": "2026-12-28T22:34:21.289321+00:00",
+          "url": "https://ifilo.net/v/ed8hpfH",
           "visibility": "pending_review",
           "error_code": "",
           "attempt_started": true,
           "http_status": 200,
           "submission_started": true,
-          "completed_at": "2026-12-25T16:27:44.313577+00:00"
+          "completed_at": "2026-12-28T22:34:48.811401+00:00"
         },
         "aparat": {
           "status": "uploaded",
-          "attempted_at": "2026-12-25T16:27:08.183605+00:00",
-          "url": "https://www.aparat.com/v/lkz7z15",
+          "attempted_at": "2026-12-28T22:34:21.289033+00:00",
+          "url": "https://www.aparat.com/v/hcyfi83",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "74991369",
-          "video_hash": "lkz7z15",
+          "video_id": "75048968",
+          "video_hash": "hcyfi83",
           "verification": {
             "verified": true,
             "reason": "",
             "process": "done",
             "is_hidden": false,
-            "video_id": "74991369"
+            "video_id": "75048968"
           },
-          "completed_at": "2026-12-25T16:28:00.254739+00:00"
+          "completed_at": "2026-12-28T22:35:21.330975+00:00"
         }
       },
-      "updated_at": "2026-12-25T16:30:11.694467+00:00"
+      "updated_at": "2026-12-28T22:35:21.331088+00:00"
     },
     "4130:41848": {
       "source_message_id": 4130,
@@ -30724,9 +30845,9 @@
       "updated_at": "2026-12-28T20:26:31.420774+00:00"
     }
   },
-  "last_published_at": "2026-12-29T01:21:19.138309+03:30",
-  "last_destination_message_id": "235",
-  "last_publish_success_at": "2026-12-29T01:21:19.137915+03:30",
+  "last_published_at": "2026-12-29T02:05:21.383001+03:30",
+  "last_destination_message_id": "236",
+  "last_publish_success_at": "2026-12-29T02:05:21.382676+03:30",
   "publish_error_history": [
     {
       "at": "2026-12-25T19:53:00.260306+03:30",
@@ -31977,7 +32098,7 @@
     "4321": "2026-12-25T15:33:22.365649+03:30",
     "4400": "2026-12-25T14:49:59.065450+03:30",
     "4402": "2026-12-25T18:57:57.341256+03:30",
-    "4780": "2026-12-25T19:58:00.293785+03:30",
+    "4780": "2026-12-29T02:05:21.382676+03:30",
     "5095": "2026-12-29T01:21:19.137915+03:30",
     "5101": "2026-12-29T00:36:33.225818+03:30",
     "5436": "2026-12-25T12:52:19.196510+03:30",
@@ -32121,7 +32242,7 @@
     "4321": 0,
     "4400": 0,
     "4402": 0,
-    "4780": 0,
+    "4780": 1,
     "5095": 1,
     "5101": 1,
     "5436": 0,
@@ -32251,7 +32372,7 @@
     "8836": 0,
     "5610": 0
   },
-  "filo_account_login_attempted_at": "2026-12-28T21:50:41.137813+00:00",
+  "filo_account_login_attempted_at": "2026-12-28T22:34:21.289321+00:00",
   "filo_login_last_failure_at": "2026-12-25T12:51:27.104920+00:00",
   "product_last_published_at": {
     "35144": "2026-12-28T23:15:09.455749+03:30",
@@ -32292,7 +32413,7 @@
     "42399": "2026-12-27T20:03:27.498693+03:30",
     "42586": "2026-12-28T03:48:55.380217+03:30",
     "43330": "2026-12-27T15:54:01.809232+03:30",
-    "43333": "2026-12-25T19:58:00.293785+03:30",
+    "43333": "2026-12-29T02:05:21.382676+03:30",
     "43335": "2026-12-27T19:21:37.473974+03:30",
     "43765": "2026-12-26T22:21:09.541082+03:30",
     "44273": "2026-12-26T21:41:12.473346+03:30",
@@ -38279,13 +38400,6 @@
   },
   "product_category_publish_history": [
     {
-      "product_code": "48604",
-      "product_title": "پمپ باد کمپرسور برقی فندکی خودرو مدل 48604",
-      "product_category": "automotive",
-      "product_main_category": "automotive",
-      "published_at": "2026-12-25T21:56:28.809183+03:30"
-    },
-    {
       "product_code": "45638",
       "product_title": "ایر پاد ضدآب",
       "product_category": "audio_wearables",
@@ -38977,9 +39091,16 @@
       "product_category": "other",
       "product_main_category": "other",
       "published_at": "2026-12-29T01:21:19.137915+03:30"
+    },
+    {
+      "product_code": "43333",
+      "product_title": "کاور 3 عددی میوه و سبزیجات مدل 43333",
+      "product_category": "other",
+      "product_main_category": "other",
+      "published_at": "2026-12-29T02:05:21.382676+03:30"
     }
   ],
-  "last_publish_duration_seconds": 148,
+  "last_publish_duration_seconds": 285,
   "product_price_backoff": {},
   "delivery_self_heal_last_batch_at": "2026-12-28T20:26:31.420853+00:00",
   "delivery_self_heal_last_batch": {
@@ -38991,7 +39112,7 @@
       "rubika": "retry"
     }
   },
-  "filo_account_login_last_success_at": "2026-12-28T21:51:07.810672+00:00",
+  "filo_account_login_last_success_at": "2026-12-28T22:34:48.811509+00:00",
   "test_sent_source_ids": [
     21765
   ],
