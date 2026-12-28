@@ -31909,9 +31909,25 @@
         "error_code": "title_or_public_processing_check_failed",
         "submission_started": null
       }
+    ],
+    "5610:35144:rubika": []
+  },
+  "delivery_repair_claim": {
+    "key": "5610:35144",
+    "source_message_id": 5610,
+    "product_code": "35144",
+    "qa_message_id": 232,
+    "claim_id": "f95f8ef2-b944-4b32-80e8-1c1c3712bef0",
+    "claimed_at": "2026-12-28T19:46:57.606630+00:00",
+    "status": "claimed",
+    "items": [
+      {
+        "destination": "rubika",
+        "attempt_number": 1,
+        "previous_status": "retry"
+      }
     ]
   },
-  "delivery_repair_claim": null,
   "delivery_self_heal_last_attempt_at": "2026-12-28T19:02:49.585405+00:00",
   "delivery_self_heal_last_attempt": {
     "key": "6175:45645",
