@@ -31143,9 +31143,25 @@
         "error_code": "repair_preparation_RuntimeError",
         "submission_started": false
       }
+    ],
+    "19983:48526:rubika": []
+  },
+  "delivery_repair_claim": {
+    "key": "19983:48526",
+    "source_message_id": 19983,
+    "product_code": "48526",
+    "qa_message_id": 217,
+    "claim_id": "1dfa7845-6a9d-44a0-98f0-09779e62d13b",
+    "claimed_at": "2026-12-28T09:20:54.911971+00:00",
+    "status": "claimed",
+    "items": [
+      {
+        "destination": "rubika",
+        "attempt_number": 1,
+        "previous_status": "retry"
+      }
     ]
   },
-  "delivery_repair_claim": null,
   "delivery_self_heal_last_attempt_at": "2026-12-27T23:34:28.985293+00:00",
   "delivery_self_heal_last_attempt": {
     "key": "20628:45614",
