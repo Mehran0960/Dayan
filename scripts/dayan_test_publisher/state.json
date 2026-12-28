@@ -16649,16 +16649,24 @@
       "qa_delivery_error": "",
       "external_deliveries": {
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-28T15:28:53.678773+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "ReadTimeout",
+          "url": "https://www.aparat.com/v/urj2a03",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "75043076",
           "video_hash": "urj2a03",
-          "verification": {},
-          "completed_at": "2026-12-28T15:29:40.805160+00:00"
+          "verification": {
+            "verified": true,
+            "reason": "",
+            "title": "نیم بوت مردانه اسپرت اشبالت زیتونی Jiaxiang مدل 39699",
+            "process": "done",
+            "is_hidden": false,
+            "video_id": "75043076"
+          },
+          "completed_at": "2026-12-28T15:29:40.805160+00:00",
+          "last_verified_at": "2026-12-28T15:32:59.315483+00:00"
         },
         "filo": {
           "status": "retry",
@@ -25905,19 +25913,27 @@
           "completed_at": "2026-12-28T15:29:38.181826+00:00"
         },
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-28T15:28:53.678773+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "ReadTimeout",
+          "url": "https://www.aparat.com/v/urj2a03",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "75043076",
           "video_hash": "urj2a03",
-          "verification": {},
-          "completed_at": "2026-12-28T15:29:40.805160+00:00"
+          "verification": {
+            "verified": true,
+            "reason": "",
+            "title": "نیم بوت مردانه اسپرت اشبالت زیتونی Jiaxiang مدل 39699",
+            "process": "done",
+            "is_hidden": false,
+            "video_id": "75043076"
+          },
+          "completed_at": "2026-12-28T15:29:40.805160+00:00",
+          "last_verified_at": "2026-12-28T15:32:59.315483+00:00"
         }
       },
-      "updated_at": "2026-12-28T15:30:09.556215+00:00"
+      "updated_at": "2026-12-28T15:32:59.315506+00:00"
     },
     "20598:41264": {
       "source_message_id": 20598,
@@ -30406,8 +30422,8 @@
   "last_rubika_test_at": "2026-12-25T23:09:34.299054+03:30",
   "last_rubika_test_source_id": 21653,
   "last_rubika_test_product_code": "45638",
-  "delivery_self_heal_last_verify_at": "2026-12-28T14:50:49.960763+00:00",
-  "delivery_self_heal_last_verify_count": 0,
+  "delivery_self_heal_last_verify_at": "2026-12-28T15:33:00.713523+00:00",
+  "delivery_self_heal_last_verify_count": 1,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
@@ -35460,8 +35476,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 74,
-  "rubino_route_probe_last_api_host": "rubinog2c74.iranlms.ir",
+  "rubino_route_probe_cursor": 78,
+  "rubino_route_probe_last_api_host": "rubinog2c78.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
