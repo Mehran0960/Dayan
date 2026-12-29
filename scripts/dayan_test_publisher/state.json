@@ -17358,11 +17358,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "ماساژور شارژی کف پا مدل 39981",
             "process": "transferring",
             "is_hidden": false,
             "video_id": "75051283"
           },
-          "completed_at": "2026-12-29T05:51:03.164174+00:00"
+          "completed_at": "2026-12-29T05:51:03.164174+00:00",
+          "last_verified_at": "2026-12-29T05:52:44.889991+00:00"
         },
         "filo": {
           "status": "submitted_pending_approval",
@@ -27814,14 +27816,16 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "ماساژور شارژی کف پا مدل 39981",
             "process": "transferring",
             "is_hidden": false,
             "video_id": "75051283"
           },
-          "completed_at": "2026-12-29T05:51:03.164174+00:00"
+          "completed_at": "2026-12-29T05:51:03.164174+00:00",
+          "last_verified_at": "2026-12-29T05:52:44.889991+00:00"
         }
       },
-      "updated_at": "2026-12-29T05:51:03.574064+00:00"
+      "updated_at": "2026-12-29T05:52:44.890012+00:00"
     },
     "6251:45740": {
       "source_message_id": 6251,
@@ -31371,8 +31375,8 @@
   "last_rubika_test_at": "2026-12-25T23:09:34.299054+03:30",
   "last_rubika_test_source_id": 21653,
   "last_rubika_test_product_code": "45638",
-  "delivery_self_heal_last_verify_at": "2026-12-29T04:28:58.683622+00:00",
-  "delivery_self_heal_last_verify_count": 0,
+  "delivery_self_heal_last_verify_at": "2026-12-29T05:52:46.491513+00:00",
+  "delivery_self_heal_last_verify_count": 1,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
@@ -36456,8 +36460,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 65,
-  "rubino_route_probe_last_api_host": "rubinog2c65.iranlms.ir",
+  "rubino_route_probe_cursor": 69,
+  "rubino_route_probe_last_api_host": "rubinog2c69.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
