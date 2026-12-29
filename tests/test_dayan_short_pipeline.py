@@ -183,7 +183,7 @@ def test_recent_categories_can_be_recovered_from_legacy_product_records():
     ) == ["tools"]
 
 
-def test_silent_video_without_audio_stream_is_eligible_for_gentle_music(monkeypatch):
+def test_silent_video_without_audio_stream_is_classified_for_fallback(monkeypatch):
     monkeypatch.setattr(pipeline, "_has_audio", lambda _path: False)
     assert pipeline._source_audio_is_silent(pipeline.Path("silent.mp4")) is True
 
@@ -227,6 +227,24 @@ def test_source_audio_detection_fails_open_when_level_cannot_be_measured(monkeyp
         assert "preserved" in str(exc)
     else:
         raise AssertionError("unmeasurable audio must not be treated as silent")
+
+
+def test_source_audio_classification_keeps_silent_videos_eligible(monkeypatch):
+    monkeypatch.setattr(pipeline, "_source_audio_is_silent", lambda _path: True)
+    assert pipeline._classify_source_audio(pipeline.Path("silent.mp4")) == "silent"
+
+
+def test_source_audio_classification_marks_audible_tracks(monkeypatch):
+    monkeypatch.setattr(pipeline, "_source_audio_is_silent", lambda _path: False)
+    assert pipeline._classify_source_audio(pipeline.Path("spoken.mp4")) == "audible"
+
+
+def test_source_audio_classification_fails_open_when_inspection_unavailable(monkeypatch):
+    def unavailable(_path):
+        raise RuntimeError("inspection unavailable")
+
+    monkeypatch.setattr(pipeline, "_source_audio_is_silent", unavailable)
+    assert pipeline._classify_source_audio(pipeline.Path("unknown.mp4")) == "unknown"
 
 
 def test_gentle_original_music_is_a_valid_soft_pcm_track(tmp_path):
