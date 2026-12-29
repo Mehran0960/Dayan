@@ -952,6 +952,110 @@ def test_required_facts_fall_back_to_exact_source_title_and_explicit_compact_pri
     ) == "۴۹۹،۰۰۰ تومان"
 
 
+def test_live_iran_gajet_product_page_overrides_source_and_historical_title_price(monkeypatch):
+    fetched_urls = []
+    monkeypatch.setattr(
+        pipeline.engine,
+        "make_affiliate_url",
+        lambda _base, ref: f"https://irangajet.affdn.ir/{ref['route']}/{ref['code']}",
+    )
+    def fetch_exact(url):
+        fetched_urls.append(url)
+        return {
+            "title": "چراغ اضطراری شارژی مدل X12",
+            "discounted_price": 2_349_000,
+            "original_price": 2_990_000,
+        }
+    monkeypatch.setattr(pipeline.engine, "fetch_product_details", fetch_exact)
+
+    details = pipeline._resolve_required_product_facts(
+        {"route": "fastcart", "code": "51674"},
+        "https://irangajet.affdn.ir",
+        {
+            "title": "عنوان موقت از کپشن",
+            "discounted_price": 1_999_000,
+            "original_price": None,
+            "source_title_unverified": True,
+        },
+        "لینک کد 51674 را در اینجا وارد کنید\\n#اینستاگرام",
+        state={
+            "review_shorts": [{
+                "product_code": "51674",
+                "product_title": "عنوان قدیمی ذخیره‌شده",
+                "published_at": "2026-01-01T00:00:00+00:00",
+            }]
+        },
+    )
+
+    assert fetched_urls == ["https://irangajet.affdn.ir/fastcart/51674"]
+    assert details["title"] == "چراغ اضطراری شارژی مدل X12"
+    assert details["title_source"] == "exact_live_irangajet_product_page"
+    assert details["discounted_price"] == 2_349_000
+    assert details["price_source"] == "exact_live_irangajet_product_page"
+
+
+def test_live_exact_product_sms_lookup_precedes_historical_sms_record(monkeypatch):
+    observed = []
+    monkeypatch.setattr(
+        pipeline,
+        "_historical_sms_order_for_product",
+        lambda code, state: {
+            "sms_code": "999999",
+            "sms_number": "100081",
+            "instruction": "ثبت سفارش : ارسال عدد ۹۹۹۹۹۹ به شماره ۱۰۰۰۸۱",
+        },
+    )
+    def live_lookup(code, store_base):
+        observed.append((code, store_base))
+        return {
+            "sms_code": "123456",
+            "sms_number": "100081",
+            "instruction": "ثبت سفارش : ارسال عدد ۱۲۳۴۵۶ به شماره ۱۰۰۰۸۱",
+            "banner_caption": "verified live product banner",
+        }
+    monkeypatch.setattr(pipeline, "fetch_sms_order_details", live_lookup)
+
+    result = pipeline._resolve_sms_order_for_product(
+        "51674",
+        "لینک کد 51674 را در اینجا وارد کنید",
+        {},
+        "https://irangajet.affdn.ir",
+        lookup_budget={"used": 0, "limit": 72},
+    )
+
+    assert observed == [("51674", "https://irangajet.affdn.ir")]
+    assert result["sms_code"] == "123456"
+
+
+def test_live_source_catalog_merge_keeps_uncached_product_code_caption():
+    from dayan_test_publisher import relay as engine
+
+    caption = (
+        "لینک کد 51674 را در اینجا واردک نید\\n"
+        "محتوا #اینستاگرام\\n"
+        "همکاران عزیزم این سبک محتوا جدید و ترند رو اجرا کنید"
+    )
+    live = {
+        "source_message_id": 21850,
+        "source_date": "2026-12-29T10:00:00+00:00",
+        "source_caption": caption,
+        "product_refs": engine.extract_product_refs(caption),
+        "video_url": "https://telesco.pe/live-only-product-code.mp4",
+    }
+    cached = [{
+        "source_message_id": 21700,
+        "source_caption": "کپشن قدیمی بدون ref ساختاریافته",
+        "product_refs": [],
+        "source_video_available": True,
+    }]
+
+    merged = pipeline._merge_video_catalog_posts(cached, [live])
+
+    assert [item["source_message_id"] for item in merged] == [21850, 21700]
+    assert merged[0]["product_refs"] == [{"route": "fastcart", "code": "51674"}]
+    assert merged[0]["video_url"] == "https://telesco.pe/live-only-product-code.mp4"
+
+
 def test_remaining_video_candidates_excludes_only_the_chosen_source_and_keeps_rank_order():
     from scripts.dayan_short_pipeline import _remaining_video_candidates
 
