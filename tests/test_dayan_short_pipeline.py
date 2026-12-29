@@ -989,7 +989,7 @@ def test_live_iran_gajet_product_page_overrides_source_and_historical_title_pric
 
     assert fetched_urls == ["https://irangajet.affdn.ir/fastcart/51674"]
     assert details["title"] == "چراغ اضطراری شارژی مدل X12"
-    assert details["title_source"] == "exact_live_irangajet_product_page"
+    assert details["title_source"] == "exact_product_page"
     assert details["discounted_price"] == 2_349_000
     assert details["price_source"] == "exact_live_irangajet_product_page"
 
@@ -2802,24 +2802,32 @@ def test_exact_sms_cache_requeues_only_unpublished_product_groups_marked_seen_af
     assert state["video_cycle_seen_source_ids"] == [21765, 20424]
 
 
-def test_source_caption_sms_code_is_used_before_history_or_live_lookup(monkeypatch):
+def test_live_product_sms_code_is_used_before_source_caption_or_history(monkeypatch):
     from scripts import dayan_short_pipeline as pipeline
 
+    observed = []
     monkeypatch.setattr(
         pipeline, "_historical_sms_order_for_product",
         lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("history should not be needed")),
     )
-    monkeypatch.setattr(
-        pipeline, "fetch_sms_order_details",
-        lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("live lookup should not be needed")),
-    )
+    def live_lookup(product_code, store_base):
+        observed.append((product_code, store_base))
+        return {
+            "sms_code": "7654321",
+            "sms_number": "100081",
+            "instruction": "ثبت سفارش : ارسال عدد 7654321 به شماره 100081",
+            "banner_caption": "exact product SMS banner",
+        }
+    monkeypatch.setattr(pipeline, "fetch_sms_order_details", live_lookup)
+
     order = pipeline._resolve_sms_order_for_product(
         "12345",
-        "نام محصول\nارسال عدد 1189602 به شماره 100081",
+        "نام محصول\\nارسال عدد 1189602 به شماره 100081",
         {},
         "https://irangajet.affdn.ir",
     )
-    assert order["sms_code"] == "1189602"
+    assert observed == [("12345", "https://irangajet.affdn.ir")]
+    assert order["sms_code"] == "7654321"
     assert order["sms_number"] == "100081"
 
 
