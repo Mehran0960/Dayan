@@ -1267,7 +1267,7 @@ def _resolve_required_product_facts(
                     and is_likely_product_name(page_title, max_length=85)
                 ):
                     title = page_title
-                    details["title_source"] = "exact_live_irangajet_product_page"
+                    details["title_source"] = "exact_product_page"
 
                 page_price = (
                     page_details.get("discounted_price")
