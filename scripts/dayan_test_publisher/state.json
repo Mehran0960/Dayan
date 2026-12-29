@@ -838,7 +838,21 @@
     480,
     434,
     432,
-    430
+    430,
+    21752,
+    20428,
+    10765,
+    10098,
+    6294,
+    4412,
+    4329,
+    4176,
+    3783,
+    3528,
+    484,
+    483,
+    478,
+    21762
   ],
   "video_cycle_seen_product_codes": [
     "51792",
@@ -1411,7 +1425,21 @@
     "30657",
     "26054",
     "29102",
-    "29074"
+    "29074",
+    "51668",
+    "48773",
+    "46912",
+    "46935",
+    "45886",
+    "42227",
+    "42085",
+    "41893",
+    "41265",
+    "39229",
+    "30648",
+    "30545",
+    "30483",
+    "51240"
   ],
   "video_cycle_number": 4,
   "video_cycle_initialized": true,
@@ -6601,114 +6629,6 @@
     }
   },
   "review_shorts": [
-    {
-      "source_message_id": 21765,
-      "product_code": "51792",
-      "product_title": "نیم بوت مردانه روزمره چرم مصنوعی قهوه ای مدل 51792",
-      "product_category": "footwear",
-      "product_main_category": "fashion",
-      "destination": "@testeentesharedayan",
-      "destination_message_id": 154,
-      "published_at": "2026-12-26T12:22:19.249177+03:30",
-      "source_republish_count": 2,
-      "is_source_replay": true,
-      "archive_cycle_replay": false,
-      "sms_code": "1189602",
-      "sms_number": "100081",
-      "quality_status": "awaiting_owner_review",
-      "qa_delivery_status": "sent",
-      "qa_delivery_error": "",
-      "external_deliveries": {
-        "aparat": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-26T08:51:50.930037+00:00",
-          "url": "https://www.aparat.com/v/xra2259",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "75001728",
-          "video_hash": "xra2259",
-          "verification": {
-            "verified": true,
-            "reason": "",
-            "process": "done",
-            "is_hidden": false,
-            "video_id": "75001728"
-          },
-          "completed_at": "2026-12-26T08:52:11.663972+00:00"
-        },
-        "filo": {
-          "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-26T08:51:50.930405+00:00",
-          "url": "https://ifilo.net/v/jifnfb3",
-          "visibility": "pending_review",
-          "error_code": "",
-          "attempt_started": true,
-          "http_status": 200,
-          "submission_started": true,
-          "completed_at": "2026-12-26T08:52:17.088219+00:00"
-        },
-        "youtube": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-26T08:51:50.931735+00:00",
-          "url": "https://www.youtube.com/shorts/Jws2r-8-yaA",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "Jws2r-8-yaA",
-          "completed_at": "2026-12-26T08:51:52.347108+00:00"
-        },
-        "telegram": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-26T08:51:50.932390+00:00",
-          "url": "https://t.me/OfferChin/2637",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "2637",
-          "completed_at": "2026-12-26T08:51:52.220473+00:00"
-        },
-        "bale": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-26T08:51:50.933280+00:00",
-          "url": "",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "3711",
-          "completed_at": "2026-12-26T08:51:52.770511+00:00"
-        },
-        "rubika": {
-          "status": "manual_attention",
-          "attempted_at": "2026-12-26T08:51:50.933689+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "rubika_video_upload_status_invalid_input",
-          "attempt_started": true,
-          "submission_started": false,
-          "completed_at": "2026-12-26T08:52:19.195704+00:00",
-          "manual_attention_at": "2026-12-26T08:54:08.428583+00:00"
-        },
-        "eitaa": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-26T08:51:50.933955+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-26T08:51:50.933965+00:00"
-        },
-        "rubino": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-26T08:51:50.939186+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-26T08:51:50.939199+00:00"
-        }
-      }
-    },
     {
       "source_message_id": 21724,
       "product_code": "48671",
@@ -17558,6 +17478,113 @@
           "completed_at": "2026-12-29T07:23:55.729134+00:00"
         }
       }
+    },
+    {
+      "source_message_id": 21762,
+      "product_code": "51240",
+      "product_title": "ست سویشرت و شلوار مردانه نرمال طرح دار اسپان سفید Nike مدل 51240",
+      "product_category": "clothing",
+      "product_main_category": "fashion",
+      "destination": "@testeentesharedayan",
+      "destination_message_id": 249,
+      "published_at": "2026-12-29T13:23:15.408293+03:30",
+      "source_republish_count": 1,
+      "is_source_replay": true,
+      "archive_cycle_replay": false,
+      "sms_code": "1189603",
+      "sms_number": "100081",
+      "quality_status": "awaiting_owner_review",
+      "qa_delivery_status": "sent",
+      "qa_delivery_error": "",
+      "external_deliveries": {
+        "aparat": {
+          "status": "uploaded_unverified_visibility",
+          "attempted_at": "2026-12-29T09:52:13.536599+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "title_or_public_processing_check_failed",
+          "attempt_started": true,
+          "video_id": "75055211",
+          "video_hash": "mfyfrt7",
+          "verification": {
+            "verified": false,
+            "reason": "title_or_public_processing_check_failed",
+            "process": "fail",
+            "is_hidden": false,
+            "video_id": "75055211"
+          },
+          "completed_at": "2026-12-29T09:53:15.367127+00:00"
+        },
+        "filo": {
+          "status": "submitted_pending_approval",
+          "attempted_at": "2026-12-29T09:52:13.536840+00:00",
+          "url": "https://ifilo.net/v/kUSc3Ys",
+          "visibility": "pending_review",
+          "error_code": "",
+          "attempt_started": true,
+          "http_status": 200,
+          "submission_started": true,
+          "completed_at": "2026-12-29T09:52:45.080979+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-29T09:52:13.538081+00:00",
+          "url": "https://www.youtube.com/shorts/wlOc3sAKIQQ",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "wlOc3sAKIQQ",
+          "completed_at": "2026-12-29T09:52:15.732759+00:00"
+        },
+        "telegram": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-29T09:52:13.538330+00:00",
+          "url": "https://t.me/OfferChin/2731",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "2731",
+          "completed_at": "2026-12-29T09:52:15.143859+00:00"
+        },
+        "bale": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-29T09:52:13.538549+00:00",
+          "url": "",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "3853",
+          "completed_at": "2026-12-29T09:52:15.349007+00:00"
+        },
+        "rubika": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-29T09:52:13.539617+00:00",
+          "url": "https://rubika.ir/offerchin",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "2024282518768588651",
+          "completed_at": "2026-12-29T09:52:45.626053+00:00"
+        },
+        "eitaa": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-29T09:52:13.539956+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-29T09:52:13.539966+00:00"
+        },
+        "rubino": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-29T09:52:13.556588+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-29T09:52:13.556600+00:00"
+        }
+      }
     }
   ],
   "short_rejected_source_ids": [
@@ -17675,7 +17702,7 @@
     21764,
     21765
   ],
-  "consecutive_publish_failures": 15,
+  "consecutive_publish_failures": 0,
   "pending_review_caption_refresh_ids": [],
   "last_caption_refresh_at": "2026-12-18T22:58:41.244718+03:30",
   "last_caption_refresh_attempt_at": "2026-12-18T22:58:41.245238+03:30",
@@ -24352,105 +24379,93 @@
       "destinations": {
         "eitaa": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-23T15:19:57.472019+00:00",
+          "attempted_at": "2026-12-29T09:52:13.539956+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-23T15:19:57.472027+00:00"
+          "completed_at": "2026-12-29T09:52:13.539966+00:00"
         },
         "rubino": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-23T15:19:57.487625+00:00",
+          "attempted_at": "2026-12-29T09:52:13.556588+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-23T15:19:57.487641+00:00"
+          "completed_at": "2026-12-29T09:52:13.556600+00:00"
         },
         "youtube": {
           "status": "uploaded",
-          "attempted_at": "2026-12-23T15:19:57.468324+00:00",
-          "url": "https://www.youtube.com/shorts/78qol69JLzQ",
+          "attempted_at": "2026-12-29T09:52:13.538081+00:00",
+          "url": "https://www.youtube.com/shorts/wlOc3sAKIQQ",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "78qol69JLzQ",
-          "completed_at": "2026-12-23T15:19:59.122495+00:00"
+          "video_id": "wlOc3sAKIQQ",
+          "completed_at": "2026-12-29T09:52:15.732759+00:00"
         },
         "telegram": {
           "status": "uploaded",
-          "attempted_at": "2026-12-23T15:19:57.469826+00:00",
-          "url": "https://t.me/OfferChin/2573",
+          "attempted_at": "2026-12-29T09:52:13.538330+00:00",
+          "url": "https://t.me/OfferChin/2731",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "2573",
-          "completed_at": "2026-12-23T15:19:59.253494+00:00"
+          "message_id": "2731",
+          "completed_at": "2026-12-29T09:52:15.143859+00:00"
         },
         "bale": {
           "status": "uploaded",
-          "attempted_at": "2026-12-23T15:19:57.471487+00:00",
+          "attempted_at": "2026-12-29T09:52:13.538549+00:00",
           "url": "",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "3605",
-          "completed_at": "2026-12-23T15:19:59.796141+00:00"
+          "message_id": "3853",
+          "completed_at": "2026-12-29T09:52:15.349007+00:00"
         },
         "filo": {
-          "status": "retry",
-          "attempted_at": "2026-12-23T15:19:57.467463+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "filo_login_api_rejected",
+          "status": "submitted_pending_approval",
+          "attempted_at": "2026-12-29T09:52:13.536840+00:00",
+          "url": "https://ifilo.net/v/kUSc3Ys",
+          "visibility": "pending_review",
+          "error_code": "",
           "attempt_started": true,
-          "submission_started": false,
-          "completed_at": "2026-12-23T15:20:12.386495+00:00"
+          "http_status": 200,
+          "submission_started": true,
+          "completed_at": "2026-12-29T09:52:45.080979+00:00"
         },
         "rubika": {
-          "status": "manual_attention",
-          "attempted_at": "2026-12-23T15:23:38.154909+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "rubika_video_upload_request_rejected",
+          "status": "uploaded",
+          "attempted_at": "2026-12-29T09:52:13.539617+00:00",
+          "url": "https://rubika.ir/offerchin",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
-          "submission_started": false,
-          "completed_at": "2026-12-23T15:24:08.427493+00:00",
-          "repair_attempt_count": 1,
-          "repair_history": [
-            {
-              "at": "2026-12-23T15:24:08.427935+00:00",
-              "attempt_number": 1,
-              "status": "retry",
-              "error_code": "rubika_video_upload_request_rejected",
-              "submission_started": false
-            }
-          ],
-          "manual_attention_at": "2026-12-24T06:46:49.495920+00:00"
+          "message_id": "2024282518768588651",
+          "completed_at": "2026-12-29T09:52:45.626053+00:00"
         },
         "aparat": {
           "status": "uploaded_unverified_visibility",
-          "attempted_at": "2026-12-23T15:19:57.467076+00:00",
+          "attempted_at": "2026-12-29T09:52:13.536599+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "title_or_public_processing_check_failed",
           "attempt_started": true,
-          "video_id": "74956496",
-          "video_hash": "ypauu75",
+          "video_id": "75055211",
+          "video_hash": "mfyfrt7",
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
-            "title": "ست سویشرت و شلوار مردانه نرمال طرح دار اسپان سفید Nike مدل 51240",
             "process": "fail",
-            "is_hidden": null,
-            "video_id": "74956496"
+            "is_hidden": false,
+            "video_id": "75055211"
           },
-          "completed_at": "2026-12-23T15:21:00.988537+00:00",
-          "last_verified_at": "2026-12-24T10:03:39.357778+00:00"
+          "completed_at": "2026-12-29T09:53:15.367127+00:00"
         }
       },
-      "updated_at": "2026-12-24T10:03:39.357802+00:00"
+      "updated_at": "2026-12-29T09:53:15.367227+00:00"
     },
     "21759:51635": {
       "source_message_id": 21759,
@@ -31440,9 +31455,9 @@
       "updated_at": "2026-12-29T03:48:21.218594+00:00"
     }
   },
-  "last_published_at": "2026-12-29T10:54:57.947252+03:30",
-  "last_destination_message_id": "248",
-  "last_publish_success_at": "2026-12-29T10:54:57.946967+03:30",
+  "last_published_at": "2026-12-29T13:23:15.408551+03:30",
+  "last_destination_message_id": "249",
+  "last_publish_success_at": "2026-12-29T13:23:15.408293+03:30",
   "publish_error_history": [
     {
       "at": "2026-12-29T12:14:16.386777+03:30",
@@ -32810,7 +32825,7 @@
     "21731": "2026-12-26T13:46:26.599484+03:30",
     "21752": "2026-12-25T23:11:30.952514+03:30",
     "21759": "2026-12-23T19:52:16.040394+03:30",
-    "21762": "2026-12-23T18:51:01.006599+03:30",
+    "21762": "2026-12-29T13:23:15.408293+03:30",
     "21764": "2026-12-19T08:35:26.654079+03:30",
     "21765": "2026-12-26T12:22:19.249177+03:30",
     "21778": "2026-12-19T20:06:39.097091+03:30",
@@ -32955,7 +32970,7 @@
     "21731": 1,
     "21752": 0,
     "21759": 0,
-    "21762": 0,
+    "21762": 1,
     "21765": 2,
     "21455": 0,
     "20916": 0,
@@ -32969,7 +32984,7 @@
     "5610": 0,
     "3775": 0
   },
-  "filo_account_login_attempted_at": "2026-12-29T07:23:55.717548+00:00",
+  "filo_account_login_attempted_at": "2026-12-29T09:52:13.536840+00:00",
   "filo_login_last_failure_at": "2026-12-25T12:51:27.104920+00:00",
   "product_last_published_at": {
     "35144": "2026-12-28T23:15:09.455749+03:30",
@@ -33070,7 +33085,7 @@
     "50713": "2026-12-26T15:11:11.048965+03:30",
     "50821": "2026-12-27T03:17:56.848406+03:30",
     "50898": "2026-12-27T04:41:59.233119+03:30",
-    "51240": "2026-12-23T18:51:01.006599+03:30",
+    "51240": "2026-12-29T13:23:15.408293+03:30",
     "51366": "2026-12-26T19:36:04.664353+03:30",
     "51635": "2026-12-23T19:52:16.040394+03:30",
     "51668": "2026-12-25T23:11:30.952514+03:30",
@@ -38997,13 +39012,6 @@
   },
   "product_category_publish_history": [
     {
-      "product_code": "51792",
-      "product_title": "نیم بوت مردانه روزمره چرم مصنوعی قهوه ای مدل 51792",
-      "product_category": "footwear",
-      "product_main_category": "fashion",
-      "published_at": "2026-12-26T12:22:19.249177+03:30"
-    },
-    {
       "product_code": "48671",
       "product_title": "هیتر برقی دیواری مدل 48671",
       "product_category": "other",
@@ -39695,9 +39703,16 @@
       "product_category": "other",
       "product_main_category": "other",
       "published_at": "2026-12-29T10:54:57.946967+03:30"
+    },
+    {
+      "product_code": "51240",
+      "product_title": "ست سویشرت و شلوار مردانه نرمال طرح دار اسپان سفید Nike مدل 51240",
+      "product_category": "clothing",
+      "product_main_category": "fashion",
+      "published_at": "2026-12-29T13:23:15.408293+03:30"
     }
   ],
-  "last_publish_duration_seconds": 244,
+  "last_publish_duration_seconds": 289,
   "product_price_backoff": {},
   "delivery_self_heal_last_batch_at": "2026-12-28T20:26:31.420853+00:00",
   "delivery_self_heal_last_batch": {
@@ -39709,7 +39724,7 @@
       "rubika": "retry"
     }
   },
-  "filo_account_login_last_success_at": "2026-12-29T07:24:24.290831+00:00",
+  "filo_account_login_last_success_at": "2026-12-29T09:52:45.081093+00:00",
   "test_sent_source_ids": [
     21765
   ],
@@ -39773,10 +39788,5 @@
     21757,
     21759,
     21762
-  ],
-  "last_publish_error": {
-    "at": "2026-12-29T13:17:23.253511+03:30",
-    "error_type": "RuntimeError",
-    "summary": "No publication was completed; inspect source-media and destination diagnostics and the candidate diagnostic codes above."
-  }
+  ]
 }
