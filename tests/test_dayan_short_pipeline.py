@@ -1027,6 +1027,36 @@ def test_live_exact_product_sms_lookup_precedes_historical_sms_record(monkeypatc
     assert result["sms_code"] == "123456"
 
 
+def test_each_publication_scans_live_telegram_with_the_expanded_page_window(monkeypatch):
+    from datetime import datetime, timezone
+    from dayan_test_publisher import relay as engine
+
+    observed = {}
+    caption = "لینک کد 51674 را در اینجا وارد کنید"
+    source = {
+        "source_message_id": 21851,
+        "source_caption": caption,
+        "product_refs": engine.extract_product_refs(caption),
+        "video_url": "https://telesco.pe/live-product.mp4",
+    }
+    def fake_fetch(**kwargs):
+        observed.update(kwargs)
+        return [source], 1, False
+
+    monkeypatch.setattr(pipeline.engine, "fetch_archive_batch", fake_fetch)
+    posts = pipeline._fetch_live_source_video_posts(
+        datetime(2026, 12, 29, tzinfo=timezone.utc)
+    )
+
+    assert observed == {
+        "before_id": None,
+        "max_pages": pipeline.LIVE_SOURCE_SCAN_MAX_PAGES,
+        "max_posts": pipeline.LIVE_SOURCE_SCAN_MAX_POSTS,
+    }
+    assert posts[0]["source_message_id"] == 21851
+    assert posts[0]["product_refs"] == [{"route": "fastcart", "code": "51674"}]
+
+
 def test_live_source_catalog_merge_keeps_uncached_product_code_caption():
     from dayan_test_publisher import relay as engine
 
