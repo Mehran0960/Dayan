@@ -469,6 +469,17 @@ def test_dayans_standalone_final_product_code_is_recognized_without_misreading_p
     assert engine.extract_product_refs(
         "برای اطلاعات بیشتر، لینک کد: 51669"
     ) == [{"route": "fastcart", "code": "51669"}]
+    instagram_reel_caption = (
+        "لینک کد 51674 را در اینجا واردک نید\\n"
+        "محتوا #اینستاگرام\\n"
+        "همکاران عزیزم این سبک محتوا جدید و ترند رو اجرا کنید\\n"
+        "کاملا جدید و شخصیسازی شده در دایان\\n"
+        "محتوا ماده انتشار\\n"
+        "مناسب سبک ریلز به صورت ترال - استوری"
+    )
+    assert engine.extract_product_refs(instagram_reel_caption) == [
+        {"route": "fastcart", "code": "51674"}
+    ]
     assert engine.extract_product_refs(
         "قیمت محصول 51668 تومان؛ ارسال فوری"
     ) == []
@@ -672,6 +683,22 @@ def test_caption_matches_owner_template_exactly_and_keeps_all_blank_lines():
     assert "ویژگی کاربردی محصول" not in caption
     assert "کد محصول:" not in caption
     assert caption.endswith("\n\n")
+
+
+def test_standard_caption_accepts_the_exact_product_lead_purchase_route():
+    title = "هندزفری بلوتوثی مدل 51366"
+    url = "https://irangajet.affdn.ir/lead/51366"
+    caption = build_short_caption(
+        title,
+        "لینک کد 51366 را در اینجا وارد کنید #اینستاگرام",
+        url,
+        product_details={"title": title, "discounted_price": 1439000},
+        product_code="51366",
+        sms_instruction="ثبت سفارش : ارسال عدد ۱۱۸۹۶۰۱ به شماره ۱۰۰۰۸۱",
+    )
+
+    assert url in caption
+    pipeline._validate_standard_caption_structure(caption, title)
 
 
 def test_code_entry_cta_is_never_a_meaningful_product_title():
