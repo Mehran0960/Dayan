@@ -977,7 +977,7 @@ def test_live_iran_gajet_product_page_overrides_source_and_historical_title_pric
             "original_price": None,
             "source_title_unverified": True,
         },
-        "لینک کد 51674 را در اینجا وارد کنید\\n#اینستاگرام",
+        "لینک کد 51674 را در اینجا وارد کنید\n#اینستاگرام",
         state={
             "review_shorts": [{
                 "product_code": "51674",
@@ -1061,8 +1061,8 @@ def test_live_source_catalog_merge_keeps_uncached_product_code_caption():
     from dayan_test_publisher import relay as engine
 
     caption = (
-        "لینک کد 51674 را در اینجا واردک نید\\n"
-        "محتوا #اینستاگرام\\n"
+        "لینک کد 51674 را در اینجا واردک نید\n"
+        "محتوا #اینستاگرام\n"
         "همکاران عزیزم این سبک محتوا جدید و ترند رو اجرا کنید"
     )
     live = {
