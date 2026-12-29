@@ -4207,18 +4207,17 @@ def _rank_candidates_for_publication_cycle(
                     continue
                 cooling_down_product_codes.add(str(code))
 
-    # Source videos from Dayan_video have already passed upstream review.
-    # Historical OCR, title-alignment and clip-length rejections are no longer
-    # allowed to permanently remove them from the publication rotation.
-    # Older builds also rejected silent clips; release that legacy exclusion because
-    # source audio is a preference, not an eligibility requirement.
-    legacy_audio_rejections = state.pop("silent_audio_rejected_source_ids", [])
-    if isinstance(legacy_audio_rejections, (list, tuple, set)) and legacy_audio_rejections:
-        print(
-            "DAYAN_LEGACY_AUDIO_REJECTIONS_RELEASED "
-            f"count={len(legacy_audio_rejections)}; silent_source_videos_are_eligible=true"
-        )
-    rejected_source_ids = []
+    # Source videos from Dayan_video are authoritative, but inaudible clips
+    # are never publication candidates. Keep confirmed-silent IDs rejected in
+    # both the regular and archive-cycle ranking paths.
+    silent_audio_rejections = state.get("silent_audio_rejected_source_ids", [])
+    if not isinstance(silent_audio_rejections, (list, tuple, set)):
+        silent_audio_rejections = []
+    rejected_source_ids = {
+        int(value) for value in silent_audio_rejections
+        if str(value).strip().isdigit()
+    }
+    rejected_source_ids.update(_active_audio_inspection_backoff_source_ids(state, now))
     unresolved_rubino_codes = state.get("rubino_unresolved_product_codes", [])
     if not isinstance(unresolved_rubino_codes, (list, tuple, set)):
         unresolved_rubino_codes = []
