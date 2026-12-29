@@ -1981,10 +1981,14 @@ def fetch_product_details(affiliate_url):
             }
         details = extract_product_details(response.text, page_url=response.url)
 
-        # Some FastCart pages expose only the store heading. For metadata only,
-        # try the matching Lead route for the same product code; keep the user's
-        # original affiliate route for purchase/conversion tracking.
-        if not details.get("title") or is_generic_store_title(details.get("title")):
+        # Some FastCart/Lead pages expose only partial metadata. For title or
+        # price gaps, try the other route for the same exact product code; keep
+        # the user's original affiliate route for purchase/conversion tracking.
+        if (
+            not details.get("title")
+            or is_generic_store_title(details.get("title"))
+            or not (details.get("discounted_price") or details.get("original_price"))
+        ):
             parsed = urlparse(affiliate_url)
             match = re.fullmatch(r"/(fastcart|lead)/(\d{4,8})/?", parsed.path or "")
             if match and parsed.scheme == "https" and parsed.hostname:
