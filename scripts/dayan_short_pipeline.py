@@ -76,6 +76,8 @@ CATEGORY_DIVERSITY_SOURCE_WINDOW_HOURS = 168  # Retained for compatibility; no h
 ARCHIVE_RECHECK_INTERVAL_HOURS = 24  # Revisit prior price/alignment failures once a day during archive rotation.
 VIDEO_FINGERPRINT_HISTORY_MAX = 2000
 VIDEO_CATALOG_FILE = ROOT / "data" / "dayan_video_catalog.json"
+LIVE_SOURCE_SCAN_MAX_PAGES = 140  # Read the live public channel newest-first on every publication cycle.
+LIVE_SOURCE_SCAN_MAX_POSTS = 2800  # Catalog is supplemental; live Telegram metadata has priority.
 
 
 class SmsOrderLookupError(RuntimeError):
@@ -317,23 +319,12 @@ def _resolve_sms_order_for_product(
     store_base: str,
     lookup_budget: dict | None = None,
 ) -> dict[str, str] | None:
-    """Resolve the current video's SMS order without allowing it to block other products."""
+    """Resolve the current SMS code live for this exact product before any historical fallback."""
     code = str(product_code or "").strip()
+    if not re.fullmatch(r"\d{4,8}", code):
+        return None
 
-    # First trust an explicit instruction in the exact source post.
-    order = extract_sms_order_details(source_caption)
-    if order:
-        order["banner_caption"] = None
-        return order
-
-    # Then reuse only history/cache entries for the same product ID.
-    order = _historical_sms_order_for_product(code, state)
-    if order:
-        print(f"DAYAN_SMS_HISTORICAL_PRODUCT_MATCH product_code={code} exact_product_only=true")
-        return order
-
-    # Finally make a best-effort live lookup. Bound calls so a large archive
-    # cannot keep one publication run alive indefinitely.
+    budget_exhausted = False
     if isinstance(lookup_budget, dict):
         try:
             used = max(0, int(lookup_budget.get("used", 0) or 0))
@@ -341,19 +332,51 @@ def _resolve_sms_order_for_product(
         except (TypeError, ValueError, OverflowError):
             used, limit = 0, SMS_ORDER_MAX_LOOKUPS_PER_RUN
         if used >= limit:
-            raise SmsOrderLookupBudgetExhausted("dayan_sms_lookup_budget_exhausted")
-        lookup_budget["used"] = used + 1
-    try:
-        order = fetch_sms_order_details(code, store_base)
-        if isinstance(order, dict) and extract_sms_order_details(order.get("instruction") or ""):
-            order.setdefault("banner_caption", None)
-            return order
-    except Exception as exc:
+            budget_exhausted = True
+        else:
+            lookup_budget["used"] = used + 1
+
+    # The current product-specific Instagram banner is authoritative. The
+    # request is filtered by both product ID and the configured IranGajet shop.
+    if not budget_exhausted:
+        try:
+            order = fetch_sms_order_details(code, store_base)
+            if isinstance(order, dict) and extract_sms_order_details(order.get("instruction") or ""):
+                order.setdefault("banner_caption", None)
+                print(
+                    f"DAYAN_SMS_LIVE_PRODUCT_MATCH product_code={code} "
+                    "source=product_scoped_banner_api; historical_fallback=false"
+                )
+                return order
+        except Exception as exc:
+            print(
+                "DAYAN_SMS_LIVE_LOOKUP_UNAVAILABLE "
+                f"product_code={code} error_type={type(exc).__name__}; "
+                "checking only exact-product verified fallbacks."
+            )
+
+    # Reuse an older record only when it is tied to this exact product ID.
+    order = _historical_sms_order_for_product(code, state)
+    if order:
         print(
-            "DAYAN_SMS_LOOKUP_UNAVAILABLE "
-            f"product_code={code} error_type={type(exc).__name__}; "
-            "skipping this product and continuing with the next source candidate."
+            f"DAYAN_SMS_HISTORICAL_PRODUCT_FALLBACK product_code={code} "
+            "exact_product_only=true live_lookup_attempted=true"
         )
+        return order
+
+    # A source-caption SMS instruction is an exact-source fallback, never a
+    # substitute from a different product or a generic phone/code number.
+    order = extract_sms_order_details(source_caption)
+    if order:
+        order["banner_caption"] = None
+        print(
+            f"DAYAN_SMS_SOURCE_CAPTION_FALLBACK product_code={code} "
+            "exact_source_post=true live_lookup_attempted=true"
+        )
+        return order
+
+    if budget_exhausted:
+        raise SmsOrderLookupBudgetExhausted("dayan_sms_lookup_budget_exhausted")
     return None
 
 
@@ -1206,7 +1229,7 @@ def _resolve_required_product_facts(
     source_caption: str,
     state: dict | None = None,
 ) -> dict:
-    """Resolve a real product name without letting a source-video hook become the identity."""
+    """Resolve title and price from the exact live IranGajet product page first."""
     details = dict(product_details) if isinstance(product_details, dict) else {}
     title = str(details.get("title") or "").strip()
     source_title_unverified = bool(details.pop("source_title_unverified", False))
@@ -1222,14 +1245,17 @@ def _resolve_required_product_facts(
         title = ""
 
     product_code = str(product_ref.get("code") or "").strip()
-    if source_title_unverified and not title:
-        title = _historical_verified_product_title(state, product_code)
-        if title:
-            print(f"DAYAN_TITLE_HISTORY_FALLBACK product_code={product_code} exact_product_history=yes")
-
     raw_price = details.get("discounted_price") or details.get("original_price")
-    force_exact_page_title = source_title_unverified and not title
-    if force_exact_page_title or not title or not _format_full_price_toman(raw_price):
+
+    # Every live Telegram product-code candidate is checked against its exact
+    # IranGajet product URL. A source hook, old history, or source-caption price
+    # must not suppress the current product-page lookup.
+    must_read_exact_product_page = (
+        source_title_unverified
+        or not title
+        or not _format_full_price_toman(raw_price)
+    )
+    if must_read_exact_product_page:
         try:
             exact_product_url = engine.make_affiliate_url(product_store_base, product_ref)
             page_details = engine.fetch_product_details(exact_product_url)
@@ -1240,37 +1266,48 @@ def _resolve_required_product_facts(
                     and not _is_promotional_product_title(page_title)
                     and is_likely_product_name(page_title, max_length=85)
                 ):
-                    # The exact product page is authoritative; never retain an unverified source hook.
                     title = page_title
-                    details["title_source"] = "exact_product_page"
-                if not _format_full_price_toman(raw_price):
-                    raw_price = page_details.get("discounted_price") or page_details.get("original_price")
+                    details["title_source"] = "exact_live_irangajet_product_page"
+
+                page_price = (
+                    page_details.get("discounted_price")
+                    or page_details.get("original_price")
+                )
+                if _format_full_price_toman(page_price):
+                    raw_price = page_price
+                    details["price_source"] = "exact_live_irangajet_product_page"
         except Exception as exc:
             print(
                 "DAYAN_REQUIRED_FACT_ENRICHMENT_UNAVAILABLE "
                 f"product_code={product_ref.get('code')} error_type={type(exc).__name__}; "
-                "using only the trusted source caption as fallback."
+                "only exact-product historical/source fallbacks may be considered."
             )
+
+    # History is a fallback only after the current exact product page was tried.
+    if not _has_meaningful_product_title(title) and source_title_unverified:
+        history_title = _historical_verified_product_title(state, product_code)
+        if history_title:
+            title = history_title
+            details["title_source"] = "exact_product_history_fallback"
+        elif is_likely_product_name(source_title_candidate, max_length=85):
+            title = source_title_candidate
+            details["title_source"] = "source_caption_fallback"
 
     if not _format_full_price_toman(raw_price):
         source_price = _source_caption_price_toman(source_caption)
         if source_price is not None:
             raw_price = source_price
+            details["price_source"] = "source_caption_fallback"
             print(
                 f"DAYAN_SOURCE_PRICE_SHORT_FORMAT_EXPANDED "
                 f"product_code={product_ref.get('code')} source_caption_price_present=true "
                 "format=dayan_thousand_toman_shorthand"
             )
 
-    if not _has_meaningful_product_title(title) and source_title_unverified:
-        history_title = _historical_verified_product_title(state, product_code)
-        if history_title:
-            title = history_title
-            details["title_source"] = "exact_product_history"
-        elif is_likely_product_name(source_title_candidate, max_length=85):
-            title = source_title_candidate
     if not _has_meaningful_product_title(title):
         title = source_title
+        if title:
+            details.setdefault("title_source", "source_caption_fallback")
     if not _has_meaningful_product_title(title) or not is_likely_product_name(title, max_length=85):
         raise MissingProductFactError(str(product_ref.get("code") or ""), "name")
 
@@ -1282,6 +1319,7 @@ def _resolve_required_product_facts(
     if not _format_full_price_toman(details.get("discounted_price") or details.get("original_price")):
         details["discounted_price"] = raw_price
     return details
+
 
 def _extract_caption_guarantee(banner_caption: str | None) -> str | None:
     """Return guarantee/return claims only when the Dayan banner explicitly states them."""
@@ -2816,6 +2854,28 @@ def _recent_video_posts(posts, now, max_age_days: int | None = None):
     return selected
 
 
+def _fetch_live_source_video_posts(now):
+    """Read the live public Telegram channel newest-first; never depend on the saved catalog."""
+    scanned_posts, scanned_pages, reached_end = engine.fetch_archive_batch(
+        before_id=None,
+        max_pages=LIVE_SOURCE_SCAN_MAX_PAGES,
+        max_posts=LIVE_SOURCE_SCAN_MAX_POSTS,
+    )
+    videos = _recent_video_posts(scanned_posts, now, max_age_days=None)
+    product_linked = sum(
+        bool(item.get("product_refs") or engine.extract_product_refs(item.get("source_caption") or ""))
+        for item in videos
+    )
+    print(
+        "DAYAN_LIVE_SOURCE_SCAN "
+        f"pages={scanned_pages} posts={len(scanned_posts)} videos={len(videos)} "
+        f"product_code_videos={product_linked} reached_channel_end={str(bool(reached_end)).lower()} "
+        f"page_cap={LIVE_SOURCE_SCAN_MAX_PAGES} post_cap={LIVE_SOURCE_SCAN_MAX_POSTS} "
+        "order=newest_to_oldest; source_of_truth=live_telegram"
+    )
+    return videos
+
+
 def _load_indexed_video_catalog(path: Path = VIDEO_CATALOG_FILE):
     """Load durable Telegram source metadata; never persist signed CDN media URLs."""
     payload = engine.read_json(path, {})
@@ -2842,7 +2902,7 @@ def _load_indexed_video_catalog(path: Path = VIDEO_CATALOG_FILE):
 
 
 def _merge_video_catalog_posts(indexed_posts, live_posts):
-    """Merge durable historical metadata with fresh feed rows and temporary media URLs."""
+    """Merge durable historical metadata with live rows; Telegram captions override cached snapshots."""
     merged = {}
     for item in indexed_posts:
         try:
@@ -2864,6 +2924,15 @@ def _merge_video_catalog_posts(indexed_posts, live_posts):
         current.update(item)
         current["source_message_id"] = source_id
         current["source_video_available"] = True
+
+    # Re-run the current code extractor against captions that were indexed by older
+    # parsers or saved before the live Telegram scan. A missing cached ref must
+    # never hide a product code that is plainly present in that post's caption.
+    for item in merged.values():
+        if not item.get("product_refs"):
+            item["product_refs"] = engine.extract_product_refs(
+                str(item.get("source_caption") or "")
+            )
 
     return [merged[source_id] for source_id in sorted(merged, reverse=True)]
 
@@ -4848,22 +4917,18 @@ def publish_best_review_short() -> bool:
         return False
 
     overrides = engine.read_json(engine.OVERRIDES_FILE, {})
-    # The durable catalog is backfilled incrementally across the full public
-    # channel archive. The live preview overlays fresh captions and temporary
-    # Telegram CDN URLs, but the signed URLs are never stored in the catalog.
-    indexed_posts = _load_indexed_video_catalog()
+    # The public Telegram channel is read directly on every publication run,
+    # newest to oldest. The durable catalog only supplements the bounded live
+    # window with older source videos; fresh Telegram captions/media always win.
     try:
-        live_archive = engine.fetch_recent_archive(
-            max_pages=engine.MAX_POLL_PAGES,
-            max_posts=engine.MAX_ARCHIVE_POSTS,
-        )
-        live_posts = _recent_video_posts(live_archive, now, max_age_days=None)
+        live_posts = _fetch_live_source_video_posts(now)
     except Exception as exc:
         live_posts = []
         print(
             "DAYAN_LIVE_FEED_TEMPORARILY_UNAVAILABLE "
-            f"error_type={type(exc).__name__}; using the durable video catalog."
+            f"error_type={type(exc).__name__}; the durable catalog is supplemental fallback only."
         )
+    indexed_posts = _load_indexed_video_catalog()
     posts = _merge_video_catalog_posts(indexed_posts, live_posts)
     if one_shot_review and required_product_code:
         posts = _recent_video_posts(posts, now, max_age_days=180)
