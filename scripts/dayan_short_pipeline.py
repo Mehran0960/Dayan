@@ -76,8 +76,8 @@ CATEGORY_DIVERSITY_SOURCE_WINDOW_HOURS = 168  # Retained for compatibility; no h
 ARCHIVE_RECHECK_INTERVAL_HOURS = 24  # Revisit prior price/alignment failures once a day during archive rotation.
 VIDEO_FINGERPRINT_HISTORY_MAX = 2000
 VIDEO_CATALOG_FILE = ROOT / "data" / "dayan_video_catalog.json"
-LIVE_SOURCE_SCAN_MAX_PAGES = 140  # Read the live public channel newest-first on every publication cycle.
-LIVE_SOURCE_SCAN_MAX_POSTS = 2800  # Catalog is supplemental; live Telegram metadata has priority.
+LIVE_SOURCE_SCAN_MAX_PAGES = 80  # Read the live public channel newest-first on every publication cycle.
+LIVE_SOURCE_SCAN_MAX_POSTS = 1600  # Catalog is supplemental; live Telegram metadata has priority.
 
 
 class SmsOrderLookupError(RuntimeError):
@@ -1316,7 +1316,11 @@ def _resolve_required_product_facts(
         raise MissingProductFactError(str(product_ref.get("code") or ""), "price")
 
     details["title"] = title
-    if not _format_full_price_toman(details.get("discounted_price") or details.get("original_price")):
+    if details.get("price_source") == "exact_live_irangajet_product_page":
+        # Keep the just-read product-page price as the value used by the final
+        # caption, even when the source caption supplied an older formatted price.
+        details["discounted_price"] = raw_price
+    elif not _format_full_price_toman(details.get("discounted_price") or details.get("original_price")):
         details["discounted_price"] = raw_price
     return details
 
