@@ -16332,22 +16332,24 @@
       "qa_delivery_error": "",
       "external_deliveries": {
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-29T11:55:41.116921+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/jyr71s0",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "75057406",
           "video_hash": "jyr71s0",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
-            "process": "transferring",
+            "verified": true,
+            "reason": "",
+            "title": "چسب همه کاره پلی اورتان آرازیم مدل 51808",
+            "process": "done",
             "is_hidden": false,
             "video_id": "75057406"
           },
-          "completed_at": "2026-12-29T11:57:44.216883+00:00"
+          "completed_at": "2026-12-29T11:57:44.216883+00:00",
+          "last_verified_at": "2026-12-29T11:59:10.832524+00:00"
         },
         "filo": {
           "status": "submitted_pending_approval",
@@ -16681,22 +16683,24 @@
       "first_attempted_at": "2026-12-19T05:29:11.813691+00:00",
       "destinations": {
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-29T11:55:41.116921+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/jyr71s0",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "75057406",
           "video_hash": "jyr71s0",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
-            "process": "transferring",
+            "verified": true,
+            "reason": "",
+            "title": "چسب همه کاره پلی اورتان آرازیم مدل 51808",
+            "process": "done",
             "is_hidden": false,
             "video_id": "75057406"
           },
-          "completed_at": "2026-12-29T11:57:44.216883+00:00"
+          "completed_at": "2026-12-29T11:57:44.216883+00:00",
+          "last_verified_at": "2026-12-29T11:59:10.832524+00:00"
         },
         "filo": {
           "status": "submitted_pending_approval",
@@ -16768,7 +16772,7 @@
           "completed_at": "2026-12-29T11:55:41.129060+00:00"
         }
       },
-      "updated_at": "2026-12-29T11:57:44.216993+00:00"
+      "updated_at": "2026-12-29T11:59:10.832551+00:00"
     },
     "21727:50713": {
       "source_message_id": 21727,
@@ -30346,8 +30350,8 @@
   "last_rubika_test_at": "2026-12-25T23:09:34.299054+03:30",
   "last_rubika_test_source_id": 21653,
   "last_rubika_test_product_code": "45638",
-  "delivery_self_heal_last_verify_at": "2026-12-29T11:17:41.470623+00:00",
-  "delivery_self_heal_last_verify_count": 0,
+  "delivery_self_heal_last_verify_at": "2026-12-29T11:59:12.939306+00:00",
+  "delivery_self_heal_last_verify_count": 1,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
@@ -35431,8 +35435,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 0,
-  "rubino_route_probe_last_api_host": "rubinog2c85.iranlms.ir",
+  "rubino_route_probe_cursor": 4,
+  "rubino_route_probe_last_api_host": "rubinog2c4.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
