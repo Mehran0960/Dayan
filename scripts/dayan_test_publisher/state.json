@@ -626,7 +626,26 @@
     4408,
     4404,
     4402,
-    4400
+    4400,
+    4398,
+    4396,
+    4394,
+    4390,
+    4388,
+    4386,
+    4372,
+    4368,
+    4366,
+    4364,
+    4360,
+    4358,
+    4341,
+    4339,
+    4335,
+    4331,
+    4327,
+    4325,
+    4321
   ],
   "video_cycle_seen_product_codes": [
     "51792",
@@ -988,7 +1007,26 @@
     "42304",
     "39814",
     "42273",
-    "42268"
+    "42268",
+    "42272",
+    "42274",
+    "42275",
+    "37268",
+    "37594",
+    "24700",
+    "41871",
+    "41620",
+    "41412",
+    "41409",
+    "42100",
+    "42234",
+    "41891",
+    "42143",
+    "41299",
+    "37429",
+    "41925",
+    "42099",
+    "42110"
   ],
   "video_cycle_number": 4,
   "video_cycle_initialized": true,
@@ -6178,114 +6216,6 @@
     }
   },
   "review_shorts": [
-    {
-      "source_message_id": 20554,
-      "product_code": "46515",
-      "product_title": "فشار خونتو لحظه‌ای چک کن!",
-      "product_category": "health_medical",
-      "product_main_category": "health",
-      "destination": "@testeentesharedayan",
-      "destination_message_id": 143,
-      "published_at": "2026-12-25T23:55:03.319919+03:30",
-      "source_republish_count": 0,
-      "is_source_replay": false,
-      "archive_cycle_replay": false,
-      "sms_code": "",
-      "sms_number": "",
-      "quality_status": "awaiting_owner_review",
-      "qa_delivery_status": "sent",
-      "qa_delivery_error": "",
-      "external_deliveries": {
-        "aparat": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-25T20:24:22.365849+00:00",
-          "url": "https://www.aparat.com/v/jciiv91",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "74995178",
-          "video_hash": "jciiv91",
-          "verification": {
-            "verified": true,
-            "reason": "",
-            "process": "done",
-            "is_hidden": false,
-            "video_id": "74995178"
-          },
-          "completed_at": "2026-12-25T20:25:03.277940+00:00"
-        },
-        "filo": {
-          "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-25T20:24:22.366015+00:00",
-          "url": "https://ifilo.net/v/or0yJz3",
-          "visibility": "pending_review",
-          "error_code": "",
-          "attempt_started": true,
-          "http_status": 200,
-          "submission_started": true,
-          "completed_at": "2026-12-25T20:24:49.223713+00:00"
-        },
-        "youtube": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-25T20:24:22.366450+00:00",
-          "url": "https://www.youtube.com/shorts/NpIk4R0lAO8",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "NpIk4R0lAO8",
-          "completed_at": "2026-12-25T20:24:24.133903+00:00"
-        },
-        "telegram": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-25T20:24:22.366777+00:00",
-          "url": "https://t.me/OfferChin/2627",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "2627",
-          "completed_at": "2026-12-25T20:24:24.232858+00:00"
-        },
-        "bale": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-25T20:24:22.368970+00:00",
-          "url": "",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "3696",
-          "completed_at": "2026-12-25T20:24:25.669018+00:00"
-        },
-        "rubika": {
-          "status": "manual_attention",
-          "attempted_at": "2026-12-25T20:24:22.369429+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "rubika_video_upload_status_invalid_input",
-          "attempt_started": true,
-          "submission_started": false,
-          "completed_at": "2026-12-25T20:24:48.651535+00:00",
-          "manual_attention_at": "2026-12-25T20:26:50.484958+00:00"
-        },
-        "eitaa": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-25T20:24:22.369661+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-25T20:24:22.369673+00:00"
-        },
-        "rubino": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-25T20:24:22.376165+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-25T20:24:22.376180+00:00"
-        }
-      }
-    },
     {
       "source_message_id": 20922,
       "product_code": "49469",
@@ -17116,6 +17046,112 @@
           "error_code": "required_credentials_missing",
           "attempt_started": false,
           "completed_at": "2026-12-28T23:56:19.646667+00:00"
+        }
+      }
+    },
+    {
+      "source_message_id": 4321,
+      "product_code": "42110",
+      "product_title": "پد شستشوی سیلیکونی مدل 42110",
+      "product_category": "other",
+      "product_main_category": "other",
+      "destination": "@testeentesharedayan",
+      "destination_message_id": 239,
+      "published_at": "2026-12-29T04:11:57.750253+03:30",
+      "source_republish_count": 1,
+      "is_source_replay": true,
+      "archive_cycle_replay": false,
+      "sms_code": "1190044",
+      "sms_number": "100081",
+      "quality_status": "awaiting_owner_review",
+      "qa_delivery_status": "sent",
+      "qa_delivery_error": "",
+      "external_deliveries": {
+        "aparat": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-29T00:40:41.142346+00:00",
+          "url": "https://www.aparat.com/v/qli615h",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "75049674",
+          "video_hash": "qli615h",
+          "verification": {
+            "verified": true,
+            "reason": "",
+            "process": "done",
+            "is_hidden": false,
+            "video_id": "75049674"
+          },
+          "completed_at": "2026-12-29T00:41:05.217949+00:00"
+        },
+        "filo": {
+          "status": "retry",
+          "attempted_at": "2026-12-29T00:40:41.142563+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "filo_thumbnail_upload_not_confirmed",
+          "attempt_started": true,
+          "submission_started": false,
+          "completed_at": "2026-12-29T00:41:57.699417+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-29T00:40:41.143051+00:00",
+          "url": "https://www.youtube.com/shorts/sTaVA4I0nT0",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "sTaVA4I0nT0",
+          "completed_at": "2026-12-29T00:40:43.125169+00:00"
+        },
+        "telegram": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-29T00:40:41.143309+00:00",
+          "url": "https://t.me/OfferChin/2721",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "2721",
+          "completed_at": "2026-12-29T00:40:43.188208+00:00"
+        },
+        "bale": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-29T00:40:41.144603+00:00",
+          "url": "",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "3839",
+          "completed_at": "2026-12-29T00:40:44.330262+00:00"
+        },
+        "rubika": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-29T00:40:41.146071+00:00",
+          "url": "https://rubika.ir/offerchin",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "2024052411178588651",
+          "completed_at": "2026-12-29T00:40:46.885985+00:00"
+        },
+        "eitaa": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-29T00:40:41.147794+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-29T00:40:41.147807+00:00"
+        },
+        "rubino": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-29T00:40:41.158517+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-29T00:40:41.158530+00:00"
         }
       }
     }
@@ -28091,96 +28127,93 @@
       "first_attempted_at": "2026-12-25T12:02:14.515804+00:00",
       "destinations": {
         "filo": {
-          "status": "login_cooldown_hold",
-          "attempted_at": "2026-12-25T12:02:14.511154+00:00",
+          "status": "retry",
+          "attempted_at": "2026-12-29T00:40:41.142563+00:00",
           "url": "",
           "visibility": "unknown",
-          "error_code": "filo_login_backoff_active",
-          "attempt_started": false,
+          "error_code": "filo_thumbnail_upload_not_confirmed",
+          "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2026-12-25T12:02:14.511189+00:00"
+          "completed_at": "2026-12-29T00:41:57.699417+00:00"
         },
         "eitaa": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-25T12:02:14.515558+00:00",
+          "attempted_at": "2026-12-29T00:40:41.147794+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-25T12:02:14.515568+00:00"
+          "completed_at": "2026-12-29T00:40:41.147807+00:00"
         },
         "rubino": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-25T12:02:14.520862+00:00",
+          "attempted_at": "2026-12-29T00:40:41.158517+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-25T12:02:14.520877+00:00"
+          "completed_at": "2026-12-29T00:40:41.158530+00:00"
         },
         "youtube": {
           "status": "uploaded",
-          "attempted_at": "2026-12-25T12:02:14.512435+00:00",
-          "url": "https://www.youtube.com/shorts/cnbd7H0tbSE",
+          "attempted_at": "2026-12-29T00:40:41.143051+00:00",
+          "url": "https://www.youtube.com/shorts/sTaVA4I0nT0",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "cnbd7H0tbSE",
-          "completed_at": "2026-12-25T12:02:16.620953+00:00"
+          "video_id": "sTaVA4I0nT0",
+          "completed_at": "2026-12-29T00:40:43.125169+00:00"
         },
         "telegram": {
           "status": "uploaded",
-          "attempted_at": "2026-12-25T12:02:14.512522+00:00",
-          "url": "https://t.me/OfferChin/2618",
+          "attempted_at": "2026-12-29T00:40:41.143309+00:00",
+          "url": "https://t.me/OfferChin/2721",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "2618",
-          "completed_at": "2026-12-25T12:02:17.110208+00:00"
+          "message_id": "2721",
+          "completed_at": "2026-12-29T00:40:43.188208+00:00"
         },
         "bale": {
           "status": "uploaded",
-          "attempted_at": "2026-12-25T12:02:14.513319+00:00",
+          "attempted_at": "2026-12-29T00:40:41.144603+00:00",
           "url": "",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "3678",
-          "completed_at": "2026-12-25T12:02:17.464441+00:00"
+          "message_id": "3839",
+          "completed_at": "2026-12-29T00:40:44.330262+00:00"
         },
         "rubika": {
-          "status": "manual_attention",
-          "attempted_at": "2026-12-25T12:02:14.513847+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "rubika_video_upload_request_rejected",
+          "status": "uploaded",
+          "attempted_at": "2026-12-29T00:40:41.146071+00:00",
+          "url": "https://rubika.ir/offerchin",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
-          "submission_started": false,
-          "completed_at": "2026-12-25T12:02:30.483820+00:00",
-          "manual_attention_at": "2026-12-25T12:05:10.186336+00:00"
+          "message_id": "2024052411178588651",
+          "completed_at": "2026-12-29T00:40:46.885985+00:00"
         },
         "aparat": {
           "status": "uploaded",
-          "attempted_at": "2026-12-25T12:02:14.510760+00:00",
-          "url": "https://www.aparat.com/v/lrlze3p",
+          "attempted_at": "2026-12-29T00:40:41.142346+00:00",
+          "url": "https://www.aparat.com/v/qli615h",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "74986874",
-          "video_hash": "lrlze3p",
+          "video_id": "75049674",
+          "video_hash": "qli615h",
           "verification": {
             "verified": true,
             "reason": "",
-            "title": "پد شستشوی سیلیکونی مدل 42110",
             "process": "done",
             "is_hidden": false,
-            "video_id": "74986874"
+            "video_id": "75049674"
           },
-          "completed_at": "2026-12-25T12:03:22.337672+00:00",
-          "last_verified_at": "2026-12-25T13:03:11.117868+00:00"
+          "completed_at": "2026-12-29T00:41:05.217949+00:00"
         }
       },
-      "updated_at": "2026-12-25T13:03:11.117868+00:00"
+      "updated_at": "2026-12-29T00:41:57.699521+00:00"
     },
     "5095:39222": {
       "source_message_id": 5095,
@@ -30926,9 +30959,9 @@
       "updated_at": "2026-12-28T20:26:31.420774+00:00"
     }
   },
-  "last_published_at": "2026-12-29T03:26:52.490838+03:30",
-  "last_destination_message_id": "238",
-  "last_publish_success_at": "2026-12-29T03:26:52.490558+03:30",
+  "last_published_at": "2026-12-29T04:11:57.750564+03:30",
+  "last_destination_message_id": "239",
+  "last_publish_success_at": "2026-12-29T04:11:57.750253+03:30",
   "publish_error_history": [
     {
       "at": "2026-12-25T19:53:00.260306+03:30",
@@ -32176,7 +32209,7 @@
     "3809": "2026-12-25T18:09:32.247062+03:30",
     "3890": "2026-12-25T17:24:58.601766+03:30",
     "4130": "2026-12-25T20:52:15.767924+03:30",
-    "4321": "2026-12-25T15:33:22.365649+03:30",
+    "4321": "2026-12-29T04:11:57.750253+03:30",
     "4400": "2026-12-29T03:26:52.490558+03:30",
     "4402": "2026-12-29T02:49:49.573145+03:30",
     "4780": "2026-12-29T02:05:21.382676+03:30",
@@ -32320,7 +32353,7 @@
     "3809": 0,
     "3890": 0,
     "4130": 0,
-    "4321": 0,
+    "4321": 1,
     "4400": 1,
     "4402": 1,
     "4780": 1,
@@ -32453,7 +32486,7 @@
     "8836": 0,
     "5610": 0
   },
-  "filo_account_login_attempted_at": "2026-12-28T23:56:19.631117+00:00",
+  "filo_account_login_attempted_at": "2026-12-29T00:40:41.142563+00:00",
   "filo_login_last_failure_at": "2026-12-25T12:51:27.104920+00:00",
   "product_last_published_at": {
     "35144": "2026-12-28T23:15:09.455749+03:30",
@@ -32488,7 +32521,7 @@
     "41684": "2026-12-28T14:49:02.621968+03:30",
     "41848": "2026-12-25T20:52:15.767924+03:30",
     "41916": "2026-12-27T10:58:50.103211+03:30",
-    "42110": "2026-12-25T15:33:22.365649+03:30",
+    "42110": "2026-12-29T04:11:57.750253+03:30",
     "42268": "2026-12-29T03:26:52.490558+03:30",
     "42273": "2026-12-29T02:49:49.573145+03:30",
     "42399": "2026-12-27T20:03:27.498693+03:30",
@@ -38481,13 +38514,6 @@
   },
   "product_category_publish_history": [
     {
-      "product_code": "46515",
-      "product_title": "فشار خونتو لحظه‌ای چک کن!",
-      "product_category": "health_medical",
-      "product_main_category": "health",
-      "published_at": "2026-12-25T23:55:03.319919+03:30"
-    },
-    {
       "product_code": "49469",
       "product_title": "شیشه شور و پرزگیر چند کاره",
       "product_category": "kitchen_appliances",
@@ -39179,9 +39205,16 @@
       "product_category": "other",
       "product_main_category": "other",
       "published_at": "2026-12-29T03:26:52.490558+03:30"
+    },
+    {
+      "product_code": "42110",
+      "product_title": "پد شستشوی سیلیکونی مدل 42110",
+      "product_category": "other",
+      "product_main_category": "other",
+      "published_at": "2026-12-29T04:11:57.750253+03:30"
     }
   ],
-  "last_publish_duration_seconds": 126,
+  "last_publish_duration_seconds": 309,
   "product_price_backoff": {},
   "delivery_self_heal_last_batch_at": "2026-12-28T20:26:31.420853+00:00",
   "delivery_self_heal_last_batch": {
@@ -39232,6 +39265,7 @@
   "last_test_channel_only_failure": "RuntimeError",
   "video_cycle_started_at": "2026-12-26T12:21:23.983165+03:30",
   "silent_audio_rejected_source_ids": [
+    4329,
     4412,
     5436,
     5704,
