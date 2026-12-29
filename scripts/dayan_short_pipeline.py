@@ -1516,7 +1516,7 @@ def _validate_standard_caption_structure(caption: str, product_title: str) -> No
         raise RuntimeError("The standard caption price line is missing or malformed.")
     if not re.fullmatch(r"📩 ارسال عدد [۰-۹0-9]+ به شماره ۱۰۰۰۸۱", lines[9]):
         raise RuntimeError("The standard caption SMS line is missing or malformed.")
-    if not re.fullmatch(r"https://[^/\s]+/fastcart/[۰-۹0-9]{4,8}(?:[?#][^\s]*)?", lines[12]):
+    if not re.fullmatch(r"https://[^/\s]+/(?:fastcart|lead)/[۰-۹0-9]{4,8}(?:[?#][^\s]*)?", lines[12]):
         raise RuntimeError("The standard caption purchase link is missing or malformed.")
     if str(caption or "").count("────────────") != 4 or not str(caption or "").endswith("\n\n"):
         raise RuntimeError("The standard caption must contain exactly four dividers and the final blank line.")
