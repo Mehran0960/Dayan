@@ -229,6 +229,24 @@ def test_source_audio_detection_fails_open_when_level_cannot_be_measured(monkeyp
         raise AssertionError("unmeasurable audio must not be treated as silent")
 
 
+def test_source_audio_classification_keeps_silent_videos_eligible(monkeypatch):
+    monkeypatch.setattr(pipeline, "_source_audio_is_silent", lambda _path: True)
+    assert pipeline._classify_source_audio(pipeline.Path("silent.mp4")) == "silent"
+
+
+def test_source_audio_classification_marks_audible_tracks(monkeypatch):
+    monkeypatch.setattr(pipeline, "_source_audio_is_silent", lambda _path: False)
+    assert pipeline._classify_source_audio(pipeline.Path("spoken.mp4")) == "audible"
+
+
+def test_source_audio_classification_fails_open_when_inspection_unavailable(monkeypatch):
+    def unavailable(_path):
+        raise RuntimeError("inspection unavailable")
+
+    monkeypatch.setattr(pipeline, "_source_audio_is_silent", unavailable)
+    assert pipeline._classify_source_audio(pipeline.Path("unknown.mp4")) == "unknown"
+
+
 def test_gentle_original_music_is_a_valid_soft_pcm_track(tmp_path):
     import wave
 
