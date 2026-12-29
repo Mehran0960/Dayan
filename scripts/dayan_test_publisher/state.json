@@ -17675,7 +17675,7 @@
     21764,
     21765
   ],
-  "consecutive_publish_failures": 4,
+  "consecutive_publish_failures": 5,
   "pending_review_caption_refresh_ids": [],
   "last_caption_refresh_at": "2026-12-18T22:58:41.244718+03:30",
   "last_caption_refresh_attempt_at": "2026-12-18T22:58:41.245238+03:30",
@@ -31445,11 +31445,6 @@
   "last_publish_success_at": "2026-12-29T10:54:57.946967+03:30",
   "publish_error_history": [
     {
-      "at": "2026-12-26T08:08:18.641230+03:30",
-      "error_type": "RuntimeError",
-      "summary": "No publication was completed; inspect source-media and destination diagnostics and the candidate diagnostic codes above."
-    },
-    {
       "at": "2026-12-26T08:16:08.499871+03:30",
       "error_type": "RuntimeError",
       "summary": "No publication was completed; inspect source-media and destination diagnostics and the candidate diagnostic codes above."
@@ -31491,6 +31486,11 @@
     },
     {
       "at": "2026-12-29T12:00:06.153415+03:30",
+      "error_type": "RuntimeError",
+      "summary": "No publication was completed; inspect source-media and destination diagnostics and the candidate diagnostic codes above."
+    },
+    {
+      "at": "2026-12-29T12:08:06.839451+03:30",
       "error_type": "RuntimeError",
       "summary": "No publication was completed; inspect source-media and destination diagnostics and the candidate diagnostic codes above."
     }
@@ -39775,7 +39775,7 @@
     21762
   ],
   "last_publish_error": {
-    "at": "2026-12-29T12:00:06.153415+03:30",
+    "at": "2026-12-29T12:08:06.839451+03:30",
     "error_type": "RuntimeError",
     "summary": "No publication was completed; inspect source-media and destination diagnostics and the candidate diagnostic codes above."
   }
