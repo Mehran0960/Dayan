@@ -183,7 +183,7 @@ def test_recent_categories_can_be_recovered_from_legacy_product_records():
     ) == ["tools"]
 
 
-def test_silent_video_without_audio_stream_is_eligible_for_gentle_music(monkeypatch):
+def test_silent_video_without_audio_stream_is_classified_for_fallback(monkeypatch):
     monkeypatch.setattr(pipeline, "_has_audio", lambda _path: False)
     assert pipeline._source_audio_is_silent(pipeline.Path("silent.mp4")) is True
 
