@@ -5138,7 +5138,11 @@ def publish_best_review_short() -> bool:
                         }
                         rejected.add(source_id_to_check)
                         state["silent_audio_rejected_source_ids"] = sorted(rejected)
-                        state.setdefault("audio_inspection_backoff", {}).pop(str(source_id_to_check), None)
+                        backoff = state.get("audio_inspection_backoff", {})
+                        if not isinstance(backoff, dict):
+                            backoff = {}
+                        backoff.pop(str(source_id_to_check), None)
+                        state["audio_inspection_backoff"] = backoff
                         print(
                             f"DAYAN_SOURCE_AUDIO_REJECTED source={source_id_to_check}; "
                             "status=silent; permanently_excluded_from_all_cycles=true"
