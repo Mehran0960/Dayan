@@ -470,7 +470,7 @@ def test_dayans_standalone_final_product_code_is_recognized_without_misreading_p
         "برای اطلاعات بیشتر، لینک کد: 51669"
     ) == [{"route": "fastcart", "code": "51669"}]
     instagram_reel_caption = (
-        "لینک کد 51674 را در اینجا واردک نید\\n"
+        "لینک کد 51674 را در اینجا واردک نید\n"
         "محتوا #اینستاگرام\\n"
         "همکاران عزیزم این سبک محتوا جدید و ترند رو اجرا کنید\\n"
         "کاملا جدید و شخصیسازی شده در دایان\\n"
