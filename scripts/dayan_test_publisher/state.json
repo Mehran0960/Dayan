@@ -15895,24 +15895,24 @@
       "qa_delivery_error": "",
       "external_deliveries": {
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-29T05:49:56.117518+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/tflyn26",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "75051283",
           "video_hash": "tflyn26",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
+            "verified": true,
+            "reason": "",
             "title": "ماساژور شارژی کف پا مدل 39981",
-            "process": "transferring",
+            "process": "done",
             "is_hidden": false,
             "video_id": "75051283"
           },
           "completed_at": "2026-12-29T05:51:03.164174+00:00",
-          "last_verified_at": "2026-12-29T05:52:44.889991+00:00"
+          "last_verified_at": "2026-12-29T10:36:06.345475+00:00"
         },
         "filo": {
           "status": "submitted_pending_approval",
@@ -16232,11 +16232,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "ست سویشرت و شلوار مردانه نرمال طرح دار اسپان سفید Nike مدل 51240",
             "process": "fail",
             "is_hidden": false,
             "video_id": "75055211"
           },
-          "completed_at": "2026-12-29T09:53:15.367127+00:00"
+          "completed_at": "2026-12-29T09:53:15.367127+00:00",
+          "last_verified_at": "2026-12-29T10:36:04.806842+00:00"
         },
         "filo": {
           "status": "submitted_pending_approval",
@@ -23286,14 +23288,16 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "ست سویشرت و شلوار مردانه نرمال طرح دار اسپان سفید Nike مدل 51240",
             "process": "fail",
             "is_hidden": false,
             "video_id": "75055211"
           },
-          "completed_at": "2026-12-29T09:53:15.367127+00:00"
+          "completed_at": "2026-12-29T09:53:15.367127+00:00",
+          "last_verified_at": "2026-12-29T10:36:04.806842+00:00"
         }
       },
-      "updated_at": "2026-12-29T09:53:15.367227+00:00"
+      "updated_at": "2026-12-29T10:36:04.806866+00:00"
     },
     "21759:51635": {
       "source_message_id": 21759,
@@ -26771,27 +26775,27 @@
           "completed_at": "2026-12-29T05:50:24.046189+00:00"
         },
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-29T05:49:56.117518+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/tflyn26",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "75051283",
           "video_hash": "tflyn26",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
+            "verified": true,
+            "reason": "",
             "title": "ماساژور شارژی کف پا مدل 39981",
-            "process": "transferring",
+            "process": "done",
             "is_hidden": false,
             "video_id": "75051283"
           },
           "completed_at": "2026-12-29T05:51:03.164174+00:00",
-          "last_verified_at": "2026-12-29T05:52:44.889991+00:00"
+          "last_verified_at": "2026-12-29T10:36:06.345475+00:00"
         }
       },
-      "updated_at": "2026-12-29T05:52:48.457097+00:00"
+      "updated_at": "2026-12-29T10:36:06.345502+00:00"
     },
     "6251:45740": {
       "source_message_id": 6251,
@@ -30342,8 +30346,8 @@
   "last_rubika_test_at": "2026-12-25T23:09:34.299054+03:30",
   "last_rubika_test_source_id": 21653,
   "last_rubika_test_product_code": "45638",
-  "delivery_self_heal_last_verify_at": "2026-12-29T07:26:42.389146+00:00",
-  "delivery_self_heal_last_verify_count": 0,
+  "delivery_self_heal_last_verify_at": "2026-12-29T10:36:08.508724+00:00",
+  "delivery_self_heal_last_verify_count": 2,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
@@ -35427,8 +35431,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 77,
-  "rubino_route_probe_last_api_host": "rubinog2c77.iranlms.ir",
+  "rubino_route_probe_cursor": 81,
+  "rubino_route_probe_last_api_host": "rubinog2c81.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
