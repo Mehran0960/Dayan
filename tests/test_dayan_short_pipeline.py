@@ -229,7 +229,7 @@ def test_source_audio_detection_fails_open_when_level_cannot_be_measured(monkeyp
         raise AssertionError("unmeasurable audio must not be treated as silent")
 
 
-def test_source_audio_classification_keeps_silent_videos_eligible(monkeypatch):
+def test_source_audio_classification_marks_silent_videos_as_silent(monkeypatch):
     monkeypatch.setattr(pipeline, "_source_audio_is_silent", lambda _path: True)
     assert pipeline._classify_source_audio(pipeline.Path("silent.mp4")) == "silent"
 
@@ -245,6 +245,17 @@ def test_source_audio_classification_fails_open_when_inspection_unavailable(monk
 
     monkeypatch.setattr(pipeline, "_source_audio_is_silent", unavailable)
     assert pipeline._classify_source_audio(pipeline.Path("unknown.mp4")) == "unknown"
+
+
+def test_only_confirmed_audible_source_audio_passes_publication_gate():
+    assert pipeline._require_audible_source_status("audible") == "audible"
+    for status in ("silent", "unknown", ""):
+        try:
+            pipeline._require_audible_source_status(status)
+        except RuntimeError as exc:
+            assert "DAYAN_SOURCE_AUDIO_REQUIRED" in str(exc)
+        else:
+            raise AssertionError(f"{status!r} source audio must never pass the publication gate")
 
 
 def test_gentle_original_music_is_a_valid_soft_pcm_track(tmp_path):
@@ -2683,6 +2694,106 @@ def test_owner_publication_cycle_resets_to_newest_video_when_exhausted():
     assert state["video_cycle_seen_source_ids"] == []
     assert state["video_cycle_seen_product_codes"] == []
     assert state["video_cycle_number"] == 3
+
+
+def test_owner_publication_cycle_excludes_silent_sources_when_restarting():
+    from datetime import datetime, timezone
+    from scripts import dayan_short_pipeline as pipeline
+
+    now = datetime(2026, 12, 26, 6, 0, tzinfo=timezone.utc)
+    posts = [
+        {
+            "source_message_id": 303,
+            "source_date": "2026-12-26T05:55:00+00:00",
+            "video_url": "https://example.test/303-silent.mp4",
+            "product_refs": [{"route": "fastcart", "code": "12347"}],
+        },
+        {
+            "source_message_id": 302,
+            "source_date": "2026-12-26T05:30:00+00:00",
+            "video_url": "https://example.test/302.mp4",
+            "product_refs": [{"route": "fastcart", "code": "12345"}],
+        },
+        {
+            "source_message_id": 301,
+            "source_date": "2026-12-26T05:00:00+00:00",
+            "video_url": "https://example.test/301.mp4",
+            "product_refs": [{"route": "fastcart", "code": "12346"}],
+        },
+    ]
+    state = {
+        "video_cycle_seen_source_ids": [302, 301],
+        "video_cycle_seen_product_codes": ["12345", "12346"],
+        "video_cycle_number": 6,
+        "silent_audio_rejected_source_ids": [303],
+    }
+
+    ranked, reset = pipeline._rank_owner_publication_cycle(posts, {}, state, now)
+
+    assert reset is True
+    assert [item["source_message_id"] for item in ranked] == [302, 301]
+    assert 303 not in [item["source_message_id"] for item in ranked]
+    assert state["silent_audio_rejected_source_ids"] == [303]
+    assert state["video_cycle_number"] == 7
+
+
+def test_owner_publication_cycle_does_not_reset_when_only_silent_sources_remain():
+    from datetime import datetime, timezone
+    from scripts import dayan_short_pipeline as pipeline
+
+    now = datetime(2026, 12, 26, 6, 0, tzinfo=timezone.utc)
+    posts = [{
+        "source_message_id": 303,
+        "source_date": "2026-12-26T05:55:00+00:00",
+        "video_url": "https://example.test/303-silent.mp4",
+        "product_refs": [{"route": "fastcart", "code": "12347"}],
+    }]
+    state = {
+        "video_cycle_seen_source_ids": [302],
+        "video_cycle_seen_product_codes": ["12345"],
+        "video_cycle_number": 7,
+        "silent_audio_rejected_source_ids": [303],
+    }
+
+    ranked, reset = pipeline._rank_owner_publication_cycle(posts, {}, state, now)
+
+    assert ranked == []
+    assert reset is False
+    assert state["video_cycle_number"] == 7
+    assert state["video_cycle_seen_source_ids"] == [302]
+    assert state["video_cycle_seen_product_codes"] == ["12345"]
+
+
+def test_owner_publication_cycle_temporarily_skips_unverified_audio_sources():
+    from datetime import datetime, timedelta, timezone
+    from scripts import dayan_short_pipeline as pipeline
+
+    now = datetime(2026, 12, 26, 6, 0, tzinfo=timezone.utc)
+    posts = [
+        {
+            "source_message_id": 303,
+            "source_date": "2026-12-26T05:55:00+00:00",
+            "video_url": "https://example.test/303-unverified.mp4",
+            "product_refs": [{"route": "fastcart", "code": "12347"}],
+        },
+        {
+            "source_message_id": 302,
+            "source_date": "2026-12-26T05:30:00+00:00",
+            "video_url": "https://example.test/302.mp4",
+            "product_refs": [{"route": "fastcart", "code": "12345"}],
+        },
+    ]
+    state = {
+        "video_cycle_number": 2,
+        "audio_inspection_backoff": {
+            "303": (now - timedelta(hours=2)).isoformat(),
+        },
+    }
+
+    ranked, reset = pipeline._rank_owner_publication_cycle(posts, {}, state, now)
+
+    assert reset is False
+    assert [item["source_message_id"] for item in ranked] == [302]
 
 
 def test_owner_publication_cycle_skips_product_groups_already_used_this_cycle():

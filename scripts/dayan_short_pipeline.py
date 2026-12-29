@@ -1737,13 +1737,47 @@ def _source_audio_is_silent(path: Path) -> bool:
 
 
 def _classify_source_audio(path: Path) -> str:
-    """Best-effort audio classification; absence of audible audio is not a publish gate."""
+    """Classify source sound; inspection failures are unknown and must fail closed."""
     try:
         return "silent" if _source_audio_is_silent(path) else "audible"
     except Exception:
-        # Preserve whatever the source contains when ffprobe/ffmpeg cannot classify it.
-        # Audio inspection is advisory and must never discard an otherwise valid Dayan video.
         return "unknown"
+
+
+def _require_audible_source_status(status: str) -> str:
+    """Reject silent or unverified source audio; never publish without confirmed sound."""
+    normalized = str(status or "unknown").strip().lower()
+    if normalized != "audible":
+        raise RuntimeError(
+            f"DAYAN_SOURCE_AUDIO_REQUIRED: source audio status={normalized or 'unknown'}"
+        )
+    return normalized
+
+
+AUDIO_INSPECTION_RETRY_HOURS = 6
+
+
+def _active_audio_inspection_backoff_source_ids(state: dict, now: datetime) -> set[int]:
+    """Temporarily skip videos whose audio could not be inspected, then retry later."""
+    entries = state.get("audio_inspection_backoff", {})
+    if not isinstance(entries, dict):
+        entries = {}
+    current = now if now.tzinfo else now.replace(tzinfo=timezone.utc)
+    current_utc = current.astimezone(timezone.utc)
+    active: set[int] = set()
+    for raw_id, raw_failed_at in list(entries.items()):
+        try:
+            source_id = int(raw_id)
+        except (TypeError, ValueError, OverflowError):
+            entries.pop(raw_id, None)
+            continue
+        failed_at = _parse_publication_timestamp(raw_failed_at, current)
+        if current_utc - failed_at < timedelta(hours=AUDIO_INSPECTION_RETRY_HOURS):
+            active.add(source_id)
+        else:
+            entries.pop(raw_id, None)
+    state["audio_inspection_backoff"] = entries
+    return active
 
 
 def _write_gentle_original_music(path: Path, duration: float) -> None:
@@ -4009,10 +4043,12 @@ def _requeue_verified_sms_unpublished_video_groups(posts, overrides, state):
 
 
 def _rank_owner_publication_cycle(posts, overrides, state, now):
-    """Rank one product-group-per-cycle, newest Dayan source post first.
+    """Rank audible-eligible product groups newest-first and restart after exhaustion.
 
-    Once every product group in the current rotation has been consumed, reset the
-    cycle and immediately restart from the newest available source video.
+    Confirmed silent videos stay excluded across cycles. Videos whose audio could
+    not be inspected are temporarily held for retry. Once every remaining
+    product group has been consumed, the cycle restarts immediately at the
+    newest still-eligible Dayan source video.
     """
     seen_source_ids = state.get("video_cycle_seen_source_ids", [])
     seen_product_codes = state.get("video_cycle_seen_product_codes", [])
@@ -4028,8 +4064,37 @@ def _rank_owner_publication_cycle(posts, overrides, state, now):
         str(value).strip() for value in seen_product_codes if str(value).strip()
     ))
 
+    silent_ids = state.get("silent_audio_rejected_source_ids", [])
+    if not isinstance(silent_ids, (list, tuple, set)):
+        silent_ids = []
+    silent_ids = {
+        int(value) for value in silent_ids
+        if str(value).strip().isdigit()
+    }
+    retry_ids = _active_audio_inspection_backoff_source_ids(state, now)
+    excluded_audio_ids = silent_ids | retry_ids
+
+    # Only actual source-channel videos with a resolvable product identity may
+    # define cycle completion. Photos, non-video media, and silent clips never
+    # keep the cycle artificially open or become replay candidates.
+    eligible_posts = []
+    for item in posts or []:
+        if not isinstance(item, dict):
+            continue
+        if not (item.get("video_url") or item.get("source_video_available")):
+            continue
+        try:
+            source_id = int(item.get("source_message_id", 0) or 0)
+        except (TypeError, ValueError, OverflowError):
+            continue
+        if not source_id or source_id in excluded_audio_ids:
+            continue
+        if not engine.resolve_product_ref(item, overrides):
+            continue
+        eligible_posts.append(item)
+
     ranked = engine.rank_video_cycle_candidates(
-        posts,
+        eligible_posts,
         overrides,
         cycle_seen_source_ids=state["video_cycle_seen_source_ids"],
         cycle_seen_product_codes=state["video_cycle_seen_product_codes"],
@@ -4037,37 +4102,48 @@ def _rank_owner_publication_cycle(posts, overrides, state, now):
     )
     reset = False
     if not ranked:
-        state["video_cycle_seen_source_ids"] = []
-        state["video_cycle_seen_product_codes"] = []
-        try:
-            state["video_cycle_number"] = max(0, int(state.get("video_cycle_number", 0) or 0)) + 1
-        except (TypeError, ValueError, OverflowError):
-            state["video_cycle_number"] = 1
-        state["video_cycle_started_at"] = now.isoformat()
-        ranked = engine.rank_video_cycle_candidates(
-            posts,
+        # Distinguish a genuinely exhausted cycle from an empty/temporarily
+        # unavailable source pool. Reset only when at least one eligible group
+        # exists to publish again.
+        restart_candidates = engine.rank_video_cycle_candidates(
+            eligible_posts,
             overrides,
             cycle_seen_source_ids=[],
             cycle_seen_product_codes=[],
             now=now,
         )
-        reset = bool(ranked)
-        if ranked:
+        if restart_candidates:
+            state["video_cycle_seen_source_ids"] = []
+            state["video_cycle_seen_product_codes"] = []
+            try:
+                state["video_cycle_number"] = max(0, int(state.get("video_cycle_number", 0) or 0)) + 1
+            except (TypeError, ValueError, OverflowError):
+                state["video_cycle_number"] = 1
+            state["video_cycle_started_at"] = now.isoformat()
+            ranked = restart_candidates
+            reset = True
             print(
                 "DAYAN_PUBLICATION_CYCLE_RESTART "
                 f"cycle={state['video_cycle_number']} candidates={len(ranked)} "
+                f"silent_sources_excluded={len(silent_ids)} "
+                f"audio_inspection_retry_sources={len(retry_ids)} "
                 "order=newest_dayan_video_first; product_group_once_per_cycle=true"
             )
         else:
             print(
                 "DAYAN_PUBLICATION_CYCLE_EMPTY "
-                "reason=no_source_video_with_product_code; waiting_for_next_source_scan"
+                f"reason=no_audible_eligible_source_video "
+                f"silent_sources_excluded={len(silent_ids)} "
+                f"audio_inspection_retry_sources={len(retry_ids)} "
+                "cycle_not_reset=true; waiting_for_next_source_scan_or_audio_retry"
             )
     else:
         print(
             "DAYAN_PUBLICATION_CYCLE_CONTINUE "
             f"cycle={state.get('video_cycle_number', 1)} candidates={len(ranked)} "
-            "order=newest_dayan_video_first; product_group_once_per_cycle=true"
+            f"silent_sources_excluded={len(silent_ids)} "
+            f"audio_inspection_retry_sources={len(retry_ids)} "
+            "order=newest_source_first; product_group_once_per_cycle=true"
         )
     return ranked, reset
 
@@ -4131,18 +4207,17 @@ def _rank_candidates_for_publication_cycle(
                     continue
                 cooling_down_product_codes.add(str(code))
 
-    # Source videos from Dayan_video have already passed upstream review.
-    # Historical OCR, title-alignment and clip-length rejections are no longer
-    # allowed to permanently remove them from the publication rotation.
-    # Older builds also rejected silent clips; release that legacy exclusion because
-    # source audio is a preference, not an eligibility requirement.
-    legacy_audio_rejections = state.pop("silent_audio_rejected_source_ids", [])
-    if isinstance(legacy_audio_rejections, (list, tuple, set)) and legacy_audio_rejections:
-        print(
-            "DAYAN_LEGACY_AUDIO_REJECTIONS_RELEASED "
-            f"count={len(legacy_audio_rejections)}; silent_source_videos_are_eligible=true"
-        )
-    rejected_source_ids = []
+    # Source videos from Dayan_video are authoritative, but inaudible clips
+    # are never publication candidates. Keep confirmed-silent IDs rejected in
+    # both the regular and archive-cycle ranking paths.
+    silent_audio_rejections = state.get("silent_audio_rejected_source_ids", [])
+    if not isinstance(silent_audio_rejections, (list, tuple, set)):
+        silent_audio_rejections = []
+    rejected_source_ids = {
+        int(value) for value in silent_audio_rejections
+        if str(value).strip().isdigit()
+    }
+    rejected_source_ids.update(_active_audio_inspection_backoff_source_ids(state, now))
     unresolved_rubino_codes = state.get("rubino_unresolved_product_codes", [])
     if not isinstance(unresolved_rubino_codes, (list, tuple, set)):
         unresolved_rubino_codes = []
@@ -4917,34 +4992,20 @@ def publish_best_review_short() -> bool:
             "used": 0,
             "limit": SMS_ORDER_MAX_LOOKUPS_PER_RUN,
         }
-        # Prefer a source with a measurable audible track, but retain the first
-        # otherwise-valid silent/unknown candidate as a continuity fallback.
-        audio_fallback = None
-        audible_source_selected = False
-
         while chosen and product_ref and product_details:
             source_id_to_check = int(chosen["source_message_id"])
             source = work_dir / f"source-{source_id_to_check}.mp4"
+            source_audio_status = "unknown"
             try:
                 if not chosen.get("video_url") and not chosen.get("source_video_available"):
                     raise RuntimeError("Selected source-channel post is not a playable video.")
                 _download_source(source_id_to_check, source)
                 source_audio_status = _classify_source_audio(source)
-                if source_audio_status == "audible":
-                    print(
-                        f"DAYAN_SOURCE_AUDIO_AUDIBLE source={source_id_to_check}; "
-                        "audio_preference=positive; preserving_original_track=true"
-                    )
-                elif source_audio_status == "silent":
-                    print(
-                        f"DAYAN_SOURCE_AUDIO_SILENT source={source_id_to_check}; "
-                        "publication_allowed=true; preserving_source_media=true"
-                    )
-                else:
-                    print(
-                        f"DAYAN_SOURCE_AUDIO_UNVERIFIED source={source_id_to_check}; "
-                        "publication_allowed=true; preserving_original_track=true"
-                    )
+                _require_audible_source_status(source_audio_status)
+                print(
+                    f"DAYAN_SOURCE_AUDIO_CONFIRMED source={source_id_to_check}; "
+                    "audible_original_audio_required=true; preserving_original_track=true"
+                )
                 source_duration = _validate_source_duration(_probe_duration(source))
                 _probe_video_dimensions(source)
                 code = str(product_ref["code"])
@@ -4968,38 +5029,6 @@ def publish_best_review_short() -> bool:
                     state=state,
                 )
                 # Only required caption facts are populated; no inventory or content revalidation.
-                if source_audio_status != "audible":
-                    if audio_fallback is None:
-                        audio_fallback = {
-                            "chosen": dict(chosen),
-                            "product_ref": dict(product_ref),
-                            "product_details": dict(product_details),
-                            "source": source,
-                            "source_duration": source_duration,
-                            "sms_order": dict(sms_order),
-                            "source_audio_status": source_audio_status,
-                        }
-                        print(
-                            f"DAYAN_AUDIO_FALLBACK_RETAINED source={source_id_to_check} "
-                            f"status={source_audio_status}; continuing_to_prefer_audible_source=true"
-                        )
-                    if fallback_candidates:
-                        remaining_candidates = fallback_candidates
-                        chosen, product_ref, product_details, _ = _select_reusable_video_candidate(
-                            remaining_candidates,
-                            overrides,
-                            sent_codes,
-                            store_base,
-                            state,
-                            product_store_resolver=product_store_resolver,
-                        )
-                        fallback_candidates = _remaining_video_candidates(
-                            remaining_candidates, chosen
-                        )
-                        continue
-                    chosen = product_ref = product_details = None
-                    break
-                audible_source_selected = True
                 break
             except (RuntimeError, requests.RequestException) as exc:
                 if isinstance(exc, SmsOrderLookupBudgetExhausted):
@@ -5101,6 +5130,35 @@ def publish_best_review_short() -> bool:
                     )
                     continue
 
+                if "DAYAN_SOURCE_AUDIO_REQUIRED:" in str(exc):
+                    if source_audio_status == "silent":
+                        rejected = {
+                            int(value) for value in state.get("silent_audio_rejected_source_ids", [])
+                            if str(value).strip().isdigit()
+                        }
+                        rejected.add(source_id_to_check)
+                        state["silent_audio_rejected_source_ids"] = sorted(rejected)
+                        backoff = state.get("audio_inspection_backoff", {})
+                        if not isinstance(backoff, dict):
+                            backoff = {}
+                        backoff.pop(str(source_id_to_check), None)
+                        state["audio_inspection_backoff"] = backoff
+                        print(
+                            f"DAYAN_SOURCE_AUDIO_REJECTED source={source_id_to_check}; "
+                            "status=silent; permanently_excluded_from_all_cycles=true"
+                        )
+                    else:
+                        backoff = state.get("audio_inspection_backoff", {})
+                        if not isinstance(backoff, dict):
+                            backoff = {}
+                        backoff[str(source_id_to_check)] = datetime.now(timezone.utc).isoformat()
+                        state["audio_inspection_backoff"] = backoff
+                        print(
+                            f"DAYAN_SOURCE_AUDIO_UNVERIFIED source={source_id_to_check}; "
+                            f"status={source_audio_status}; retry_after_hours={AUDIO_INSPECTION_RETRY_HOURS}; "
+                            "publication_blocked=true"
+                        )
+                    engine.write_state(state)
                 if isinstance(exc, DuplicateSourceVideoError):
                     _record_duplicate_source_rejection(state, exc)
                 elif isinstance(exc, ShortSourceVideoError):
@@ -5147,22 +5205,12 @@ def publish_best_review_short() -> bool:
                     remaining_candidates, chosen
                 )
 
-        if not audible_source_selected and audio_fallback is not None:
-            chosen = audio_fallback["chosen"]
-            product_ref = audio_fallback["product_ref"]
-            product_details = audio_fallback["product_details"]
-            source = audio_fallback["source"]
-            source_duration = audio_fallback["source_duration"]
-            sms_order = audio_fallback["sms_order"]
-            source_audio_status = audio_fallback["source_audio_status"]
-            print(
-                f"DAYAN_AUDIO_FALLBACK_SELECTED source={chosen.get('source_message_id')} "
-                f"status={source_audio_status}; publishing_without_audio_gate=true"
-            )
-
         if not chosen or not product_ref or not product_details:
             engine.write_state(state)
-            print("No remaining Dayan source video has all required caption fields; nothing was sent this cycle.")
+            print(
+                "No remaining Dayan source video passed the audible-audio and required-caption checks; "
+                "nothing was sent this cycle."
+            )
             return False
 
         # Source-channel details are trusted. A same-product SMS order was
@@ -5188,16 +5236,10 @@ def publish_best_review_short() -> bool:
             sms_instruction=sms_order["instruction"],
             banner_caption=sms_order.get("banner_caption"),
         )
-        # Source speech/audio is preferred when present, but silence or an
-        # inconclusive inspection must not block a valid Dayan source video.
-        # Preserve the source track exactly; do not inject synthetic narration or music.
+        # Only a confirmed audible original soundtrack reaches the render stage.
+        # Keep it unchanged and never replace it with generated audio or music.
         background_music_path = None
-        if source_audio_status == "audible":
-            print("DAYAN_SOURCE_AUDIO_PREFERRED preserving_original_sound=true generated_music=false")
-        elif source_audio_status == "silent":
-            print("DAYAN_SOURCE_AUDIO_SILENT_PUBLISHED preserving_source_media=true generated_music=false")
-        else:
-            print("DAYAN_SOURCE_AUDIO_UNVERIFIED_PUBLISHED preserving_original_track=true generated_music=false")
+        print("DAYAN_ORIGINAL_AUDIO_CONFIRMED preserving_original_sound=true generated_music=false")
         render_vertical_sms_short(
             source, output, title, code, sms_order["instruction"],
             source_duration, work_dir,
