@@ -16340,22 +16340,24 @@
       "qa_delivery_error": "",
       "external_deliveries": {
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-30T23:36:58.039277+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/othy8c0",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "75085559",
           "video_hash": "othy8c0",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
-            "process": "transferring",
+            "verified": true,
+            "reason": "",
+            "title": "میکرودرم مدل 41264",
+            "process": "done",
             "is_hidden": false,
             "video_id": "75085559"
           },
-          "completed_at": "2026-12-30T23:38:11.671466+00:00"
+          "completed_at": "2026-12-30T23:38:11.671466+00:00",
+          "last_verified_at": "2026-12-30T23:41:03.213175+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -25632,25 +25634,27 @@
           "completed_at": "2026-12-30T23:37:05.963115+00:00"
         },
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-30T23:36:58.039277+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/othy8c0",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "75085559",
           "video_hash": "othy8c0",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
-            "process": "transferring",
+            "verified": true,
+            "reason": "",
+            "title": "میکرودرم مدل 41264",
+            "process": "done",
             "is_hidden": false,
             "video_id": "75085559"
           },
-          "completed_at": "2026-12-30T23:38:11.671466+00:00"
+          "completed_at": "2026-12-30T23:38:11.671466+00:00",
+          "last_verified_at": "2026-12-30T23:41:03.213175+00:00"
         }
       },
-      "updated_at": "2026-12-30T23:38:11.671556+00:00"
+      "updated_at": "2026-12-30T23:41:03.213203+00:00"
     },
     "20653:41123": {
       "source_message_id": 20653,
@@ -30318,8 +30322,8 @@
   "last_rubika_test_at": "2026-12-25T23:09:34.299054+03:30",
   "last_rubika_test_source_id": 21653,
   "last_rubika_test_product_code": "45638",
-  "delivery_self_heal_last_verify_at": "2026-12-30T22:56:54.226512+00:00",
-  "delivery_self_heal_last_verify_count": 0,
+  "delivery_self_heal_last_verify_at": "2026-12-30T23:41:05.607839+00:00",
+  "delivery_self_heal_last_verify_count": 1,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
@@ -35465,8 +35469,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 30,
-  "rubino_route_probe_last_api_host": "rubinog2c30.iranlms.ir",
+  "rubino_route_probe_cursor": 34,
+  "rubino_route_probe_last_api_host": "rubinog2c34.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
