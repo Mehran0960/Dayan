@@ -319,7 +319,8 @@
     20885,
     20882,
     20880,
-    20873
+    20873,
+    20872
   ],
   "video_cycle_seen_product_codes": [
     "48671",
@@ -373,7 +374,8 @@
     "47050",
     "46811",
     "43327",
-    "39353"
+    "39353",
+    "43335"
   ],
   "video_cycle_number": 5,
   "video_cycle_initialized": true,
@@ -5563,116 +5565,6 @@
     }
   },
   "review_shorts": [
-    {
-      "source_message_id": 20873,
-      "product_code": "39353",
-      "product_title": "ماساژور پروانه ای مدل 39353",
-      "product_category": "beauty_personal_care",
-      "product_main_category": "personal_care",
-      "destination": "@testeentesharedayan",
-      "destination_message_id": 195,
-      "published_at": "2026-12-27T18:40:28.911537+03:30",
-      "source_republish_count": 1,
-      "is_source_replay": true,
-      "archive_cycle_replay": false,
-      "sms_code": "1136619",
-      "sms_number": "100081",
-      "quality_status": "awaiting_owner_review",
-      "qa_delivery_status": "sent",
-      "qa_delivery_error": "",
-      "external_deliveries": {
-        "aparat": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-27T15:09:19.692037+00:00",
-          "url": "https://www.aparat.com/v/bgvb750",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "75025514",
-          "video_hash": "bgvb750",
-          "verification": {
-            "verified": true,
-            "reason": "",
-            "title": "ماساژور پروانه ای مدل 39353",
-            "process": "done",
-            "is_hidden": false,
-            "video_id": "75025514"
-          },
-          "completed_at": "2026-12-27T15:10:28.882046+00:00",
-          "last_verified_at": "2026-12-27T19:23:52.662864+00:00"
-        },
-        "filo": {
-          "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-27T15:09:19.692415+00:00",
-          "url": "https://ifilo.net/v/ypK64WH",
-          "visibility": "pending_review",
-          "error_code": "",
-          "attempt_started": true,
-          "http_status": 200,
-          "submission_started": true,
-          "completed_at": "2026-12-27T15:09:48.887195+00:00"
-        },
-        "youtube": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-27T15:09:19.692623+00:00",
-          "url": "https://www.youtube.com/shorts/Ged78qxcvJo",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "Ged78qxcvJo",
-          "completed_at": "2026-12-27T15:09:21.528002+00:00"
-        },
-        "telegram": {
-          "status": "upload_result_unknown",
-          "attempted_at": "2026-12-27T15:09:19.694002+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "telegram_network_failure_after_submission_started",
-          "attempt_started": true,
-          "submission_started": true,
-          "completed_at": "2026-12-27T15:09:40.085757+00:00"
-        },
-        "bale": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-27T15:09:19.694723+00:00",
-          "url": "",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "3772",
-          "completed_at": "2026-12-27T15:09:22.890366+00:00"
-        },
-        "rubika": {
-          "status": "manual_attention",
-          "attempted_at": "2026-12-27T15:09:19.695055+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "rubika_video_upload_status_invalid_input",
-          "attempt_started": true,
-          "submission_started": false,
-          "completed_at": "2026-12-27T15:09:33.588515+00:00",
-          "manual_attention_at": "2026-12-27T15:12:14.852615+00:00"
-        },
-        "eitaa": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-27T15:09:19.695200+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-27T15:09:19.695208+00:00"
-        },
-        "rubino": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-27T15:09:19.710533+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-27T15:09:19.710548+00:00"
-        }
-      }
-    },
     {
       "source_message_id": 20872,
       "product_code": "43335",
@@ -16455,6 +16347,113 @@
           "completed_at": "2026-12-30T16:34:43.803706+00:00"
         }
       }
+    },
+    {
+      "source_message_id": 20872,
+      "product_code": "43335",
+      "product_title": "مجموعه 40 عددی آچار بکس AIWA مدل 43335",
+      "product_category": "tools",
+      "product_main_category": "tools",
+      "destination": "@testeentesharedayan",
+      "destination_message_id": 291,
+      "published_at": "2026-12-30T20:47:01.757754+03:30",
+      "source_republish_count": 2,
+      "is_source_replay": true,
+      "archive_cycle_replay": false,
+      "sms_code": "1189849",
+      "sms_number": "100081",
+      "quality_status": "awaiting_owner_review",
+      "qa_delivery_status": "sent",
+      "qa_delivery_error": "",
+      "external_deliveries": {
+        "aparat": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-30T17:16:12.600217+00:00",
+          "url": "https://www.aparat.com/v/ixle39t",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "75081062",
+          "video_hash": "ixle39t",
+          "verification": {
+            "verified": true,
+            "reason": "",
+            "process": "done",
+            "is_hidden": false,
+            "video_id": "75081062"
+          },
+          "completed_at": "2026-12-30T17:17:01.719991+00:00"
+        },
+        "filo": {
+          "status": "submitted_pending_approval",
+          "attempted_at": "2026-12-30T17:16:12.600432+00:00",
+          "url": "https://ifilo.net/v/POwp7zK",
+          "visibility": "pending_review",
+          "error_code": "",
+          "attempt_started": true,
+          "http_status": 200,
+          "submission_started": true,
+          "completed_at": "2026-12-30T17:16:51.314175+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-30T17:16:12.600577+00:00",
+          "url": "https://www.youtube.com/shorts/Fh2e1ykYQRs",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "Fh2e1ykYQRs",
+          "completed_at": "2026-12-30T17:16:15.327738+00:00"
+        },
+        "telegram": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-30T17:16:12.600820+00:00",
+          "url": "https://t.me/OfferChin/2774",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "2774",
+          "completed_at": "2026-12-30T17:16:14.478013+00:00"
+        },
+        "bale": {
+          "status": "upload_result_unknown",
+          "attempted_at": "2026-12-30T17:16:12.602386+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "bale_network_failure_after_submission_started",
+          "attempt_started": true,
+          "submission_started": true,
+          "completed_at": "2026-12-30T17:16:34.285951+00:00"
+        },
+        "rubika": {
+          "status": "retry",
+          "attempted_at": "2026-12-30T17:16:12.605495+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "rubika_video_upload_status_invalid_input",
+          "attempt_started": true,
+          "submission_started": false,
+          "completed_at": "2026-12-30T17:16:25.930021+00:00"
+        },
+        "eitaa": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-30T17:16:12.605981+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-30T17:16:12.605993+00:00"
+        },
+        "rubino": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-30T17:16:12.612237+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-30T17:16:12.612248+00:00"
+        }
+      }
     }
   ],
   "short_rejected_source_ids": [
@@ -24144,94 +24143,93 @@
       "destinations": {
         "filo": {
           "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-27T15:51:04.848283+00:00",
-          "url": "https://ifilo.net/v/QeN9TmF",
+          "attempted_at": "2026-12-30T17:16:12.600432+00:00",
+          "url": "https://ifilo.net/v/POwp7zK",
           "visibility": "pending_review",
           "error_code": "",
           "attempt_started": true,
           "http_status": 200,
           "submission_started": true,
-          "completed_at": "2026-12-27T15:51:34.826066+00:00"
+          "completed_at": "2026-12-30T17:16:51.314175+00:00"
         },
         "eitaa": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-27T15:51:04.853636+00:00",
+          "attempted_at": "2026-12-30T17:16:12.605981+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-27T15:51:04.853647+00:00"
+          "completed_at": "2026-12-30T17:16:12.605993+00:00"
         },
         "rubino": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-27T15:51:04.861335+00:00",
+          "attempted_at": "2026-12-30T17:16:12.612237+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-27T15:51:04.861361+00:00"
+          "completed_at": "2026-12-30T17:16:12.612248+00:00"
         },
         "telegram": {
           "status": "uploaded",
-          "attempted_at": "2026-12-27T15:51:04.848963+00:00",
-          "url": "https://t.me/OfferChin/2678",
+          "attempted_at": "2026-12-30T17:16:12.600820+00:00",
+          "url": "https://t.me/OfferChin/2774",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "2678",
-          "completed_at": "2026-12-27T15:51:07.471853+00:00"
+          "message_id": "2774",
+          "completed_at": "2026-12-30T17:16:14.478013+00:00"
         },
         "youtube": {
           "status": "uploaded",
-          "attempted_at": "2026-12-27T15:51:04.848650+00:00",
-          "url": "https://www.youtube.com/shorts/TVwNsu_mu6o",
+          "attempted_at": "2026-12-30T17:16:12.600577+00:00",
+          "url": "https://www.youtube.com/shorts/Fh2e1ykYQRs",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "TVwNsu_mu6o",
-          "completed_at": "2026-12-27T15:51:06.427648+00:00"
+          "video_id": "Fh2e1ykYQRs",
+          "completed_at": "2026-12-30T17:16:15.327738+00:00"
         },
         "bale": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-27T15:51:04.851665+00:00",
+          "status": "upload_result_unknown",
+          "attempted_at": "2026-12-30T17:16:12.602386+00:00",
           "url": "",
-          "visibility": "public",
-          "error_code": "",
+          "visibility": "unknown",
+          "error_code": "bale_network_failure_after_submission_started",
           "attempt_started": true,
-          "message_id": "3773",
-          "completed_at": "2026-12-27T15:51:10.220504+00:00"
+          "submission_started": true,
+          "completed_at": "2026-12-30T17:16:34.285951+00:00"
         },
         "rubika": {
-          "status": "manual_attention",
-          "attempted_at": "2026-12-27T15:51:04.853301+00:00",
+          "status": "retry",
+          "attempted_at": "2026-12-30T17:16:12.605495+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_video_upload_status_invalid_input",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2026-12-27T15:51:24.376590+00:00",
-          "manual_attention_at": "2026-12-27T15:53:16.833140+00:00"
+          "completed_at": "2026-12-30T17:16:25.930021+00:00"
         },
         "aparat": {
           "status": "uploaded",
-          "attempted_at": "2026-12-27T15:51:04.848008+00:00",
-          "url": "https://www.aparat.com/v/hwxer58",
+          "attempted_at": "2026-12-30T17:16:12.600217+00:00",
+          "url": "https://www.aparat.com/v/ixle39t",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "75026235",
-          "video_hash": "hwxer58",
+          "video_id": "75081062",
+          "video_hash": "ixle39t",
           "verification": {
             "verified": true,
             "reason": "",
             "process": "done",
             "is_hidden": false,
-            "video_id": "75026235"
+            "video_id": "75081062"
           },
-          "completed_at": "2026-12-27T15:51:37.433448+00:00"
+          "completed_at": "2026-12-30T17:17:01.719991+00:00"
         }
       },
-      "updated_at": "2026-12-27T15:53:16.833148+00:00"
+      "updated_at": "2026-12-30T17:17:01.720094+00:00"
     },
     "20909:45641": {
       "source_message_id": 20909,
@@ -30259,9 +30257,9 @@
       "updated_at": "2026-12-29T03:48:21.218594+00:00"
     }
   },
-  "last_published_at": "2026-12-30T20:06:17.838157+03:30",
-  "last_destination_message_id": "290",
-  "last_publish_success_at": "2026-12-30T20:06:17.837992+03:30",
+  "last_published_at": "2026-12-30T20:47:01.757902+03:30",
+  "last_destination_message_id": "291",
+  "last_publish_success_at": "2026-12-30T20:47:01.757754+03:30",
   "publish_error_history": [
     {
       "at": "2026-12-29T19:43:04.136785+03:30",
@@ -31605,7 +31603,7 @@
     "20862": "2026-12-27T20:03:27.498693+03:30",
     "20868": "2026-12-21T14:57:06.626414+03:30",
     "20871": "2026-12-22T05:35:50.176134+03:30",
-    "20872": "2026-12-27T19:21:37.473974+03:30",
+    "20872": "2026-12-30T20:47:01.757754+03:30",
     "20873": "2026-12-30T20:06:17.837992+03:30",
     "20878": "2026-12-22T13:31:51.419681+03:30",
     "20881": "2026-12-22T13:00:24.854224+03:30",
@@ -31750,7 +31748,7 @@
     "20862": 1,
     "20868": 0,
     "20871": 0,
-    "20872": 1,
+    "20872": 2,
     "20873": 2,
     "20878": 0,
     "20881": 0,
@@ -31829,7 +31827,7 @@
     "5610": 0,
     "3775": 0
   },
-  "filo_account_login_attempted_at": "2026-12-30T16:34:43.794903+00:00",
+  "filo_account_login_attempted_at": "2026-12-30T17:16:12.600432+00:00",
   "filo_login_last_failure_at": "2026-12-25T12:51:27.104920+00:00",
   "product_last_published_at": {
     "35144": "2026-12-28T23:15:09.455749+03:30",
@@ -31871,7 +31869,7 @@
     "42586": "2026-12-28T03:48:55.380217+03:30",
     "43330": "2026-12-30T17:19:16.682551+03:30",
     "43333": "2026-12-29T02:05:21.382676+03:30",
-    "43335": "2026-12-27T19:21:37.473974+03:30",
+    "43335": "2026-12-30T20:47:01.757754+03:30",
     "43765": "2026-12-29T23:42:47.454123+03:30",
     "44273": "2026-12-29T23:00:28.956797+03:30",
     "44820": "2026-12-30T09:36:49.927029+03:30",
@@ -37857,13 +37855,6 @@
   },
   "product_category_publish_history": [
     {
-      "product_code": "39353",
-      "product_title": "ماساژور پروانه ای مدل 39353",
-      "product_category": "beauty_personal_care",
-      "product_main_category": "personal_care",
-      "published_at": "2026-12-27T18:40:28.911537+03:30"
-    },
-    {
       "product_code": "43335",
       "product_title": "مجموعه 40 عددی آچار بکس AIWA مدل 43335",
       "product_category": "tools",
@@ -38555,9 +38546,16 @@
       "product_category": "beauty_personal_care",
       "product_main_category": "personal_care",
       "published_at": "2026-12-30T20:06:17.837992+03:30"
+    },
+    {
+      "product_code": "43335",
+      "product_title": "مجموعه 40 عددی آچار بکس AIWA مدل 43335",
+      "product_category": "tools",
+      "product_main_category": "tools",
+      "published_at": "2026-12-30T20:47:01.757754+03:30"
     }
   ],
-  "last_publish_duration_seconds": 178,
+  "last_publish_duration_seconds": 145,
   "product_price_backoff": {},
   "delivery_self_heal_last_batch_at": "2026-12-30T16:38:34.132770+00:00",
   "delivery_self_heal_last_batch": {
@@ -38569,7 +38567,7 @@
       "rubika": "retry"
     }
   },
-  "filo_account_login_last_success_at": "2026-12-30T16:35:12.601526+00:00",
+  "filo_account_login_last_success_at": "2026-12-30T17:16:51.314297+00:00",
   "test_sent_source_ids": [
     21765
   ],
