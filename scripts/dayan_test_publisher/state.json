@@ -15690,24 +15690,24 @@
       "qa_delivery_error": "",
       "external_deliveries": {
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-30T13:48:05.983402+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/akrjgy9",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "75077636",
           "video_hash": "akrjgy9",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
+            "verified": true,
+            "reason": "",
             "title": "سرشیر آب آبشاری مدل 43330",
-            "process": "transferring",
+            "process": "done",
             "is_hidden": false,
             "video_id": "75077636"
           },
           "completed_at": "2026-12-30T13:49:16.643877+00:00",
-          "last_verified_at": "2026-12-30T13:50:56.023789+00:00"
+          "last_verified_at": "2026-12-30T18:03:36.389773+00:00"
         },
         "filo": {
           "status": "submitted_pending_approval",
@@ -26289,27 +26289,27 @@
           "manual_attention_at": "2026-12-30T13:51:00.397531+00:00"
         },
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-30T13:48:05.983402+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/akrjgy9",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "75077636",
           "video_hash": "akrjgy9",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
+            "verified": true,
+            "reason": "",
             "title": "سرشیر آب آبشاری مدل 43330",
-            "process": "transferring",
+            "process": "done",
             "is_hidden": false,
             "video_id": "75077636"
           },
           "completed_at": "2026-12-30T13:49:16.643877+00:00",
-          "last_verified_at": "2026-12-30T13:50:56.023789+00:00"
+          "last_verified_at": "2026-12-30T18:03:36.389773+00:00"
         }
       },
-      "updated_at": "2026-12-30T13:51:00.397540+00:00"
+      "updated_at": "2026-12-30T18:03:36.389801+00:00"
     },
     "20885:47050": {
       "source_message_id": 20885,
@@ -30302,8 +30302,8 @@
   "last_rubika_test_at": "2026-12-25T23:09:34.299054+03:30",
   "last_rubika_test_source_id": 21653,
   "last_rubika_test_product_code": "45638",
-  "delivery_self_heal_last_verify_at": "2026-12-30T17:19:09.889377+00:00",
-  "delivery_self_heal_last_verify_count": 0,
+  "delivery_self_heal_last_verify_at": "2026-12-30T18:03:38.574455+00:00",
+  "delivery_self_heal_last_verify_count": 1,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
@@ -35428,8 +35428,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 83,
-  "rubino_route_probe_last_api_host": "rubinog2c83.iranlms.ir",
+  "rubino_route_probe_cursor": 2,
+  "rubino_route_probe_last_api_host": "rubinog2c1.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
