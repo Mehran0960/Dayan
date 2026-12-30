@@ -311,7 +311,8 @@
     20912,
     20909,
     20908,
-    20907
+    20907,
+    20894
   ],
   "video_cycle_seen_product_codes": [
     "48671",
@@ -357,7 +358,8 @@
     "48022",
     "45641",
     "43330",
-    "47321"
+    "47321",
+    "48502"
   ],
   "video_cycle_number": 5,
   "video_cycle_initialized": true,
@@ -5547,114 +5549,6 @@
     }
   },
   "review_shorts": [
-    {
-      "source_message_id": 20907,
-      "product_code": "47321",
-      "product_title": "دستگاه پلمپ حرارتی کاتر دار مدل 47321",
-      "product_category": "other",
-      "product_main_category": "other",
-      "destination": "@testeentesharedayan",
-      "destination_message_id": 192,
-      "published_at": "2026-12-27T16:35:50.020753+03:30",
-      "source_republish_count": 2,
-      "is_source_replay": true,
-      "archive_cycle_replay": false,
-      "sms_code": "1145309",
-      "sms_number": "100081",
-      "quality_status": "awaiting_owner_review",
-      "qa_delivery_status": "sent",
-      "qa_delivery_error": "",
-      "external_deliveries": {
-        "aparat": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-27T13:03:59.349955+00:00",
-          "url": "https://www.aparat.com/v/tbt90cz",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "75023293",
-          "video_hash": "tbt90cz",
-          "verification": {
-            "verified": true,
-            "reason": "",
-            "process": "done",
-            "is_hidden": false,
-            "video_id": "75023293"
-          },
-          "completed_at": "2026-12-27T13:05:49.974949+00:00"
-        },
-        "filo": {
-          "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-27T13:03:59.350128+00:00",
-          "url": "https://ifilo.net/v/6YVvRTi",
-          "visibility": "pending_review",
-          "error_code": "",
-          "attempt_started": true,
-          "http_status": 200,
-          "submission_started": true,
-          "completed_at": "2026-12-27T13:04:26.186300+00:00"
-        },
-        "youtube": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-27T13:03:59.350668+00:00",
-          "url": "https://www.youtube.com/shorts/M2hNjgoYccc",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "M2hNjgoYccc",
-          "completed_at": "2026-12-27T13:04:01.434300+00:00"
-        },
-        "telegram": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-27T13:03:59.356858+00:00",
-          "url": "https://t.me/OfferChin/2675",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "2675",
-          "completed_at": "2026-12-27T13:04:01.399814+00:00"
-        },
-        "bale": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-27T13:03:59.357368+00:00",
-          "url": "",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "3768",
-          "completed_at": "2026-12-27T13:04:03.908133+00:00"
-        },
-        "rubika": {
-          "status": "manual_attention",
-          "attempted_at": "2026-12-27T13:03:59.358187+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "rubika_video_upload_status_invalid_input",
-          "attempt_started": true,
-          "submission_started": false,
-          "completed_at": "2026-12-27T13:04:56.264318+00:00",
-          "manual_attention_at": "2026-12-27T13:07:13.681776+00:00"
-        },
-        "eitaa": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-27T13:03:59.359127+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-27T13:03:59.359141+00:00"
-        },
-        "rubino": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-27T13:03:59.370628+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-27T13:03:59.370652+00:00"
-        }
-      }
-    },
     {
       "source_message_id": 20894,
       "product_code": "48502",
@@ -16429,6 +16323,113 @@
           "completed_at": "2026-12-30T14:29:24.856754+00:00"
         }
       }
+    },
+    {
+      "source_message_id": 20894,
+      "product_code": "48502",
+      "product_title": "آچار بکس درایو 1.4 اینچ مجموعه 46 عددی مدل 48502",
+      "product_category": "tools",
+      "product_main_category": "tools",
+      "destination": "@testeentesharedayan",
+      "destination_message_id": 288,
+      "published_at": "2026-12-30T18:41:47.733924+03:30",
+      "source_republish_count": 3,
+      "is_source_replay": true,
+      "archive_cycle_replay": false,
+      "sms_code": "1144725",
+      "sms_number": "100081",
+      "quality_status": "awaiting_owner_review",
+      "qa_delivery_status": "sent",
+      "qa_delivery_error": "",
+      "external_deliveries": {
+        "aparat": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-30T15:10:51.458538+00:00",
+          "url": "https://www.aparat.com/v/rme3r02",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "75078986",
+          "video_hash": "rme3r02",
+          "verification": {
+            "verified": true,
+            "reason": "",
+            "process": "done",
+            "is_hidden": false,
+            "video_id": "75078986"
+          },
+          "completed_at": "2026-12-30T15:11:47.706430+00:00"
+        },
+        "filo": {
+          "status": "submitted_unconfirmed",
+          "attempted_at": "2026-12-30T15:10:51.458767+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "filo_publish_accepted_public_url_unconfirmed",
+          "attempt_started": true,
+          "http_status": 200,
+          "submission_started": true,
+          "completed_at": "2026-12-30T15:11:27.058212+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-30T15:10:51.458900+00:00",
+          "url": "https://www.youtube.com/shorts/IflCuDv9PFg",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "IflCuDv9PFg",
+          "completed_at": "2026-12-30T15:10:53.331972+00:00"
+        },
+        "telegram": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-30T15:10:51.459138+00:00",
+          "url": "https://t.me/OfferChin/2771",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "2771",
+          "completed_at": "2026-12-30T15:10:54.318538+00:00"
+        },
+        "bale": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-30T15:10:51.460371+00:00",
+          "url": "",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "3918",
+          "completed_at": "2026-12-30T15:10:57.195800+00:00"
+        },
+        "rubika": {
+          "status": "retry",
+          "attempted_at": "2026-12-30T15:10:51.460515+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "rubika_video_upload_status_invalid_input",
+          "attempt_started": true,
+          "submission_started": false,
+          "completed_at": "2026-12-30T15:11:25.438094+00:00"
+        },
+        "eitaa": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-30T15:10:51.460638+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-30T15:10:51.460645+00:00"
+        },
+        "rubino": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-30T15:10:51.476250+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-30T15:10:51.476266+00:00"
+        }
+      }
     }
   ],
   "short_rejected_source_ids": [
@@ -21811,95 +21812,94 @@
       "first_attempted_at": "2026-12-22T07:46:25.352741+00:00",
       "destinations": {
         "filo": {
-          "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-27T13:45:02.398551+00:00",
-          "url": "https://ifilo.net/v/3QkaRc5",
-          "visibility": "pending_review",
-          "error_code": "",
+          "status": "submitted_unconfirmed",
+          "attempted_at": "2026-12-30T15:10:51.458767+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "filo_publish_accepted_public_url_unconfirmed",
           "attempt_started": true,
           "http_status": 200,
           "submission_started": true,
-          "completed_at": "2026-12-27T13:45:33.402152+00:00"
+          "completed_at": "2026-12-30T15:11:27.058212+00:00"
         },
         "eitaa": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-27T13:45:02.406607+00:00",
+          "attempted_at": "2026-12-30T15:10:51.460638+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-27T13:45:02.406621+00:00"
+          "completed_at": "2026-12-30T15:10:51.460645+00:00"
         },
         "rubino": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-27T13:45:02.420573+00:00",
+          "attempted_at": "2026-12-30T15:10:51.476250+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-27T13:45:02.420587+00:00"
+          "completed_at": "2026-12-30T15:10:51.476266+00:00"
         },
         "youtube": {
           "status": "uploaded",
-          "attempted_at": "2026-12-27T13:45:02.398974+00:00",
-          "url": "https://www.youtube.com/shorts/C2TBns8wzPE",
+          "attempted_at": "2026-12-30T15:10:51.458900+00:00",
+          "url": "https://www.youtube.com/shorts/IflCuDv9PFg",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "C2TBns8wzPE",
-          "completed_at": "2026-12-27T13:45:04.101688+00:00"
+          "video_id": "IflCuDv9PFg",
+          "completed_at": "2026-12-30T15:10:53.331972+00:00"
         },
         "telegram": {
           "status": "uploaded",
-          "attempted_at": "2026-12-27T13:45:02.399150+00:00",
-          "url": "https://t.me/OfferChin/2676",
+          "attempted_at": "2026-12-30T15:10:51.459138+00:00",
+          "url": "https://t.me/OfferChin/2771",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "2676",
-          "completed_at": "2026-12-27T13:45:05.102812+00:00"
+          "message_id": "2771",
+          "completed_at": "2026-12-30T15:10:54.318538+00:00"
         },
         "bale": {
           "status": "uploaded",
-          "attempted_at": "2026-12-27T13:45:02.400566+00:00",
+          "attempted_at": "2026-12-30T15:10:51.460371+00:00",
           "url": "",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "3769",
-          "completed_at": "2026-12-27T13:45:06.122415+00:00"
+          "message_id": "3918",
+          "completed_at": "2026-12-30T15:10:57.195800+00:00"
         },
         "rubika": {
-          "status": "manual_attention",
-          "attempted_at": "2026-12-27T13:45:02.405031+00:00",
+          "status": "retry",
+          "attempted_at": "2026-12-30T15:10:51.460515+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_video_upload_status_invalid_input",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2026-12-27T13:45:25.017422+00:00",
-          "manual_attention_at": "2026-12-27T13:47:46.551801+00:00"
+          "completed_at": "2026-12-30T15:11:25.438094+00:00"
         },
         "aparat": {
           "status": "uploaded",
-          "attempted_at": "2026-12-27T13:45:02.398414+00:00",
-          "url": "https://www.aparat.com/v/dqw403t",
+          "attempted_at": "2026-12-30T15:10:51.458538+00:00",
+          "url": "https://www.aparat.com/v/rme3r02",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "75023963",
-          "video_hash": "dqw403t",
+          "video_id": "75078986",
+          "video_hash": "rme3r02",
           "verification": {
             "verified": true,
             "reason": "",
             "process": "done",
             "is_hidden": false,
-            "video_id": "75023963"
+            "video_id": "75078986"
           },
-          "completed_at": "2026-12-27T13:45:53.029894+00:00"
+          "completed_at": "2026-12-30T15:11:47.706430+00:00"
         }
       },
-      "updated_at": "2026-12-27T13:47:46.551808+00:00"
+      "updated_at": "2026-12-30T15:11:47.706742+00:00"
     },
     "20884:47256": {
       "source_message_id": 20884,
@@ -30225,9 +30225,9 @@
       "updated_at": "2026-12-29T03:48:21.218594+00:00"
     }
   },
-  "last_published_at": "2026-12-30T18:01:19.009268+03:30",
-  "last_destination_message_id": "287",
-  "last_publish_success_at": "2026-12-30T18:01:19.008877+03:30",
+  "last_published_at": "2026-12-30T18:41:47.734070+03:30",
+  "last_destination_message_id": "288",
+  "last_publish_success_at": "2026-12-30T18:41:47.733924+03:30",
   "publish_error_history": [
     {
       "at": "2026-12-29T19:43:04.136785+03:30",
@@ -31569,7 +31569,7 @@
     "20884": "2026-12-22T11:57:43.395260+03:30",
     "20885": "2026-12-27T17:58:41.328397+03:30",
     "20892": "2026-12-22T01:34:54.114377+03:30",
-    "20894": "2026-12-27T17:15:53.070224+03:30",
+    "20894": "2026-12-30T18:41:47.733924+03:30",
     "20907": "2026-12-30T18:01:19.008877+03:30",
     "20908": "2026-12-30T17:19:16.682551+03:30",
     "20909": "2026-12-30T16:36:00.517369+03:30",
@@ -31714,7 +31714,7 @@
     "20884": 0,
     "20885": 1,
     "20892": 0,
-    "20894": 2,
+    "20894": 3,
     "20907": 3,
     "20908": 2,
     "20909": 2,
@@ -31786,7 +31786,7 @@
     "5610": 0,
     "3775": 0
   },
-  "filo_account_login_attempted_at": "2026-12-30T14:29:24.846002+00:00",
+  "filo_account_login_attempted_at": "2026-12-30T15:10:51.458767+00:00",
   "filo_login_last_failure_at": "2026-12-25T12:51:27.104920+00:00",
   "product_last_published_at": {
     "35144": "2026-12-28T23:15:09.455749+03:30",
@@ -31867,7 +31867,7 @@
     "48457": "2026-12-30T04:02:07.266130+03:30",
     "48458": "2026-12-28T10:40:11.295380+03:30",
     "48486": "2026-12-28T09:14:49.324262+03:30",
-    "48502": "2026-12-27T17:15:53.070224+03:30",
+    "48502": "2026-12-30T18:41:47.733924+03:30",
     "48526": "2026-12-28T12:49:22.586596+03:30",
     "48527": "2026-12-28T13:25:11.884681+03:30",
     "48604": "2026-12-25T21:56:28.809183+03:30",
@@ -37814,13 +37814,6 @@
   },
   "product_category_publish_history": [
     {
-      "product_code": "47321",
-      "product_title": "دستگاه پلمپ حرارتی کاتر دار مدل 47321",
-      "product_category": "other",
-      "product_main_category": "other",
-      "published_at": "2026-12-27T16:35:50.020753+03:30"
-    },
-    {
       "product_code": "48502",
       "product_title": "آچار بکس درایو 1.4 اینچ مجموعه 46 عددی مدل 48502",
       "product_category": "tools",
@@ -38512,9 +38505,16 @@
       "product_category": "other",
       "product_main_category": "other",
       "published_at": "2026-12-30T18:01:19.008877+03:30"
+    },
+    {
+      "product_code": "48502",
+      "product_title": "آچار بکس درایو 1.4 اینچ مجموعه 46 عددی مدل 48502",
+      "product_category": "tools",
+      "product_main_category": "tools",
+      "published_at": "2026-12-30T18:41:47.733924+03:30"
     }
   ],
-  "last_publish_duration_seconds": 232,
+  "last_publish_duration_seconds": 154,
   "product_price_backoff": {},
   "delivery_self_heal_last_batch_at": "2026-12-30T14:33:50.789009+00:00",
   "delivery_self_heal_last_batch": {
