@@ -305,7 +305,8 @@
     20926,
     20922,
     20919,
-    20917
+    20917,
+    20916
   ],
   "video_cycle_seen_product_codes": [
     "48671",
@@ -345,7 +346,8 @@
     "49460",
     "49469",
     "49500",
-    "47256"
+    "47256",
+    "48304"
   ],
   "video_cycle_number": 5,
   "video_cycle_initialized": true,
@@ -5535,114 +5537,6 @@
     }
   },
   "review_shorts": [
-    {
-      "source_message_id": 20917,
-      "product_code": "47256",
-      "product_title": "لامپ کمپینگ شارژی گیره دار T01 مدل 47256",
-      "product_category": "home_living",
-      "product_main_category": "home_living",
-      "destination": "@testeentesharedayan",
-      "destination_message_id": 187,
-      "published_at": "2026-12-27T13:04:00.235400+03:30",
-      "source_republish_count": 1,
-      "is_source_replay": true,
-      "archive_cycle_replay": false,
-      "sms_code": "1123328",
-      "sms_number": "100081",
-      "quality_status": "awaiting_owner_review",
-      "qa_delivery_status": "sent",
-      "qa_delivery_error": "",
-      "external_deliveries": {
-        "aparat": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-27T09:32:57.841405+00:00",
-          "url": "https://www.aparat.com/v/exwr5c9",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "75019632",
-          "video_hash": "exwr5c9",
-          "verification": {
-            "verified": true,
-            "reason": "",
-            "process": "done",
-            "is_hidden": false,
-            "video_id": "75019632"
-          },
-          "completed_at": "2026-12-27T09:33:42.144662+00:00"
-        },
-        "filo": {
-          "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-27T09:32:57.841842+00:00",
-          "url": "https://ifilo.net/v/9ztDrRS",
-          "visibility": "pending_review",
-          "error_code": "",
-          "attempt_started": true,
-          "http_status": 200,
-          "submission_started": true,
-          "completed_at": "2026-12-27T09:33:28.010054+00:00"
-        },
-        "youtube": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-27T09:32:57.843146+00:00",
-          "url": "https://www.youtube.com/shorts/krJXjQ0fNI0",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "krJXjQ0fNI0",
-          "completed_at": "2026-12-27T09:32:59.561708+00:00"
-        },
-        "telegram": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-27T09:32:57.843518+00:00",
-          "url": "https://t.me/OfferChin/2670",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "2670",
-          "completed_at": "2026-12-27T09:33:00.677280+00:00"
-        },
-        "bale": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-27T09:32:57.846232+00:00",
-          "url": "",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "3759",
-          "completed_at": "2026-12-27T09:33:01.391492+00:00"
-        },
-        "rubika": {
-          "status": "manual_attention",
-          "attempted_at": "2026-12-27T09:32:57.846625+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "rubika_video_upload_status_invalid_input",
-          "attempt_started": true,
-          "submission_started": false,
-          "completed_at": "2026-12-27T09:34:00.192798+00:00",
-          "manual_attention_at": "2026-12-27T09:36:11.384426+00:00"
-        },
-        "eitaa": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-27T09:32:57.847686+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-27T09:32:57.847699+00:00"
-        },
-        "rubino": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-27T09:32:57.858218+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-27T09:32:57.858230+00:00"
-        }
-      }
-    },
     {
       "source_message_id": 20916,
       "product_code": "48304",
@@ -16407,6 +16301,113 @@
           "error_code": "required_credentials_missing",
           "attempt_started": false,
           "completed_at": "2026-12-30T11:00:10.764912+00:00"
+        }
+      }
+    },
+    {
+      "source_message_id": 20916,
+      "product_code": "48304",
+      "product_title": "تفنگ میخکوب دستی مدل 48304",
+      "product_category": "other",
+      "product_main_category": "other",
+      "destination": "@testeentesharedayan",
+      "destination_message_id": 283,
+      "published_at": "2026-12-30T15:12:36.862990+03:30",
+      "source_republish_count": 1,
+      "is_source_replay": true,
+      "archive_cycle_replay": false,
+      "sms_code": "1189857",
+      "sms_number": "100081",
+      "quality_status": "awaiting_owner_review",
+      "qa_delivery_status": "sent",
+      "qa_delivery_error": "",
+      "external_deliveries": {
+        "aparat": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-30T11:41:49.656636+00:00",
+          "url": "https://www.aparat.com/v/vvnb0b2",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "75075218",
+          "video_hash": "vvnb0b2",
+          "verification": {
+            "verified": true,
+            "reason": "",
+            "process": "done",
+            "is_hidden": false,
+            "video_id": "75075218"
+          },
+          "completed_at": "2026-12-30T11:42:36.824258+00:00"
+        },
+        "filo": {
+          "status": "submitted_pending_approval",
+          "attempted_at": "2026-12-30T11:41:49.656922+00:00",
+          "url": "https://ifilo.net/v/FkgsVj4",
+          "visibility": "pending_review",
+          "error_code": "",
+          "attempt_started": true,
+          "http_status": 200,
+          "submission_started": true,
+          "completed_at": "2026-12-30T11:42:17.034500+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-30T11:41:49.657145+00:00",
+          "url": "https://www.youtube.com/shorts/dy9zX5I3Xf8",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "dy9zX5I3Xf8",
+          "completed_at": "2026-12-30T11:41:50.949753+00:00"
+        },
+        "telegram": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-30T11:41:49.657389+00:00",
+          "url": "https://t.me/OfferChin/2766",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "2766",
+          "completed_at": "2026-12-30T11:41:51.644132+00:00"
+        },
+        "bale": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-30T11:41:49.657599+00:00",
+          "url": "",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "3910",
+          "completed_at": "2026-12-30T11:41:52.847943+00:00"
+        },
+        "rubika": {
+          "status": "retry",
+          "attempted_at": "2026-12-30T11:41:49.658081+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "rubika_video_upload_status_invalid_input",
+          "attempt_started": true,
+          "submission_started": false,
+          "completed_at": "2026-12-30T11:42:29.116315+00:00"
+        },
+        "eitaa": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-30T11:41:49.660563+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-30T11:41:49.660573+00:00"
+        },
+        "rubino": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-30T11:41:49.688023+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-30T11:41:49.688037+00:00"
         }
       }
     }
@@ -29214,104 +29215,93 @@
       "destinations": {
         "eitaa": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-27T10:14:58.513253+00:00",
+          "attempted_at": "2026-12-30T11:41:49.660563+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-27T10:14:58.513269+00:00"
+          "completed_at": "2026-12-30T11:41:49.660573+00:00"
         },
         "rubino": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-27T10:14:58.518517+00:00",
+          "attempted_at": "2026-12-30T11:41:49.688023+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-27T10:14:58.518531+00:00"
+          "completed_at": "2026-12-30T11:41:49.688037+00:00"
         },
         "youtube": {
           "status": "uploaded",
-          "attempted_at": "2026-12-27T10:14:58.502894+00:00",
-          "url": "https://www.youtube.com/shorts/_X54A2tHE50",
+          "attempted_at": "2026-12-30T11:41:49.657145+00:00",
+          "url": "https://www.youtube.com/shorts/dy9zX5I3Xf8",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "_X54A2tHE50",
-          "completed_at": "2026-12-27T10:14:59.918800+00:00"
+          "video_id": "dy9zX5I3Xf8",
+          "completed_at": "2026-12-30T11:41:50.949753+00:00"
         },
         "telegram": {
           "status": "uploaded",
-          "attempted_at": "2026-12-27T10:14:58.503099+00:00",
-          "url": "https://t.me/OfferChin/2671",
+          "attempted_at": "2026-12-30T11:41:49.657389+00:00",
+          "url": "https://t.me/OfferChin/2766",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "2671",
-          "completed_at": "2026-12-27T10:15:00.834315+00:00"
+          "message_id": "2766",
+          "completed_at": "2026-12-30T11:41:51.644132+00:00"
         },
         "bale": {
           "status": "uploaded",
-          "attempted_at": "2026-12-27T10:14:58.506008+00:00",
+          "attempted_at": "2026-12-30T11:41:49.657599+00:00",
           "url": "",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "3760",
-          "completed_at": "2026-12-27T10:15:01.850603+00:00"
+          "message_id": "3910",
+          "completed_at": "2026-12-30T11:41:52.847943+00:00"
         },
         "filo": {
           "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-27T10:14:58.502571+00:00",
-          "url": "https://ifilo.net/v/g7NGW5u",
+          "attempted_at": "2026-12-30T11:41:49.656922+00:00",
+          "url": "https://ifilo.net/v/FkgsVj4",
           "visibility": "pending_review",
           "error_code": "",
           "attempt_started": true,
           "http_status": 200,
           "submission_started": true,
-          "completed_at": "2026-12-27T10:15:27.442929+00:00"
+          "completed_at": "2026-12-30T11:42:17.034500+00:00"
         },
         "aparat": {
           "status": "uploaded",
-          "attempted_at": "2026-12-27T10:14:58.502364+00:00",
-          "url": "https://www.aparat.com/v/yux264b",
+          "attempted_at": "2026-12-30T11:41:49.656636+00:00",
+          "url": "https://www.aparat.com/v/vvnb0b2",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "75020344",
-          "video_hash": "yux264b",
+          "video_id": "75075218",
+          "video_hash": "vvnb0b2",
           "verification": {
             "verified": true,
             "reason": "",
             "process": "done",
             "is_hidden": false,
-            "video_id": "75020344"
+            "video_id": "75075218"
           },
-          "completed_at": "2026-12-27T10:15:41.866789+00:00"
+          "completed_at": "2026-12-30T11:42:36.824258+00:00"
         },
         "rubika": {
-          "status": "manual_attention",
-          "attempted_at": "2026-12-27T10:18:10.113349+00:00",
+          "status": "retry",
+          "attempted_at": "2026-12-30T11:41:49.658081+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_video_upload_status_invalid_input",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2026-12-27T10:18:23.528266+00:00",
-          "repair_attempt_count": 1,
-          "repair_history": [
-            {
-              "at": "2026-12-27T10:18:23.529059+00:00",
-              "attempt_number": 1,
-              "status": "retry",
-              "error_code": "rubika_video_upload_status_invalid_input",
-              "submission_started": false
-            }
-          ],
-          "manual_attention_at": "2026-12-27T10:18:23.529235+00:00"
+          "completed_at": "2026-12-30T11:42:29.116315+00:00"
         }
       },
-      "updated_at": "2026-12-27T10:18:23.529244+00:00"
+      "updated_at": "2026-12-30T11:42:36.824368+00:00"
     },
     "20852:48252": {
       "source_message_id": 20852,
@@ -30197,9 +30187,9 @@
       "updated_at": "2026-12-29T03:48:21.218594+00:00"
     }
   },
-  "last_published_at": "2026-12-30T14:31:20.346045+03:30",
-  "last_destination_message_id": "282",
-  "last_publish_success_at": "2026-12-30T14:31:20.345913+03:30",
+  "last_published_at": "2026-12-30T15:12:36.863313+03:30",
+  "last_destination_message_id": "283",
+  "last_publish_success_at": "2026-12-30T15:12:36.862990+03:30",
   "publish_error_history": [
     {
       "at": "2026-12-29T19:43:04.136785+03:30",
@@ -31590,7 +31580,7 @@
     "21765": "2026-12-26T12:22:19.249177+03:30",
     "21778": "2026-12-19T20:06:39.097091+03:30",
     "21455": "2026-12-30T06:49:17.306332+03:30",
-    "20916": "2026-12-27T13:46:31.676565+03:30",
+    "20916": "2026-12-30T15:12:36.862990+03:30",
     "20852": "2026-12-27T20:47:51.199800+03:30",
     "20809": "2026-12-27T21:27:23.924116+03:30",
     "20463": "2026-12-28T04:28:27.008542+03:30",
@@ -31733,7 +31723,7 @@
     "21762": 1,
     "21765": 2,
     "21455": 1,
-    "20916": 0,
+    "20916": 1,
     "20852": 0,
     "20809": 0,
     "20463": 0,
@@ -31744,7 +31734,7 @@
     "5610": 0,
     "3775": 0
   },
-  "filo_account_login_attempted_at": "2026-12-30T11:00:10.756805+00:00",
+  "filo_account_login_attempted_at": "2026-12-30T11:41:49.656922+00:00",
   "filo_login_last_failure_at": "2026-12-25T12:51:27.104920+00:00",
   "product_last_published_at": {
     "35144": "2026-12-28T23:15:09.455749+03:30",
@@ -31820,7 +31810,7 @@
     "48291": "2026-12-28T16:12:34.517000+03:30",
     "48296": "2026-12-28T16:55:38.401436+03:30",
     "48299": "2026-12-28T14:08:25.462692+03:30",
-    "48304": "2026-12-27T13:46:31.676565+03:30",
+    "48304": "2026-12-30T15:12:36.862990+03:30",
     "48312": "2026-12-27T23:33:39.580985+03:30",
     "48457": "2026-12-30T04:02:07.266130+03:30",
     "48458": "2026-12-28T10:40:11.295380+03:30",
@@ -37772,13 +37762,6 @@
   },
   "product_category_publish_history": [
     {
-      "product_code": "47256",
-      "product_title": "لامپ کمپینگ شارژی گیره دار T01 مدل 47256",
-      "product_category": "home_living",
-      "product_main_category": "home_living",
-      "published_at": "2026-12-27T13:04:00.235400+03:30"
-    },
-    {
       "product_code": "48304",
       "product_title": "تفنگ میخکوب دستی مدل 48304",
       "product_category": "other",
@@ -38470,9 +38453,16 @@
       "product_category": "home_living",
       "product_main_category": "home_living",
       "published_at": "2026-12-30T14:31:20.345913+03:30"
+    },
+    {
+      "product_code": "48304",
+      "product_title": "تفنگ میخکوب دستی مدل 48304",
+      "product_category": "other",
+      "product_main_category": "other",
+      "published_at": "2026-12-30T15:12:36.862990+03:30"
     }
   ],
-  "last_publish_duration_seconds": 142,
+  "last_publish_duration_seconds": 129,
   "product_price_backoff": {},
   "delivery_self_heal_last_batch_at": "2026-12-30T08:57:35.279936+00:00",
   "delivery_self_heal_last_batch": {
@@ -38484,7 +38474,7 @@
       "rubika": "retry"
     }
   },
-  "filo_account_login_last_success_at": "2026-12-30T11:00:39.727293+00:00",
+  "filo_account_login_last_success_at": "2026-12-30T11:42:17.034596+00:00",
   "test_sent_source_ids": [
     21765
   ],
