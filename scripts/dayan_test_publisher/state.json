@@ -16322,22 +16322,24 @@
       "qa_delivery_error": "",
       "external_deliveries": {
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-30T14:29:24.845461+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/xoo558l",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "75078305",
           "video_hash": "xoo558l",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
-            "process": "transferring",
+            "verified": true,
+            "reason": "",
+            "title": "دستگاه پلمپ حرارتی کاتر دار مدل 47321",
+            "process": "done",
             "is_hidden": false,
             "video_id": "75078305"
           },
-          "completed_at": "2026-12-30T14:31:18.948443+00:00"
+          "completed_at": "2026-12-30T14:31:18.948443+00:00",
+          "last_verified_at": "2026-12-30T14:32:50.462051+00:00"
         },
         "filo": {
           "status": "submitted_pending_approval",
@@ -18907,22 +18909,24 @@
           "completed_at": "2026-12-30T14:29:29.375678+00:00"
         },
         "aparat": {
-          "status": "uploaded_unverified_visibility",
+          "status": "uploaded",
           "attempted_at": "2026-12-30T14:29:24.845461+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
+          "url": "https://www.aparat.com/v/xoo558l",
+          "visibility": "public",
+          "error_code": "",
           "attempt_started": true,
           "video_id": "75078305",
           "video_hash": "xoo558l",
           "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
-            "process": "transferring",
+            "verified": true,
+            "reason": "",
+            "title": "دستگاه پلمپ حرارتی کاتر دار مدل 47321",
+            "process": "done",
             "is_hidden": false,
             "video_id": "75078305"
           },
-          "completed_at": "2026-12-30T14:31:18.948443+00:00"
+          "completed_at": "2026-12-30T14:31:18.948443+00:00",
+          "last_verified_at": "2026-12-30T14:32:50.462051+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -18935,7 +18939,7 @@
           "completed_at": "2026-12-30T14:30:56.292231+00:00"
         }
       },
-      "updated_at": "2026-12-30T14:31:18.948558+00:00"
+      "updated_at": "2026-12-30T14:32:50.462081+00:00"
     },
     "20868:39832": {
       "source_message_id": 20868,
@@ -30244,7 +30248,7 @@
   "last_rubika_test_at": "2026-12-25T23:09:34.299054+03:30",
   "last_rubika_test_source_id": 21653,
   "last_rubika_test_product_code": "45638",
-  "delivery_self_heal_last_verify_at": "2026-12-30T13:50:58.468953+00:00",
+  "delivery_self_heal_last_verify_at": "2026-12-30T14:32:52.296198+00:00",
   "delivery_self_heal_last_verify_count": 1,
   "delivery_repair_history": {
     "21731:49741:rubika": [
@@ -35354,8 +35358,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 59,
-  "rubino_route_probe_last_api_host": "rubinog2c59.iranlms.ir",
+  "rubino_route_probe_cursor": 63,
+  "rubino_route_probe_last_api_host": "rubinog2c63.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
