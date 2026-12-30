@@ -31447,7 +31447,22 @@
       }
     ]
   },
-  "delivery_repair_claim": null,
+  "delivery_repair_claim": {
+    "key": "20907:47321",
+    "source_message_id": 20907,
+    "product_code": "47321",
+    "qa_message_id": 287,
+    "claim_id": "22e7d08e-a737-4244-8761-137e1d46d32b",
+    "claimed_at": "2026-12-30T14:32:54.083234+00:00",
+    "status": "claimed",
+    "items": [
+      {
+        "destination": "rubika",
+        "attempt_number": 2,
+        "previous_status": "retry"
+      }
+    ]
+  },
   "delivery_self_heal_last_attempt_at": "2026-12-30T12:27:08.344970+00:00",
   "delivery_self_heal_last_attempt": {
     "key": "20913:48655",
