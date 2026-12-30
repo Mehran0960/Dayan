@@ -286,7 +286,8 @@
     21557,
     21548,
     21531,
-    21513
+    21513,
+    21511
   ],
   "video_cycle_seen_product_codes": [
     "48671",
@@ -307,7 +308,8 @@
     "41669",
     "39223",
     "39844",
-    "39224"
+    "39224",
+    "48457"
   ],
   "video_cycle_number": 5,
   "video_cycle_initialized": true,
@@ -5497,113 +5499,6 @@
     }
   },
   "review_shorts": [
-    {
-      "source_message_id": 21513,
-      "product_code": "39224",
-      "product_title": "#استوری",
-      "product_category": "other",
-      "product_main_category": "other",
-      "destination": "@testeentesharedayan",
-      "destination_message_id": 172,
-      "published_at": "2026-12-27T01:55:18.768410+03:30",
-      "source_republish_count": 1,
-      "is_source_replay": true,
-      "archive_cycle_replay": false,
-      "sms_code": "1128686",
-      "sms_number": "100081",
-      "quality_status": "awaiting_owner_review",
-      "qa_delivery_status": "sent",
-      "qa_delivery_error": "",
-      "external_deliveries": {
-        "aparat": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-26T22:24:30.490499+00:00",
-          "url": "https://www.aparat.com/v/cuvtptq",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "75014094",
-          "video_hash": "cuvtptq",
-          "verification": {
-            "verified": true,
-            "reason": "",
-            "process": "done",
-            "is_hidden": false,
-            "video_id": "75014094"
-          },
-          "completed_at": "2026-12-26T22:25:18.724978+00:00"
-        },
-        "filo": {
-          "status": "submitted_unconfirmed",
-          "attempted_at": "2026-12-26T22:24:30.490727+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "filo_publish_accepted_public_url_unconfirmed",
-          "attempt_started": true,
-          "http_status": 200,
-          "submission_started": true,
-          "completed_at": "2026-12-26T22:24:59.888125+00:00"
-        },
-        "youtube": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-26T22:24:30.490886+00:00",
-          "url": "https://www.youtube.com/shorts/_2R1K5rulVU",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "_2R1K5rulVU",
-          "completed_at": "2026-12-26T22:24:32.907320+00:00"
-        },
-        "telegram": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-26T22:24:30.491126+00:00",
-          "url": "https://t.me/OfferChin/2655",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "2655",
-          "completed_at": "2026-12-26T22:24:32.941278+00:00"
-        },
-        "bale": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-26T22:24:30.493158+00:00",
-          "url": "",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "3735",
-          "completed_at": "2026-12-26T22:24:34.447876+00:00"
-        },
-        "rubika": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-26T22:24:30.494194+00:00",
-          "url": "https://rubika.ir/offerchin",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "2021555261058588651",
-          "completed_at": "2026-12-26T22:24:40.860427+00:00"
-        },
-        "eitaa": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-26T22:24:30.494381+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-26T22:24:30.494390+00:00"
-        },
-        "rubino": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-26T22:24:30.510037+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-26T22:24:30.510061+00:00"
-        }
-      }
-    },
     {
       "source_message_id": 21511,
       "product_code": "48457",
@@ -16375,6 +16270,113 @@
           "completed_at": "2026-12-29T23:44:37.555723+00:00"
         }
       }
+    },
+    {
+      "source_message_id": 21511,
+      "product_code": "48457",
+      "product_title": "خردکن دستی چند منظوره مدل 48457",
+      "product_category": "kitchen_appliances",
+      "product_main_category": "home_living",
+      "destination": "@testeentesharedayan",
+      "destination_message_id": 267,
+      "published_at": "2026-12-30T04:02:07.266130+03:30",
+      "source_republish_count": 2,
+      "is_source_replay": true,
+      "archive_cycle_replay": false,
+      "sms_code": "1136502",
+      "sms_number": "100081",
+      "quality_status": "awaiting_owner_review",
+      "qa_delivery_status": "sent",
+      "qa_delivery_error": "",
+      "external_deliveries": {
+        "aparat": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-30T00:31:36.211868+00:00",
+          "url": "https://www.aparat.com/v/aky64qo",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "75067453",
+          "video_hash": "aky64qo",
+          "verification": {
+            "verified": true,
+            "reason": "",
+            "process": "done",
+            "is_hidden": false,
+            "video_id": "75067453"
+          },
+          "completed_at": "2026-12-30T00:32:07.226539+00:00"
+        },
+        "filo": {
+          "status": "submitted_pending_approval",
+          "attempted_at": "2026-12-30T00:31:36.212129+00:00",
+          "url": "https://ifilo.net/v/UzWJ4Ml",
+          "visibility": "pending_review",
+          "error_code": "",
+          "attempt_started": true,
+          "http_status": 200,
+          "submission_started": true,
+          "completed_at": "2026-12-30T00:32:05.447612+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-30T00:31:36.212568+00:00",
+          "url": "https://www.youtube.com/shorts/ARA203lyVAY",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "ARA203lyVAY",
+          "completed_at": "2026-12-30T00:31:39.633507+00:00"
+        },
+        "telegram": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-30T00:31:36.212978+00:00",
+          "url": "https://t.me/OfferChin/2750",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "2750",
+          "completed_at": "2026-12-30T00:31:38.701869+00:00"
+        },
+        "bale": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-30T00:31:36.214923+00:00",
+          "url": "",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "3888",
+          "completed_at": "2026-12-30T00:31:39.555408+00:00"
+        },
+        "rubika": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-30T00:31:36.217678+00:00",
+          "url": "https://rubika.ir/offerchin",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "2025241986728588651",
+          "completed_at": "2026-12-30T00:31:42.571269+00:00"
+        },
+        "eitaa": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-30T00:31:36.217917+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-30T00:31:36.217936+00:00"
+        },
+        "rubino": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-30T00:31:36.225237+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-30T00:31:36.225250+00:00"
+        }
+      }
     }
   ],
   "short_rejected_source_ids": [
@@ -17755,93 +17757,93 @@
       "destinations": {
         "eitaa": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-26T23:04:47.745204+00:00",
+          "attempted_at": "2026-12-30T00:31:36.217917+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-26T23:04:47.745214+00:00"
+          "completed_at": "2026-12-30T00:31:36.217936+00:00"
         },
         "filo": {
           "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-26T23:04:47.741018+00:00",
-          "url": "https://ifilo.net/v/agK2ACe",
+          "attempted_at": "2026-12-30T00:31:36.212129+00:00",
+          "url": "https://ifilo.net/v/UzWJ4Ml",
           "visibility": "pending_review",
           "error_code": "",
           "attempt_started": true,
           "http_status": 200,
           "submission_started": true,
-          "completed_at": "2026-12-26T23:05:13.041745+00:00"
+          "completed_at": "2026-12-30T00:32:05.447612+00:00"
         },
         "rubino": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-26T23:04:47.750393+00:00",
+          "attempted_at": "2026-12-30T00:31:36.225237+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-26T23:04:47.750400+00:00"
+          "completed_at": "2026-12-30T00:31:36.225250+00:00"
         },
         "youtube": {
           "status": "uploaded",
-          "attempted_at": "2026-12-26T23:04:47.741188+00:00",
-          "url": "https://www.youtube.com/shorts/Wme5MUF98js",
+          "attempted_at": "2026-12-30T00:31:36.212568+00:00",
+          "url": "https://www.youtube.com/shorts/ARA203lyVAY",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "Wme5MUF98js",
-          "completed_at": "2026-12-26T23:04:49.193596+00:00"
+          "video_id": "ARA203lyVAY",
+          "completed_at": "2026-12-30T00:31:39.633507+00:00"
         },
         "telegram": {
           "status": "uploaded",
-          "attempted_at": "2026-12-26T23:04:47.741457+00:00",
-          "url": "https://t.me/OfferChin/2656",
+          "attempted_at": "2026-12-30T00:31:36.212978+00:00",
+          "url": "https://t.me/OfferChin/2750",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "2656",
-          "completed_at": "2026-12-26T23:04:49.518364+00:00"
+          "message_id": "2750",
+          "completed_at": "2026-12-30T00:31:38.701869+00:00"
         },
         "bale": {
           "status": "uploaded",
-          "attempted_at": "2026-12-26T23:04:47.743471+00:00",
+          "attempted_at": "2026-12-30T00:31:36.214923+00:00",
           "url": "",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "3736",
-          "completed_at": "2026-12-26T23:04:50.543642+00:00"
+          "message_id": "3888",
+          "completed_at": "2026-12-30T00:31:39.555408+00:00"
         },
         "aparat": {
           "status": "uploaded",
-          "attempted_at": "2026-12-26T23:04:47.740662+00:00",
-          "url": "https://www.aparat.com/v/tjcl252",
+          "attempted_at": "2026-12-30T00:31:36.211868+00:00",
+          "url": "https://www.aparat.com/v/aky64qo",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "75014300",
-          "video_hash": "tjcl252",
+          "video_id": "75067453",
+          "video_hash": "aky64qo",
           "verification": {
             "verified": true,
             "reason": "",
             "process": "done",
             "is_hidden": false,
-            "video_id": "75014300"
+            "video_id": "75067453"
           },
-          "completed_at": "2026-12-26T23:05:22.892281+00:00"
+          "completed_at": "2026-12-30T00:32:07.226539+00:00"
         },
         "rubika": {
           "status": "uploaded",
-          "attempted_at": "2026-12-26T23:04:47.745000+00:00",
+          "attempted_at": "2026-12-30T00:31:36.217678+00:00",
           "url": "https://rubika.ir/offerchin",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "2021579274126588651",
-          "completed_at": "2026-12-26T23:04:52.592610+00:00"
+          "message_id": "2025241986728588651",
+          "completed_at": "2026-12-30T00:31:42.571269+00:00"
         }
       },
-      "updated_at": "2026-12-26T23:05:22.892490+00:00"
+      "updated_at": "2026-12-30T00:32:07.226656+00:00"
     },
     "21485:48100": {
       "source_message_id": 21485,
@@ -30168,9 +30170,9 @@
       "updated_at": "2026-12-29T03:48:21.218594+00:00"
     }
   },
-  "last_published_at": "2026-12-30T03:15:17.675737+03:30",
-  "last_destination_message_id": "266",
-  "last_publish_success_at": "2026-12-30T03:15:17.675601+03:30",
+  "last_published_at": "2026-12-30T04:02:07.266278+03:30",
+  "last_destination_message_id": "267",
+  "last_publish_success_at": "2026-12-30T04:02:07.266130+03:30",
   "publish_error_history": [
     {
       "at": "2026-12-29T19:43:04.136785+03:30",
@@ -31522,7 +31524,7 @@
     "21485": "2026-12-27T03:59:46.833532+03:30",
     "21486": "2026-12-26T18:07:51.769221+03:30",
     "21506": "2026-12-27T03:17:56.848406+03:30",
-    "21511": "2026-12-27T02:35:22.920448+03:30",
+    "21511": "2026-12-30T04:02:07.266130+03:30",
     "21513": "2026-12-30T03:15:17.675601+03:30",
     "21531": "2026-12-30T02:32:08.438084+03:30",
     "21548": "2026-12-30T01:50:27.757143+03:30",
@@ -31667,7 +31669,7 @@
     "21485": 1,
     "21486": 0,
     "21506": 1,
-    "21511": 1,
+    "21511": 2,
     "21513": 2,
     "21531": 2,
     "21548": 2,
@@ -31706,7 +31708,7 @@
     "5610": 0,
     "3775": 0
   },
-  "filo_account_login_attempted_at": "2026-12-29T23:44:37.535897+00:00",
+  "filo_account_login_attempted_at": "2026-12-30T00:31:36.212129+00:00",
   "filo_login_last_failure_at": "2026-12-25T12:51:27.104920+00:00",
   "product_last_published_at": {
     "35144": "2026-12-28T23:15:09.455749+03:30",
@@ -31784,7 +31786,7 @@
     "48299": "2026-12-28T14:08:25.462692+03:30",
     "48304": "2026-12-27T13:46:31.676565+03:30",
     "48312": "2026-12-27T23:33:39.580985+03:30",
-    "48457": "2026-12-27T02:35:22.920448+03:30",
+    "48457": "2026-12-30T04:02:07.266130+03:30",
     "48458": "2026-12-28T10:40:11.295380+03:30",
     "48486": "2026-12-28T09:14:49.324262+03:30",
     "48502": "2026-12-27T17:15:53.070224+03:30",
@@ -37734,13 +37736,6 @@
   },
   "product_category_publish_history": [
     {
-      "product_code": "39224",
-      "product_title": "#استوری",
-      "product_category": "other",
-      "product_main_category": "other",
-      "published_at": "2026-12-27T01:55:18.768410+03:30"
-    },
-    {
       "product_code": "48457",
       "product_title": "خردکن دستی چند منظوره",
       "product_category": "kitchen_appliances",
@@ -38432,9 +38427,16 @@
       "product_category": "smartphones",
       "product_main_category": "technology",
       "published_at": "2026-12-30T03:15:17.675601+03:30"
+    },
+    {
+      "product_code": "48457",
+      "product_title": "خردکن دستی چند منظوره مدل 48457",
+      "product_category": "kitchen_appliances",
+      "product_main_category": "home_living",
+      "published_at": "2026-12-30T04:02:07.266130+03:30"
     }
   ],
-  "last_publish_duration_seconds": 213,
+  "last_publish_duration_seconds": 113,
   "product_price_backoff": {},
   "delivery_self_heal_last_batch_at": "2026-12-29T18:09:52.371455+00:00",
   "delivery_self_heal_last_batch": {
@@ -38446,7 +38448,7 @@
       "rubika": "retry"
     }
   },
-  "filo_account_login_last_success_at": "2026-12-29T23:45:07.557721+00:00",
+  "filo_account_login_last_success_at": "2026-12-30T00:32:05.447716+00:00",
   "test_sent_source_ids": [
     21765
   ],
