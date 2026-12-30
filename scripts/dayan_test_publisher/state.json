@@ -328,7 +328,8 @@
     20810,
     20809,
     20655,
-    20653
+    20653,
+    20649
   ],
   "video_cycle_seen_product_codes": [
     "48671",
@@ -391,7 +392,8 @@
     "46738",
     "49037",
     "41233",
-    "41123"
+    "41123",
+    "48312"
   ],
   "video_cycle_number": 5,
   "video_cycle_initialized": true,
@@ -5581,114 +5583,6 @@
     }
   },
   "review_shorts": [
-    {
-      "source_message_id": 20653,
-      "product_code": "41123",
-      "product_title": "موزن اکلیلی 2 کاره مدل 41123",
-      "product_category": "power_backup",
-      "product_main_category": "technology",
-      "destination": "@testeentesharedayan",
-      "destination_message_id": null,
-      "published_at": "2026-12-27T22:52:04.834896+03:30",
-      "source_republish_count": 1,
-      "is_source_replay": true,
-      "archive_cycle_replay": false,
-      "sms_code": "1115162",
-      "sms_number": "100081",
-      "quality_status": "qa_delivery_failed_external_attempted",
-      "qa_delivery_status": "failed",
-      "qa_delivery_error": "ConnectionError",
-      "external_deliveries": {
-        "aparat": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-27T19:21:16.732270+00:00",
-          "url": "https://www.aparat.com/v/vgic1yx",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "75029669",
-          "video_hash": "vgic1yx",
-          "verification": {
-            "verified": true,
-            "reason": "",
-            "process": "done",
-            "is_hidden": false,
-            "video_id": "75029669"
-          },
-          "completed_at": "2026-12-27T19:22:04.805766+00:00"
-        },
-        "filo": {
-          "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-27T19:21:16.732534+00:00",
-          "url": "https://ifilo.net/v/I9pmQK6",
-          "visibility": "pending_review",
-          "error_code": "",
-          "attempt_started": true,
-          "http_status": 200,
-          "submission_started": true,
-          "completed_at": "2026-12-27T19:21:45.879795+00:00"
-        },
-        "youtube": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-27T19:21:16.732821+00:00",
-          "url": "https://www.youtube.com/shorts/khHulmkJ4sU",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "khHulmkJ4sU",
-          "completed_at": "2026-12-27T19:21:18.284173+00:00"
-        },
-        "telegram": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-27T19:21:16.733150+00:00",
-          "url": "https://t.me/OfferChin/2683",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "2683",
-          "completed_at": "2026-12-27T19:21:19.693555+00:00"
-        },
-        "bale": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-27T19:21:16.734905+00:00",
-          "url": "",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "3781",
-          "completed_at": "2026-12-27T19:21:21.039166+00:00"
-        },
-        "rubika": {
-          "status": "manual_attention",
-          "attempted_at": "2026-12-27T19:21:16.737023+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "rubika_video_upload_status_invalid_input",
-          "attempt_started": true,
-          "submission_started": false,
-          "completed_at": "2026-12-27T19:21:46.435844+00:00",
-          "manual_attention_at": "2026-12-27T19:23:56.540403+00:00"
-        },
-        "eitaa": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-27T19:21:16.737291+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-27T19:21:16.737300+00:00"
-        },
-        "rubino": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-27T19:21:16.742857+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-27T19:21:16.742870+00:00"
-        }
-      }
-    },
     {
       "source_message_id": 20649,
       "product_code": "48312",
@@ -16455,6 +16349,104 @@
           "completed_at": "2026-12-30T20:49:17.931944+00:00"
         }
       }
+    },
+    {
+      "source_message_id": 20649,
+      "product_code": "48312",
+      "product_title": "جا مسواکی آنتی باکتریال مدل 48312",
+      "product_category": "beauty_personal_care",
+      "product_main_category": "personal_care",
+      "destination": "@testeentesharedayan",
+      "destination_message_id": 297,
+      "published_at": "2026-12-31T01:01:14.443122+03:30",
+      "source_republish_count": 2,
+      "is_source_replay": true,
+      "archive_cycle_replay": false,
+      "sms_code": "1189853",
+      "sms_number": "100081",
+      "quality_status": "awaiting_owner_review",
+      "qa_delivery_status": "sent",
+      "qa_delivery_error": "",
+      "external_deliveries": {
+        "aparat": {
+          "status": "upload_result_unknown",
+          "attempted_at": "2026-12-30T21:31:06.216075+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "aparat_http_403",
+          "attempt_started": true,
+          "submission_started": true,
+          "completed_at": "2026-12-30T21:31:14.396902+00:00"
+        },
+        "filo": {
+          "status": "login_cooldown_hold",
+          "attempted_at": "2026-12-30T21:31:06.216267+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "filo_login_backoff_active",
+          "attempt_started": false,
+          "submission_started": false,
+          "completed_at": "2026-12-30T21:31:06.216277+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-30T21:31:06.216666+00:00",
+          "url": "https://www.youtube.com/shorts/Vj1z8IbFRUM",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "Vj1z8IbFRUM",
+          "completed_at": "2026-12-30T21:31:08.077446+00:00"
+        },
+        "telegram": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-30T21:31:06.216883+00:00",
+          "url": "https://t.me/OfferChin/2780",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "2780",
+          "completed_at": "2026-12-30T21:31:08.234250+00:00"
+        },
+        "bale": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-30T21:31:06.218454+00:00",
+          "url": "",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "3933",
+          "completed_at": "2026-12-30T21:31:09.111567+00:00"
+        },
+        "rubika": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-30T21:31:06.219252+00:00",
+          "url": "https://rubika.ir/offerchin",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "2026347480812588651",
+          "completed_at": "2026-12-30T21:31:13.464335+00:00"
+        },
+        "eitaa": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-30T21:31:06.220980+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-30T21:31:06.220995+00:00"
+        },
+        "rubino": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-30T21:31:06.226201+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-30T21:31:06.226216+00:00"
+        }
+      }
     }
   ],
   "short_rejected_source_ids": [
@@ -19203,94 +19195,84 @@
       "destinations": {
         "eitaa": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-27T20:03:01.039413+00:00",
+          "attempted_at": "2026-12-30T21:31:06.220980+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-27T20:03:01.039424+00:00"
+          "completed_at": "2026-12-30T21:31:06.220995+00:00"
         },
         "filo": {
-          "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-27T20:03:01.036305+00:00",
-          "url": "https://ifilo.net/v/JDUECUO",
-          "visibility": "pending_review",
-          "error_code": "",
-          "attempt_started": true,
-          "http_status": 200,
-          "submission_started": true,
-          "completed_at": "2026-12-27T20:03:31.083204+00:00"
+          "status": "login_cooldown_hold",
+          "attempted_at": "2026-12-30T21:31:06.216267+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "filo_login_backoff_active",
+          "attempt_started": false,
+          "submission_started": false,
+          "completed_at": "2026-12-30T21:31:06.216277+00:00"
         },
         "rubino": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-27T20:03:01.060095+00:00",
+          "attempted_at": "2026-12-30T21:31:06.226201+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-27T20:03:01.060111+00:00"
+          "completed_at": "2026-12-30T21:31:06.226216+00:00"
         },
         "youtube": {
           "status": "uploaded",
-          "attempted_at": "2026-12-27T20:03:01.037607+00:00",
-          "url": "https://www.youtube.com/shorts/LEyaoZOAr0E",
+          "attempted_at": "2026-12-30T21:31:06.216666+00:00",
+          "url": "https://www.youtube.com/shorts/Vj1z8IbFRUM",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "LEyaoZOAr0E",
-          "completed_at": "2026-12-27T20:03:03.160782+00:00"
+          "video_id": "Vj1z8IbFRUM",
+          "completed_at": "2026-12-30T21:31:08.077446+00:00"
         },
         "telegram": {
           "status": "uploaded",
-          "attempted_at": "2026-12-27T20:03:01.038658+00:00",
-          "url": "https://t.me/OfferChin/2684",
+          "attempted_at": "2026-12-30T21:31:06.216883+00:00",
+          "url": "https://t.me/OfferChin/2780",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "2684",
-          "completed_at": "2026-12-27T20:03:06.839528+00:00"
+          "message_id": "2780",
+          "completed_at": "2026-12-30T21:31:08.234250+00:00"
         },
         "bale": {
           "status": "uploaded",
-          "attempted_at": "2026-12-27T20:03:01.038844+00:00",
+          "attempted_at": "2026-12-30T21:31:06.218454+00:00",
           "url": "",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "3782",
-          "completed_at": "2026-12-27T20:03:04.749658+00:00"
+          "message_id": "3933",
+          "completed_at": "2026-12-30T21:31:09.111567+00:00"
         },
         "aparat": {
+          "status": "upload_result_unknown",
+          "attempted_at": "2026-12-30T21:31:06.216075+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "aparat_http_403",
+          "attempt_started": true,
+          "submission_started": true,
+          "completed_at": "2026-12-30T21:31:14.396902+00:00"
+        },
+        "rubika": {
           "status": "uploaded",
-          "attempted_at": "2026-12-27T20:03:01.035258+00:00",
-          "url": "https://www.aparat.com/v/fcz36ui",
+          "attempted_at": "2026-12-30T21:31:06.219252+00:00",
+          "url": "https://rubika.ir/offerchin",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "75030291",
-          "video_hash": "fcz36ui",
-          "verification": {
-            "verified": true,
-            "reason": "",
-            "process": "done",
-            "is_hidden": false,
-            "video_id": "75030291"
-          },
-          "completed_at": "2026-12-27T20:03:39.540308+00:00"
-        },
-        "rubika": {
-          "status": "manual_attention",
-          "attempted_at": "2026-12-27T20:03:01.039067+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "rubika_video_upload_status_invalid_input",
-          "attempt_started": true,
-          "submission_started": false,
-          "completed_at": "2026-12-27T20:03:16.272784+00:00",
-          "manual_attention_at": "2026-12-27T20:05:30.570549+00:00"
+          "message_id": "2026347480812588651",
+          "completed_at": "2026-12-30T21:31:13.464335+00:00"
         }
       },
-      "updated_at": "2026-12-27T20:05:30.570562+00:00"
+      "updated_at": "2026-12-30T21:31:14.397061+00:00"
     },
     "20550:48304": {
       "source_message_id": 20550,
@@ -30243,9 +30225,9 @@
       "updated_at": "2026-12-29T03:48:21.218594+00:00"
     }
   },
-  "last_published_at": "2026-12-31T00:19:32.966736+03:30",
-  "last_destination_message_id": "296",
-  "last_publish_success_at": "2026-12-31T00:19:32.966505+03:30",
+  "last_published_at": "2026-12-31T01:01:14.443309+03:30",
+  "last_destination_message_id": "297",
+  "last_publish_success_at": "2026-12-31T01:01:14.443122+03:30",
   "publish_error_history": [
     {
       "at": "2026-12-29T19:43:04.136785+03:30",
@@ -31598,7 +31580,7 @@
     "20619": "2026-12-26T01:24:25.392620+03:30",
     "20628": "2026-12-28T00:17:01.734126+03:30",
     "20638": "2026-12-22T15:32:33.830812+03:30",
-    "20649": "2026-12-27T23:33:39.580985+03:30",
+    "20649": "2026-12-31T01:01:14.443122+03:30",
     "20653": "2026-12-31T00:19:32.966505+03:30",
     "20655": "2026-12-30T23:37:13.421263+03:30",
     "20804": "2026-12-22T14:53:54.230969+03:30",
@@ -31743,7 +31725,7 @@
     "20619": 0,
     "20628": 1,
     "20638": 0,
-    "20649": 1,
+    "20649": 2,
     "20653": 2,
     "20655": 2,
     "20804": 0,
@@ -31832,7 +31814,7 @@
     "3775": 0
   },
   "filo_account_login_attempted_at": "2026-12-30T19:25:26.128089+00:00",
-  "filo_login_last_failure_at": "2026-12-30T20:49:17.926878+00:00",
+  "filo_login_last_failure_at": "2026-12-30T21:31:06.221183+00:00",
   "product_last_published_at": {
     "35144": "2026-12-28T23:15:09.455749+03:30",
     "38002": "2026-12-29T10:54:57.946967+03:30",
@@ -31908,7 +31890,7 @@
     "48296": "2026-12-28T16:55:38.401436+03:30",
     "48299": "2026-12-28T14:08:25.462692+03:30",
     "48304": "2026-12-30T15:12:36.862990+03:30",
-    "48312": "2026-12-27T23:33:39.580985+03:30",
+    "48312": "2026-12-31T01:01:14.443122+03:30",
     "48457": "2026-12-30T04:02:07.266130+03:30",
     "48458": "2026-12-28T10:40:11.295380+03:30",
     "48486": "2026-12-28T09:14:49.324262+03:30",
@@ -37859,13 +37841,6 @@
   },
   "product_category_publish_history": [
     {
-      "product_code": "41123",
-      "product_title": "موزن اکلیلی 2 کاره مدل 41123",
-      "product_category": "power_backup",
-      "product_main_category": "technology",
-      "published_at": "2026-12-27T22:52:04.834896+03:30"
-    },
-    {
       "product_code": "48312",
       "product_title": "جا مسواکی آنتی باکتریال مدل 48312",
       "product_category": "beauty_personal_care",
@@ -38557,9 +38532,16 @@
       "product_category": "power_backup",
       "product_main_category": "technology",
       "published_at": "2026-12-31T00:19:32.966505+03:30"
+    },
+    {
+      "product_code": "48312",
+      "product_title": "جا مسواکی آنتی باکتریال مدل 48312",
+      "product_category": "beauty_personal_care",
+      "product_main_category": "personal_care",
+      "published_at": "2026-12-31T01:01:14.443122+03:30"
     }
   ],
-  "last_publish_duration_seconds": 111,
+  "last_publish_duration_seconds": 96,
   "product_price_backoff": {},
   "delivery_self_heal_last_batch_at": "2026-12-30T18:48:55.849875+00:00",
   "delivery_self_heal_last_batch": {
@@ -38638,6 +38620,6 @@
     21765
   ],
   "audio_inspection_backoff": {},
-  "filo_login_backoff_until": "2026-12-30T21:49:17.926872+00:00",
+  "filo_login_backoff_until": "2026-12-30T22:31:06.221174+00:00",
   "filo_login_backoff_reason": "filo_login_backoff_active"
 }
