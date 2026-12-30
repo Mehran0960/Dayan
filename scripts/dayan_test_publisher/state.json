@@ -31515,9 +31515,25 @@
         "error_code": "rubika_video_upload_status_invalid_input",
         "submission_started": false
       }
+    ],
+    "20862:42399:rubika": []
+  },
+  "delivery_repair_claim": {
+    "key": "20862:42399",
+    "source_message_id": 20862,
+    "product_code": "42399",
+    "qa_message_id": 292,
+    "claim_id": "9ba12202-c494-4d87-ad71-607a5ecfbe65",
+    "claimed_at": "2026-12-30T18:03:40.536569+00:00",
+    "status": "claimed",
+    "items": [
+      {
+        "destination": "rubika",
+        "attempt_number": 1,
+        "previous_status": "retry"
+      }
     ]
   },
-  "delivery_repair_claim": null,
   "delivery_self_heal_last_attempt_at": "2026-12-30T16:38:34.132733+00:00",
   "delivery_self_heal_last_attempt": {
     "key": "20873:39353",
