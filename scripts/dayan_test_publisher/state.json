@@ -488,7 +488,10 @@
     9474,
     9473,
     9318,
-    9254
+    9254,
+    9049,
+    8837,
+    8836
   ],
   "video_cycle_seen_product_codes": [
     "48671",
@@ -707,7 +710,10 @@
     "46726",
     "46813",
     "46821",
-    "39244"
+    "39244",
+    "46531",
+    "45632",
+    "39832"
   ],
   "video_cycle_number": 5,
   "video_cycle_initialized": true,
@@ -5897,114 +5903,6 @@
     }
   },
   "review_shorts": [
-    {
-      "source_message_id": 8836,
-      "product_code": "39832",
-      "product_title": "سرشیر 360 درجه مدل 39832",
-      "product_category": "other",
-      "product_main_category": "other",
-      "destination": "@testeentesharedayan",
-      "destination_message_id": 229,
-      "published_at": "2026-12-28T21:05:57.955281+03:30",
-      "source_republish_count": 0,
-      "is_source_replay": false,
-      "archive_cycle_replay": false,
-      "sms_code": "1189850",
-      "sms_number": "100081",
-      "quality_status": "awaiting_owner_review",
-      "qa_delivery_status": "sent",
-      "qa_delivery_error": "",
-      "external_deliveries": {
-        "aparat": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-28T17:34:43.896195+00:00",
-          "url": "https://www.aparat.com/v/lpcc16m",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "75045049",
-          "video_hash": "lpcc16m",
-          "verification": {
-            "verified": true,
-            "reason": "",
-            "process": "done",
-            "is_hidden": false,
-            "video_id": "75045049"
-          },
-          "completed_at": "2026-12-28T17:35:57.906096+00:00"
-        },
-        "filo": {
-          "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-28T17:34:43.896369+00:00",
-          "url": "https://ifilo.net/v/tXMpC84",
-          "visibility": "pending_review",
-          "error_code": "",
-          "attempt_started": true,
-          "http_status": 200,
-          "submission_started": true,
-          "completed_at": "2026-12-28T17:35:11.622805+00:00"
-        },
-        "youtube": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-28T17:34:43.896865+00:00",
-          "url": "https://www.youtube.com/shorts/L1Wy5_mvLw8",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "L1Wy5_mvLw8",
-          "completed_at": "2026-12-28T17:34:45.551427+00:00"
-        },
-        "telegram": {
-          "status": "upload_result_unknown",
-          "attempted_at": "2026-12-28T17:34:43.897239+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "telegram_network_failure_after_submission_started",
-          "attempt_started": true,
-          "submission_started": true,
-          "completed_at": "2026-12-28T17:35:04.217255+00:00"
-        },
-        "bale": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-28T17:34:43.899070+00:00",
-          "url": "",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "3823",
-          "completed_at": "2026-12-28T17:34:47.324208+00:00"
-        },
-        "rubika": {
-          "status": "manual_attention",
-          "attempted_at": "2026-12-28T17:34:43.902862+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "rubika_video_upload_status_invalid_input",
-          "attempt_started": true,
-          "submission_started": false,
-          "completed_at": "2026-12-28T17:35:02.647750+00:00",
-          "manual_attention_at": "2026-12-28T17:38:20.268265+00:00"
-        },
-        "eitaa": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-28T17:34:43.904282+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-28T17:34:43.904304+00:00"
-        },
-        "rubino": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-28T17:34:43.921057+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-28T17:34:43.921075+00:00"
-        }
-      }
-    },
     {
       "source_message_id": 6251,
       "product_code": "45740",
@@ -16650,6 +16548,112 @@
           "error_code": "required_credentials_missing",
           "attempt_started": false,
           "completed_at": "2026-12-31T18:37:03.297789+00:00"
+        }
+      }
+    },
+    {
+      "source_message_id": 8836,
+      "product_code": "39832",
+      "product_title": "سرشیر 360 درجه مدل 39832",
+      "product_category": "other",
+      "product_main_category": "other",
+      "destination": "@testeentesharedayan",
+      "destination_message_id": 328,
+      "published_at": "2026-12-31T22:46:38.724688+03:30",
+      "source_republish_count": 1,
+      "is_source_replay": true,
+      "archive_cycle_replay": false,
+      "sms_code": "1189850",
+      "sms_number": "100081",
+      "quality_status": "awaiting_owner_review",
+      "qa_delivery_status": "sent",
+      "qa_delivery_error": "",
+      "external_deliveries": {
+        "aparat": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-31T19:15:44.361144+00:00",
+          "url": "https://www.aparat.com/v/wpg730l",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "75100816",
+          "video_hash": "wpg730l",
+          "verification": {
+            "verified": true,
+            "reason": "",
+            "process": "done",
+            "is_hidden": false,
+            "video_id": "75100816"
+          },
+          "completed_at": "2026-12-31T19:16:38.655589+00:00"
+        },
+        "filo": {
+          "status": "login_cooldown_hold",
+          "attempted_at": "2026-12-31T19:15:44.361290+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "filo_login_backoff_active",
+          "attempt_started": false,
+          "submission_started": false,
+          "completed_at": "2026-12-31T19:15:44.361297+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-31T19:15:44.361449+00:00",
+          "url": "https://www.youtube.com/shorts/Nk4uhVZ_pxY",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "Nk4uhVZ_pxY",
+          "completed_at": "2026-12-31T19:15:46.184216+00:00"
+        },
+        "telegram": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-31T19:15:44.361501+00:00",
+          "url": "https://t.me/OfferChin/2811",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "2811",
+          "completed_at": "2026-12-31T19:15:46.612711+00:00"
+        },
+        "bale": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-31T19:15:44.361741+00:00",
+          "url": "",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "3975",
+          "completed_at": "2026-12-31T19:15:47.818390+00:00"
+        },
+        "rubika": {
+          "status": "retry",
+          "attempted_at": "2026-12-31T19:15:44.361977+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "rubika_video_upload_status_invalid_input",
+          "attempt_started": true,
+          "submission_started": false,
+          "completed_at": "2026-12-31T19:15:59.121734+00:00"
+        },
+        "eitaa": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-31T19:15:44.363234+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-31T19:15:44.363243+00:00"
+        },
+        "rubino": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-31T19:15:44.368705+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-31T19:15:44.368713+00:00"
         }
       }
     }
@@ -30024,94 +30028,92 @@
       "destinations": {
         "eitaa": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-28T17:34:43.904282+00:00",
+          "attempted_at": "2026-12-31T19:15:44.363234+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-28T17:34:43.904304+00:00"
+          "completed_at": "2026-12-31T19:15:44.363243+00:00"
         },
         "rubino": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-28T17:34:43.921057+00:00",
+          "attempted_at": "2026-12-31T19:15:44.368705+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-28T17:34:43.921075+00:00"
+          "completed_at": "2026-12-31T19:15:44.368713+00:00"
         },
         "youtube": {
           "status": "uploaded",
-          "attempted_at": "2026-12-28T17:34:43.896865+00:00",
-          "url": "https://www.youtube.com/shorts/L1Wy5_mvLw8",
+          "attempted_at": "2026-12-31T19:15:44.361449+00:00",
+          "url": "https://www.youtube.com/shorts/Nk4uhVZ_pxY",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "L1Wy5_mvLw8",
-          "completed_at": "2026-12-28T17:34:45.551427+00:00"
+          "video_id": "Nk4uhVZ_pxY",
+          "completed_at": "2026-12-31T19:15:46.184216+00:00"
         },
         "bale": {
           "status": "uploaded",
-          "attempted_at": "2026-12-28T17:34:43.899070+00:00",
+          "attempted_at": "2026-12-31T19:15:44.361741+00:00",
           "url": "",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "3823",
-          "completed_at": "2026-12-28T17:34:47.324208+00:00"
+          "message_id": "3975",
+          "completed_at": "2026-12-31T19:15:47.818390+00:00"
         },
         "rubika": {
-          "status": "manual_attention",
-          "attempted_at": "2026-12-28T17:34:43.902862+00:00",
+          "status": "retry",
+          "attempted_at": "2026-12-31T19:15:44.361977+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_video_upload_status_invalid_input",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2026-12-28T17:35:02.647750+00:00",
-          "manual_attention_at": "2026-12-28T17:38:20.268265+00:00"
+          "completed_at": "2026-12-31T19:15:59.121734+00:00"
         },
         "telegram": {
-          "status": "upload_result_unknown",
-          "attempted_at": "2026-12-28T17:34:43.897239+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "telegram_network_failure_after_submission_started",
-          "attempt_started": true,
-          "submission_started": true,
-          "completed_at": "2026-12-28T17:35:04.217255+00:00"
-        },
-        "filo": {
-          "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-28T17:34:43.896369+00:00",
-          "url": "https://ifilo.net/v/tXMpC84",
-          "visibility": "pending_review",
-          "error_code": "",
-          "attempt_started": true,
-          "http_status": 200,
-          "submission_started": true,
-          "completed_at": "2026-12-28T17:35:11.622805+00:00"
-        },
-        "aparat": {
           "status": "uploaded",
-          "attempted_at": "2026-12-28T17:34:43.896195+00:00",
-          "url": "https://www.aparat.com/v/lpcc16m",
+          "attempted_at": "2026-12-31T19:15:44.361501+00:00",
+          "url": "https://t.me/OfferChin/2811",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "75045049",
-          "video_hash": "lpcc16m",
+          "message_id": "2811",
+          "completed_at": "2026-12-31T19:15:46.612711+00:00"
+        },
+        "filo": {
+          "status": "login_cooldown_hold",
+          "attempted_at": "2026-12-31T19:15:44.361290+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "filo_login_backoff_active",
+          "attempt_started": false,
+          "submission_started": false,
+          "completed_at": "2026-12-31T19:15:44.361297+00:00"
+        },
+        "aparat": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-31T19:15:44.361144+00:00",
+          "url": "https://www.aparat.com/v/wpg730l",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "75100816",
+          "video_hash": "wpg730l",
           "verification": {
             "verified": true,
             "reason": "",
             "process": "done",
             "is_hidden": false,
-            "video_id": "75045049"
+            "video_id": "75100816"
           },
-          "completed_at": "2026-12-28T17:35:57.906096+00:00"
+          "completed_at": "2026-12-31T19:16:38.655589+00:00"
         }
       },
-      "updated_at": "2026-12-28T17:38:20.268273+00:00"
+      "updated_at": "2026-12-31T19:16:38.655690+00:00"
     },
     "5610:35144": {
       "source_message_id": 5610,
@@ -30512,9 +30514,9 @@
       "updated_at": "2026-12-31T07:58:19.434022+00:00"
     }
   },
-  "last_published_at": "2026-12-31T22:08:02.718941+03:30",
-  "last_destination_message_id": "327",
-  "last_publish_success_at": "2026-12-31T22:08:02.718730+03:30",
+  "last_published_at": "2026-12-31T22:46:38.724940+03:30",
+  "last_destination_message_id": "328",
+  "last_publish_success_at": "2026-12-31T22:46:38.724688+03:30",
   "publish_error_history": [
     {
       "at": "2026-12-29T19:43:04.136785+03:30",
@@ -31953,7 +31955,7 @@
     "20414": "2026-12-31T06:36:31.814904+03:30",
     "18648": "2026-12-31T19:13:48.732549+03:30",
     "18644": "2026-12-31T19:55:55.421927+03:30",
-    "8836": "2026-12-28T21:05:57.955281+03:30",
+    "8836": "2026-12-31T22:46:38.724688+03:30",
     "5610": "2026-12-28T23:15:09.455749+03:30",
     "3775": "2026-12-29T07:16:16.558066+03:30",
     "20646": "2026-12-31T01:43:38.140670+03:30",
@@ -32098,14 +32100,14 @@
     "20414": 1,
     "18648": 1,
     "18644": 1,
-    "8836": 0,
+    "8836": 1,
     "5610": 0,
     "3775": 0,
     "20646": 0,
     "20219": 0
   },
   "filo_account_login_attempted_at": "2026-12-30T19:25:26.128089+00:00",
-  "filo_login_last_failure_at": "2026-12-31T18:37:03.345874+00:00",
+  "filo_login_last_failure_at": "2026-12-31T19:15:44.409957+00:00",
   "product_last_published_at": {
     "35144": "2026-12-28T23:15:09.455749+03:30",
     "38002": "2026-12-29T10:54:57.946967+03:30",
@@ -32118,7 +32120,7 @@
     "39353": "2026-12-30T20:06:17.837992+03:30",
     "39401": "2026-12-31T13:37:01.239517+03:30",
     "39699": "2026-12-31T20:37:02.416115+03:30",
-    "39832": "2026-12-28T21:05:57.955281+03:30",
+    "39832": "2026-12-31T22:46:38.724688+03:30",
     "39833": "2026-12-29T17:33:10.251851+03:30",
     "39842": "2026-12-31T09:21:25.152579+03:30",
     "39844": "2026-12-30T02:32:08.438084+03:30",
@@ -38134,13 +38136,6 @@
   },
   "product_category_publish_history": [
     {
-      "product_code": "39832",
-      "product_title": "سرشیر 360 درجه مدل 39832",
-      "product_category": "other",
-      "product_main_category": "other",
-      "published_at": "2026-12-28T21:05:57.955281+03:30"
-    },
-    {
       "product_code": "45740",
       "product_title": "ایرپاد بلوتوثی طرح Airpods Pro مدل 45740",
       "product_category": "audio_wearables",
@@ -38832,9 +38827,16 @@
       "product_category": "home_living",
       "product_main_category": "home_living",
       "published_at": "2026-12-31T22:08:02.718730+03:30"
+    },
+    {
+      "product_code": "39832",
+      "product_title": "سرشیر 360 درجه مدل 39832",
+      "product_category": "other",
+      "product_main_category": "other",
+      "published_at": "2026-12-31T22:46:38.724688+03:30"
     }
   ],
-  "last_publish_duration_seconds": 393,
+  "last_publish_duration_seconds": 186,
   "product_price_backoff": {},
   "delivery_self_heal_last_batch_at": "2026-12-30T18:48:55.849875+00:00",
   "delivery_self_heal_last_batch": {
@@ -38913,6 +38915,6 @@
     21765
   ],
   "audio_inspection_backoff": {},
-  "filo_login_backoff_until": "2026-12-31T19:37:03.345864+00:00",
+  "filo_login_backoff_until": "2026-12-31T20:15:44.409948+00:00",
   "filo_login_backoff_reason": "filo_login_backoff_active"
 }
