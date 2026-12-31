@@ -16415,11 +16415,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "قوزبند طبی هوشمند مدل 48664",
             "process": "transferring",
             "is_hidden": false,
             "video_id": "75086868"
           },
-          "completed_at": "2026-12-31T05:11:44.346079+00:00"
+          "completed_at": "2026-12-31T05:11:44.346079+00:00",
+          "last_verified_at": "2026-12-31T05:13:29.604124+00:00"
         },
         "filo": {
           "status": "login_cooldown_hold",
@@ -19870,11 +19872,13 @@
           "verification": {
             "verified": false,
             "reason": "title_or_public_processing_check_failed",
+            "title": "قوزبند طبی هوشمند مدل 48664",
             "process": "transferring",
             "is_hidden": false,
             "video_id": "75086868"
           },
-          "completed_at": "2026-12-31T05:11:44.346079+00:00"
+          "completed_at": "2026-12-31T05:11:44.346079+00:00",
+          "last_verified_at": "2026-12-31T05:13:29.604124+00:00"
         },
         "rubika": {
           "status": "retry",
@@ -19887,7 +19891,7 @@
           "completed_at": "2026-12-31T05:11:44.624103+00:00"
         }
       },
-      "updated_at": "2026-12-31T05:11:44.624180+00:00"
+      "updated_at": "2026-12-31T05:13:29.604143+00:00"
     },
     "20280:48675": {
       "source_message_id": 20280,
@@ -30365,8 +30369,8 @@
   "last_rubika_test_at": "2026-12-25T23:09:34.299054+03:30",
   "last_rubika_test_source_id": 21653,
   "last_rubika_test_product_code": "45638",
-  "delivery_self_heal_last_verify_at": "2026-12-31T03:48:59.958685+00:00",
-  "delivery_self_heal_last_verify_count": 0,
+  "delivery_self_heal_last_verify_at": "2026-12-31T05:13:32.825022+00:00",
+  "delivery_self_heal_last_verify_count": 1,
   "delivery_repair_history": {
     "21731:49741:rubika": [
       {
@@ -35512,8 +35516,8 @@
       "shop_domain": "irangajet.affdn.ir"
     }
   },
-  "rubino_route_probe_cursor": 58,
-  "rubino_route_probe_last_api_host": "rubinog2c58.iranlms.ir",
+  "rubino_route_probe_cursor": 62,
+  "rubino_route_probe_last_api_host": "rubinog2c62.iranlms.ir",
   "video_fingerprint_history": [
     {
       "source_message_id": 19700,
