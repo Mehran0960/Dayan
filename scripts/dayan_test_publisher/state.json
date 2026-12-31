@@ -431,7 +431,10 @@
     19749,
     19744,
     19704,
-    19700
+    19700,
+    19698,
+    19672,
+    19634
   ],
   "video_cycle_seen_product_codes": [
     "48671",
@@ -593,7 +596,10 @@
     "48506",
     "48298",
     "41479",
-    "48299"
+    "48299",
+    "46640",
+    "48521",
+    "41684"
   ],
   "video_cycle_number": 5,
   "video_cycle_initialized": true,
@@ -5783,114 +5789,6 @@
     }
   },
   "review_shorts": [
-    {
-      "source_message_id": 19634,
-      "product_code": "41684",
-      "product_title": "هولدر موبایل آینه ای مدل 41684",
-      "product_category": "smartphones",
-      "product_main_category": "technology",
-      "destination": "@testeentesharedayan",
-      "destination_message_id": 220,
-      "published_at": "2026-12-28T14:49:02.621968+03:30",
-      "source_republish_count": 1,
-      "is_source_replay": true,
-      "archive_cycle_replay": false,
-      "sms_code": "1128694",
-      "sms_number": "100081",
-      "quality_status": "awaiting_owner_review",
-      "qa_delivery_status": "sent",
-      "qa_delivery_error": "",
-      "external_deliveries": {
-        "aparat": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-28T11:18:16.730801+00:00",
-          "url": "https://www.aparat.com/v/mzw4b0i",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "75038951",
-          "video_hash": "mzw4b0i",
-          "verification": {
-            "verified": true,
-            "reason": "",
-            "process": "done",
-            "is_hidden": false,
-            "video_id": "75038951"
-          },
-          "completed_at": "2026-12-28T11:18:48.964918+00:00"
-        },
-        "filo": {
-          "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-28T11:18:16.731190+00:00",
-          "url": "https://ifilo.net/v/e5jrQoN",
-          "visibility": "pending_review",
-          "error_code": "",
-          "attempt_started": true,
-          "http_status": 200,
-          "submission_started": true,
-          "completed_at": "2026-12-28T11:18:43.012383+00:00"
-        },
-        "youtube": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-28T11:18:16.733090+00:00",
-          "url": "https://www.youtube.com/shorts/rSoPXwOjzXM",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "rSoPXwOjzXM",
-          "completed_at": "2026-12-28T11:18:17.995526+00:00"
-        },
-        "telegram": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-28T11:18:16.735359+00:00",
-          "url": "https://t.me/OfferChin/2705",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "2705",
-          "completed_at": "2026-12-28T11:18:18.467773+00:00"
-        },
-        "bale": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-28T11:18:16.738298+00:00",
-          "url": "",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "3809",
-          "completed_at": "2026-12-28T11:18:19.573823+00:00"
-        },
-        "rubika": {
-          "status": "manual_attention",
-          "attempted_at": "2026-12-28T11:18:16.738487+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "rubika_video_upload_status_invalid_input",
-          "attempt_started": true,
-          "submission_started": false,
-          "completed_at": "2026-12-28T11:19:02.567759+00:00",
-          "manual_attention_at": "2026-12-28T11:59:51.028050+00:00"
-        },
-        "eitaa": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-28T11:18:16.738843+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-28T11:18:16.738854+00:00"
-        },
-        "rubino": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-28T11:18:16.744780+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-28T11:18:16.744793+00:00"
-        }
-      }
-    },
     {
       "source_message_id": 19580,
       "product_code": "46739",
@@ -16574,6 +16472,104 @@
           "completed_at": "2026-12-31T12:13:00.628625+00:00"
         }
       }
+    },
+    {
+      "source_message_id": 19634,
+      "product_code": "41684",
+      "product_title": "هولدر موبایل آینه ای مدل 41684",
+      "product_category": "smartphones",
+      "product_main_category": "technology",
+      "destination": "@testeentesharedayan",
+      "destination_message_id": 319,
+      "published_at": "2026-12-31T16:26:05.104542+03:30",
+      "source_republish_count": 2,
+      "is_source_replay": true,
+      "archive_cycle_replay": false,
+      "sms_code": "1128694",
+      "sms_number": "100081",
+      "quality_status": "awaiting_owner_review",
+      "qa_delivery_status": "sent",
+      "qa_delivery_error": "",
+      "external_deliveries": {
+        "aparat": {
+          "status": "upload_result_unknown",
+          "attempted_at": "2026-12-31T12:55:35.476871+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "aparat_http_403",
+          "attempt_started": true,
+          "submission_started": true,
+          "completed_at": "2026-12-31T12:55:42.134953+00:00"
+        },
+        "filo": {
+          "status": "login_cooldown_hold",
+          "attempted_at": "2026-12-31T12:55:35.477009+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "filo_login_backoff_active",
+          "attempt_started": false,
+          "submission_started": false,
+          "completed_at": "2026-12-31T12:55:35.477017+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-31T12:55:35.477261+00:00",
+          "url": "https://www.youtube.com/shorts/TOhBkIT_BLQ",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "TOhBkIT_BLQ",
+          "completed_at": "2026-12-31T12:55:37.910537+00:00"
+        },
+        "telegram": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-31T12:55:35.477306+00:00",
+          "url": "https://t.me/OfferChin/2802",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "2802",
+          "completed_at": "2026-12-31T12:55:38.066205+00:00"
+        },
+        "bale": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-31T12:55:35.477660+00:00",
+          "url": "",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "3965",
+          "completed_at": "2026-12-31T12:55:39.396291+00:00"
+        },
+        "rubika": {
+          "status": "retry",
+          "attempted_at": "2026-12-31T12:55:35.482073+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "rubika_video_upload_status_invalid_input",
+          "attempt_started": true,
+          "submission_started": false,
+          "completed_at": "2026-12-31T12:56:05.064735+00:00"
+        },
+        "eitaa": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-31T12:55:35.483436+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-31T12:55:35.483450+00:00"
+        },
+        "rubino": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-31T12:55:35.488924+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-31T12:55:35.488934+00:00"
+        }
+      }
     }
   ],
   "short_rejected_source_ids": [
@@ -22950,94 +22946,84 @@
       "destinations": {
         "eitaa": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-28T11:18:16.738843+00:00",
+          "attempted_at": "2026-12-31T12:55:35.483436+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-28T11:18:16.738854+00:00"
+          "completed_at": "2026-12-31T12:55:35.483450+00:00"
         },
         "filo": {
-          "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-28T11:18:16.731190+00:00",
-          "url": "https://ifilo.net/v/e5jrQoN",
-          "visibility": "pending_review",
-          "error_code": "",
-          "attempt_started": true,
-          "http_status": 200,
-          "submission_started": true,
-          "completed_at": "2026-12-28T11:18:43.012383+00:00"
+          "status": "login_cooldown_hold",
+          "attempted_at": "2026-12-31T12:55:35.477009+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "filo_login_backoff_active",
+          "attempt_started": false,
+          "submission_started": false,
+          "completed_at": "2026-12-31T12:55:35.477017+00:00"
         },
         "rubino": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-28T11:18:16.744780+00:00",
+          "attempted_at": "2026-12-31T12:55:35.488924+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-28T11:18:16.744793+00:00"
+          "completed_at": "2026-12-31T12:55:35.488934+00:00"
         },
         "youtube": {
           "status": "uploaded",
-          "attempted_at": "2026-12-28T11:18:16.733090+00:00",
-          "url": "https://www.youtube.com/shorts/rSoPXwOjzXM",
+          "attempted_at": "2026-12-31T12:55:35.477261+00:00",
+          "url": "https://www.youtube.com/shorts/TOhBkIT_BLQ",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "rSoPXwOjzXM",
-          "completed_at": "2026-12-28T11:18:17.995526+00:00"
+          "video_id": "TOhBkIT_BLQ",
+          "completed_at": "2026-12-31T12:55:37.910537+00:00"
         },
         "bale": {
           "status": "uploaded",
-          "attempted_at": "2026-12-28T11:18:16.738298+00:00",
+          "attempted_at": "2026-12-31T12:55:35.477660+00:00",
           "url": "",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "3809",
-          "completed_at": "2026-12-28T11:18:19.573823+00:00"
+          "message_id": "3965",
+          "completed_at": "2026-12-31T12:55:39.396291+00:00"
         },
         "telegram": {
           "status": "uploaded",
-          "attempted_at": "2026-12-28T11:18:16.735359+00:00",
-          "url": "https://t.me/OfferChin/2705",
+          "attempted_at": "2026-12-31T12:55:35.477306+00:00",
+          "url": "https://t.me/OfferChin/2802",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "2705",
-          "completed_at": "2026-12-28T11:18:18.467773+00:00"
+          "message_id": "2802",
+          "completed_at": "2026-12-31T12:55:38.066205+00:00"
         },
         "rubika": {
-          "status": "manual_attention",
-          "attempted_at": "2026-12-28T11:18:16.738487+00:00",
+          "status": "retry",
+          "attempted_at": "2026-12-31T12:55:35.482073+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_video_upload_status_invalid_input",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2026-12-28T11:19:02.567759+00:00",
-          "manual_attention_at": "2026-12-28T11:59:51.028050+00:00"
+          "completed_at": "2026-12-31T12:56:05.064735+00:00"
         },
         "aparat": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-28T11:18:16.730801+00:00",
-          "url": "https://www.aparat.com/v/mzw4b0i",
-          "visibility": "public",
-          "error_code": "",
+          "status": "upload_result_unknown",
+          "attempted_at": "2026-12-31T12:55:35.476871+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "aparat_http_403",
           "attempt_started": true,
-          "video_id": "75038951",
-          "video_hash": "mzw4b0i",
-          "verification": {
-            "verified": true,
-            "reason": "",
-            "process": "done",
-            "is_hidden": false,
-            "video_id": "75038951"
-          },
-          "completed_at": "2026-12-28T11:18:48.964918+00:00"
+          "submission_started": true,
+          "completed_at": "2026-12-31T12:55:42.134953+00:00"
         }
       },
-      "updated_at": "2026-12-28T11:59:51.028061+00:00"
+      "updated_at": "2026-12-31T12:56:05.064849+00:00"
     },
     "18710:48296": {
       "source_message_id": 18710,
@@ -30470,9 +30456,9 @@
       "updated_at": "2026-12-31T07:58:19.434022+00:00"
     }
   },
-  "last_published_at": "2026-12-31T15:43:30.834943+03:30",
-  "last_destination_message_id": "318",
-  "last_publish_success_at": "2026-12-31T15:43:30.834747+03:30",
+  "last_published_at": "2026-12-31T16:26:05.104695+03:30",
+  "last_destination_message_id": "319",
+  "last_publish_success_at": "2026-12-31T16:26:05.104542+03:30",
   "publish_error_history": [
     {
       "at": "2026-12-29T19:43:04.136785+03:30",
@@ -31796,7 +31782,7 @@
     "18710": "2026-12-28T16:55:38.401436+03:30",
     "19309": "2026-12-28T16:12:34.517000+03:30",
     "19580": "2026-12-28T15:28:22.133835+03:30",
-    "19634": "2026-12-28T14:49:02.621968+03:30",
+    "19634": "2026-12-31T16:26:05.104542+03:30",
     "19700": "2026-12-31T15:43:30.834747+03:30",
     "19982": "2026-12-31T15:01:44.084605+03:30",
     "19983": "2026-12-31T14:21:01.918944+03:30",
@@ -31943,7 +31929,7 @@
     "18710": 2,
     "19309": 1,
     "19580": 1,
-    "19634": 1,
+    "19634": 2,
     "19700": 2,
     "19982": 2,
     "19983": 2,
@@ -32063,7 +32049,7 @@
     "20219": 0
   },
   "filo_account_login_attempted_at": "2026-12-30T19:25:26.128089+00:00",
-  "filo_login_last_failure_at": "2026-12-31T12:13:00.661765+00:00",
+  "filo_login_last_failure_at": "2026-12-31T12:55:35.526031+00:00",
   "product_last_published_at": {
     "35144": "2026-12-28T23:15:09.455749+03:30",
     "38002": "2026-12-29T10:54:57.946967+03:30",
@@ -32094,7 +32080,7 @@
     "41445": "2026-12-31T04:48:50.384240+03:30",
     "41486": "2026-12-29T05:57:14.356743+03:30",
     "41669": "2026-12-30T01:08:17.906489+03:30",
-    "41684": "2026-12-28T14:49:02.621968+03:30",
+    "41684": "2026-12-31T16:26:05.104542+03:30",
     "41848": "2026-12-29T04:57:37.160473+03:30",
     "41916": "2026-12-30T12:25:30.694414+03:30",
     "42110": "2026-12-29T04:11:57.750253+03:30",
@@ -38092,13 +38078,6 @@
   },
   "product_category_publish_history": [
     {
-      "product_code": "41684",
-      "product_title": "هولدر موبایل آینه ای مدل 41684",
-      "product_category": "smartphones",
-      "product_main_category": "technology",
-      "published_at": "2026-12-28T14:49:02.621968+03:30"
-    },
-    {
       "product_code": "46739",
       "product_title": "نظم دهنده کنار صندلی خودرو مدل 46739",
       "product_category": "home_living",
@@ -38790,9 +38769,16 @@
       "product_category": "cleaning",
       "product_main_category": "home_living",
       "published_at": "2026-12-31T15:43:30.834747+03:30"
+    },
+    {
+      "product_code": "41684",
+      "product_title": "هولدر موبایل آینه ای مدل 41684",
+      "product_category": "smartphones",
+      "product_main_category": "technology",
+      "published_at": "2026-12-31T16:26:05.104542+03:30"
     }
   ],
-  "last_publish_duration_seconds": 159,
+  "last_publish_duration_seconds": 194,
   "product_price_backoff": {},
   "delivery_self_heal_last_batch_at": "2026-12-30T18:48:55.849875+00:00",
   "delivery_self_heal_last_batch": {
@@ -38871,6 +38857,6 @@
     21765
   ],
   "audio_inspection_backoff": {},
-  "filo_login_backoff_until": "2026-12-31T13:13:00.661756+00:00",
+  "filo_login_backoff_until": "2026-12-31T13:55:35.526023+00:00",
   "filo_login_backoff_reason": "filo_login_backoff_active"
 }
