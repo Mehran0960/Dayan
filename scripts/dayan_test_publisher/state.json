@@ -403,7 +403,8 @@
     20202,
     20188,
     20183,
-    20182
+    20182,
+    20166
   ],
   "video_cycle_seen_product_codes": [
     "48671",
@@ -537,7 +538,8 @@
     "39234",
     "45945",
     "48171",
-    "48458"
+    "48458",
+    "48068"
   ],
   "video_cycle_number": 5,
   "video_cycle_initialized": true,
@@ -5727,114 +5729,6 @@
     }
   },
   "review_shorts": [
-    {
-      "source_message_id": 20166,
-      "product_code": "48068",
-      "product_title": "بادکنک آبی بالون بلانزا مدل 48068",
-      "product_category": "other",
-      "product_main_category": "other",
-      "destination": "@testeentesharedayan",
-      "destination_message_id": 215,
-      "published_at": "2026-12-28T11:17:14.204934+03:30",
-      "source_republish_count": 1,
-      "is_source_replay": true,
-      "archive_cycle_replay": false,
-      "sms_code": "1118735",
-      "sms_number": "100081",
-      "quality_status": "awaiting_owner_review",
-      "qa_delivery_status": "sent",
-      "qa_delivery_error": "",
-      "external_deliveries": {
-        "aparat": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-28T07:46:42.990486+00:00",
-          "url": "https://www.aparat.com/v/lbt6fcl",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "75035416",
-          "video_hash": "lbt6fcl",
-          "verification": {
-            "verified": true,
-            "reason": "",
-            "process": "done",
-            "is_hidden": false,
-            "video_id": "75035416"
-          },
-          "completed_at": "2026-12-28T07:47:14.164034+00:00"
-        },
-        "filo": {
-          "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-28T07:46:42.990638+00:00",
-          "url": "https://ifilo.net/v/ORHGv4V",
-          "visibility": "pending_review",
-          "error_code": "",
-          "attempt_started": true,
-          "http_status": 200,
-          "submission_started": true,
-          "completed_at": "2026-12-28T07:47:10.009591+00:00"
-        },
-        "youtube": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-28T07:46:42.990997+00:00",
-          "url": "https://www.youtube.com/shorts/YVJc8hL_ARg",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "YVJc8hL_ARg",
-          "completed_at": "2026-12-28T07:46:44.335724+00:00"
-        },
-        "telegram": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-28T07:46:42.991279+00:00",
-          "url": "https://t.me/OfferChin/2700",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "2700",
-          "completed_at": "2026-12-28T07:46:44.687543+00:00"
-        },
-        "bale": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-28T07:46:42.992592+00:00",
-          "url": "",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "3803",
-          "completed_at": "2026-12-28T07:46:45.764537+00:00"
-        },
-        "rubika": {
-          "status": "manual_attention",
-          "attempted_at": "2026-12-28T07:46:42.993976+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "rubika_video_upload_status_invalid_input",
-          "attempt_started": true,
-          "submission_started": false,
-          "completed_at": "2026-12-28T07:46:56.259883+00:00",
-          "manual_attention_at": "2026-12-28T07:56:07.722890+00:00"
-        },
-        "eitaa": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-28T07:46:42.994573+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-28T07:46:42.994584+00:00"
-        },
-        "rubino": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-28T07:46:43.008133+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-28T07:46:43.008145+00:00"
-        }
-      }
-    },
     {
       "source_message_id": 20165,
       "product_code": "39401",
@@ -16533,6 +16427,112 @@
           "completed_at": "2026-12-31T08:38:28.921761+00:00"
         }
       }
+    },
+    {
+      "source_message_id": 20166,
+      "product_code": "48068",
+      "product_title": "بادکنک آبی بالون بلانزا مدل 48068",
+      "product_category": "other",
+      "product_main_category": "other",
+      "destination": "@testeentesharedayan",
+      "destination_message_id": 314,
+      "published_at": "2026-12-31T12:51:02.055532+03:30",
+      "source_republish_count": 2,
+      "is_source_replay": true,
+      "archive_cycle_replay": false,
+      "sms_code": "1118735",
+      "sms_number": "100081",
+      "quality_status": "awaiting_owner_review",
+      "qa_delivery_status": "sent",
+      "qa_delivery_error": "",
+      "external_deliveries": {
+        "aparat": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-31T09:19:58.303395+00:00",
+          "url": "https://www.aparat.com/v/gyfn55m",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "75090671",
+          "video_hash": "gyfn55m",
+          "verification": {
+            "verified": true,
+            "reason": "",
+            "process": "done",
+            "is_hidden": false,
+            "video_id": "75090671"
+          },
+          "completed_at": "2026-12-31T09:20:28.583812+00:00"
+        },
+        "filo": {
+          "status": "login_cooldown_hold",
+          "attempted_at": "2026-12-31T09:19:58.303766+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "filo_login_backoff_active",
+          "attempt_started": false,
+          "submission_started": false,
+          "completed_at": "2026-12-31T09:19:58.303777+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-31T09:19:58.303998+00:00",
+          "url": "https://www.youtube.com/shorts/BFH1uVZGIiY",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "BFH1uVZGIiY",
+          "completed_at": "2026-12-31T09:20:00.516772+00:00"
+        },
+        "telegram": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-31T09:19:58.304167+00:00",
+          "url": "https://t.me/OfferChin/2797",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "2797",
+          "completed_at": "2026-12-31T09:20:00.549132+00:00"
+        },
+        "bale": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-31T09:19:58.304435+00:00",
+          "url": "",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "3959",
+          "completed_at": "2026-12-31T09:20:01.598403+00:00"
+        },
+        "rubika": {
+          "status": "retry",
+          "attempted_at": "2026-12-31T09:19:58.305818+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "rubika_video_upload_status_invalid_input",
+          "attempt_started": true,
+          "submission_started": false,
+          "completed_at": "2026-12-31T09:21:02.011845+00:00"
+        },
+        "eitaa": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-31T09:19:58.306089+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-31T09:19:58.306101+00:00"
+        },
+        "rubino": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-31T09:19:58.311260+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-31T09:19:58.311275+00:00"
+        }
+      }
     }
   ],
   "short_rejected_source_ids": [
@@ -20526,94 +20526,92 @@
       "destinations": {
         "eitaa": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-28T07:46:42.994573+00:00",
+          "attempted_at": "2026-12-31T09:19:58.306089+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-28T07:46:42.994584+00:00"
+          "completed_at": "2026-12-31T09:19:58.306101+00:00"
         },
         "rubino": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-28T07:46:43.008133+00:00",
+          "attempted_at": "2026-12-31T09:19:58.311260+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-28T07:46:43.008145+00:00"
+          "completed_at": "2026-12-31T09:19:58.311275+00:00"
         },
         "telegram": {
           "status": "uploaded",
-          "attempted_at": "2026-12-28T07:46:42.991279+00:00",
-          "url": "https://t.me/OfferChin/2700",
+          "attempted_at": "2026-12-31T09:19:58.304167+00:00",
+          "url": "https://t.me/OfferChin/2797",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "2700",
-          "completed_at": "2026-12-28T07:46:44.687543+00:00"
+          "message_id": "2797",
+          "completed_at": "2026-12-31T09:20:00.549132+00:00"
         },
         "youtube": {
           "status": "uploaded",
-          "attempted_at": "2026-12-28T07:46:42.990997+00:00",
-          "url": "https://www.youtube.com/shorts/YVJc8hL_ARg",
+          "attempted_at": "2026-12-31T09:19:58.303998+00:00",
+          "url": "https://www.youtube.com/shorts/BFH1uVZGIiY",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "YVJc8hL_ARg",
-          "completed_at": "2026-12-28T07:46:44.335724+00:00"
+          "video_id": "BFH1uVZGIiY",
+          "completed_at": "2026-12-31T09:20:00.516772+00:00"
         },
         "bale": {
           "status": "uploaded",
-          "attempted_at": "2026-12-28T07:46:42.992592+00:00",
+          "attempted_at": "2026-12-31T09:19:58.304435+00:00",
           "url": "",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "3803",
-          "completed_at": "2026-12-28T07:46:45.764537+00:00"
+          "message_id": "3959",
+          "completed_at": "2026-12-31T09:20:01.598403+00:00"
         },
         "rubika": {
-          "status": "manual_attention",
-          "attempted_at": "2026-12-28T07:46:42.993976+00:00",
+          "status": "retry",
+          "attempted_at": "2026-12-31T09:19:58.305818+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_video_upload_status_invalid_input",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2026-12-28T07:46:56.259883+00:00",
-          "manual_attention_at": "2026-12-28T07:56:07.722890+00:00"
+          "completed_at": "2026-12-31T09:21:02.011845+00:00"
         },
         "filo": {
-          "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-28T07:46:42.990638+00:00",
-          "url": "https://ifilo.net/v/ORHGv4V",
-          "visibility": "pending_review",
-          "error_code": "",
-          "attempt_started": true,
-          "http_status": 200,
-          "submission_started": true,
-          "completed_at": "2026-12-28T07:47:10.009591+00:00"
+          "status": "login_cooldown_hold",
+          "attempted_at": "2026-12-31T09:19:58.303766+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "filo_login_backoff_active",
+          "attempt_started": false,
+          "submission_started": false,
+          "completed_at": "2026-12-31T09:19:58.303777+00:00"
         },
         "aparat": {
           "status": "uploaded",
-          "attempted_at": "2026-12-28T07:46:42.990486+00:00",
-          "url": "https://www.aparat.com/v/lbt6fcl",
+          "attempted_at": "2026-12-31T09:19:58.303395+00:00",
+          "url": "https://www.aparat.com/v/gyfn55m",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "75035416",
-          "video_hash": "lbt6fcl",
+          "video_id": "75090671",
+          "video_hash": "gyfn55m",
           "verification": {
             "verified": true,
             "reason": "",
             "process": "done",
             "is_hidden": false,
-            "video_id": "75035416"
+            "video_id": "75090671"
           },
-          "completed_at": "2026-12-28T07:47:14.164034+00:00"
+          "completed_at": "2026-12-31T09:20:28.583812+00:00"
         }
       },
-      "updated_at": "2026-12-28T07:56:07.722894+00:00"
+      "updated_at": "2026-12-31T09:21:02.011979+00:00"
     },
     "21437:50898": {
       "source_message_id": 21437,
@@ -30444,9 +30442,9 @@
       "updated_at": "2026-12-31T07:58:19.434022+00:00"
     }
   },
-  "last_published_at": "2026-12-31T12:09:26.915082+03:30",
-  "last_destination_message_id": "313",
-  "last_publish_success_at": "2026-12-31T12:09:26.914922+03:30",
+  "last_published_at": "2026-12-31T12:51:02.055825+03:30",
+  "last_destination_message_id": "314",
+  "last_publish_success_at": "2026-12-31T12:51:02.055532+03:30",
   "publish_error_history": [
     {
       "at": "2026-12-29T19:43:04.136785+03:30",
@@ -31775,7 +31773,7 @@
     "19982": "2026-12-28T13:25:11.884681+03:30",
     "19983": "2026-12-28T12:49:22.586596+03:30",
     "20165": "2026-12-28T11:59:20.058606+03:30",
-    "20166": "2026-12-28T11:17:14.204934+03:30",
+    "20166": "2026-12-31T12:51:02.055532+03:30",
     "20182": "2026-12-31T12:09:26.914922+03:30",
     "20256": "2026-12-25T21:56:28.809183+03:30",
     "20265": "2026-12-22T01:04:26.411813+03:30",
@@ -31922,7 +31920,7 @@
     "19982": 1,
     "19983": 1,
     "20165": 1,
-    "20166": 1,
+    "20166": 2,
     "20182": 2,
     "20256": 0,
     "20265": 0,
@@ -32037,7 +32035,7 @@
     "20219": 0
   },
   "filo_account_login_attempted_at": "2026-12-30T19:25:26.128089+00:00",
-  "filo_login_last_failure_at": "2026-12-31T08:38:28.916733+00:00",
+  "filo_login_last_failure_at": "2026-12-31T09:19:58.306243+00:00",
   "product_last_published_at": {
     "35144": "2026-12-28T23:15:09.455749+03:30",
     "38002": "2026-12-29T10:54:57.946967+03:30",
@@ -32106,7 +32104,7 @@
     "47321": "2026-12-30T18:01:19.008877+03:30",
     "47324": "2026-12-28T02:20:49.039295+03:30",
     "47454": "2026-12-29T22:18:20.503084+03:30",
-    "48068": "2026-12-28T11:17:14.204934+03:30",
+    "48068": "2026-12-31T12:51:02.055532+03:30",
     "48100": "2026-12-30T05:25:53.824993+03:30",
     "48279": "2026-12-31T06:36:31.814904+03:30",
     "48291": "2026-12-28T16:12:34.517000+03:30",
@@ -38066,13 +38064,6 @@
   },
   "product_category_publish_history": [
     {
-      "product_code": "48068",
-      "product_title": "بادکنک آبی بالون بلانزا مدل 48068",
-      "product_category": "other",
-      "product_main_category": "other",
-      "published_at": "2026-12-28T11:17:14.204934+03:30"
-    },
-    {
       "product_code": "39401",
       "product_title": "شیکر شارژی مدل 39401",
       "product_category": "other",
@@ -38764,9 +38755,16 @@
       "product_category": "clothing",
       "product_main_category": "fashion",
       "published_at": "2026-12-31T12:09:26.914922+03:30"
+    },
+    {
+      "product_code": "48068",
+      "product_title": "بادکنک آبی بالون بلانزا مدل 48068",
+      "product_category": "other",
+      "product_main_category": "other",
+      "published_at": "2026-12-31T12:51:02.055532+03:30"
     }
   ],
-  "last_publish_duration_seconds": 175,
+  "last_publish_duration_seconds": 141,
   "product_price_backoff": {},
   "delivery_self_heal_last_batch_at": "2026-12-30T18:48:55.849875+00:00",
   "delivery_self_heal_last_batch": {
@@ -38845,6 +38843,6 @@
     21765
   ],
   "audio_inspection_backoff": {},
-  "filo_login_backoff_until": "2026-12-31T09:38:28.916723+00:00",
+  "filo_login_backoff_until": "2026-12-31T10:19:58.306236+00:00",
   "filo_login_backoff_reason": "filo_login_backoff_active"
 }
