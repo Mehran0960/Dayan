@@ -32,7 +32,7 @@ on:
   # One controlled recovery cycle is queued after the SMS and watchdog repair.
   # One controlled recovery dispatch is queued after the cadence and health fixes.
   schedule:
-    - cron: "2-59/5 * * * *"
+    - cron: "3-59/5 * * * *"
       timezone: "Asia/Tehran"
   workflow_dispatch:
     inputs:
