@@ -463,7 +463,10 @@
     18701,
     18648,
     18644,
-    18634
+    18634,
+    17361,
+    15512,
+    10817
   ],
   "video_cycle_seen_product_codes": [
     "48671",
@@ -657,7 +660,10 @@
     "43508",
     "45615",
     "47062",
-    "39699"
+    "39699",
+    "46228",
+    "47834",
+    "47221"
   ],
   "video_cycle_number": 5,
   "video_cycle_initialized": true,
@@ -5847,116 +5853,6 @@
     }
   },
   "review_shorts": [
-    {
-      "source_message_id": 10817,
-      "product_code": "47221",
-      "product_title": "کلاه ضد سردرد و میگرن مدل 47221",
-      "product_category": "fashion_accessories",
-      "product_main_category": "fashion",
-      "destination": "@testeentesharedayan",
-      "destination_message_id": 227,
-      "published_at": "2026-12-28T19:41:54.575949+03:30",
-      "source_republish_count": 1,
-      "is_source_replay": true,
-      "archive_cycle_replay": false,
-      "sms_code": "1190020",
-      "sms_number": "100081",
-      "quality_status": "awaiting_owner_review",
-      "qa_delivery_status": "sent",
-      "qa_delivery_error": "",
-      "external_deliveries": {
-        "aparat": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-28T16:10:45.781625+00:00",
-          "url": "https://www.aparat.com/v/tud66wu",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "75043827",
-          "video_hash": "tud66wu",
-          "verification": {
-            "verified": true,
-            "reason": "",
-            "title": "کلاه ضد سردرد و میگرن مدل 47221",
-            "process": "done",
-            "is_hidden": false,
-            "video_id": "75043827"
-          },
-          "completed_at": "2026-12-28T16:11:54.528075+00:00",
-          "last_verified_at": "2026-12-28T16:13:43.366150+00:00"
-        },
-        "filo": {
-          "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-28T16:10:45.781867+00:00",
-          "url": "https://ifilo.net/v/HAOWE28",
-          "visibility": "pending_review",
-          "error_code": "",
-          "attempt_started": true,
-          "http_status": 200,
-          "submission_started": true,
-          "completed_at": "2026-12-28T16:11:13.140869+00:00"
-        },
-        "youtube": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-28T16:10:45.783826+00:00",
-          "url": "https://www.youtube.com/shorts/vJdFVPZieC4",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "vJdFVPZieC4",
-          "completed_at": "2026-12-28T16:10:47.378972+00:00"
-        },
-        "telegram": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-28T16:10:45.785111+00:00",
-          "url": "https://t.me/OfferChin/2710",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "2710",
-          "completed_at": "2026-12-28T16:10:47.642258+00:00"
-        },
-        "bale": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-28T16:10:45.786134+00:00",
-          "url": "",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "3819",
-          "completed_at": "2026-12-28T16:10:49.378463+00:00"
-        },
-        "rubika": {
-          "status": "manual_attention",
-          "attempted_at": "2026-12-28T16:10:45.786322+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "rubika_video_upload_status_invalid_input",
-          "attempt_started": true,
-          "submission_started": false,
-          "completed_at": "2026-12-28T16:11:07.217464+00:00",
-          "manual_attention_at": "2026-12-28T16:13:47.601691+00:00"
-        },
-        "eitaa": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-28T16:10:45.787215+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-28T16:10:45.787226+00:00"
-        },
-        "rubino": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-28T16:10:45.802563+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-28T16:10:45.802573+00:00"
-        }
-      }
-    },
     {
       "source_message_id": 9254,
       "product_code": "39244",
@@ -16606,6 +16502,112 @@
           "completed_at": "2026-12-31T17:06:15.284261+00:00"
         }
       }
+    },
+    {
+      "source_message_id": 10817,
+      "product_code": "47221",
+      "product_title": "کلاه ضد سردرد و میگرن مدل 47221",
+      "product_category": "fashion_accessories",
+      "product_main_category": "fashion",
+      "destination": "@testeentesharedayan",
+      "destination_message_id": 326,
+      "published_at": "2026-12-31T21:22:22.871854+03:30",
+      "source_republish_count": 2,
+      "is_source_replay": true,
+      "archive_cycle_replay": false,
+      "sms_code": "1190020",
+      "sms_number": "100081",
+      "quality_status": "awaiting_owner_review",
+      "qa_delivery_status": "sent",
+      "qa_delivery_error": "",
+      "external_deliveries": {
+        "aparat": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-31T17:51:33.473719+00:00",
+          "url": "https://www.aparat.com/v/cruyi7z",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "75099540",
+          "video_hash": "cruyi7z",
+          "verification": {
+            "verified": true,
+            "reason": "",
+            "process": "done",
+            "is_hidden": false,
+            "video_id": "75099540"
+          },
+          "completed_at": "2026-12-31T17:52:22.825493+00:00"
+        },
+        "filo": {
+          "status": "login_cooldown_hold",
+          "attempted_at": "2026-12-31T17:51:33.473903+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "filo_login_backoff_active",
+          "attempt_started": false,
+          "submission_started": false,
+          "completed_at": "2026-12-31T17:51:33.473912+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-31T17:51:33.474210+00:00",
+          "url": "https://www.youtube.com/shorts/BfQRJswbp3g",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "BfQRJswbp3g",
+          "completed_at": "2026-12-31T17:51:35.030481+00:00"
+        },
+        "telegram": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-31T17:51:33.474521+00:00",
+          "url": "https://t.me/OfferChin/2809",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "2809",
+          "completed_at": "2026-12-31T17:51:35.800915+00:00"
+        },
+        "bale": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-31T17:51:33.477880+00:00",
+          "url": "",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "3973",
+          "completed_at": "2026-12-31T17:51:37.403955+00:00"
+        },
+        "rubika": {
+          "status": "retry",
+          "attempted_at": "2026-12-31T17:51:33.478213+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "rubika_video_upload_status_invalid_input",
+          "attempt_started": true,
+          "submission_started": false,
+          "completed_at": "2026-12-31T17:52:09.112448+00:00"
+        },
+        "eitaa": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-31T17:51:33.479442+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-31T17:51:33.479460+00:00"
+        },
+        "rubino": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-31T17:51:33.491112+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-31T17:51:33.491132+00:00"
+        }
+      }
     }
   ],
   "short_rejected_source_ids": [
@@ -23146,96 +23148,92 @@
       "destinations": {
         "eitaa": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-28T16:10:45.787215+00:00",
+          "attempted_at": "2026-12-31T17:51:33.479442+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-28T16:10:45.787226+00:00"
+          "completed_at": "2026-12-31T17:51:33.479460+00:00"
         },
         "rubino": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-28T16:10:45.802563+00:00",
+          "attempted_at": "2026-12-31T17:51:33.491112+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-28T16:10:45.802573+00:00"
+          "completed_at": "2026-12-31T17:51:33.491132+00:00"
         },
         "youtube": {
           "status": "uploaded",
-          "attempted_at": "2026-12-28T16:10:45.783826+00:00",
-          "url": "https://www.youtube.com/shorts/vJdFVPZieC4",
+          "attempted_at": "2026-12-31T17:51:33.474210+00:00",
+          "url": "https://www.youtube.com/shorts/BfQRJswbp3g",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "vJdFVPZieC4",
-          "completed_at": "2026-12-28T16:10:47.378972+00:00"
+          "video_id": "BfQRJswbp3g",
+          "completed_at": "2026-12-31T17:51:35.030481+00:00"
         },
         "telegram": {
           "status": "uploaded",
-          "attempted_at": "2026-12-28T16:10:45.785111+00:00",
-          "url": "https://t.me/OfferChin/2710",
+          "attempted_at": "2026-12-31T17:51:33.474521+00:00",
+          "url": "https://t.me/OfferChin/2809",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "2710",
-          "completed_at": "2026-12-28T16:10:47.642258+00:00"
+          "message_id": "2809",
+          "completed_at": "2026-12-31T17:51:35.800915+00:00"
         },
         "bale": {
           "status": "uploaded",
-          "attempted_at": "2026-12-28T16:10:45.786134+00:00",
+          "attempted_at": "2026-12-31T17:51:33.477880+00:00",
           "url": "",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "3819",
-          "completed_at": "2026-12-28T16:10:49.378463+00:00"
+          "message_id": "3973",
+          "completed_at": "2026-12-31T17:51:37.403955+00:00"
         },
         "rubika": {
-          "status": "manual_attention",
-          "attempted_at": "2026-12-28T16:10:45.786322+00:00",
+          "status": "retry",
+          "attempted_at": "2026-12-31T17:51:33.478213+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_video_upload_status_invalid_input",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2026-12-28T16:11:07.217464+00:00",
-          "manual_attention_at": "2026-12-28T16:13:47.601691+00:00"
+          "completed_at": "2026-12-31T17:52:09.112448+00:00"
         },
         "filo": {
-          "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-28T16:10:45.781867+00:00",
-          "url": "https://ifilo.net/v/HAOWE28",
-          "visibility": "pending_review",
-          "error_code": "",
-          "attempt_started": true,
-          "http_status": 200,
-          "submission_started": true,
-          "completed_at": "2026-12-28T16:11:13.140869+00:00"
+          "status": "login_cooldown_hold",
+          "attempted_at": "2026-12-31T17:51:33.473903+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "filo_login_backoff_active",
+          "attempt_started": false,
+          "submission_started": false,
+          "completed_at": "2026-12-31T17:51:33.473912+00:00"
         },
         "aparat": {
           "status": "uploaded",
-          "attempted_at": "2026-12-28T16:10:45.781625+00:00",
-          "url": "https://www.aparat.com/v/tud66wu",
+          "attempted_at": "2026-12-31T17:51:33.473719+00:00",
+          "url": "https://www.aparat.com/v/cruyi7z",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "75043827",
-          "video_hash": "tud66wu",
+          "video_id": "75099540",
+          "video_hash": "cruyi7z",
           "verification": {
             "verified": true,
             "reason": "",
-            "title": "کلاه ضد سردرد و میگرن مدل 47221",
             "process": "done",
             "is_hidden": false,
-            "video_id": "75043827"
+            "video_id": "75099540"
           },
-          "completed_at": "2026-12-28T16:11:54.528075+00:00",
-          "last_verified_at": "2026-12-28T16:13:43.366150+00:00"
+          "completed_at": "2026-12-31T17:52:22.825493+00:00"
         }
       },
-      "updated_at": "2026-12-28T16:13:47.601702+00:00"
+      "updated_at": "2026-12-31T17:52:22.825670+00:00"
     },
     "9254:39244": {
       "source_message_id": 9254,
@@ -30470,9 +30468,9 @@
       "updated_at": "2026-12-31T07:58:19.434022+00:00"
     }
   },
-  "last_published_at": "2026-12-31T20:37:02.416342+03:30",
-  "last_destination_message_id": "325",
-  "last_publish_success_at": "2026-12-31T20:37:02.416115+03:30",
+  "last_published_at": "2026-12-31T21:22:22.872096+03:30",
+  "last_destination_message_id": "326",
+  "last_publish_success_at": "2026-12-31T21:22:22.871854+03:30",
   "publish_error_history": [
     {
       "at": "2026-12-29T19:43:04.136785+03:30",
@@ -31791,7 +31789,7 @@
     "6175": "2026-12-28T22:30:15.228639+03:30",
     "6251": "2026-12-28T21:51:00.934232+03:30",
     "9254": "2026-12-28T20:26:01.030002+03:30",
-    "10817": "2026-12-28T19:41:54.575949+03:30",
+    "10817": "2026-12-31T21:22:22.871854+03:30",
     "18634": "2026-12-31T20:37:02.416115+03:30",
     "18710": "2026-12-31T18:36:36.857120+03:30",
     "19309": "2026-12-31T17:50:33.376614+03:30",
@@ -31938,7 +31936,7 @@
     "6175": 1,
     "6251": 1,
     "9254": 1,
-    "10817": 1,
+    "10817": 2,
     "18634": 2,
     "18710": 3,
     "19309": 2,
@@ -32063,7 +32061,7 @@
     "20219": 0
   },
   "filo_account_login_attempted_at": "2026-12-30T19:25:26.128089+00:00",
-  "filo_login_last_failure_at": "2026-12-31T17:06:15.308573+00:00",
+  "filo_login_last_failure_at": "2026-12-31T17:51:33.532480+00:00",
   "product_last_published_at": {
     "35144": "2026-12-28T23:15:09.455749+03:30",
     "38002": "2026-12-29T10:54:57.946967+03:30",
@@ -32127,7 +32125,7 @@
     "46739": "2026-12-31T17:06:29.129299+03:30",
     "47050": "2026-12-30T19:24:18.864386+03:30",
     "47210": "2026-12-30T08:12:09.914457+03:30",
-    "47221": "2026-12-28T19:41:54.575949+03:30",
+    "47221": "2026-12-31T21:22:22.871854+03:30",
     "47256": "2026-12-30T14:31:20.345913+03:30",
     "47321": "2026-12-30T18:01:19.008877+03:30",
     "47324": "2026-12-28T02:20:49.039295+03:30",
@@ -38092,13 +38090,6 @@
   },
   "product_category_publish_history": [
     {
-      "product_code": "47221",
-      "product_title": "کلاه ضد سردرد و میگرن مدل 47221",
-      "product_category": "fashion_accessories",
-      "product_main_category": "fashion",
-      "published_at": "2026-12-28T19:41:54.575949+03:30"
-    },
-    {
       "product_code": "39244",
       "product_title": "چراغ توپی 5 پر شارژی مسافرتی مدل 39244",
       "product_category": "home_living",
@@ -38790,9 +38781,16 @@
       "product_category": "footwear",
       "product_main_category": "fashion",
       "published_at": "2026-12-31T20:37:02.416115+03:30"
+    },
+    {
+      "product_code": "47221",
+      "product_title": "کلاه ضد سردرد و میگرن مدل 47221",
+      "product_category": "fashion_accessories",
+      "product_main_category": "fashion",
+      "published_at": "2026-12-31T21:22:22.871854+03:30"
     }
   ],
-  "last_publish_duration_seconds": 135,
+  "last_publish_duration_seconds": 163,
   "product_price_backoff": {},
   "delivery_self_heal_last_batch_at": "2026-12-30T18:48:55.849875+00:00",
   "delivery_self_heal_last_batch": {
@@ -38871,6 +38869,6 @@
     21765
   ],
   "audio_inspection_backoff": {},
-  "filo_login_backoff_until": "2026-12-31T18:06:15.308563+00:00",
+  "filo_login_backoff_until": "2026-12-31T18:51:33.532470+00:00",
   "filo_login_backoff_reason": "filo_login_backoff_active"
 }
