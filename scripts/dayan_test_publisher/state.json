@@ -373,7 +373,14 @@
     20386,
     20385,
     20380,
-    20376
+    20376,
+    20371,
+    20363,
+    20360,
+    20356,
+    20355,
+    20341,
+    20326
   ],
   "video_cycle_seen_product_codes": [
     "48671",
@@ -479,7 +486,14 @@
     "48687",
     "48682",
     "48741",
-    "48736"
+    "48736",
+    "48669",
+    "48649",
+    "45586",
+    "48712",
+    "48403",
+    "48672",
+    "48664"
   ],
   "video_cycle_number": 5,
   "video_cycle_initialized": true,
@@ -5669,113 +5683,6 @@
     }
   },
   "review_shorts": [
-    {
-      "source_message_id": 20376,
-      "product_code": "48736",
-      "product_title": "لبوبو طرح کوکاکولا مدل 48736",
-      "product_category": "cleaning",
-      "product_main_category": "home_living",
-      "destination": "@testeentesharedayan",
-      "destination_message_id": 209,
-      "published_at": "2026-12-28T06:45:05.146132+03:30",
-      "source_republish_count": 1,
-      "is_source_replay": true,
-      "archive_cycle_replay": false,
-      "sms_code": "1189927",
-      "sms_number": "100081",
-      "quality_status": "awaiting_owner_review",
-      "qa_delivery_status": "sent",
-      "qa_delivery_error": "",
-      "external_deliveries": {
-        "aparat": {
-          "status": "uploaded_unverified_visibility",
-          "attempted_at": "2026-12-28T03:12:58.783463+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
-          "attempt_started": true,
-          "video_id": "75032562",
-          "video_hash": "zbwba6p",
-          "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
-            "process": "transferring",
-            "is_hidden": false,
-            "video_id": "75032562"
-          },
-          "completed_at": "2026-12-28T03:15:05.102558+00:00"
-        },
-        "filo": {
-          "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-28T03:12:58.783785+00:00",
-          "url": "https://ifilo.net/v/zWjllHL",
-          "visibility": "pending_review",
-          "error_code": "",
-          "attempt_started": true,
-          "http_status": 200,
-          "submission_started": true,
-          "completed_at": "2026-12-28T03:13:26.803060+00:00"
-        },
-        "youtube": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-28T03:12:58.784027+00:00",
-          "url": "https://www.youtube.com/shorts/tooWw4X7Zps",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "tooWw4X7Zps",
-          "completed_at": "2026-12-28T03:13:01.030592+00:00"
-        },
-        "telegram": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-28T03:12:58.785334+00:00",
-          "url": "https://t.me/OfferChin/2694",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "2694",
-          "completed_at": "2026-12-28T03:13:01.501057+00:00"
-        },
-        "bale": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-28T03:12:58.785903+00:00",
-          "url": "",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "3796",
-          "completed_at": "2026-12-28T03:13:04.203658+00:00"
-        },
-        "rubika": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-28T03:12:58.787061+00:00",
-          "url": "https://rubika.ir/offerchin",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "2022827843775588651",
-          "completed_at": "2026-12-28T03:13:24.524738+00:00"
-        },
-        "eitaa": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-28T03:12:58.789015+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-28T03:12:58.789025+00:00"
-        },
-        "rubino": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-28T03:12:58.796650+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-28T03:12:58.796665+00:00"
-        }
-      }
-    },
     {
       "source_message_id": 20326,
       "product_code": "48664",
@@ -16477,6 +16384,112 @@
           "completed_at": "2026-12-31T04:29:03.628156+00:00"
         }
       }
+    },
+    {
+      "source_message_id": 20326,
+      "product_code": "48664",
+      "product_title": "قوزبند طبی هوشمند مدل 48664",
+      "product_category": "other",
+      "product_main_category": "other",
+      "destination": "@testeentesharedayan",
+      "destination_message_id": 308,
+      "published_at": "2026-12-31T08:41:44.653265+03:30",
+      "source_republish_count": 2,
+      "is_source_replay": true,
+      "archive_cycle_replay": false,
+      "sms_code": "1189933",
+      "sms_number": "100081",
+      "quality_status": "awaiting_owner_review",
+      "qa_delivery_status": "sent",
+      "qa_delivery_error": "",
+      "external_deliveries": {
+        "aparat": {
+          "status": "uploaded_unverified_visibility",
+          "attempted_at": "2026-12-31T05:10:39.242716+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "title_or_public_processing_check_failed",
+          "attempt_started": true,
+          "video_id": "75086868",
+          "video_hash": "fok81f9",
+          "verification": {
+            "verified": false,
+            "reason": "title_or_public_processing_check_failed",
+            "process": "transferring",
+            "is_hidden": false,
+            "video_id": "75086868"
+          },
+          "completed_at": "2026-12-31T05:11:44.346079+00:00"
+        },
+        "filo": {
+          "status": "login_cooldown_hold",
+          "attempted_at": "2026-12-31T05:10:39.242880+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "filo_login_backoff_active",
+          "attempt_started": false,
+          "submission_started": false,
+          "completed_at": "2026-12-31T05:10:39.242886+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-31T05:10:39.243065+00:00",
+          "url": "https://www.youtube.com/shorts/2KYc9L_pl7g",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "2KYc9L_pl7g",
+          "completed_at": "2026-12-31T05:10:41.207347+00:00"
+        },
+        "telegram": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-31T05:10:39.243268+00:00",
+          "url": "https://t.me/OfferChin/2791",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "2791",
+          "completed_at": "2026-12-31T05:10:40.858322+00:00"
+        },
+        "bale": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-31T05:10:39.243413+00:00",
+          "url": "",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "3949",
+          "completed_at": "2026-12-31T05:10:43.197012+00:00"
+        },
+        "rubika": {
+          "status": "retry",
+          "attempted_at": "2026-12-31T05:10:39.243557+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "rubika_video_upload_status_invalid_input",
+          "attempt_started": true,
+          "submission_started": false,
+          "completed_at": "2026-12-31T05:11:44.624103+00:00"
+        },
+        "eitaa": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-31T05:10:39.244514+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-31T05:10:39.244521+00:00"
+        },
+        "rubino": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-31T05:10:39.249742+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-31T05:10:39.249747+00:00"
+        }
+      }
     }
   ],
   "short_rejected_source_ids": [
@@ -19789,94 +19802,92 @@
       "destinations": {
         "eitaa": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-28T03:54:19.121893+00:00",
+          "attempted_at": "2026-12-31T05:10:39.244514+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-28T03:54:19.121905+00:00"
+          "completed_at": "2026-12-31T05:10:39.244521+00:00"
         },
         "filo": {
-          "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-28T03:54:19.118627+00:00",
-          "url": "https://ifilo.net/v/WjkJB0f",
-          "visibility": "pending_review",
-          "error_code": "",
-          "attempt_started": true,
-          "http_status": 200,
-          "submission_started": true,
-          "completed_at": "2026-12-28T03:54:48.628033+00:00"
+          "status": "login_cooldown_hold",
+          "attempted_at": "2026-12-31T05:10:39.242880+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "filo_login_backoff_active",
+          "attempt_started": false,
+          "submission_started": false,
+          "completed_at": "2026-12-31T05:10:39.242886+00:00"
         },
         "rubino": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-28T03:54:19.133169+00:00",
+          "attempted_at": "2026-12-31T05:10:39.249742+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-28T03:54:19.133193+00:00"
+          "completed_at": "2026-12-31T05:10:39.249747+00:00"
         },
         "youtube": {
           "status": "uploaded",
-          "attempted_at": "2026-12-28T03:54:19.118956+00:00",
-          "url": "https://www.youtube.com/shorts/_m-RDGqgEKg",
+          "attempted_at": "2026-12-31T05:10:39.243065+00:00",
+          "url": "https://www.youtube.com/shorts/2KYc9L_pl7g",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "_m-RDGqgEKg",
-          "completed_at": "2026-12-28T03:54:21.236672+00:00"
+          "video_id": "2KYc9L_pl7g",
+          "completed_at": "2026-12-31T05:10:41.207347+00:00"
         },
         "telegram": {
           "status": "uploaded",
-          "attempted_at": "2026-12-28T03:54:19.120568+00:00",
-          "url": "https://t.me/OfferChin/2695",
+          "attempted_at": "2026-12-31T05:10:39.243268+00:00",
+          "url": "https://t.me/OfferChin/2791",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "2695",
-          "completed_at": "2026-12-28T03:54:21.365778+00:00"
+          "message_id": "2791",
+          "completed_at": "2026-12-31T05:10:40.858322+00:00"
         },
         "bale": {
           "status": "uploaded",
-          "attempted_at": "2026-12-28T03:54:19.121096+00:00",
+          "attempted_at": "2026-12-31T05:10:39.243413+00:00",
           "url": "",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "3797",
-          "completed_at": "2026-12-28T03:54:22.726473+00:00"
+          "message_id": "3949",
+          "completed_at": "2026-12-31T05:10:43.197012+00:00"
         },
         "aparat": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-28T03:54:19.118399+00:00",
-          "url": "https://www.aparat.com/v/dra87ex",
-          "visibility": "public",
-          "error_code": "",
+          "status": "uploaded_unverified_visibility",
+          "attempted_at": "2026-12-31T05:10:39.242716+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "title_or_public_processing_check_failed",
           "attempt_started": true,
-          "video_id": "75032719",
-          "video_hash": "dra87ex",
+          "video_id": "75086868",
+          "video_hash": "fok81f9",
           "verification": {
-            "verified": true,
-            "reason": "",
-            "process": "done",
+            "verified": false,
+            "reason": "title_or_public_processing_check_failed",
+            "process": "transferring",
             "is_hidden": false,
-            "video_id": "75032719"
+            "video_id": "75086868"
           },
-          "completed_at": "2026-12-28T03:54:55.335704+00:00"
+          "completed_at": "2026-12-31T05:11:44.346079+00:00"
         },
         "rubika": {
-          "status": "manual_attention",
-          "attempted_at": "2026-12-28T03:54:19.121344+00:00",
+          "status": "retry",
+          "attempted_at": "2026-12-31T05:10:39.243557+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_video_upload_status_invalid_input",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2026-12-28T03:54:56.391873+00:00",
-          "manual_attention_at": "2026-12-28T03:56:53.599917+00:00"
+          "completed_at": "2026-12-31T05:11:44.624103+00:00"
         }
       },
-      "updated_at": "2026-12-28T03:56:53.599924+00:00"
+      "updated_at": "2026-12-31T05:11:44.624180+00:00"
     },
     "20280:48675": {
       "source_message_id": 20280,
@@ -30295,9 +30306,9 @@
       "updated_at": "2026-12-30T22:13:38.102377+00:00"
     }
   },
-  "last_published_at": "2026-12-31T08:00:18.659033+03:30",
-  "last_destination_message_id": "307",
-  "last_publish_success_at": "2026-12-31T08:00:18.658858+03:30",
+  "last_published_at": "2026-12-31T08:41:44.653467+03:30",
+  "last_destination_message_id": "308",
+  "last_publish_success_at": "2026-12-31T08:41:44.653265+03:30",
   "publish_error_history": [
     {
       "at": "2026-12-29T19:43:04.136785+03:30",
@@ -31633,7 +31644,7 @@
     "20280": "2026-12-28T09:54:03.459943+03:30",
     "20286": "2026-12-28T09:14:49.324262+03:30",
     "20298": "2026-12-28T08:06:11.374294+03:30",
-    "20326": "2026-12-28T07:24:56.436095+03:30",
+    "20326": "2026-12-31T08:41:44.653265+03:30",
     "20348": "2026-12-21T21:35:58.453868+03:30",
     "20376": "2026-12-31T08:00:18.658858+03:30",
     "20385": "2026-12-31T07:17:09.636760+03:30",
@@ -31779,7 +31790,7 @@
     "20280": 1,
     "20286": 1,
     "20298": 1,
-    "20326": 1,
+    "20326": 2,
     "20348": 0,
     "20376": 2,
     "20385": 2,
@@ -31886,7 +31897,7 @@
     "20646": 0
   },
   "filo_account_login_attempted_at": "2026-12-30T19:25:26.128089+00:00",
-  "filo_login_last_failure_at": "2026-12-31T04:29:03.621816+00:00",
+  "filo_login_last_failure_at": "2026-12-31T05:10:39.244731+00:00",
   "product_last_published_at": {
     "35144": "2026-12-28T23:15:09.455749+03:30",
     "38002": "2026-12-29T10:54:57.946967+03:30",
@@ -31971,7 +31982,7 @@
     "48527": "2026-12-28T13:25:11.884681+03:30",
     "48604": "2026-12-25T21:56:28.809183+03:30",
     "48655": "2026-12-30T15:54:19.979052+03:30",
-    "48664": "2026-12-28T07:24:56.436095+03:30",
+    "48664": "2026-12-31T08:41:44.653265+03:30",
     "48671": "2026-12-29T14:03:55.367908+03:30",
     "48675": "2026-12-28T09:54:03.459943+03:30",
     "48682": "2026-12-31T07:17:09.636760+03:30",
@@ -37914,13 +37925,6 @@
   },
   "product_category_publish_history": [
     {
-      "product_code": "48736",
-      "product_title": "لبوبو طرح کوکاکولا مدل 48736",
-      "product_category": "cleaning",
-      "product_main_category": "home_living",
-      "published_at": "2026-12-28T06:45:05.146132+03:30"
-    },
-    {
       "product_code": "48664",
       "product_title": "قوزبند طبی هوشمند مدل 48664",
       "product_category": "other",
@@ -38612,9 +38616,16 @@
       "product_category": "cleaning",
       "product_main_category": "home_living",
       "published_at": "2026-12-31T08:00:18.658858+03:30"
+    },
+    {
+      "product_code": "48664",
+      "product_title": "قوزبند طبی هوشمند مدل 48664",
+      "product_category": "other",
+      "product_main_category": "other",
+      "published_at": "2026-12-31T08:41:44.653265+03:30"
     }
   ],
-  "last_publish_duration_seconds": 229,
+  "last_publish_duration_seconds": 203,
   "product_price_backoff": {},
   "delivery_self_heal_last_batch_at": "2026-12-30T18:48:55.849875+00:00",
   "delivery_self_heal_last_batch": {
@@ -38693,6 +38704,6 @@
     21765
   ],
   "audio_inspection_backoff": {},
-  "filo_login_backoff_until": "2026-12-31T05:29:03.621807+00:00",
+  "filo_login_backoff_until": "2026-12-31T06:10:39.244725+00:00",
   "filo_login_backoff_reason": "filo_login_backoff_active"
 }
