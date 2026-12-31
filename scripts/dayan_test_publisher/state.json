@@ -386,7 +386,8 @@
     20304,
     20301,
     20298,
-    20280
+    20280,
+    20286
   ],
   "video_cycle_seen_product_codes": [
     "48671",
@@ -505,7 +506,8 @@
     "41472",
     "48494",
     "39842",
-    "48675"
+    "48675",
+    "48486"
   ],
   "video_cycle_number": 5,
   "video_cycle_initialized": true,
@@ -5695,114 +5697,6 @@
     }
   },
   "review_shorts": [
-    {
-      "source_message_id": 20286,
-      "product_code": "48486",
-      "product_title": "هدفون بلوتوثی JBL مدل 48486",
-      "product_category": "audio_wearables",
-      "product_main_category": "technology",
-      "destination": "@testeentesharedayan",
-      "destination_message_id": 212,
-      "published_at": "2026-12-28T09:14:49.324262+03:30",
-      "source_republish_count": 1,
-      "is_source_replay": true,
-      "archive_cycle_replay": false,
-      "sms_code": "1190318",
-      "sms_number": "100081",
-      "quality_status": "awaiting_owner_review",
-      "qa_delivery_status": "sent",
-      "qa_delivery_error": "",
-      "external_deliveries": {
-        "aparat": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-28T05:43:11.881597+00:00",
-          "url": "https://www.aparat.com/v/wrf1x85",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "75033673",
-          "video_hash": "wrf1x85",
-          "verification": {
-            "verified": true,
-            "reason": "",
-            "process": "done",
-            "is_hidden": false,
-            "video_id": "75033673"
-          },
-          "completed_at": "2026-12-28T05:44:49.278155+00:00"
-        },
-        "filo": {
-          "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-28T05:43:11.881866+00:00",
-          "url": "https://ifilo.net/v/1XbOmJ6",
-          "visibility": "pending_review",
-          "error_code": "",
-          "attempt_started": true,
-          "http_status": 200,
-          "submission_started": true,
-          "completed_at": "2026-12-28T05:43:40.605888+00:00"
-        },
-        "youtube": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-28T05:43:11.882275+00:00",
-          "url": "https://www.youtube.com/shorts/-OGlhfcW-Fo",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "-OGlhfcW-Fo",
-          "completed_at": "2026-12-28T05:43:13.741711+00:00"
-        },
-        "telegram": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-28T05:43:11.882723+00:00",
-          "url": "https://t.me/OfferChin/2697",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "2697",
-          "completed_at": "2026-12-28T05:43:14.327463+00:00"
-        },
-        "bale": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-28T05:43:11.885303+00:00",
-          "url": "",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "3800",
-          "completed_at": "2026-12-28T05:43:16.303051+00:00"
-        },
-        "rubika": {
-          "status": "manual_attention",
-          "attempted_at": "2026-12-28T05:43:11.885949+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "rubika_video_upload_status_invalid_input",
-          "attempt_started": true,
-          "submission_started": false,
-          "completed_at": "2026-12-28T05:43:31.942945+00:00",
-          "manual_attention_at": "2026-12-28T05:46:24.134297+00:00"
-        },
-        "eitaa": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-28T05:43:11.890474+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-28T05:43:11.890489+00:00"
-        },
-        "rubino": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-28T05:43:11.916734+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-28T05:43:11.916748+00:00"
-        }
-      }
-    },
     {
       "source_message_id": 20280,
       "product_code": "48675",
@@ -16504,6 +16398,112 @@
           "completed_at": "2026-12-31T06:31:52.977089+00:00"
         }
       }
+    },
+    {
+      "source_message_id": 20286,
+      "product_code": "48486",
+      "product_title": "هدفون بلوتوثی JBL مدل 48486",
+      "product_category": "audio_wearables",
+      "product_main_category": "technology",
+      "destination": "@testeentesharedayan",
+      "destination_message_id": 311,
+      "published_at": "2026-12-31T10:46:22.552352+03:30",
+      "source_republish_count": 2,
+      "is_source_replay": true,
+      "archive_cycle_replay": false,
+      "sms_code": "1190318",
+      "sms_number": "100081",
+      "quality_status": "awaiting_owner_review",
+      "qa_delivery_status": "sent",
+      "qa_delivery_error": "",
+      "external_deliveries": {
+        "aparat": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-31T07:15:23.752921+00:00",
+          "url": "https://www.aparat.com/v/cspn71j",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "75088405",
+          "video_hash": "cspn71j",
+          "verification": {
+            "verified": true,
+            "reason": "",
+            "process": "done",
+            "is_hidden": false,
+            "video_id": "75088405"
+          },
+          "completed_at": "2026-12-31T07:16:22.526742+00:00"
+        },
+        "filo": {
+          "status": "login_cooldown_hold",
+          "attempted_at": "2026-12-31T07:15:23.753477+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "filo_login_backoff_active",
+          "attempt_started": false,
+          "submission_started": false,
+          "completed_at": "2026-12-31T07:15:23.753490+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-31T07:15:23.753641+00:00",
+          "url": "https://www.youtube.com/shorts/FONCLh06Kxc",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "FONCLh06Kxc",
+          "completed_at": "2026-12-31T07:15:25.261814+00:00"
+        },
+        "telegram": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-31T07:15:23.753835+00:00",
+          "url": "https://t.me/OfferChin/2794",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "2794",
+          "completed_at": "2026-12-31T07:15:25.921221+00:00"
+        },
+        "bale": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-31T07:15:23.755145+00:00",
+          "url": "",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "3953",
+          "completed_at": "2026-12-31T07:15:26.831234+00:00"
+        },
+        "rubika": {
+          "status": "retry",
+          "attempted_at": "2026-12-31T07:15:23.759349+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "rubika_video_upload_status_invalid_input",
+          "attempt_started": true,
+          "submission_started": false,
+          "completed_at": "2026-12-31T07:15:46.690312+00:00"
+        },
+        "eitaa": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-31T07:15:23.761370+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-31T07:15:23.761388+00:00"
+        },
+        "rubino": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-31T07:15:23.771606+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-31T07:15:23.771618+00:00"
+        }
+      }
     }
   ],
   "short_rejected_source_ids": [
@@ -26487,94 +26487,92 @@
       "destinations": {
         "eitaa": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-28T05:43:11.890474+00:00",
+          "attempted_at": "2026-12-31T07:15:23.761370+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-28T05:43:11.890489+00:00"
+          "completed_at": "2026-12-31T07:15:23.761388+00:00"
         },
         "rubino": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-28T05:43:11.916734+00:00",
+          "attempted_at": "2026-12-31T07:15:23.771606+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-28T05:43:11.916748+00:00"
+          "completed_at": "2026-12-31T07:15:23.771618+00:00"
         },
         "youtube": {
           "status": "uploaded",
-          "attempted_at": "2026-12-28T05:43:11.882275+00:00",
-          "url": "https://www.youtube.com/shorts/-OGlhfcW-Fo",
+          "attempted_at": "2026-12-31T07:15:23.753641+00:00",
+          "url": "https://www.youtube.com/shorts/FONCLh06Kxc",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "-OGlhfcW-Fo",
-          "completed_at": "2026-12-28T05:43:13.741711+00:00"
+          "video_id": "FONCLh06Kxc",
+          "completed_at": "2026-12-31T07:15:25.261814+00:00"
         },
         "telegram": {
           "status": "uploaded",
-          "attempted_at": "2026-12-28T05:43:11.882723+00:00",
-          "url": "https://t.me/OfferChin/2697",
+          "attempted_at": "2026-12-31T07:15:23.753835+00:00",
+          "url": "https://t.me/OfferChin/2794",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "2697",
-          "completed_at": "2026-12-28T05:43:14.327463+00:00"
+          "message_id": "2794",
+          "completed_at": "2026-12-31T07:15:25.921221+00:00"
         },
         "bale": {
           "status": "uploaded",
-          "attempted_at": "2026-12-28T05:43:11.885303+00:00",
+          "attempted_at": "2026-12-31T07:15:23.755145+00:00",
           "url": "",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "3800",
-          "completed_at": "2026-12-28T05:43:16.303051+00:00"
+          "message_id": "3953",
+          "completed_at": "2026-12-31T07:15:26.831234+00:00"
         },
         "rubika": {
-          "status": "manual_attention",
-          "attempted_at": "2026-12-28T05:43:11.885949+00:00",
+          "status": "retry",
+          "attempted_at": "2026-12-31T07:15:23.759349+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_video_upload_status_invalid_input",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2026-12-28T05:43:31.942945+00:00",
-          "manual_attention_at": "2026-12-28T05:46:24.134297+00:00"
+          "completed_at": "2026-12-31T07:15:46.690312+00:00"
         },
         "filo": {
-          "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-28T05:43:11.881866+00:00",
-          "url": "https://ifilo.net/v/1XbOmJ6",
-          "visibility": "pending_review",
-          "error_code": "",
-          "attempt_started": true,
-          "http_status": 200,
-          "submission_started": true,
-          "completed_at": "2026-12-28T05:43:40.605888+00:00"
+          "status": "login_cooldown_hold",
+          "attempted_at": "2026-12-31T07:15:23.753477+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "filo_login_backoff_active",
+          "attempt_started": false,
+          "submission_started": false,
+          "completed_at": "2026-12-31T07:15:23.753490+00:00"
         },
         "aparat": {
           "status": "uploaded",
-          "attempted_at": "2026-12-28T05:43:11.881597+00:00",
-          "url": "https://www.aparat.com/v/wrf1x85",
+          "attempted_at": "2026-12-31T07:15:23.752921+00:00",
+          "url": "https://www.aparat.com/v/cspn71j",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "75033673",
-          "video_hash": "wrf1x85",
+          "video_id": "75088405",
+          "video_hash": "cspn71j",
           "verification": {
             "verified": true,
             "reason": "",
             "process": "done",
             "is_hidden": false,
-            "video_id": "75033673"
+            "video_id": "75088405"
           },
-          "completed_at": "2026-12-28T05:44:49.278155+00:00"
+          "completed_at": "2026-12-31T07:16:22.526742+00:00"
         }
       },
-      "updated_at": "2026-12-28T05:46:24.134306+00:00"
+      "updated_at": "2026-12-31T07:16:22.526935+00:00"
     },
     "20862:42399": {
       "source_message_id": 20862,
@@ -30322,9 +30320,9 @@
       "updated_at": "2026-12-30T22:13:38.102377+00:00"
     }
   },
-  "last_published_at": "2026-12-31T10:02:26.230748+03:30",
-  "last_destination_message_id": "310",
-  "last_publish_success_at": "2026-12-31T10:02:26.230527+03:30",
+  "last_published_at": "2026-12-31T10:46:22.552474+03:30",
+  "last_destination_message_id": "311",
+  "last_publish_success_at": "2026-12-31T10:46:22.552352+03:30",
   "publish_error_history": [
     {
       "at": "2026-12-29T19:43:04.136785+03:30",
@@ -31658,7 +31656,7 @@
     "20256": "2026-12-25T21:56:28.809183+03:30",
     "20265": "2026-12-22T01:04:26.411813+03:30",
     "20280": "2026-12-31T10:02:26.230527+03:30",
-    "20286": "2026-12-28T09:14:49.324262+03:30",
+    "20286": "2026-12-31T10:46:22.552352+03:30",
     "20298": "2026-12-31T09:21:25.152579+03:30",
     "20326": "2026-12-31T08:41:44.653265+03:30",
     "20348": "2026-12-21T21:35:58.453868+03:30",
@@ -31804,7 +31802,7 @@
     "20256": 0,
     "20265": 0,
     "20280": 2,
-    "20286": 1,
+    "20286": 2,
     "20298": 2,
     "20326": 2,
     "20348": 0,
@@ -31913,7 +31911,7 @@
     "20646": 0
   },
   "filo_account_login_attempted_at": "2026-12-30T19:25:26.128089+00:00",
-  "filo_login_last_failure_at": "2026-12-31T06:31:53.008759+00:00",
+  "filo_login_last_failure_at": "2026-12-31T07:15:23.805934+00:00",
   "product_last_published_at": {
     "35144": "2026-12-28T23:15:09.455749+03:30",
     "38002": "2026-12-29T10:54:57.946967+03:30",
@@ -31992,7 +31990,7 @@
     "48312": "2026-12-31T01:01:14.443122+03:30",
     "48457": "2026-12-30T04:02:07.266130+03:30",
     "48458": "2026-12-28T10:40:11.295380+03:30",
-    "48486": "2026-12-28T09:14:49.324262+03:30",
+    "48486": "2026-12-31T10:46:22.552352+03:30",
     "48502": "2026-12-30T18:41:47.733924+03:30",
     "48526": "2026-12-28T12:49:22.586596+03:30",
     "48527": "2026-12-28T13:25:11.884681+03:30",
@@ -37941,13 +37939,6 @@
   },
   "product_category_publish_history": [
     {
-      "product_code": "48486",
-      "product_title": "هدفون بلوتوثی JBL مدل 48486",
-      "product_category": "audio_wearables",
-      "product_main_category": "technology",
-      "published_at": "2026-12-28T09:14:49.324262+03:30"
-    },
-    {
       "product_code": "48675",
       "product_title": "سشوار مسافرتی Nova مدل 48675",
       "product_category": "beauty_personal_care",
@@ -38639,9 +38630,16 @@
       "product_category": "beauty_personal_care",
       "product_main_category": "personal_care",
       "published_at": "2026-12-31T10:02:26.230527+03:30"
+    },
+    {
+      "product_code": "48486",
+      "product_title": "هدفون بلوتوثی JBL مدل 48486",
+      "product_category": "audio_wearables",
+      "product_main_category": "technology",
+      "published_at": "2026-12-31T10:46:22.552352+03:30"
     }
   ],
-  "last_publish_duration_seconds": 109,
+  "last_publish_duration_seconds": 207,
   "product_price_backoff": {},
   "delivery_self_heal_last_batch_at": "2026-12-30T18:48:55.849875+00:00",
   "delivery_self_heal_last_batch": {
@@ -38720,6 +38718,6 @@
     21765
   ],
   "audio_inspection_backoff": {},
-  "filo_login_backoff_until": "2026-12-31T07:31:53.008749+00:00",
+  "filo_login_backoff_until": "2026-12-31T08:15:23.805924+00:00",
   "filo_login_backoff_reason": "filo_login_backoff_active"
 }
