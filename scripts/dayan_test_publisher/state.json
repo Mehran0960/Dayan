@@ -437,7 +437,11 @@
     19634,
     19633,
     19610,
-    19580
+    19580,
+    19514,
+    19384,
+    19371,
+    19309
   ],
   "video_cycle_seen_product_codes": [
     "48671",
@@ -605,7 +609,11 @@
     "41684",
     "48172",
     "45569",
-    "46739"
+    "46739",
+    "41934",
+    "48487",
+    "48049",
+    "48291"
   ],
   "video_cycle_number": 5,
   "video_cycle_initialized": true,
@@ -5795,131 +5803,6 @@
     }
   },
   "review_shorts": [
-    {
-      "source_message_id": 19309,
-      "product_code": "48291",
-      "product_title": "عروسک لبوبو مدل 48291",
-      "product_category": "kids_toys",
-      "product_main_category": "kids_toys",
-      "destination": "@testeentesharedayan",
-      "destination_message_id": 222,
-      "published_at": "2026-12-28T16:12:34.517000+03:30",
-      "source_republish_count": 1,
-      "is_source_replay": true,
-      "archive_cycle_replay": false,
-      "sms_code": "1189954",
-      "sms_number": "100081",
-      "quality_status": "awaiting_owner_review",
-      "qa_delivery_status": "sent",
-      "qa_delivery_error": "",
-      "external_deliveries": {
-        "aparat": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-28T12:41:02.219169+00:00",
-          "url": "https://www.aparat.com/v/hclh262",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "75040365",
-          "video_hash": "hclh262",
-          "verification": {
-            "verified": true,
-            "reason": "",
-            "process": "done",
-            "is_hidden": false,
-            "video_id": "75040365"
-          },
-          "completed_at": "2026-12-28T12:41:41.721916+00:00"
-        },
-        "filo": {
-          "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-28T12:41:02.219318+00:00",
-          "url": "https://ifilo.net/v/QZhj4ot",
-          "visibility": "pending_review",
-          "error_code": "",
-          "attempt_started": true,
-          "http_status": 200,
-          "submission_started": true,
-          "completed_at": "2026-12-28T12:41:33.648593+00:00"
-        },
-        "youtube": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-28T12:41:02.219542+00:00",
-          "url": "https://www.youtube.com/shorts/Cwd32s_VkNs",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "Cwd32s_VkNs",
-          "completed_at": "2026-12-28T12:41:04.079186+00:00"
-        },
-        "telegram": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-28T12:41:02.219770+00:00",
-          "url": "https://t.me/OfferChin/2707",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "2707",
-          "completed_at": "2026-12-28T12:41:04.610669+00:00"
-        },
-        "bale": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-28T12:41:02.219929+00:00",
-          "url": "",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "3813",
-          "completed_at": "2026-12-28T12:41:07.212037+00:00"
-        },
-        "rubika": {
-          "status": "manual_attention",
-          "attempted_at": "2026-12-28T13:27:21.921953+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "rubika_video_upload_status_invalid_input",
-          "attempt_started": true,
-          "submission_started": false,
-          "completed_at": "2026-12-28T13:27:35.462798+00:00",
-          "repair_attempt_count": 2,
-          "repair_history": [
-            {
-              "at": "2026-12-28T12:45:46.665605+00:00",
-              "attempt_number": 1,
-              "status": "retry",
-              "error_code": "rubika_video_upload_network_failure_before_publication",
-              "submission_started": false
-            },
-            {
-              "at": "2026-12-28T13:27:35.463588+00:00",
-              "attempt_number": 2,
-              "status": "retry",
-              "error_code": "rubika_video_upload_status_invalid_input",
-              "submission_started": false
-            }
-          ],
-          "manual_attention_at": "2026-12-28T13:27:35.463817+00:00"
-        },
-        "eitaa": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-28T12:41:02.220301+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-28T12:41:02.220312+00:00"
-        },
-        "rubino": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-28T12:41:02.242115+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-28T12:41:02.242139+00:00"
-        }
-      }
-    },
     {
       "source_message_id": 18710,
       "product_code": "48296",
@@ -16576,6 +16459,112 @@
           "completed_at": "2026-12-31T13:35:58.445255+00:00"
         }
       }
+    },
+    {
+      "source_message_id": 19309,
+      "product_code": "48291",
+      "product_title": "عروسک لبوبو مدل 48291",
+      "product_category": "kids_toys",
+      "product_main_category": "kids_toys",
+      "destination": "@testeentesharedayan",
+      "destination_message_id": 321,
+      "published_at": "2026-12-31T17:50:33.376614+03:30",
+      "source_republish_count": 2,
+      "is_source_replay": true,
+      "archive_cycle_replay": false,
+      "sms_code": "1189954",
+      "sms_number": "100081",
+      "quality_status": "awaiting_owner_review",
+      "qa_delivery_status": "sent",
+      "qa_delivery_error": "",
+      "external_deliveries": {
+        "aparat": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-31T14:18:43.897240+00:00",
+          "url": "https://www.aparat.com/v/ywaw459",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "75095857",
+          "video_hash": "ywaw459",
+          "verification": {
+            "verified": true,
+            "reason": "",
+            "process": "done",
+            "is_hidden": false,
+            "video_id": "75095857"
+          },
+          "completed_at": "2026-12-31T14:20:33.345691+00:00"
+        },
+        "filo": {
+          "status": "login_cooldown_hold",
+          "attempted_at": "2026-12-31T14:18:43.897422+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "filo_login_backoff_active",
+          "attempt_started": false,
+          "submission_started": false,
+          "completed_at": "2026-12-31T14:18:43.897428+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-31T14:18:43.897605+00:00",
+          "url": "https://www.youtube.com/shorts/mK33fJspgL0",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "mK33fJspgL0",
+          "completed_at": "2026-12-31T14:18:45.627532+00:00"
+        },
+        "telegram": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-31T14:18:43.897717+00:00",
+          "url": "https://t.me/OfferChin/2804",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "2804",
+          "completed_at": "2026-12-31T14:18:46.511882+00:00"
+        },
+        "bale": {
+          "status": "uploaded",
+          "attempted_at": "2026-12-31T14:18:43.897928+00:00",
+          "url": "",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "3967",
+          "completed_at": "2026-12-31T14:18:46.870723+00:00"
+        },
+        "rubika": {
+          "status": "retry",
+          "attempted_at": "2026-12-31T14:18:43.899576+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "rubika_video_upload_status_invalid_input",
+          "attempt_started": true,
+          "submission_started": false,
+          "completed_at": "2026-12-31T14:19:18.754190+00:00"
+        },
+        "eitaa": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-31T14:18:43.901898+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-31T14:18:43.901911+00:00"
+        },
+        "rubino": {
+          "status": "pending_credentials",
+          "attempted_at": "2026-12-31T14:18:43.909495+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2026-12-31T14:18:43.909504+00:00"
+        }
+      }
     }
   ],
   "short_rejected_source_ids": [
@@ -21352,111 +21341,92 @@
       "destinations": {
         "eitaa": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-28T12:41:02.220301+00:00",
+          "attempted_at": "2026-12-31T14:18:43.901898+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-28T12:41:02.220312+00:00"
+          "completed_at": "2026-12-31T14:18:43.901911+00:00"
         },
         "filo": {
-          "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-28T12:41:02.219318+00:00",
-          "url": "https://ifilo.net/v/QZhj4ot",
-          "visibility": "pending_review",
-          "error_code": "",
-          "attempt_started": true,
-          "http_status": 200,
-          "submission_started": true,
-          "completed_at": "2026-12-28T12:41:33.648593+00:00"
+          "status": "login_cooldown_hold",
+          "attempted_at": "2026-12-31T14:18:43.897422+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "filo_login_backoff_active",
+          "attempt_started": false,
+          "submission_started": false,
+          "completed_at": "2026-12-31T14:18:43.897428+00:00"
         },
         "rubino": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-28T12:41:02.242115+00:00",
+          "attempted_at": "2026-12-31T14:18:43.909495+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-28T12:41:02.242139+00:00"
+          "completed_at": "2026-12-31T14:18:43.909504+00:00"
         },
         "telegram": {
           "status": "uploaded",
-          "attempted_at": "2026-12-28T12:41:02.219770+00:00",
-          "url": "https://t.me/OfferChin/2707",
+          "attempted_at": "2026-12-31T14:18:43.897717+00:00",
+          "url": "https://t.me/OfferChin/2804",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "2707",
-          "completed_at": "2026-12-28T12:41:04.610669+00:00"
+          "message_id": "2804",
+          "completed_at": "2026-12-31T14:18:46.511882+00:00"
         },
         "youtube": {
           "status": "uploaded",
-          "attempted_at": "2026-12-28T12:41:02.219542+00:00",
-          "url": "https://www.youtube.com/shorts/Cwd32s_VkNs",
+          "attempted_at": "2026-12-31T14:18:43.897605+00:00",
+          "url": "https://www.youtube.com/shorts/mK33fJspgL0",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "Cwd32s_VkNs",
-          "completed_at": "2026-12-28T12:41:04.079186+00:00"
+          "video_id": "mK33fJspgL0",
+          "completed_at": "2026-12-31T14:18:45.627532+00:00"
         },
         "bale": {
           "status": "uploaded",
-          "attempted_at": "2026-12-28T12:41:02.219929+00:00",
+          "attempted_at": "2026-12-31T14:18:43.897928+00:00",
           "url": "",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "3813",
-          "completed_at": "2026-12-28T12:41:07.212037+00:00"
+          "message_id": "3967",
+          "completed_at": "2026-12-31T14:18:46.870723+00:00"
         },
         "rubika": {
-          "status": "manual_attention",
-          "attempted_at": "2026-12-28T13:27:21.921953+00:00",
+          "status": "retry",
+          "attempted_at": "2026-12-31T14:18:43.899576+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_video_upload_status_invalid_input",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2026-12-28T13:27:35.462798+00:00",
-          "repair_attempt_count": 2,
-          "repair_history": [
-            {
-              "at": "2026-12-28T12:45:46.665605+00:00",
-              "attempt_number": 1,
-              "status": "retry",
-              "error_code": "rubika_video_upload_network_failure_before_publication",
-              "submission_started": false
-            },
-            {
-              "at": "2026-12-28T13:27:35.463588+00:00",
-              "attempt_number": 2,
-              "status": "retry",
-              "error_code": "rubika_video_upload_status_invalid_input",
-              "submission_started": false
-            }
-          ],
-          "manual_attention_at": "2026-12-28T13:27:35.463817+00:00"
+          "completed_at": "2026-12-31T14:19:18.754190+00:00"
         },
         "aparat": {
           "status": "uploaded",
-          "attempted_at": "2026-12-28T12:41:02.219169+00:00",
-          "url": "https://www.aparat.com/v/hclh262",
+          "attempted_at": "2026-12-31T14:18:43.897240+00:00",
+          "url": "https://www.aparat.com/v/ywaw459",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "75040365",
-          "video_hash": "hclh262",
+          "video_id": "75095857",
+          "video_hash": "ywaw459",
           "verification": {
             "verified": true,
             "reason": "",
             "process": "done",
             "is_hidden": false,
-            "video_id": "75040365"
+            "video_id": "75095857"
           },
-          "completed_at": "2026-12-28T12:41:41.721916+00:00"
+          "completed_at": "2026-12-31T14:20:33.345691+00:00"
         }
       },
-      "updated_at": "2026-12-28T13:27:35.463831+00:00"
+      "updated_at": "2026-12-31T14:20:33.345783+00:00"
     },
     "21409:47454": {
       "source_message_id": 21409,
@@ -30462,9 +30432,9 @@
       "updated_at": "2026-12-31T07:58:19.434022+00:00"
     }
   },
-  "last_published_at": "2026-12-31T17:06:29.129488+03:30",
-  "last_destination_message_id": "320",
-  "last_publish_success_at": "2026-12-31T17:06:29.129299+03:30",
+  "last_published_at": "2026-12-31T17:50:33.376766+03:30",
+  "last_destination_message_id": "321",
+  "last_publish_success_at": "2026-12-31T17:50:33.376614+03:30",
   "publish_error_history": [
     {
       "at": "2026-12-29T19:43:04.136785+03:30",
@@ -31786,7 +31756,7 @@
     "10817": "2026-12-28T19:41:54.575949+03:30",
     "18634": "2026-12-28T19:00:09.584063+03:30",
     "18710": "2026-12-28T16:55:38.401436+03:30",
-    "19309": "2026-12-28T16:12:34.517000+03:30",
+    "19309": "2026-12-31T17:50:33.376614+03:30",
     "19580": "2026-12-31T17:06:29.129299+03:30",
     "19634": "2026-12-31T16:26:05.104542+03:30",
     "19700": "2026-12-31T15:43:30.834747+03:30",
@@ -31933,7 +31903,7 @@
     "10817": 1,
     "18634": 1,
     "18710": 2,
-    "19309": 1,
+    "19309": 2,
     "19580": 2,
     "19634": 2,
     "19700": 2,
@@ -32055,7 +32025,7 @@
     "20219": 0
   },
   "filo_account_login_attempted_at": "2026-12-30T19:25:26.128089+00:00",
-  "filo_login_last_failure_at": "2026-12-31T13:35:58.440204+00:00",
+  "filo_login_last_failure_at": "2026-12-31T14:18:43.904484+00:00",
   "product_last_published_at": {
     "35144": "2026-12-28T23:15:09.455749+03:30",
     "38002": "2026-12-29T10:54:57.946967+03:30",
@@ -32127,7 +32097,7 @@
     "48068": "2026-12-31T12:51:02.055532+03:30",
     "48100": "2026-12-30T05:25:53.824993+03:30",
     "48279": "2026-12-31T06:36:31.814904+03:30",
-    "48291": "2026-12-28T16:12:34.517000+03:30",
+    "48291": "2026-12-31T17:50:33.376614+03:30",
     "48296": "2026-12-28T16:55:38.401436+03:30",
     "48299": "2026-12-31T15:43:30.834747+03:30",
     "48304": "2026-12-30T15:12:36.862990+03:30",
@@ -38084,13 +38054,6 @@
   },
   "product_category_publish_history": [
     {
-      "product_code": "48291",
-      "product_title": "عروسک لبوبو مدل 48291",
-      "product_category": "kids_toys",
-      "product_main_category": "kids_toys",
-      "published_at": "2026-12-28T16:12:34.517000+03:30"
-    },
-    {
       "product_code": "48296",
       "product_title": "شارژر فندکی خودرو مدل 48296",
       "product_category": "power_backup",
@@ -38782,9 +38745,16 @@
       "product_category": "home_living",
       "product_main_category": "home_living",
       "published_at": "2026-12-31T17:06:29.129299+03:30"
+    },
+    {
+      "product_code": "48291",
+      "product_title": "عروسک لبوبو مدل 48291",
+      "product_category": "kids_toys",
+      "product_main_category": "kids_toys",
+      "published_at": "2026-12-31T17:50:33.376614+03:30"
     }
   ],
-  "last_publish_duration_seconds": 109,
+  "last_publish_duration_seconds": 235,
   "product_price_backoff": {},
   "delivery_self_heal_last_batch_at": "2026-12-30T18:48:55.849875+00:00",
   "delivery_self_heal_last_batch": {
@@ -38863,6 +38833,6 @@
     21765
   ],
   "audio_inspection_backoff": {},
-  "filo_login_backoff_until": "2026-12-31T14:35:58.440196+00:00",
+  "filo_login_backoff_until": "2026-12-31T15:18:43.904477+00:00",
   "filo_login_backoff_reason": "filo_login_backoff_active"
 }
