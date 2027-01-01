@@ -276,12 +276,14 @@
   "video_cycle_seen_source_ids": [
     21724,
     21731,
-    21729
+    21729,
+    21727
   ],
   "video_cycle_seen_product_codes": [
     "48671",
     "49741",
-    "51808"
+    "51808",
+    "50713"
   ],
   "video_cycle_number": 6,
   "video_cycle_initialized": true,
@@ -5471,116 +5473,6 @@
     }
   },
   "review_shorts": [
-    {
-      "source_message_id": 21729,
-      "product_code": "51808",
-      "product_title": "چسب همه کاره پلی اورتان آرازیم مدل 51808",
-      "product_category": "other",
-      "product_main_category": "other",
-      "destination": "@testeentesharedayan",
-      "destination_message_id": 252,
-      "published_at": "2026-12-29T15:27:44.257003+03:30",
-      "source_republish_count": 2,
-      "is_source_replay": true,
-      "archive_cycle_replay": false,
-      "sms_code": "1189604",
-      "sms_number": "100081",
-      "quality_status": "awaiting_owner_review",
-      "qa_delivery_status": "sent",
-      "qa_delivery_error": "",
-      "external_deliveries": {
-        "aparat": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-29T11:55:41.116921+00:00",
-          "url": "https://www.aparat.com/v/jyr71s0",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "75057406",
-          "video_hash": "jyr71s0",
-          "verification": {
-            "verified": true,
-            "reason": "",
-            "title": "چسب همه کاره پلی اورتان آرازیم مدل 51808",
-            "process": "done",
-            "is_hidden": false,
-            "video_id": "75057406"
-          },
-          "completed_at": "2026-12-29T11:57:44.216883+00:00",
-          "last_verified_at": "2026-12-29T11:59:10.832524+00:00"
-        },
-        "filo": {
-          "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-29T11:55:41.117135+00:00",
-          "url": "https://ifilo.net/v/BrXS1HC",
-          "visibility": "pending_review",
-          "error_code": "",
-          "attempt_started": true,
-          "http_status": 200,
-          "submission_started": true,
-          "completed_at": "2026-12-29T11:56:18.276899+00:00"
-        },
-        "youtube": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-29T11:55:41.117449+00:00",
-          "url": "https://www.youtube.com/shorts/DBuEDut_duo",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "DBuEDut_duo",
-          "completed_at": "2026-12-29T11:55:43.142403+00:00"
-        },
-        "telegram": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-29T11:55:41.117757+00:00",
-          "url": "https://t.me/OfferChin/2734",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "2734",
-          "completed_at": "2026-12-29T11:55:43.731402+00:00"
-        },
-        "bale": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-29T11:55:41.121247+00:00",
-          "url": "",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "3860",
-          "completed_at": "2026-12-29T11:55:46.710407+00:00"
-        },
-        "rubika": {
-          "status": "manual_attention",
-          "attempted_at": "2026-12-29T11:55:41.122568+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "rubika_video_upload_status_invalid_input",
-          "attempt_started": true,
-          "submission_started": false,
-          "completed_at": "2026-12-29T11:55:57.823708+00:00",
-          "manual_attention_at": "2026-12-29T11:59:14.697499+00:00"
-        },
-        "eitaa": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-29T11:55:41.123314+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-29T11:55:41.123327+00:00"
-        },
-        "rubino": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-29T11:55:41.129038+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-29T11:55:41.129060+00:00"
-        }
-      }
-    },
     {
       "source_message_id": 21727,
       "product_code": "50713",
@@ -16146,6 +16038,104 @@
           "completed_at": "2027-01-01T12:57:07.039105+00:00"
         }
       }
+    },
+    {
+      "source_message_id": 21727,
+      "product_code": "50713",
+      "product_title": "کفش مردانه اسپرت چرم مصنوعی مشکی Nike مدل 50713",
+      "product_category": "footwear",
+      "product_main_category": "fashion",
+      "destination": "@testeentesharedayan",
+      "destination_message_id": 351,
+      "published_at": "2027-01-01T17:10:13.567976+03:30",
+      "source_republish_count": 4,
+      "is_source_replay": true,
+      "archive_cycle_replay": false,
+      "sms_code": "1189606",
+      "sms_number": "100081",
+      "quality_status": "awaiting_owner_review",
+      "qa_delivery_status": "sent",
+      "qa_delivery_error": "",
+      "external_deliveries": {
+        "aparat": {
+          "status": "upload_result_unknown",
+          "attempted_at": "2027-01-01T13:38:57.140301+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "aparat_http_403",
+          "attempt_started": true,
+          "submission_started": true,
+          "completed_at": "2027-01-01T13:39:12.062297+00:00"
+        },
+        "filo": {
+          "status": "retry",
+          "attempted_at": "2027-01-01T13:38:57.140659+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "filo_thumbnail_upload_not_confirmed",
+          "attempt_started": true,
+          "submission_started": false,
+          "completed_at": "2027-01-01T13:40:13.534868+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2027-01-01T13:38:57.140856+00:00",
+          "url": "https://www.youtube.com/shorts/TBkUjhkLlUk",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "TBkUjhkLlUk",
+          "completed_at": "2027-01-01T13:38:59.420937+00:00"
+        },
+        "telegram": {
+          "status": "uploaded",
+          "attempted_at": "2027-01-01T13:38:57.143403+00:00",
+          "url": "https://t.me/OfferChin/2832",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "2832",
+          "completed_at": "2027-01-01T13:38:59.899593+00:00"
+        },
+        "bale": {
+          "status": "uploaded",
+          "attempted_at": "2027-01-01T13:38:57.143821+00:00",
+          "url": "",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "4011",
+          "completed_at": "2027-01-01T13:39:01.187902+00:00"
+        },
+        "rubika": {
+          "status": "retry",
+          "attempted_at": "2027-01-01T13:38:57.144974+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "rubika_video_upload_status_invalid_input",
+          "attempt_started": true,
+          "submission_started": false,
+          "completed_at": "2027-01-01T13:39:17.296191+00:00"
+        },
+        "eitaa": {
+          "status": "pending_credentials",
+          "attempted_at": "2027-01-01T13:38:57.148053+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2027-01-01T13:38:57.148066+00:00"
+        },
+        "rubino": {
+          "status": "pending_credentials",
+          "attempted_at": "2027-01-01T13:38:57.153548+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2027-01-01T13:38:57.153564+00:00"
+        }
+      }
     }
   ],
   "short_rejected_source_ids": [
@@ -16505,86 +16495,84 @@
       "destinations": {
         "aparat": {
           "status": "upload_result_unknown",
-          "attempted_at": "2026-12-29T12:37:38.992017+00:00",
+          "attempted_at": "2027-01-01T13:38:57.140301+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "aparat_http_403",
           "attempt_started": true,
           "submission_started": true,
-          "completed_at": "2026-12-29T12:37:53.854147+00:00"
+          "completed_at": "2027-01-01T13:39:12.062297+00:00"
         },
         "filo": {
-          "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-29T12:37:38.992159+00:00",
-          "url": "https://ifilo.net/v/vqy1UKk",
-          "visibility": "pending_review",
-          "error_code": "",
+          "status": "retry",
+          "attempted_at": "2027-01-01T13:38:57.140659+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "filo_thumbnail_upload_not_confirmed",
           "attempt_started": true,
-          "http_status": 200,
-          "submission_started": true,
-          "completed_at": "2026-12-29T12:38:10.961855+00:00"
+          "submission_started": false,
+          "completed_at": "2027-01-01T13:40:13.534868+00:00"
         },
         "youtube": {
           "status": "uploaded",
-          "attempted_at": "2026-12-29T12:37:38.992578+00:00",
-          "url": "https://www.youtube.com/shorts/QaAAay2wpKE",
+          "attempted_at": "2027-01-01T13:38:57.140856+00:00",
+          "url": "https://www.youtube.com/shorts/TBkUjhkLlUk",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "QaAAay2wpKE",
-          "completed_at": "2026-12-29T12:37:41.086064+00:00"
+          "video_id": "TBkUjhkLlUk",
+          "completed_at": "2027-01-01T13:38:59.420937+00:00"
         },
         "telegram": {
           "status": "uploaded",
-          "attempted_at": "2026-12-29T12:37:38.992913+00:00",
-          "url": "https://t.me/OfferChin/2735",
+          "attempted_at": "2027-01-01T13:38:57.143403+00:00",
+          "url": "https://t.me/OfferChin/2832",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "2735",
-          "completed_at": "2026-12-29T12:37:41.788176+00:00"
+          "message_id": "2832",
+          "completed_at": "2027-01-01T13:38:59.899593+00:00"
         },
         "bale": {
           "status": "uploaded",
-          "attempted_at": "2026-12-29T12:37:38.996205+00:00",
+          "attempted_at": "2027-01-01T13:38:57.143821+00:00",
           "url": "",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "3862",
-          "completed_at": "2026-12-29T12:37:43.296811+00:00"
+          "message_id": "4011",
+          "completed_at": "2027-01-01T13:39:01.187902+00:00"
         },
         "rubika": {
-          "status": "manual_attention",
-          "attempted_at": "2026-12-29T12:37:38.997431+00:00",
+          "status": "retry",
+          "attempted_at": "2027-01-01T13:38:57.144974+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_video_upload_status_invalid_input",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2026-12-29T12:38:46.893133+00:00",
-          "manual_attention_at": "2026-12-29T12:40:20.541731+00:00"
+          "completed_at": "2027-01-01T13:39:17.296191+00:00"
         },
         "eitaa": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-29T12:37:38.999591+00:00",
+          "attempted_at": "2027-01-01T13:38:57.148053+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-29T12:37:38.999616+00:00"
+          "completed_at": "2027-01-01T13:38:57.148066+00:00"
         },
         "rubino": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-29T12:37:39.004989+00:00",
+          "attempted_at": "2027-01-01T13:38:57.153548+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-29T12:37:39.005004+00:00"
+          "completed_at": "2027-01-01T13:38:57.153564+00:00"
         }
       },
-      "updated_at": "2026-12-29T12:40:20.541740+00:00"
+      "updated_at": "2027-01-01T13:40:13.534964+00:00"
     },
     "21778:48502": {
       "source_message_id": 21778,
@@ -30021,9 +30009,9 @@
       "updated_at": "2026-12-31T20:01:37.082572+00:00"
     }
   },
-  "last_published_at": "2027-01-01T16:28:21.298517+03:30",
-  "last_destination_message_id": "350",
-  "last_publish_success_at": "2027-01-01T16:28:21.297888+03:30",
+  "last_published_at": "2027-01-01T17:10:13.568168+03:30",
+  "last_destination_message_id": "351",
+  "last_publish_success_at": "2027-01-01T17:10:13.567976+03:30",
   "publish_error_history": [
     {
       "at": "2026-12-29T19:50:39.816262+03:30",
@@ -31445,7 +31433,7 @@
     "21686": "2026-12-29T17:33:10.251851+03:30",
     "21699": "2026-12-29T16:49:45.187068+03:30",
     "21724": "2027-01-01T15:03:57.065707+03:30",
-    "21727": "2026-12-29T16:08:46.931352+03:30",
+    "21727": "2027-01-01T17:10:13.567976+03:30",
     "21729": "2027-01-01T16:28:21.297888+03:30",
     "21731": "2027-01-01T15:45:20.290189+03:30",
     "21752": "2026-12-25T23:11:30.952514+03:30",
@@ -31593,7 +31581,7 @@
     "21686": 2,
     "21699": 2,
     "21724": 3,
-    "21727": 3,
+    "21727": 4,
     "21729": 3,
     "21731": 3,
     "21752": 0,
@@ -31615,7 +31603,7 @@
     "20219": 0,
     "7765": 0
   },
-  "filo_account_login_attempted_at": "2027-01-01T12:57:07.028039+00:00",
+  "filo_account_login_attempted_at": "2027-01-01T13:38:57.140659+00:00",
   "filo_login_last_failure_at": "2027-01-01T03:53:38.794647+00:00",
   "product_last_published_at": {
     "35144": "2027-01-01T01:43:09.764582+03:30",
@@ -31713,7 +31701,7 @@
     "49932": "2026-12-29T16:49:45.187068+03:30",
     "50289": "2026-12-30T11:01:15.061896+03:30",
     "50428": "2026-12-23T22:08:50.510150+03:30",
-    "50713": "2026-12-29T16:08:46.931352+03:30",
+    "50713": "2027-01-01T17:10:13.567976+03:30",
     "50821": "2026-12-30T04:44:00.129151+03:30",
     "50898": "2026-12-30T06:08:05.648740+03:30",
     "51240": "2026-12-29T13:23:15.408293+03:30",
@@ -37646,13 +37634,6 @@
   },
   "product_category_publish_history": [
     {
-      "product_code": "51808",
-      "product_title": "چسب همه کاره پلی اورتان آرازیم مدل 51808",
-      "product_category": "other",
-      "product_main_category": "other",
-      "published_at": "2026-12-29T15:27:44.257003+03:30"
-    },
-    {
       "product_code": "50713",
       "product_title": "کفش مردانه اسپرت چرم مصنوعی مشکی Nike مدل 50713",
       "product_category": "footwear",
@@ -38344,9 +38325,16 @@
       "product_category": "other",
       "product_main_category": "other",
       "published_at": "2027-01-01T16:28:21.297888+03:30"
+    },
+    {
+      "product_code": "50713",
+      "product_title": "کفش مردانه اسپرت چرم مصنوعی مشکی Nike مدل 50713",
+      "product_category": "footwear",
+      "product_main_category": "fashion",
+      "published_at": "2027-01-01T17:10:13.567976+03:30"
     }
   ],
-  "last_publish_duration_seconds": 221,
+  "last_publish_duration_seconds": 192,
   "product_price_backoff": {},
   "delivery_self_heal_last_batch_at": "2026-12-30T18:48:55.849875+00:00",
   "delivery_self_heal_last_batch": {
