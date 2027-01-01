@@ -705,7 +705,46 @@
     4134,
     4133,
     4131,
-    4130
+    4130,
+    4128,
+    4124,
+    4123,
+    4122,
+    4121,
+    4120,
+    4112,
+    4110,
+    4098,
+    4096,
+    4095,
+    4094,
+    4092,
+    4091,
+    4088,
+    4087,
+    4086,
+    4085,
+    4083,
+    4082,
+    4081,
+    4080,
+    4079,
+    4078,
+    4077,
+    4076,
+    4075,
+    4074,
+    4053,
+    4050,
+    4049,
+    4046,
+    4045,
+    4044,
+    4041,
+    4035,
+    4029,
+    4025,
+    3890
   ],
   "video_cycle_seen_product_codes": [
     "48671",
@@ -1139,7 +1178,46 @@
     "41291",
     "41815",
     "41703",
-    "41848"
+    "41848",
+    "40445",
+    "41850",
+    "41740",
+    "39225",
+    "41872",
+    "41471",
+    "41743",
+    "41860",
+    "41582",
+    "41503",
+    "41621",
+    "41548",
+    "41769",
+    "41758",
+    "41350",
+    "41682",
+    "41635",
+    "41569",
+    "39874",
+    "39369",
+    "34736",
+    "41120",
+    "40764",
+    "39857",
+    "39661",
+    "39979",
+    "39876",
+    "39856",
+    "41280",
+    "41741",
+    "40661",
+    "41260",
+    "39228",
+    "39380",
+    "40567",
+    "41742",
+    "40470",
+    "41263",
+    "41486"
   ],
   "video_cycle_number": 5,
   "video_cycle_initialized": true,
@@ -6329,113 +6407,6 @@
     }
   },
   "review_shorts": [
-    {
-      "source_message_id": 3809,
-      "product_code": "39243",
-      "product_title": "کیسه آب گرم برقی مخمل مدل 39243",
-      "product_category": "other",
-      "product_main_category": "other",
-      "destination": "@testeentesharedayan",
-      "destination_message_id": 242,
-      "published_at": "2026-12-29T06:33:45.487800+03:30",
-      "source_republish_count": 1,
-      "is_source_replay": true,
-      "archive_cycle_replay": false,
-      "sms_code": "1190375",
-      "sms_number": "100081",
-      "quality_status": "awaiting_owner_review",
-      "qa_delivery_status": "sent",
-      "qa_delivery_error": "",
-      "external_deliveries": {
-        "aparat": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-29T03:03:16.208060+00:00",
-          "url": "https://www.aparat.com/v/uty2cpn",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "75050120",
-          "video_hash": "uty2cpn",
-          "verification": {
-            "verified": true,
-            "reason": "",
-            "process": "done",
-            "is_hidden": false,
-            "video_id": "75050120"
-          },
-          "completed_at": "2026-12-29T03:03:38.978668+00:00"
-        },
-        "filo": {
-          "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-29T03:03:16.208211+00:00",
-          "url": "https://ifilo.net/v/eZsaQaQ",
-          "visibility": "pending_review",
-          "error_code": "",
-          "attempt_started": true,
-          "http_status": 200,
-          "submission_started": true,
-          "completed_at": "2026-12-29T03:03:45.440198+00:00"
-        },
-        "youtube": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-29T03:03:16.208615+00:00",
-          "url": "https://www.youtube.com/shorts/RlIXT5XQ2fE",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "RlIXT5XQ2fE",
-          "completed_at": "2026-12-29T03:03:17.556571+00:00"
-        },
-        "telegram": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-29T03:03:16.209876+00:00",
-          "url": "https://t.me/OfferChin/2724",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "2724",
-          "completed_at": "2026-12-29T03:03:18.643713+00:00"
-        },
-        "bale": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-29T03:03:16.210262+00:00",
-          "url": "",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "3842",
-          "completed_at": "2026-12-29T03:03:19.328452+00:00"
-        },
-        "rubika": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-29T03:03:16.212009+00:00",
-          "url": "https://rubika.ir/offerchin",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "2024064419069588651",
-          "completed_at": "2026-12-29T03:03:22.020414+00:00"
-        },
-        "eitaa": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-29T03:03:16.212549+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-29T03:03:16.212561+00:00"
-        },
-        "rubino": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-29T03:03:16.217720+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-29T03:03:16.217732+00:00"
-        }
-      }
-    },
     {
       "source_message_id": 3775,
       "product_code": "40488",
@@ -17029,6 +17000,105 @@
           "error_code": "required_credentials_missing",
           "attempt_started": false,
           "completed_at": "2027-01-01T03:53:38.799643+00:00"
+        }
+      }
+    },
+    {
+      "source_message_id": 3890,
+      "product_code": "41486",
+      "product_title": "سرشیر تصفیه آب پروانه ای مدل 41486",
+      "product_category": "other",
+      "product_main_category": "other",
+      "destination": "@testeentesharedayan",
+      "destination_message_id": 341,
+      "published_at": "2027-01-01T10:02:43.583733+03:30",
+      "source_republish_count": 2,
+      "is_source_replay": true,
+      "archive_cycle_replay": false,
+      "sms_code": "1190373",
+      "sms_number": "100081",
+      "quality_status": "awaiting_owner_review",
+      "qa_delivery_status": "sent",
+      "qa_delivery_error": "",
+      "external_deliveries": {
+        "aparat": {
+          "status": "upload_result_unknown",
+          "attempted_at": "2027-01-01T06:32:16.195162+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "aparat_http_403",
+          "attempt_started": true,
+          "submission_started": true,
+          "completed_at": "2027-01-01T06:32:20.410801+00:00"
+        },
+        "filo": {
+          "status": "submitted_pending_approval",
+          "attempted_at": "2027-01-01T06:32:16.195439+00:00",
+          "url": "https://ifilo.net/v/fQUXk2F",
+          "visibility": "pending_review",
+          "error_code": "",
+          "attempt_started": true,
+          "http_status": 200,
+          "submission_started": true,
+          "completed_at": "2027-01-01T06:32:43.526351+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2027-01-01T06:32:16.195817+00:00",
+          "url": "https://www.youtube.com/shorts/df5X6CsyXzk",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "df5X6CsyXzk",
+          "completed_at": "2027-01-01T06:32:17.906918+00:00"
+        },
+        "telegram": {
+          "status": "uploaded",
+          "attempted_at": "2027-01-01T06:32:16.196478+00:00",
+          "url": "https://t.me/OfferChin/2824",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "2824",
+          "completed_at": "2027-01-01T06:32:17.599905+00:00"
+        },
+        "bale": {
+          "status": "uploaded",
+          "attempted_at": "2027-01-01T06:32:16.198327+00:00",
+          "url": "",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "3995",
+          "completed_at": "2027-01-01T06:32:18.512175+00:00"
+        },
+        "rubika": {
+          "status": "retry",
+          "attempted_at": "2027-01-01T06:32:16.200535+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "rubika_video_upload_status_invalid_input",
+          "attempt_started": true,
+          "submission_started": false,
+          "completed_at": "2027-01-01T06:32:34.068978+00:00"
+        },
+        "eitaa": {
+          "status": "pending_credentials",
+          "attempted_at": "2027-01-01T06:32:16.205458+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2027-01-01T06:32:16.205480+00:00"
+        },
+        "rubino": {
+          "status": "pending_credentials",
+          "attempted_at": "2027-01-01T06:32:16.212822+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2027-01-01T06:32:16.212839+00:00"
         }
       }
     }
@@ -27987,93 +28057,85 @@
       "destinations": {
         "eitaa": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-29T02:26:46.584988+00:00",
+          "attempted_at": "2027-01-01T06:32:16.205458+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-29T02:26:46.584998+00:00"
+          "completed_at": "2027-01-01T06:32:16.205480+00:00"
         },
         "rubino": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-29T02:26:46.590275+00:00",
+          "attempted_at": "2027-01-01T06:32:16.212822+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-29T02:26:46.590282+00:00"
+          "completed_at": "2027-01-01T06:32:16.212839+00:00"
         },
         "youtube": {
           "status": "uploaded",
-          "attempted_at": "2026-12-29T02:26:46.578471+00:00",
-          "url": "https://www.youtube.com/shorts/gHXvRaCErHs",
+          "attempted_at": "2027-01-01T06:32:16.195817+00:00",
+          "url": "https://www.youtube.com/shorts/df5X6CsyXzk",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "gHXvRaCErHs",
-          "completed_at": "2026-12-29T02:26:49.870616+00:00"
+          "video_id": "df5X6CsyXzk",
+          "completed_at": "2027-01-01T06:32:17.906918+00:00"
         },
         "telegram": {
           "status": "uploaded",
-          "attempted_at": "2026-12-29T02:26:46.578667+00:00",
-          "url": "https://t.me/OfferChin/2723",
+          "attempted_at": "2027-01-01T06:32:16.196478+00:00",
+          "url": "https://t.me/OfferChin/2824",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "2723",
-          "completed_at": "2026-12-29T02:26:48.285702+00:00"
+          "message_id": "2824",
+          "completed_at": "2027-01-01T06:32:17.599905+00:00"
         },
         "bale": {
           "status": "uploaded",
-          "attempted_at": "2026-12-29T02:26:46.581404+00:00",
+          "attempted_at": "2027-01-01T06:32:16.198327+00:00",
           "url": "",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "3841",
-          "completed_at": "2026-12-29T02:26:49.219051+00:00"
+          "message_id": "3995",
+          "completed_at": "2027-01-01T06:32:18.512175+00:00"
         },
         "filo": {
           "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-29T02:26:46.578193+00:00",
-          "url": "https://ifilo.net/v/cJMfOje",
+          "attempted_at": "2027-01-01T06:32:16.195439+00:00",
+          "url": "https://ifilo.net/v/fQUXk2F",
           "visibility": "pending_review",
           "error_code": "",
           "attempt_started": true,
           "http_status": 200,
           "submission_started": true,
-          "completed_at": "2026-12-29T02:27:14.303608+00:00"
+          "completed_at": "2027-01-01T06:32:43.526351+00:00"
         },
         "aparat": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-29T02:26:46.577989+00:00",
-          "url": "https://www.aparat.com/v/grvwoi5",
-          "visibility": "public",
-          "error_code": "",
+          "status": "upload_result_unknown",
+          "attempted_at": "2027-01-01T06:32:16.195162+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "aparat_http_403",
           "attempt_started": true,
-          "video_id": "75049992",
-          "video_hash": "grvwoi5",
-          "verification": {
-            "verified": true,
-            "reason": "",
-            "process": "done",
-            "is_hidden": false,
-            "video_id": "75049992"
-          },
-          "completed_at": "2026-12-29T02:27:08.807346+00:00"
+          "submission_started": true,
+          "completed_at": "2027-01-01T06:32:20.410801+00:00"
         },
         "rubika": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-29T02:26:46.581813+00:00",
-          "url": "https://rubika.ir/offerchin",
-          "visibility": "public",
-          "error_code": "",
+          "status": "retry",
+          "attempted_at": "2027-01-01T06:32:16.200535+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "rubika_video_upload_status_invalid_input",
           "attempt_started": true,
-          "message_id": "2024061417399588651",
-          "completed_at": "2026-12-29T02:26:51.830432+00:00"
+          "submission_started": false,
+          "completed_at": "2027-01-01T06:32:34.068978+00:00"
         }
       },
-      "updated_at": "2026-12-29T02:27:14.303715+00:00"
+      "updated_at": "2027-01-01T06:32:43.526497+00:00"
     },
     "3809:39243": {
       "source_message_id": 3809,
@@ -30933,9 +30995,9 @@
       "updated_at": "2026-12-31T20:01:37.082572+00:00"
     }
   },
-  "last_published_at": "2027-01-01T07:24:08.476691+03:30",
-  "last_destination_message_id": "340",
-  "last_publish_success_at": "2027-01-01T07:24:08.476361+03:30",
+  "last_published_at": "2027-01-01T10:02:43.584097+03:30",
+  "last_destination_message_id": "341",
+  "last_publish_success_at": "2027-01-01T10:02:43.583733+03:30",
   "publish_error_history": [
     {
       "at": "2026-12-29T19:43:04.136785+03:30",
@@ -32240,7 +32302,7 @@
     "3549": "2026-12-29T08:41:00.777984+03:30",
     "3729": "2026-12-29T07:57:15.421874+03:30",
     "3809": "2026-12-29T06:33:45.487800+03:30",
-    "3890": "2026-12-29T05:57:14.356743+03:30",
+    "3890": "2027-01-01T10:02:43.583733+03:30",
     "4130": "2027-01-01T07:24:08.476361+03:30",
     "4321": "2027-01-01T06:37:39.123127+03:30",
     "4400": "2027-01-01T05:52:34.564877+03:30",
@@ -32388,7 +32450,7 @@
     "3549": 1,
     "3729": 1,
     "3809": 1,
-    "3890": 1,
+    "3890": 2,
     "4130": 2,
     "4321": 2,
     "4400": 2,
@@ -32527,7 +32589,7 @@
     "20219": 0,
     "7765": 0
   },
-  "filo_account_login_attempted_at": "2026-12-30T19:25:26.128089+00:00",
+  "filo_account_login_attempted_at": "2027-01-01T06:32:16.195439+00:00",
   "filo_login_last_failure_at": "2027-01-01T03:53:38.794647+00:00",
   "product_last_published_at": {
     "35144": "2027-01-01T01:43:09.764582+03:30",
@@ -32557,7 +32619,7 @@
     "41304": "2027-01-01T03:05:52.083201+03:30",
     "41442": "2026-12-30T06:49:17.306332+03:30",
     "41445": "2026-12-31T04:48:50.384240+03:30",
-    "41486": "2026-12-29T05:57:14.356743+03:30",
+    "41486": "2027-01-01T10:02:43.583733+03:30",
     "41669": "2026-12-30T01:08:17.906489+03:30",
     "41684": "2026-12-31T16:26:05.104542+03:30",
     "41848": "2027-01-01T07:24:08.476361+03:30",
@@ -38558,13 +38620,6 @@
   },
   "product_category_publish_history": [
     {
-      "product_code": "39243",
-      "product_title": "کیسه آب گرم برقی مخمل مدل 39243",
-      "product_category": "other",
-      "product_main_category": "other",
-      "published_at": "2026-12-29T06:33:45.487800+03:30"
-    },
-    {
       "product_code": "40488",
       "product_title": "سرشلنگ کارواش مدل 40488",
       "product_category": "cleaning",
@@ -39256,9 +39311,16 @@
       "product_category": "other",
       "product_main_category": "other",
       "published_at": "2027-01-01T07:24:08.476361+03:30"
+    },
+    {
+      "product_code": "41486",
+      "product_title": "سرشیر تصفیه آب پروانه ای مدل 41486",
+      "product_category": "other",
+      "product_main_category": "other",
+      "published_at": "2027-01-01T10:02:43.583733+03:30"
     }
   ],
-  "last_publish_duration_seconds": 574,
+  "last_publish_duration_seconds": 257,
   "product_price_backoff": {},
   "delivery_self_heal_last_batch_at": "2026-12-30T18:48:55.849875+00:00",
   "delivery_self_heal_last_batch": {
@@ -39270,7 +39332,7 @@
       "rubika": "retry"
     }
   },
-  "filo_account_login_last_success_at": "2026-12-30T18:45:28.528719+00:00",
+  "filo_account_login_last_success_at": "2027-01-01T06:32:43.526494+00:00",
   "test_sent_source_ids": [
     21765
   ],
@@ -39336,7 +39398,5 @@
     21762,
     21765
   ],
-  "audio_inspection_backoff": {},
-  "filo_login_backoff_until": "2027-01-01T04:53:38.794638+00:00",
-  "filo_login_backoff_reason": "filo_login_backoff_active"
+  "audio_inspection_backoff": {}
 }
