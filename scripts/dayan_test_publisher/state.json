@@ -763,7 +763,21 @@
     3768,
     3766,
     3739,
-    3729
+    3729,
+    3727,
+    3718,
+    3717,
+    3715,
+    3714,
+    3712,
+    3681,
+    3680,
+    3593,
+    3566,
+    3559,
+    3558,
+    3557,
+    3549
   ],
   "video_cycle_seen_product_codes": [
     "48671",
@@ -1255,7 +1269,21 @@
     "41282",
     "41126",
     "40831",
-    "41184"
+    "41184",
+    "41189",
+    "37417",
+    "41109",
+    "40662",
+    "40872",
+    "40663",
+    "39831",
+    "41110",
+    "40540",
+    "40545",
+    "39819",
+    "39230",
+    "39813",
+    "40418"
   ],
   "video_cycle_number": 5,
   "video_cycle_initialized": true,
@@ -6445,116 +6473,6 @@
     }
   },
   "review_shorts": [
-    {
-      "source_message_id": 3482,
-      "product_code": "39981",
-      "product_title": "ماساژور شارژی کف پا مدل 39981",
-      "product_category": "beauty_personal_care",
-      "product_main_category": "personal_care",
-      "destination": "@testeentesharedayan",
-      "destination_message_id": 246,
-      "published_at": "2026-12-29T09:21:03.610124+03:30",
-      "source_republish_count": 1,
-      "is_source_replay": true,
-      "archive_cycle_replay": false,
-      "sms_code": "1190051",
-      "sms_number": "100081",
-      "quality_status": "awaiting_owner_review",
-      "qa_delivery_status": "sent",
-      "qa_delivery_error": "",
-      "external_deliveries": {
-        "aparat": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-29T05:49:56.117518+00:00",
-          "url": "https://www.aparat.com/v/tflyn26",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "75051283",
-          "video_hash": "tflyn26",
-          "verification": {
-            "verified": true,
-            "reason": "",
-            "title": "ماساژور شارژی کف پا مدل 39981",
-            "process": "done",
-            "is_hidden": false,
-            "video_id": "75051283"
-          },
-          "completed_at": "2026-12-29T05:51:03.164174+00:00",
-          "last_verified_at": "2026-12-29T10:36:06.345475+00:00"
-        },
-        "filo": {
-          "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-29T05:49:56.117795+00:00",
-          "url": "https://ifilo.net/v/0dGZx6l",
-          "visibility": "pending_review",
-          "error_code": "",
-          "attempt_started": true,
-          "http_status": 200,
-          "submission_started": true,
-          "completed_at": "2026-12-29T05:50:24.046189+00:00"
-        },
-        "youtube": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-29T05:49:56.118028+00:00",
-          "url": "https://www.youtube.com/shorts/I7kDspPeTDc",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "I7kDspPeTDc",
-          "completed_at": "2026-12-29T05:49:58.084913+00:00"
-        },
-        "telegram": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-29T05:49:56.119494+00:00",
-          "url": "https://t.me/OfferChin/2728",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "2728",
-          "completed_at": "2026-12-29T05:49:58.064711+00:00"
-        },
-        "bale": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-29T05:49:56.120084+00:00",
-          "url": "",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "3848",
-          "completed_at": "2026-12-29T05:49:59.092302+00:00"
-        },
-        "rubika": {
-          "status": "manual_attention",
-          "attempted_at": "2026-12-29T05:49:56.121059+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "rubika_video_upload_status_invalid_input",
-          "attempt_started": true,
-          "submission_started": false,
-          "completed_at": "2026-12-29T05:51:03.573974+00:00",
-          "manual_attention_at": "2026-12-29T05:52:48.457087+00:00"
-        },
-        "eitaa": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-29T05:49:56.121197+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-29T05:49:56.121205+00:00"
-        },
-        "rubino": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-29T05:49:56.126715+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-29T05:49:56.126723+00:00"
-        }
-      }
-    },
     {
       "source_message_id": 3268,
       "product_code": "39246",
@@ -17138,6 +17056,113 @@
           "error_code": "required_credentials_missing",
           "attempt_started": false,
           "completed_at": "2027-01-01T08:36:38.950279+00:00"
+        }
+      }
+    },
+    {
+      "source_message_id": 3549,
+      "product_code": "40418",
+      "product_title": "طی شیشه شوی دستی مینی ماپ مدل 40418",
+      "product_category": "other",
+      "product_main_category": "other",
+      "destination": "@testeentesharedayan",
+      "destination_message_id": 345,
+      "published_at": "2027-01-01T12:48:00.185446+03:30",
+      "source_republish_count": 2,
+      "is_source_replay": true,
+      "archive_cycle_replay": false,
+      "sms_code": "1190453",
+      "sms_number": "100081",
+      "quality_status": "awaiting_owner_review",
+      "qa_delivery_status": "sent",
+      "qa_delivery_error": "",
+      "external_deliveries": {
+        "aparat": {
+          "status": "uploaded",
+          "attempted_at": "2027-01-01T09:17:25.784952+00:00",
+          "url": "https://www.aparat.com/v/nnk6jln",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "75108053",
+          "video_hash": "nnk6jln",
+          "verification": {
+            "verified": true,
+            "reason": "",
+            "process": "done",
+            "is_hidden": false,
+            "video_id": "75108053"
+          },
+          "completed_at": "2027-01-01T09:18:00.142036+00:00"
+        },
+        "filo": {
+          "status": "submitted_pending_approval",
+          "attempted_at": "2027-01-01T09:17:25.785220+00:00",
+          "url": "https://ifilo.net/v/j9yKdB0",
+          "visibility": "pending_review",
+          "error_code": "",
+          "attempt_started": true,
+          "http_status": 200,
+          "submission_started": true,
+          "completed_at": "2027-01-01T09:17:53.423415+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2027-01-01T09:17:25.785410+00:00",
+          "url": "https://www.youtube.com/shorts/L7IK_csvALg",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "L7IK_csvALg",
+          "completed_at": "2027-01-01T09:17:27.106855+00:00"
+        },
+        "telegram": {
+          "status": "uploaded",
+          "attempted_at": "2027-01-01T09:17:25.785723+00:00",
+          "url": "https://t.me/OfferChin/2828",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "2828",
+          "completed_at": "2027-01-01T09:17:27.576922+00:00"
+        },
+        "bale": {
+          "status": "uploaded",
+          "attempted_at": "2027-01-01T09:17:25.787176+00:00",
+          "url": "",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "4001",
+          "completed_at": "2027-01-01T09:17:30.188011+00:00"
+        },
+        "rubika": {
+          "status": "retry",
+          "attempted_at": "2027-01-01T09:17:25.787623+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "rubika_video_upload_status_invalid_input",
+          "attempt_started": true,
+          "submission_started": false,
+          "completed_at": "2027-01-01T09:17:42.695851+00:00"
+        },
+        "eitaa": {
+          "status": "pending_credentials",
+          "attempted_at": "2027-01-01T09:17:25.789008+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2027-01-01T09:17:25.789022+00:00"
+        },
+        "rubino": {
+          "status": "pending_credentials",
+          "attempted_at": "2027-01-01T09:17:25.805003+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2027-01-01T09:17:25.805017+00:00"
         }
       }
     }
@@ -29229,94 +29254,93 @@
       "destinations": {
         "eitaa": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-29T05:09:54.598114+00:00",
+          "attempted_at": "2027-01-01T09:17:25.789008+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-29T05:09:54.598124+00:00"
+          "completed_at": "2027-01-01T09:17:25.789022+00:00"
         },
         "rubino": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-29T05:09:54.604286+00:00",
+          "attempted_at": "2027-01-01T09:17:25.805003+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-29T05:09:54.604298+00:00"
+          "completed_at": "2027-01-01T09:17:25.805017+00:00"
         },
         "youtube": {
           "status": "uploaded",
-          "attempted_at": "2026-12-29T05:09:54.595858+00:00",
-          "url": "https://www.youtube.com/shorts/CToxQt4FqMM",
+          "attempted_at": "2027-01-01T09:17:25.785410+00:00",
+          "url": "https://www.youtube.com/shorts/L7IK_csvALg",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "CToxQt4FqMM",
-          "completed_at": "2026-12-29T05:09:56.166155+00:00"
+          "video_id": "L7IK_csvALg",
+          "completed_at": "2027-01-01T09:17:27.106855+00:00"
         },
         "telegram": {
           "status": "uploaded",
-          "attempted_at": "2026-12-29T05:09:54.596413+00:00",
-          "url": "https://t.me/OfferChin/2727",
+          "attempted_at": "2027-01-01T09:17:25.785723+00:00",
+          "url": "https://t.me/OfferChin/2828",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "2727",
-          "completed_at": "2026-12-29T05:09:57.990288+00:00"
+          "message_id": "2828",
+          "completed_at": "2027-01-01T09:17:27.576922+00:00"
         },
         "bale": {
           "status": "uploaded",
-          "attempted_at": "2026-12-29T05:09:54.597352+00:00",
+          "attempted_at": "2027-01-01T09:17:25.787176+00:00",
           "url": "",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "3847",
-          "completed_at": "2026-12-29T05:09:57.466999+00:00"
+          "message_id": "4001",
+          "completed_at": "2027-01-01T09:17:30.188011+00:00"
         },
         "aparat": {
           "status": "uploaded",
-          "attempted_at": "2026-12-29T05:09:54.595259+00:00",
-          "url": "https://www.aparat.com/v/dalu785",
+          "attempted_at": "2027-01-01T09:17:25.784952+00:00",
+          "url": "https://www.aparat.com/v/nnk6jln",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "75050876",
-          "video_hash": "dalu785",
+          "video_id": "75108053",
+          "video_hash": "nnk6jln",
           "verification": {
             "verified": true,
             "reason": "",
             "process": "done",
             "is_hidden": false,
-            "video_id": "75050876"
+            "video_id": "75108053"
           },
-          "completed_at": "2026-12-29T05:10:27.013895+00:00"
+          "completed_at": "2027-01-01T09:18:00.142036+00:00"
         },
         "filo": {
           "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-29T05:09:54.595480+00:00",
-          "url": "https://ifilo.net/v/9gyrGDQ",
+          "attempted_at": "2027-01-01T09:17:25.785220+00:00",
+          "url": "https://ifilo.net/v/j9yKdB0",
           "visibility": "pending_review",
           "error_code": "",
           "attempt_started": true,
           "http_status": 200,
           "submission_started": true,
-          "completed_at": "2026-12-29T05:10:27.337508+00:00"
+          "completed_at": "2027-01-01T09:17:53.423415+00:00"
         },
         "rubika": {
-          "status": "manual_attention",
-          "attempted_at": "2026-12-29T05:09:54.597847+00:00",
+          "status": "retry",
+          "attempted_at": "2027-01-01T09:17:25.787623+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_video_upload_status_invalid_input",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2026-12-29T05:11:00.731446+00:00",
-          "manual_attention_at": "2026-12-29T05:52:48.457816+00:00"
+          "completed_at": "2027-01-01T09:17:42.695851+00:00"
         }
       },
-      "updated_at": "2026-12-29T05:52:48.457823+00:00"
+      "updated_at": "2027-01-01T09:18:00.142153+00:00"
     },
     "3268:39246": {
       "source_message_id": 3268,
@@ -31036,9 +31060,9 @@
       "updated_at": "2026-12-31T20:01:37.082572+00:00"
     }
   },
-  "last_published_at": "2027-01-01T12:07:16.229898+03:30",
-  "last_destination_message_id": "344",
-  "last_publish_success_at": "2027-01-01T12:07:16.229581+03:30",
+  "last_published_at": "2027-01-01T12:48:00.185768+03:30",
+  "last_destination_message_id": "345",
+  "last_publish_success_at": "2027-01-01T12:48:00.185446+03:30",
   "publish_error_history": [
     {
       "at": "2026-12-29T19:43:04.136785+03:30",
@@ -32340,7 +32364,7 @@
     "3183": "2026-12-29T10:54:57.946967+03:30",
     "3268": "2026-12-29T10:04:45.552704+03:30",
     "3482": "2026-12-29T09:21:03.610124+03:30",
-    "3549": "2026-12-29T08:41:00.777984+03:30",
+    "3549": "2027-01-01T12:48:00.185446+03:30",
     "3729": "2027-01-01T12:07:16.229581+03:30",
     "3809": "2027-01-01T10:41:23.480758+03:30",
     "3890": "2027-01-01T10:02:43.583733+03:30",
@@ -32488,7 +32512,7 @@
     "3183": 1,
     "3268": 1,
     "3482": 1,
-    "3549": 1,
+    "3549": 2,
     "3729": 2,
     "3809": 2,
     "3890": 2,
@@ -32630,7 +32654,7 @@
     "20219": 0,
     "7765": 0
   },
-  "filo_account_login_attempted_at": "2027-01-01T08:36:38.934141+00:00",
+  "filo_account_login_attempted_at": "2027-01-01T09:17:25.785220+00:00",
   "filo_login_last_failure_at": "2027-01-01T03:53:38.794647+00:00",
   "product_last_published_at": {
     "35144": "2027-01-01T01:43:09.764582+03:30",
@@ -32649,7 +32673,7 @@
     "39842": "2026-12-31T09:21:25.152579+03:30",
     "39844": "2026-12-30T02:32:08.438084+03:30",
     "39981": "2026-12-29T09:21:03.610124+03:30",
-    "40418": "2026-12-29T08:41:00.777984+03:30",
+    "40418": "2027-01-01T12:48:00.185446+03:30",
     "40488": "2027-01-01T11:23:01.393288+03:30",
     "41123": "2026-12-31T00:19:32.966505+03:30",
     "41183": "2026-12-30T07:31:31.322216+03:30",
@@ -38661,13 +38685,6 @@
   },
   "product_category_publish_history": [
     {
-      "product_code": "39981",
-      "product_title": "ماساژور شارژی کف پا مدل 39981",
-      "product_category": "beauty_personal_care",
-      "product_main_category": "personal_care",
-      "published_at": "2026-12-29T09:21:03.610124+03:30"
-    },
-    {
       "product_code": "39246",
       "product_title": "اجاق گاز کوهنوردی مدل 39246",
       "product_category": "sports_outdoors",
@@ -39359,9 +39376,16 @@
       "product_category": "other",
       "product_main_category": "other",
       "published_at": "2027-01-01T12:07:16.229581+03:30"
+    },
+    {
+      "product_code": "40418",
+      "product_title": "طی شیشه شوی دستی مینی ماپ مدل 40418",
+      "product_category": "other",
+      "product_main_category": "other",
+      "published_at": "2027-01-01T12:48:00.185446+03:30"
     }
   ],
-  "last_publish_duration_seconds": 344,
+  "last_publish_duration_seconds": 273,
   "product_price_backoff": {},
   "delivery_self_heal_last_batch_at": "2026-12-30T18:48:55.849875+00:00",
   "delivery_self_heal_last_batch": {
@@ -39373,7 +39397,7 @@
       "rubika": "retry"
     }
   },
-  "filo_account_login_last_success_at": "2027-01-01T08:37:07.693585+00:00",
+  "filo_account_login_last_success_at": "2027-01-01T09:17:53.423515+00:00",
   "test_sent_source_ids": [
     21765
   ],
