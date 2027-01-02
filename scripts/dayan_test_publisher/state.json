@@ -16084,16 +16084,24 @@
       "qa_delivery_error": "",
       "external_deliveries": {
         "aparat": {
-          "status": "repair_in_progress",
-          "attempted_at": "2027-01-02T01:42:46.251423+00:00",
+          "status": "retry",
+          "attempted_at": "2027-01-02T01:45:05.541116+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "aparat_http_504",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2027-01-02T01:42:46.449930+00:00",
-          "repair_attempt_number": 1,
-          "repair_claimed_at": "2027-01-02T01:44:59.308746+00:00"
+          "completed_at": "2027-01-02T01:45:05.819229+00:00",
+          "repair_attempt_count": 1,
+          "repair_history": [
+            {
+              "at": "2027-01-02T01:45:05.820371+00:00",
+              "attempt_number": 1,
+              "status": "retry",
+              "error_code": "aparat_http_504",
+              "submission_started": false
+            }
+          ]
         },
         "filo": {
           "status": "retry",
@@ -17697,16 +17705,24 @@
           "completed_at": "2027-01-02T01:43:06.580450+00:00"
         },
         "aparat": {
-          "status": "repair_in_progress",
-          "attempted_at": "2027-01-02T01:42:46.251423+00:00",
+          "status": "retry",
+          "attempted_at": "2027-01-02T01:45:05.541116+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "aparat_http_504",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2027-01-02T01:42:46.449930+00:00",
-          "repair_attempt_number": 1,
-          "repair_claimed_at": "2027-01-02T01:44:59.308746+00:00"
+          "completed_at": "2027-01-02T01:45:05.819229+00:00",
+          "repair_attempt_count": 1,
+          "repair_history": [
+            {
+              "at": "2027-01-02T01:45:05.820371+00:00",
+              "attempt_number": 1,
+              "status": "retry",
+              "error_code": "aparat_http_504",
+              "submission_started": false
+            }
+          ]
         },
         "rubika": {
           "status": "manual_attention",
@@ -17720,7 +17736,7 @@
           "manual_attention_at": "2027-01-02T01:44:59.306085+00:00"
         }
       },
-      "updated_at": "2027-01-02T01:45:01.895014+00:00"
+      "updated_at": "2027-01-02T01:45:05.820553+00:00"
     },
     "21506:50821": {
       "source_message_id": 21506,
@@ -31341,28 +31357,20 @@
         "submission_started": false
       }
     ],
-    "21485:48100:aparat": []
-  },
-  "delivery_repair_claim": {
-    "key": "21485:48100",
-    "source_message_id": 21485,
-    "product_code": "48100",
-    "qa_message_id": 365,
-    "claim_id": "4e19b316-e698-4874-b046-d1ac6ef1e2cb",
-    "claimed_at": "2027-01-02T01:44:59.308746+00:00",
-    "status": "attempting",
-    "items": [
+    "21485:48100:aparat": [
       {
-        "destination": "aparat",
+        "at": "2027-01-02T01:45:05.820371+00:00",
         "attempt_number": 1,
-        "previous_status": "retry"
+        "status": "retry",
+        "error_code": "aparat_http_504",
+        "submission_started": false
       }
-    ],
-    "armed_at": "2027-01-02T01:45:01.895065+00:00"
+    ]
   },
-  "delivery_self_heal_last_attempt_at": "2027-01-02T01:01:06.409170+00:00",
+  "delivery_repair_claim": null,
+  "delivery_self_heal_last_attempt_at": "2027-01-02T01:45:05.820610+00:00",
   "delivery_self_heal_last_attempt": {
-    "key": "21506:50821",
+    "key": "21485:48100",
     "destination": "aparat",
     "status": "retry",
     "error_code": "aparat_http_504"
@@ -38394,9 +38402,9 @@
   ],
   "last_publish_duration_seconds": 242,
   "product_price_backoff": {},
-  "delivery_self_heal_last_batch_at": "2027-01-02T01:01:06.409196+00:00",
+  "delivery_self_heal_last_batch_at": "2027-01-02T01:45:05.820647+00:00",
   "delivery_self_heal_last_batch": {
-    "key": "21506:50821",
+    "key": "21485:48100",
     "destinations": [
       "aparat"
     ],
