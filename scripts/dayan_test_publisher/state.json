@@ -16184,14 +16184,15 @@
           "completed_at": "2027-01-02T08:00:11.511163+00:00"
         },
         "rubika": {
-          "status": "retry",
+          "status": "manual_attention",
           "attempted_at": "2027-01-02T08:00:05.780889+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_channel_id_unresolved",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2027-01-02T08:00:23.294344+00:00"
+          "completed_at": "2027-01-02T08:00:23.294344+00:00",
+          "manual_attention_at": "2027-01-02T08:02:38.907766+00:00"
         },
         "eitaa": {
           "status": "pending_credentials",
@@ -18630,17 +18631,18 @@
           "completed_at": "2027-01-02T08:00:06.311484+00:00"
         },
         "rubika": {
-          "status": "retry",
+          "status": "manual_attention",
           "attempted_at": "2027-01-02T08:00:05.780889+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_channel_id_unresolved",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2027-01-02T08:00:23.294344+00:00"
+          "completed_at": "2027-01-02T08:00:23.294344+00:00",
+          "manual_attention_at": "2027-01-02T08:02:38.907766+00:00"
         }
       },
-      "updated_at": "2027-01-02T08:00:24.831184+00:00"
+      "updated_at": "2027-01-02T08:02:38.907779+00:00"
     },
     "20907:47321": {
       "source_message_id": 20907,
@@ -31471,9 +31473,25 @@
         "error_code": "repair_preparation_RuntimeError",
         "submission_started": false
       }
+    ],
+    "20917:47256:aparat": []
+  },
+  "delivery_repair_claim": {
+    "key": "20917:47256",
+    "source_message_id": 20917,
+    "product_code": "47256",
+    "qa_message_id": 374,
+    "claim_id": "b12179d0-04d7-496d-99b6-000d09559b20",
+    "claimed_at": "2027-01-02T08:02:38.910650+00:00",
+    "status": "claimed",
+    "items": [
+      {
+        "destination": "aparat",
+        "attempt_number": 1,
+        "previous_status": "retry"
+      }
     ]
   },
-  "delivery_repair_claim": null,
   "delivery_self_heal_last_attempt_at": "2027-01-02T07:26:27.619522+00:00",
   "delivery_self_heal_last_attempt": {
     "key": "20919:49500",
