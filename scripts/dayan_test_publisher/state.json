@@ -16151,16 +16151,22 @@
       "qa_delivery_error": "ConnectionError",
       "external_deliveries": {
         "aparat": {
-          "status": "repair_in_progress",
-          "attempted_at": "2027-01-02T11:33:26.608391+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "aparat_http_504",
-          "attempt_started": true,
+          "status": "retry",
+          "error_code": "repair_preparation_RuntimeError",
           "submission_started": false,
-          "completed_at": "2027-01-02T11:33:26.823107+00:00",
-          "repair_attempt_number": 1,
-          "repair_claimed_at": "2027-01-02T11:37:25.004848+00:00"
+          "attempt_started": false,
+          "attempted_at": "2027-01-02T11:37:28.447598+00:00",
+          "completed_at": "2027-01-02T11:37:28.447612+00:00",
+          "repair_attempt_count": 1,
+          "repair_history": [
+            {
+              "at": "2027-01-02T11:37:28.447619+00:00",
+              "attempt_number": 1,
+              "status": "retry",
+              "error_code": "repair_preparation_RuntimeError",
+              "submission_started": false
+            }
+          ]
         },
         "filo": {
           "status": "retry",
@@ -21645,19 +21651,25 @@
           "manual_attention_at": "2027-01-02T11:37:25.002438+00:00"
         },
         "aparat": {
-          "status": "repair_in_progress",
-          "attempted_at": "2027-01-02T11:33:26.608391+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "aparat_http_504",
-          "attempt_started": true,
+          "status": "retry",
+          "error_code": "repair_preparation_RuntimeError",
           "submission_started": false,
-          "completed_at": "2027-01-02T11:33:26.823107+00:00",
-          "repair_attempt_number": 1,
-          "repair_claimed_at": "2027-01-02T11:37:25.004848+00:00"
+          "attempt_started": false,
+          "attempted_at": "2027-01-02T11:37:28.447598+00:00",
+          "completed_at": "2027-01-02T11:37:28.447612+00:00",
+          "repair_attempt_count": 1,
+          "repair_history": [
+            {
+              "at": "2027-01-02T11:37:28.447619+00:00",
+              "attempt_number": 1,
+              "status": "retry",
+              "error_code": "repair_preparation_RuntimeError",
+              "submission_started": false
+            }
+          ]
         }
       },
-      "updated_at": "2027-01-02T11:37:26.643877+00:00"
+      "updated_at": "2027-01-02T11:37:28.447633+00:00"
     },
     "20884:47256": {
       "source_message_id": 20884,
@@ -31534,31 +31546,23 @@
         "submission_started": false
       }
     ],
-    "20894:48502:aparat": []
-  },
-  "delivery_repair_claim": {
-    "key": "20894:48502",
-    "source_message_id": 20894,
-    "product_code": "48502",
-    "qa_message_id": 0,
-    "claim_id": "98aec3ae-b596-4543-ad9b-8b588dbb83d1",
-    "claimed_at": "2027-01-02T11:37:25.004848+00:00",
-    "status": "attempting",
-    "items": [
+    "20894:48502:aparat": [
       {
-        "destination": "aparat",
+        "at": "2027-01-02T11:37:28.447619+00:00",
         "attempt_number": 1,
-        "previous_status": "retry"
+        "status": "retry",
+        "error_code": "repair_preparation_RuntimeError",
+        "submission_started": false
       }
-    ],
-    "armed_at": "2027-01-02T11:37:26.643931+00:00"
+    ]
   },
-  "delivery_self_heal_last_attempt_at": "2027-01-02T10:51:48.945902+00:00",
+  "delivery_repair_claim": null,
+  "delivery_self_heal_last_attempt_at": "2027-01-02T11:37:28.447655+00:00",
   "delivery_self_heal_last_attempt": {
-    "key": "20908:43330",
+    "key": "20894:48502",
     "destination": "aparat",
     "status": "retry",
-    "error_code": "aparat_http_504"
+    "error_code": "repair_preparation_RuntimeError"
   },
   "source_last_published_at": {
     "3183": "2026-12-29T10:54:57.946967+03:30",
@@ -38587,14 +38591,14 @@
   ],
   "last_publish_duration_seconds": 410,
   "product_price_backoff": {},
-  "delivery_self_heal_last_batch_at": "2027-01-02T10:51:48.945930+00:00",
+  "delivery_self_heal_last_batch_at": "2027-01-02T11:37:28.447685+00:00",
   "delivery_self_heal_last_batch": {
-    "key": "20908:43330",
+    "key": "20894:48502",
     "destinations": [
       "aparat"
     ],
     "results": {
-      "aparat": "retry"
+      "aparat": "unknown"
     }
   },
   "filo_account_login_last_success_at": "2027-01-01T22:53:52.758710+00:00",
