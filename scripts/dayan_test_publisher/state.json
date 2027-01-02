@@ -16156,16 +16156,24 @@
       "qa_delivery_error": "",
       "external_deliveries": {
         "aparat": {
-          "status": "repair_in_progress",
-          "attempted_at": "2027-01-02T12:58:07.865025+00:00",
+          "status": "retry",
+          "attempted_at": "2027-01-02T13:00:48.728679+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "aparat_http_504",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2027-01-02T12:58:08.263857+00:00",
-          "repair_attempt_number": 1,
-          "repair_claimed_at": "2027-01-02T13:00:42.513294+00:00"
+          "completed_at": "2027-01-02T13:00:49.286993+00:00",
+          "repair_attempt_count": 1,
+          "repair_history": [
+            {
+              "at": "2027-01-02T13:00:49.287576+00:00",
+              "attempt_number": 1,
+              "status": "retry",
+              "error_code": "aparat_http_504",
+              "submission_started": false
+            }
+          ]
         },
         "filo": {
           "status": "retry",
@@ -24688,19 +24696,27 @@
           "manual_attention_at": "2027-01-02T13:00:42.511681+00:00"
         },
         "aparat": {
-          "status": "repair_in_progress",
-          "attempted_at": "2027-01-02T12:58:07.865025+00:00",
+          "status": "retry",
+          "attempted_at": "2027-01-02T13:00:48.728679+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "aparat_http_504",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2027-01-02T12:58:08.263857+00:00",
-          "repair_attempt_number": 1,
-          "repair_claimed_at": "2027-01-02T13:00:42.513294+00:00"
+          "completed_at": "2027-01-02T13:00:49.286993+00:00",
+          "repair_attempt_count": 1,
+          "repair_history": [
+            {
+              "at": "2027-01-02T13:00:49.287576+00:00",
+              "attempt_number": 1,
+              "status": "retry",
+              "error_code": "aparat_http_504",
+              "submission_started": false
+            }
+          ]
         }
       },
-      "updated_at": "2027-01-02T13:00:44.005373+00:00"
+      "updated_at": "2027-01-02T13:00:49.287738+00:00"
     },
     "20655:41233": {
       "source_message_id": 20655,
@@ -31547,28 +31563,20 @@
         "submission_started": false
       }
     ],
-    "20873:39353:aparat": []
-  },
-  "delivery_repair_claim": {
-    "key": "20873:39353",
-    "source_message_id": 20873,
-    "product_code": "39353",
-    "qa_message_id": 380,
-    "claim_id": "ddfa655a-e628-47bc-9c8a-5d6197dc2c97",
-    "claimed_at": "2027-01-02T13:00:42.513294+00:00",
-    "status": "attempting",
-    "items": [
+    "20873:39353:aparat": [
       {
-        "destination": "aparat",
+        "at": "2027-01-02T13:00:49.287576+00:00",
         "attempt_number": 1,
-        "previous_status": "retry"
+        "status": "retry",
+        "error_code": "aparat_http_504",
+        "submission_started": false
       }
-    ],
-    "armed_at": "2027-01-02T13:00:44.005421+00:00"
+    ]
   },
-  "delivery_self_heal_last_attempt_at": "2027-01-02T12:24:46.138721+00:00",
+  "delivery_repair_claim": null,
+  "delivery_self_heal_last_attempt_at": "2027-01-02T13:00:49.287790+00:00",
   "delivery_self_heal_last_attempt": {
-    "key": "20885:47050",
+    "key": "20873:39353",
     "destination": "aparat",
     "status": "retry",
     "error_code": "aparat_http_504"
@@ -38600,9 +38608,9 @@
   ],
   "last_publish_duration_seconds": 422,
   "product_price_backoff": {},
-  "delivery_self_heal_last_batch_at": "2027-01-02T12:24:46.138744+00:00",
+  "delivery_self_heal_last_batch_at": "2027-01-02T13:00:49.287822+00:00",
   "delivery_self_heal_last_batch": {
-    "key": "20885:47050",
+    "key": "20873:39353",
     "destinations": [
       "aparat"
     ],
