@@ -31595,7 +31595,22 @@
       }
     ]
   },
-  "delivery_repair_claim": null,
+  "delivery_repair_claim": {
+    "key": "20872:43335",
+    "source_message_id": 20872,
+    "product_code": "43335",
+    "qa_message_id": 381,
+    "claim_id": "9c559ec7-5621-490a-b981-07c0c34d54b4",
+    "claimed_at": "2027-01-02T14:24:02.560621+00:00",
+    "status": "claimed",
+    "items": [
+      {
+        "destination": "aparat",
+        "attempt_number": 2,
+        "previous_status": "retry"
+      }
+    ]
+  },
   "delivery_self_heal_last_attempt_at": "2027-01-02T14:21:46.520116+00:00",
   "delivery_self_heal_last_attempt": {
     "key": "20862:42399",
