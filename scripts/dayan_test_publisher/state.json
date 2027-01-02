@@ -315,7 +315,8 @@
     20916,
     20913,
     20912,
-    20909
+    20909,
+    20908
   ],
   "video_cycle_seen_product_codes": [
     "48671",
@@ -359,7 +360,8 @@
     "48304",
     "48655",
     "48022",
-    "45641"
+    "45641",
+    "43330"
   ],
   "video_cycle_number": 6,
   "video_cycle_initialized": true,
@@ -5549,114 +5551,6 @@
     }
   },
   "review_shorts": [
-    {
-      "source_message_id": 20919,
-      "product_code": "49500",
-      "product_title": "شامپو رنگ مو مشکی Bubble Mousse مدل 49500",
-      "product_category": "beauty_personal_care",
-      "product_main_category": "personal_care",
-      "destination": "@testeentesharedayan",
-      "destination_message_id": 281,
-      "published_at": "2026-12-30T13:52:32.758166+03:30",
-      "source_republish_count": 2,
-      "is_source_replay": true,
-      "archive_cycle_replay": false,
-      "sms_code": "1189837",
-      "sms_number": "100081",
-      "quality_status": "awaiting_owner_review",
-      "qa_delivery_status": "sent",
-      "qa_delivery_error": "",
-      "external_deliveries": {
-        "aparat": {
-          "status": "uploaded_unverified_visibility",
-          "attempted_at": "2026-12-30T10:21:14.039735+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "title_or_public_processing_check_failed",
-          "attempt_started": true,
-          "video_id": "75073642",
-          "video_hash": "icc5046",
-          "verification": {
-            "verified": false,
-            "reason": "title_or_public_processing_check_failed",
-            "process": "transferring",
-            "is_hidden": false,
-            "video_id": "75073642"
-          },
-          "completed_at": "2026-12-30T10:22:32.708931+00:00"
-        },
-        "filo": {
-          "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-30T10:21:14.040012+00:00",
-          "url": "https://ifilo.net/v/eWvN1hp",
-          "visibility": "pending_review",
-          "error_code": "",
-          "attempt_started": true,
-          "http_status": 200,
-          "submission_started": true,
-          "completed_at": "2026-12-30T10:21:43.394170+00:00"
-        },
-        "youtube": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-30T10:21:14.040470+00:00",
-          "url": "https://www.youtube.com/shorts/fhTdX3vx4W4",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "video_id": "fhTdX3vx4W4",
-          "completed_at": "2026-12-30T10:21:16.689089+00:00"
-        },
-        "telegram": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-30T10:21:14.042004+00:00",
-          "url": "https://t.me/OfferChin/2764",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "2764",
-          "completed_at": "2026-12-30T10:21:17.119537+00:00"
-        },
-        "bale": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-30T10:21:14.042346+00:00",
-          "url": "",
-          "visibility": "public",
-          "error_code": "",
-          "attempt_started": true,
-          "message_id": "3908",
-          "completed_at": "2026-12-30T10:21:20.432413+00:00"
-        },
-        "rubika": {
-          "status": "manual_attention",
-          "attempted_at": "2026-12-30T10:21:14.043441+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "rubika_video_upload_status_invalid_input",
-          "attempt_started": true,
-          "submission_started": false,
-          "completed_at": "2026-12-30T10:21:50.300634+00:00",
-          "manual_attention_at": "2026-12-30T10:24:59.789415+00:00"
-        },
-        "eitaa": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-30T10:21:14.047072+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-30T10:21:14.047106+00:00"
-        },
-        "rubino": {
-          "status": "pending_credentials",
-          "attempted_at": "2026-12-30T10:21:14.052331+00:00",
-          "url": "",
-          "visibility": "unknown",
-          "error_code": "required_credentials_missing",
-          "attempt_started": false,
-          "completed_at": "2026-12-30T10:21:14.052343+00:00"
-        }
-      }
-    },
     {
       "source_message_id": 20917,
       "product_code": "47256",
@@ -16232,6 +16126,104 @@
           "completed_at": "2027-01-02T10:08:05.661052+00:00"
         }
       }
+    },
+    {
+      "source_message_id": 20908,
+      "product_code": "43330",
+      "product_title": "سرشیر آب آبشاری مدل 43330",
+      "product_category": "other",
+      "product_main_category": "other",
+      "destination": "@testeentesharedayan",
+      "destination_message_id": 378,
+      "published_at": "2027-01-02T14:19:44.755461+03:30",
+      "source_republish_count": 3,
+      "is_source_replay": true,
+      "archive_cycle_replay": false,
+      "sms_code": "1120643",
+      "sms_number": "100081",
+      "quality_status": "awaiting_owner_review",
+      "qa_delivery_status": "sent",
+      "qa_delivery_error": "",
+      "external_deliveries": {
+        "aparat": {
+          "status": "retry",
+          "attempted_at": "2027-01-02T10:49:14.034044+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "aparat_http_504",
+          "attempt_started": true,
+          "submission_started": false,
+          "completed_at": "2027-01-02T10:49:14.246611+00:00"
+        },
+        "filo": {
+          "status": "retry",
+          "attempted_at": "2027-01-02T10:49:14.034666+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "filo_upload_unexpected_login_timeouterror",
+          "attempt_started": true,
+          "submission_started": false,
+          "completed_at": "2027-01-02T10:49:44.729231+00:00"
+        },
+        "youtube": {
+          "status": "uploaded",
+          "attempted_at": "2027-01-02T10:49:14.034901+00:00",
+          "url": "https://www.youtube.com/shorts/5fVl6FKv0Hs",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "video_id": "5fVl6FKv0Hs",
+          "completed_at": "2027-01-02T10:49:16.213990+00:00"
+        },
+        "telegram": {
+          "status": "uploaded",
+          "attempted_at": "2027-01-02T10:49:14.036352+00:00",
+          "url": "https://t.me/OfferChin/2861",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "2861",
+          "completed_at": "2027-01-02T10:49:16.865352+00:00"
+        },
+        "bale": {
+          "status": "uploaded",
+          "attempted_at": "2027-01-02T10:49:14.036525+00:00",
+          "url": "",
+          "visibility": "public",
+          "error_code": "",
+          "attempt_started": true,
+          "message_id": "4057",
+          "completed_at": "2027-01-02T10:49:20.512525+00:00"
+        },
+        "rubika": {
+          "status": "retry",
+          "attempted_at": "2027-01-02T10:49:14.037052+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "rubika_video_upload_status_invalid_input",
+          "attempt_started": true,
+          "submission_started": false,
+          "completed_at": "2027-01-02T10:49:29.717407+00:00"
+        },
+        "eitaa": {
+          "status": "pending_credentials",
+          "attempted_at": "2027-01-02T10:49:14.041083+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2027-01-02T10:49:14.041097+00:00"
+        },
+        "rubino": {
+          "status": "pending_credentials",
+          "attempted_at": "2027-01-02T10:49:14.046533+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "required_credentials_missing",
+          "attempt_started": false,
+          "completed_at": "2027-01-02T10:49:14.046549+00:00"
+        }
+      }
     }
   ],
   "short_rejected_source_ids": [
@@ -25852,97 +25844,85 @@
       "first_attempted_at": "2026-12-25T00:07:17.376704+00:00",
       "destinations": {
         "filo": {
-          "status": "submitted_pending_approval",
-          "attempted_at": "2026-12-30T13:48:05.983650+00:00",
-          "url": "https://ifilo.net/v/e9Nk1ku",
-          "visibility": "pending_review",
-          "error_code": "",
+          "status": "retry",
+          "attempted_at": "2027-01-02T10:49:14.034666+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "filo_upload_unexpected_login_timeouterror",
           "attempt_started": true,
-          "http_status": 200,
-          "submission_started": true,
-          "completed_at": "2026-12-30T13:48:35.194135+00:00"
+          "submission_started": false,
+          "completed_at": "2027-01-02T10:49:44.729231+00:00"
         },
         "eitaa": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-30T13:48:05.990600+00:00",
+          "attempted_at": "2027-01-02T10:49:14.041083+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-30T13:48:05.990614+00:00"
+          "completed_at": "2027-01-02T10:49:14.041097+00:00"
         },
         "rubino": {
           "status": "pending_credentials",
-          "attempted_at": "2026-12-30T13:48:05.995802+00:00",
+          "attempted_at": "2027-01-02T10:49:14.046533+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "required_credentials_missing",
           "attempt_started": false,
-          "completed_at": "2026-12-30T13:48:05.995821+00:00"
+          "completed_at": "2027-01-02T10:49:14.046549+00:00"
         },
         "telegram": {
           "status": "uploaded",
-          "attempted_at": "2026-12-30T13:48:05.985515+00:00",
-          "url": "https://t.me/OfferChin/2769",
+          "attempted_at": "2027-01-02T10:49:14.036352+00:00",
+          "url": "https://t.me/OfferChin/2861",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "2769",
-          "completed_at": "2026-12-30T13:48:08.449631+00:00"
+          "message_id": "2861",
+          "completed_at": "2027-01-02T10:49:16.865352+00:00"
         },
         "youtube": {
           "status": "uploaded",
-          "attempted_at": "2026-12-30T13:48:05.983987+00:00",
-          "url": "https://www.youtube.com/shorts/-FyvHfbEmIE",
+          "attempted_at": "2027-01-02T10:49:14.034901+00:00",
+          "url": "https://www.youtube.com/shorts/5fVl6FKv0Hs",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "video_id": "-FyvHfbEmIE",
-          "completed_at": "2026-12-30T13:48:08.478375+00:00"
+          "video_id": "5fVl6FKv0Hs",
+          "completed_at": "2027-01-02T10:49:16.213990+00:00"
         },
         "bale": {
           "status": "uploaded",
-          "attempted_at": "2026-12-30T13:48:05.988003+00:00",
+          "attempted_at": "2027-01-02T10:49:14.036525+00:00",
           "url": "",
           "visibility": "public",
           "error_code": "",
           "attempt_started": true,
-          "message_id": "3914",
-          "completed_at": "2026-12-30T13:48:10.955980+00:00"
+          "message_id": "4057",
+          "completed_at": "2027-01-02T10:49:20.512525+00:00"
         },
         "rubika": {
-          "status": "manual_attention",
-          "attempted_at": "2026-12-30T13:48:05.988709+00:00",
+          "status": "retry",
+          "attempted_at": "2027-01-02T10:49:14.037052+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_video_upload_status_invalid_input",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2026-12-30T13:48:21.963397+00:00",
-          "manual_attention_at": "2026-12-30T13:51:00.397531+00:00"
+          "completed_at": "2027-01-02T10:49:29.717407+00:00"
         },
         "aparat": {
-          "status": "uploaded",
-          "attempted_at": "2026-12-30T13:48:05.983402+00:00",
-          "url": "https://www.aparat.com/v/akrjgy9",
-          "visibility": "public",
-          "error_code": "",
+          "status": "retry",
+          "attempted_at": "2027-01-02T10:49:14.034044+00:00",
+          "url": "",
+          "visibility": "unknown",
+          "error_code": "aparat_http_504",
           "attempt_started": true,
-          "video_id": "75077636",
-          "video_hash": "akrjgy9",
-          "verification": {
-            "verified": true,
-            "reason": "",
-            "title": "سرشیر آب آبشاری مدل 43330",
-            "process": "done",
-            "is_hidden": false,
-            "video_id": "75077636"
-          },
-          "completed_at": "2026-12-30T13:49:16.643877+00:00",
-          "last_verified_at": "2026-12-30T18:03:36.389773+00:00"
+          "submission_started": false,
+          "completed_at": "2027-01-02T10:49:14.246611+00:00"
         }
       },
-      "updated_at": "2026-12-30T18:03:36.389801+00:00"
+      "updated_at": "2027-01-02T10:49:44.729347+00:00"
     },
     "20885:47050": {
       "source_message_id": 20885,
@@ -30098,9 +30078,9 @@
       "updated_at": "2026-12-31T20:01:37.082572+00:00"
     }
   },
-  "last_published_at": "2027-01-02T13:38:36.466231+03:30",
-  "last_destination_message_id": "377",
-  "last_publish_success_at": "2027-01-02T13:38:36.466044+03:30",
+  "last_published_at": "2027-01-02T14:19:44.755827+03:30",
+  "last_destination_message_id": "378",
+  "last_publish_success_at": "2027-01-02T14:19:44.755461+03:30",
   "publish_error_history": [
     {
       "at": "2026-12-29T19:50:39.816262+03:30",
@@ -31615,7 +31595,7 @@
     "20892": "2026-12-22T01:34:54.114377+03:30",
     "20894": "2026-12-30T18:41:47.733924+03:30",
     "20907": "2026-12-30T18:01:19.008877+03:30",
-    "20908": "2026-12-30T17:19:16.682551+03:30",
+    "20908": "2027-01-02T14:19:44.755461+03:30",
     "20909": "2027-01-02T13:38:36.466044+03:30",
     "20913": "2027-01-02T12:54:52.557906+03:30",
     "20917": "2027-01-02T11:30:24.879781+03:30",
@@ -31763,7 +31743,7 @@
     "20892": 0,
     "20894": 3,
     "20907": 3,
-    "20908": 2,
+    "20908": 3,
     "20909": 3,
     "20913": 4,
     "20917": 3,
@@ -31836,7 +31816,7 @@
     "20219": 0,
     "7765": 0
   },
-  "filo_account_login_attempted_at": "2027-01-02T10:08:05.648412+00:00",
+  "filo_account_login_attempted_at": "2027-01-02T10:49:14.034666+00:00",
   "filo_login_last_failure_at": "2027-01-01T03:53:38.794647+00:00",
   "product_last_published_at": {
     "35144": "2027-01-01T01:43:09.764582+03:30",
@@ -31876,7 +31856,7 @@
     "42273": "2027-01-01T05:18:12.389129+03:30",
     "42399": "2026-12-30T21:31:56.875766+03:30",
     "42586": "2026-12-31T05:13:44.708655+03:30",
-    "43330": "2026-12-30T17:19:16.682551+03:30",
+    "43330": "2027-01-02T14:19:44.755461+03:30",
     "43333": "2027-01-01T04:30:37.242111+03:30",
     "43335": "2026-12-30T20:47:01.757754+03:30",
     "43765": "2027-01-02T00:17:31.200159+03:30",
@@ -37867,13 +37847,6 @@
   },
   "product_category_publish_history": [
     {
-      "product_code": "49500",
-      "product_title": "شامپو رنگ مو مشکی Bubble Mousse مدل 49500",
-      "product_category": "beauty_personal_care",
-      "product_main_category": "personal_care",
-      "published_at": "2026-12-30T13:52:32.758166+03:30"
-    },
-    {
       "product_code": "47256",
       "product_title": "لامپ کمپینگ شارژی گیره دار T01 مدل 47256",
       "product_category": "home_living",
@@ -38565,9 +38538,16 @@
       "product_category": "beauty_personal_care",
       "product_main_category": "personal_care",
       "published_at": "2027-01-02T13:38:36.466044+03:30"
+    },
+    {
+      "product_code": "43330",
+      "product_title": "سرشیر آب آبشاری مدل 43330",
+      "product_category": "other",
+      "product_main_category": "other",
+      "published_at": "2027-01-02T14:19:44.755461+03:30"
     }
   ],
-  "last_publish_duration_seconds": 354,
+  "last_publish_duration_seconds": 269,
   "product_price_backoff": {},
   "delivery_self_heal_last_batch_at": "2027-01-02T10:10:43.709248+00:00",
   "delivery_self_heal_last_batch": {
