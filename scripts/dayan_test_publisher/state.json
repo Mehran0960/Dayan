@@ -16263,14 +16263,15 @@
           "completed_at": "2027-01-02T20:40:02.408843+00:00"
         },
         "rubika": {
-          "status": "retry",
+          "status": "manual_attention",
           "attempted_at": "2027-01-02T20:39:58.250041+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_video_upload_status_invalid_input",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2027-01-02T20:40:19.623049+00:00"
+          "completed_at": "2027-01-02T20:40:19.623049+00:00",
+          "manual_attention_at": "2027-01-02T20:42:34.056591+00:00"
         },
         "eitaa": {
           "status": "pending_credentials",
@@ -28334,14 +28335,15 @@
           "completed_at": "2027-01-02T20:40:02.408843+00:00"
         },
         "rubika": {
-          "status": "retry",
+          "status": "manual_attention",
           "attempted_at": "2027-01-02T20:39:58.250041+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "rubika_video_upload_status_invalid_input",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2027-01-02T20:40:19.623049+00:00"
+          "completed_at": "2027-01-02T20:40:19.623049+00:00",
+          "manual_attention_at": "2027-01-02T20:42:34.056591+00:00"
         },
         "filo": {
           "status": "retry",
@@ -28364,7 +28366,7 @@
           "completed_at": "2027-01-02T20:39:58.468429+00:00"
         }
       },
-      "updated_at": "2027-01-02T20:40:28.981288+00:00"
+      "updated_at": "2027-01-02T20:42:34.056599+00:00"
     },
     "3549:40418": {
       "source_message_id": 3549,
@@ -31716,9 +31718,25 @@
         "error_code": "aparat_http_504",
         "submission_started": false
       }
+    ],
+    "20466:42586:aparat": []
+  },
+  "delivery_repair_claim": {
+    "key": "20466:42586",
+    "source_message_id": 20466,
+    "product_code": "42586",
+    "qa_message_id": 390,
+    "claim_id": "5458058f-a661-469d-abf3-b03d14fe4aa5",
+    "claimed_at": "2027-01-02T20:42:34.057152+00:00",
+    "status": "claimed",
+    "items": [
+      {
+        "destination": "aparat",
+        "attempt_number": 1,
+        "previous_status": "retry"
+      }
     ]
   },
-  "delivery_repair_claim": null,
   "delivery_self_heal_last_attempt_at": "2027-01-02T19:58:42.612008+00:00",
   "delivery_self_heal_last_attempt": {
     "key": "20557:41445",
