@@ -16118,14 +16118,16 @@
       "qa_delivery_error": "",
       "external_deliveries": {
         "aparat": {
-          "status": "retry",
+          "status": "repair_in_progress",
           "attempted_at": "2027-01-02T06:36:12.879438+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "aparat_http_504",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2027-01-02T06:36:13.343553+00:00"
+          "completed_at": "2027-01-02T06:36:13.343553+00:00",
+          "repair_attempt_number": 1,
+          "repair_claimed_at": "2027-01-02T06:38:53.811754+00:00"
         },
         "filo": {
           "status": "retry",
@@ -18413,14 +18415,16 @@
           "completed_at": "2027-01-02T06:36:16.990271+00:00"
         },
         "aparat": {
-          "status": "retry",
+          "status": "repair_in_progress",
           "attempted_at": "2027-01-02T06:36:12.879438+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "aparat_http_504",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2027-01-02T06:36:13.343553+00:00"
+          "completed_at": "2027-01-02T06:36:13.343553+00:00",
+          "repair_attempt_number": 1,
+          "repair_claimed_at": "2027-01-02T06:38:53.811754+00:00"
         },
         "rubika": {
           "status": "manual_attention",
@@ -18434,7 +18438,7 @@
           "manual_attention_at": "2027-01-02T06:38:53.809000+00:00"
         }
       },
-      "updated_at": "2027-01-02T06:38:53.809009+00:00"
+      "updated_at": "2027-01-02T06:38:55.512168+00:00"
     },
     "20919:49500": {
       "source_message_id": 20919,
@@ -31449,14 +31453,15 @@
     "qa_message_id": 372,
     "claim_id": "159913a2-6ba9-4a29-8aae-652ab3fb6b25",
     "claimed_at": "2027-01-02T06:38:53.811754+00:00",
-    "status": "claimed",
+    "status": "attempting",
     "items": [
       {
         "destination": "aparat",
         "attempt_number": 1,
         "previous_status": "retry"
       }
-    ]
+    ],
+    "armed_at": "2027-01-02T06:38:55.512212+00:00"
   },
   "delivery_self_heal_last_attempt_at": "2027-01-02T05:58:27.011251+00:00",
   "delivery_self_heal_last_attempt": {
