@@ -16170,14 +16170,16 @@
       "qa_delivery_error": "",
       "external_deliveries": {
         "aparat": {
-          "status": "retry",
+          "status": "repair_in_progress",
           "attempted_at": "2027-01-02T17:10:29.160451+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "aparat_http_504",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2027-01-02T17:10:29.642321+00:00"
+          "completed_at": "2027-01-02T17:10:29.642321+00:00",
+          "repair_attempt_number": 1,
+          "repair_claimed_at": "2027-01-02T17:14:07.559323+00:00"
         },
         "filo": {
           "status": "retry",
@@ -25756,17 +25758,19 @@
           "completed_at": "2027-01-02T17:10:59.826816+00:00"
         },
         "aparat": {
-          "status": "retry",
+          "status": "repair_in_progress",
           "attempted_at": "2027-01-02T17:10:29.160451+00:00",
           "url": "",
           "visibility": "unknown",
           "error_code": "aparat_http_504",
           "attempt_started": true,
           "submission_started": false,
-          "completed_at": "2027-01-02T17:10:29.642321+00:00"
+          "completed_at": "2027-01-02T17:10:29.642321+00:00",
+          "repair_attempt_number": 1,
+          "repair_claimed_at": "2027-01-02T17:14:07.559323+00:00"
         }
       },
-      "updated_at": "2027-01-02T17:14:07.557282+00:00"
+      "updated_at": "2027-01-02T17:14:09.102766+00:00"
     },
     "21680:45636": {
       "source_message_id": 21680,
@@ -31639,14 +31643,15 @@
     "qa_message_id": 386,
     "claim_id": "0ffc1d7f-962b-4d6e-9fee-0c13ac0d5199",
     "claimed_at": "2027-01-02T17:14:07.559323+00:00",
-    "status": "claimed",
+    "status": "attempting",
     "items": [
       {
         "destination": "aparat",
         "attempt_number": 1,
         "previous_status": "retry"
       }
-    ]
+    ],
+    "armed_at": "2027-01-02T17:14:09.102810+00:00"
   },
   "delivery_self_heal_last_attempt_at": "2027-01-02T16:34:02.364984+00:00",
   "delivery_self_heal_last_attempt": {
